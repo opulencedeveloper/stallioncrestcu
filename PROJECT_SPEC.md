@@ -1,0 +1,106 @@
+STALLIONCRESTCU: project brief and Phase 0 (read fully before doing anything)
+
+WHAT THIS IS
+Stallion Crest Credit Union ("stallioncrestcu") is a student portfolio project built with production-quality code. It works exactly like a real US credit union's online banking, but it is a DEMO: no real money, no real bank connections, no real customers. It runs on a local MongoDB for development and testing; later the owner switches the connection to MongoDB Atlas for a deployed demo.
+
+NON-NEGOTIABLE DEMO SAFEGUARDS (build these in from the first screen, never remove)
+- A permanent, non-dismissible banner on every page (public, auth and signed-in): "Demo project. Not a real bank. No real money." Also in the footer and page metadata.
+- No FDIC, NCUA, "Member FDIC", "Equal Housing Lender" or any regulator logo, seal or claim. No real routing numbers: use one fixed, obviously fake routing number defined in config and labeled demo.
+- No real external transfers. Payments to "other banks" (ACH, wire, bill pay) are simulated: they move through realistic states (pending, processing, posted, returned) but never leave the system.
+- No feature that lets staff or admins set or type a customer's balance. Money only changes through ledger transactions (deposits, transfers, fees, interest, reversals), each with an audit trail. Demo starting funds come from a seeded, clearly labeled "Demo opening deposit".
+- Identity data is fake test data only: never collect real SSNs, IDs, or documents. Use test formats (e.g. SSN fields accept only the 900-999 test range or are replaced by a "demo ID").
+- Public pages: robots noindex until the owner decides otherwise.
+
+PHASE 0 (do only this, then STOP)
+1. First, save this whole brief, word for word, as PROJECT_SPEC.md in the repo root. It is the source of truth for scope. Changes to scope only happen with the owner's approval, written into PROJECT_SPEC.md with the date.
+2. Read the owner's reference project at:
+   /Users/opulencedeveloper/Desktop/opulence_works/personal/my_software/conversion-tool/
+   especially src/lib/server. Read only; never change anything there; never open any .env there.
+3. Write CONVENTIONS.md in this repo: map the owner's conventions exactly, with file paths and short code examples from conversion-tool. Cover at least: folder structure (where pages, components, hooks, server code, models, services, validators, routes/handlers, utils, constants, enums, types, resources/text live); how server code is layered (route handler -> controller -> service -> model, or whatever conversion-tool actually does); naming; enums vs string unions; validation library and where validators sit; error handling and response shape; config/env access; DB connection pattern; logging; auth/session pattern; how the frontend calls the API (fetch/axios wrapper, hooks); state management; styling; tests. If conversion-tool doesn't cover something a bank needs, say so and propose a choice that matches its style, marked "proposed".
+4. Write docs/architecture.md (design only): data model, ledger design, auth design, roles, money flows, security, testing plan, and the phase plan below adjusted to fit the conventions. List every decision you made with your recommendation, and every question for the owner.
+5. Write docs/design.md: the design system (below), with the token names you'll use.
+6. Write CLAUDE.md (about a page): the source of truth (PROJECT_SPEC.md, CONVENTIONS.md, docs/, PROGRESS.md, feature_list.json), the demo safeguards, the money rules, the working rules, the testing standard and the session rules below, pointing to the docs rather than copying them. Create PROGRESS.md with the current state.
+7. Create feature_list.json: every feature from THE BANK section, each with "id", "phase", "description" and "passes": false. Only set "passes": true after that feature's tests and walkthrough steps pass. Never delete or reword entries to make them pass; add new entries if scope grows, with the owner's approval.
+8. Create init.sh: starts the local MongoDB replica set in Docker and the app with one command, checks free disk first, and prints how to run the tests. It must not print secrets or connection strings. (Phase 0 only writes it; Phase 1 makes it work end to end.)
+9. Commit and push Phase 0 (no trailer, gitleaks, stage files by name).
+10. STOP for the owner's review. Do not write app code until CONVENTIONS.md, architecture.md and design.md are approved. From then on, every phase follows PROJECT_SPEC.md and CONVENTIONS.md; if code would break a convention, stop and ask.
+
+STACK
+- Next.js (App Router, TypeScript, latest stable) for both frontend and backend (route handlers / server code laid out per CONVENTIONS.md). One repo.
+- MongoDB with Mongoose. Local MongoDB 8 in Docker as a single-node replica set (so multi-document transactions work like Atlas), bound to localhost, for development and tests. Connection only via env var; switching to Atlas later must need no code change.
+- MUI (Material UI) with a custom theme following Material Design 3 principles, as in the owner's Estapath project: nav bar on phones, rail on tablets, sidebar on desktop; FAB for the main action; snackbars; skeleton loaders; 8 px grid; 48 px touch targets; clear type scale; WCAG 2.1 AA contrast. Our own brand, not the Google look.
+- Auth pages (sign in, sign up, forgot/reset password, verify email, MFA): "Split-Screen Auth Layout" with "Clean Fintech Minimalism": brand panel on large screens, compact on tablet, form-only with logo on phones; built in MUI so they flow from the landing page into the signed-in app.
+- Playwright (Chromium) for e2e and full walkthroughs.
+
+THE BANK (scope across phases)
+Members and accounts:
+- Sign up (membership application with fake data), email verification, sign in, optional TOTP two-factor, password reset, session management (list and sign out other devices), account lock after repeated failures, new-device alerts (in-app/email log).
+- Account types: checking, savings, plus a share certificate (CD) later. Account numbers generated (demo format), masked in the UI.
+- Balances: ledger balance vs available balance (holds for pending items).
+- Transaction history with search, filters, running balance; monthly statements (PDF or printable); CSV export.
+Money movement (all simulated, all through the ledger):
+- Transfers between own accounts (instant).
+- Transfers to another member by email/username (Zelle-style, internal), with recipient confirmation and limits.
+- External transfers and bill pay to fake payees (ACH-style states, cut-off times, business days, returns).
+- Scheduled and recurring transfers.
+- Mobile check deposit (upload images of a demo check; hold, staff review, release).
+- Daily and per-transaction limits; insufficient-funds rules; optional overdraft protection from savings.
+- Interest accrual on savings (daily accrual, monthly posting) and simple fees, as scheduled jobs.
+Cards: a virtual debit card per checking account (masked number, demo only), freeze/unfreeze, change PIN flow (demo), report lost.
+Staff console (separate sign-in, roles: teller, support, compliance/admin):
+- Look up members, view (not edit) balances and history, place/release holds, review check deposits, reverse a posted transaction (creates a reversing entry, needs a reason and a second approver for large amounts), lock/unlock members, view the audit log. No balance editing, ever.
+Notifications: in-app notification center plus email (logged locally in dev).
+Disputes: a member can dispute a transaction; staff resolve it (provisional credit as a ledger entry).
+
+MONEY RULES (like a real bank)
+- Amounts in integer cents. Never floats. Currency USD.
+- Double-entry ledger: every movement is balanced entries in one MongoDB transaction; entries are append-only (never updated or deleted); corrections are reversing entries. Balances derive from the ledger; any cached balance is updated in the same transaction with an optimistic version check.
+- Idempotency key on every money write; a repeat returns the first result, never moves money twice.
+- Concurrency tests: two transfers draining the same account at once never overdraw it.
+- A rebuild check proves every cached balance equals the sum of its ledger entries.
+- Full audit log of who did what, when, from where.
+
+SECURITY
+- Passwords hashed with argon2 or bcrypt; httpOnly, secure, sameSite cookies; short access tokens with rotating refresh tokens and reuse detection; CSRF protection for cookie auth; rate limiting on auth and money routes; strict input validation (unknown fields rejected, no operator injection); role checks on every route; members see only their own data (tests with two members); security headers and CSP; no secrets in the repo (gitleaks before each commit); secrets only in env.
+
+TESTING STANDARD (every phase)
+- Unit and API tests for every route and service (including permission, isolation and validation tests); ledger worked examples tested field by field.
+- A full walkthrough in Chromium per phase, like a real user: development mode and production mode, each on a phone (390x844, slow 3G) and desktop, from a reset of test data, zero failed steps counted from a results file (not only Playwright's summary). Reports in docs/qa/ with timestamps.
+- Seeded demo money never changed by tests: snapshot before and after.
+- Design checks: axe 0 violations, 48 px targets, no clipped amounts, nothing hidden under the FAB, on phone, tablet and desktop.
+- Speed: first visit on a phone under 2.5 s to main content, API reads p95 under 300 ms locally; measure and report.
+- feature_list.json is updated only from passing tests and walkthrough steps; the report lists every feature that changed to passing.
+
+PHASES (each ends with STOP for review; never start the next phase without approval)
+0. PROJECT_SPEC.md, conventions, architecture and design docs, CLAUDE.md, PROGRESS.md, feature_list.json, init.sh (above).
+1. Foundation: project setup per CONVENTIONS.md, MUI theme, demo banner, landing page, split-screen auth (sign up, verify, sign in, reset, MFA), sessions, staff sign-in, audit log, seed, local Mongo in Docker, init.sh working end to end, CI-ready test setup, walkthrough harness.
+2. Accounts and ledger: account types, ledger engine with all money rules and tests, balances, history, statements, demo opening deposits.
+3. Internal money movement: own-account and member-to-member transfers, limits, holds, idempotency, concurrency tests.
+4. Simulated external movement: ACH-style transfers, bill pay, scheduled/recurring, business days and cut-offs, returns.
+5. Cards, check deposit, interest and fees jobs, notifications.
+6. Staff console: holds, reviews, reversals with second approval, disputes, member locks.
+7. Polish and deploy-readiness: performance, accessibility pass, security review checklist, switching to Atlas (least-privilege database users, network access limited to the server), staging notes.
+
+
+- UI reference: the owner's own design at
+  /Users/opulencedeveloper/Desktop/opulence_works/personal/ODB/full_stack/american-digital-bank/
+  Read only; never change anything there; never open any .env there. In Phase 0, study its screens, layouts, colours, spacing and components, and record in docs/design.md what is reused and how it maps to MUI. Use it for the look and page structure; build with MUI following the Material Design 3 rules above (nav bar/rail/sidebar, 48 px targets, WCAG 2.1 AA); keep the split-screen auth layout, styled to match. Replace any name, logo or branding with Stallion Crest; never copy a real bank's name, logo, seals or regulator claims; the demo safeguards always win. If the reference conflicts with these rules, list the conflict in docs/design.md and ask the owner.
+  
+SESSIONS (new session per phase)
+- One phase per Claude Code session. Never switch sessions in the middle of a phase.
+- A new session always starts by: confirming the working directory; reading CLAUDE.md, PROJECT_SPEC.md, CONVENTIONS.md, PROGRESS.md and feature_list.json; reading the recent git log; running init.sh; then picking up the next unfinished item.
+- At the end of every phase, after the report is sent and everything is committed and pushed, and before you STOP, update PROGRESS.md (current state, decisions, next step) and feature_list.json so a fresh session can continue from the repo alone, then end your final message with this exact line in bold, followed by a one-line message the owner can paste to start the next session:
+  **🔴 START A NEW CLAUDE CODE SESSION NOW: this phase is done and saved in PROGRESS.md.**
+- If this session gets so long that you start losing track of earlier instructions in the middle of a phase, stop at a safe point (everything committed, nothing running), write a short "continue from here" note in PROGRESS.md, and tell the owner in bold, with a one-line message to start the next session:
+  **🔴 START A NEW CLAUDE CODE SESSION NOW: continue from the note in PROGRESS.md.**
+- Never show that line while tests or walkthroughs are still running, or with uncommitted work.
+
+WORKING RULES
+- Read PROJECT_SPEC.md and CONVENTIONS.md before every change; CONVENTIONS.md wins over your habits.
+- A failing test first for every bug fix. A design note approved before big features.
+- Commits: small, per slice, with descriptive messages; no author or Co-Authored-By trailer; run gitleaks; stage files by name (never git add -A); push after commits.
+- Never open .env files; never print secrets, connection strings or tokens; the owner sets env values.
+- Check free disk before long runs.
+- Each phase report: what was built, decisions with your recommendation, test counts, the walkthrough table with timestamps, design-check results, speed numbers, money snapshot, features now passing in feature_list.json, anything skipped or unproven stated plainly. Then STOP.
+
+Start with Phase 0 now. STOP after it.
