@@ -30,8 +30,11 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files: never committed, except the example with empty values
+.env
+.env.*
+!.env.example
+env.local
 
 # vercel
 .vercel
@@ -39,3 +42,20 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# test output (may contain cookies, tokens or traces)
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+/tests/.auth/
+*.har
+*.trace.zip
+docs/qa/**/raw/
+docs/qa/**/traces/
+docs/qa/**/storage-state*.json
+lighthouse-*.json
+
+# local Claude Code settings
+.claude/settings.local.json

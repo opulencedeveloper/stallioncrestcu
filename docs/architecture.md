@@ -1,0 +1,305 @@
+# Architecture: Stallion Crest Credit Union (demo)
+
+Status: **design only, waiting for the owner's approval** (Phase 0). No app code exists yet.
+Scope: [PROJECT_SPEC.md](../PROJECT_SPEC.md). Code style: [CONVENTIONS.md](../CONVENTIONS.md). Look: [design.md](design.md).
+
+Recorded versions (2026-12-15): Next.js **16.5.1** (App Router, `proxy.ts`, `cacheComponents: true` already set in `next.config.ts`), React **19.3.1**, TypeScript 5, Node **22.16.0**, Docker 29.10.1, gitleaks 8.30.1. MongoDB **8** (Docker image `mongo:8`). Mongoose, MUI, Vitest and Playwright versions get pinned and recorded in Phase 1 (latest stable at install time).
+
+Contents: 1 Overview · 2 Demo safeguards · 3 Data model · 4 Ledger · 5 Auth · 6 Roles · 7 Money flows · 8 Jobs and time · 9 Security · 10 Testing · 11 Phase plan · 12 Decisions · 13 Owner questions
+
+---
+
+## 1. Overview
+
+One Next.js app serves the public site, member app, staff console and JSON API (`/api/v1`). Server code follows CONVENTIONS.md: route handler → validator → controller → service → entity. MongoDB 8 runs as a **single-node replica set** in Docker locally (multi-document transactions work the same as on Atlas). The connection comes only from env (`MONGODB_URI` + `MONGODB_DB_NAME`); switching to Atlas is an env change.
+
+```
+Browser (MUI app) ──axios/useHttp──▶ proxy.ts (headers, CSRF origin check, page guards)
+                                        │
+                     app/api/v1/**/route.ts (rate limit → auth/role → Joi → connectDB)
+                                        │
+                     controllers ─▶ services ─▶ Mongoose models ─▶ MongoDB (replica set)
+                                        │
+                  ledgerService.post() inside db.withTransaction()  ← the only way money moves
+Scheduled jobs (interest, fees, ACH, recurring, hold release) ─▶ /api/internal/jobs/<job> (secret) ─▶ same services
+```
+
+## 2. Demo safeguards in the design
+
+| Safeguard | Where it is enforced |
+|---|---|
+| Banner "Demo project. Not a real bank. No real money." on every page | Root `app/layout.tsx` renders `DemoBanner` outside every route group, so no layout can omit it. Also in the footer and `metadata` (title suffix and description). An e2e test checks it on every walkthrough page. |
+| No regulator logos or claims | No FDIC/NCUA/"Equal Housing" text or assets. A unit test greps `src/` and `public/` for banned terms. |
+| Fake routing number | `config.demo.routingNumber = "990000001"`. Prefix 99 is outside every valid ABA range (00–12, 21–32, 61–72, 80), and it **fails** the ABA checksum (sum 91, not a multiple of 10; verified). Always shown as "Routing (DEMO) 990000001". Unit test asserts both properties. |
+| No real external transfers | ACH, bill pay and "wire" are state machines inside the app. No network client for payments exists. External accounts and payees are records in our database. |
+| No balance editing | No model, service, route or UI accepts a balance. Cached balances are written only by `ledgerService.post`. A test enumerates every route and asserts none accepts a `balance*` field. |
+| Demo opening funds | Seed posts a journal with memo **"Demo opening deposit"** from the internal GL account `DEMO_FUNDING`. |
+| Fake identity data only | **Decision D1:** no SSN field at all. Each member gets a generated **Demo ID** (`DEMO-XXXX-XXXX`, base32 letters and digits, never a 9-digit number), shown as "Demo ID (not a real identifier)". Real ITINs also start with 9, so a 900–999 SSN field could still collect a real ITIN. Date of birth, address and phone are labeled "demo data"; the phone field accepts only 555-01xx fictional numbers. No document uploads at sign-up. |
+| Cards | **Decision D2:** no full card number (PAN) is ever generated or stored. A card stores `last4` (random) and is displayed "DEMO •••• 4821". There is nothing to pass Luhn or match an issuer prefix. |
+| Check deposit | A downloadable "DEMO CHECK" image (watermarked, fictional bank, routing 990000001) in `public/demo/`. Upload page says never to upload a real check. JPEG/PNG only, size limit, re-encoded to strip metadata (§9). |
+| Email | Log-only transport by default (§5.8, Q4). |
+| noindex | Root metadata `robots: { index: false, follow: false }`, `X-Robots-Tag: noindex, nofollow` header in `proxy.ts`, `robots.ts` disallows `/`. |
+
+## 3. Data model
+
+All collections have `timestamps: true` unless they are append-only (then only `createdAt`). Money fields are integers in cents, named `...Cents`. Ids are ObjectIds internally; public-facing references (journal reference, transfer reference) are short random strings so ObjectId timing isn't exposed.
+
+### Identity and access
+- **members**: `email` (unique, lowercase), `passwordHash` (select:false), `firstName`, `lastName`, `demoId` (unique), `dateOfBirth`, `address{line1,city,state,zip}`, `phone`, `status` (`pending_verification | active | locked | closed`), `emailVerifiedAt`, `emailVerification` (hashed code, expiry, attempts, select:false), `passwordReset` (same shape, select:false), `mfa{ enabled, secretSealed (select:false), recoveryCodeHashes (select:false), enabledAt }`, `failedLogin{ count, firstAt, lockedUntil }`, `lockedByStaff{ at, by, reason }`, `termsAcceptedAt`, `lastLoginAt`.
+- **staff**: `email`, `name`, `passwordHash`, `role` (`teller | support | compliance_admin`), `mfa` (required: sign-in refuses without it after first setup), `status`, `failedLogin`. Seeded only (Q7).
+- **sessions**: `subjectType` (`member | staff`), `subjectId`, `familyId`, `refreshTokenHash` (SHA-256 of an opaque 32-byte token), `previousTokenHash`, `rotatedAt`, `deviceId` (hash), `userAgent`, `ipPrefix` (/24 or /48), `label` ("Chrome on macOS"), `mfaVerifiedAt`, `createdAt`, `lastUsedAt`, `expiresAt` (TTL index), `revokedAt`, `revokedReason`.
+- **devices**: `memberId`, `deviceIdHash`, `firstSeenAt`, `lastSeenAt`, `label`. Used for new-device alerts.
+
+### Accounts and ledger
+- **accounts**: `kind` (`member | internal`), `memberId` (member accounts), `type` (`checking | savings | certificate`; internal: `gl`), `glCode` (internal: `DEMO_FUNDING`, `ACH_CLEARING`, `EXTERNAL_SETTLEMENT_SIM`, `BILLPAY_CLEARING`, `CHECK_CLEARING`, `INTEREST_EXPENSE`, `FEE_INCOME`, `DISPUTE_PROVISIONAL`, `DISPUTE_LOSS`), `normalSide` (`credit` for member deposit accounts and income, `debit` for expense, clearing and funding), `accountNumber` (demo format `SC` + 10 digits with a check digit; unique), `nickname`, `status` (`open | frozen | closed`), `balanceCents` (cached posted balance), `holdsCents` (cached sum of active holds), `version` (integer, optimistic lock), `overdraftProtection{ enabled, fromAccountId }`, `interestRateBps` (savings/certificate), `certificate{ termMonths, maturesOn }`, `openedAt`.
+  - Available balance = `balanceCents − holdsCents`. Ledger balance = `balanceCents`.
+- **journals** (append-only): `reference` (unique, public), `type` (`opening_deposit | internal_transfer | p2p_transfer | ach_debit | ach_settlement | ach_return | billpay | check_deposit | interest | fee | reversal | dispute_credit | dispute_reversal | overdraft_protection`), `memo`, `postedAt`, `effectiveDate` (business date, America/New_York), `initiator{ type: member|staff|system|job, id }`, `idempotencyKey`, `reversesJournalId` (**unique sparse**, so a journal can be reversed only once), `relatedId` (transfer, deposit, dispute), `requestId`.
+- **ledger_entries** (append-only): `journalId`, `accountId`, `side` (`debit | credit`), `amountCents` (> 0), `accountVersion` (the account's version after this entry), `balanceAfterCents` (running balance), `effectiveDate`, `createdAt`. **Unique index `(accountId, accountVersion)`**: two writers that read the same version can't both commit.
+- **holds**: `accountId`, `amountCents`, `reason` (`check_deposit | ach_pending | staff | card_pending`), `status` (`active | released | consumed`), `releaseAt`, `placedBy`, `releasedBy`, `note`. Every change also updates `accounts.holdsCents` in the same transaction.
+- **idempotency_keys**: `scope` (`member:<id>` or `staff:<id>`), `key` (client UUID), `requestHash` (SHA-256 of method + path + canonical body), `status` (`in_progress | completed`), `responseStatus`, `responseBody`, `createdAt`, `expiresAt` (TTL 48 h). Unique `(scope, key)`.
+
+### Money movement
+- **transfers**: `reference`, `kind` (`internal | p2p | ach | billpay`), `memberId`, `fromAccountId`, `toAccountId` (internal/p2p), `recipientMemberId` (p2p), `externalAccountId` / `payeeId`, `amountCents`, `memo`, `status` (`pending | processing | posted | returned | cancelled | failed`), `statusHistory[{ status, at, by, note }]`, `scheduledFor`, `submittedAt`, `cutoffBusinessDate`, `returnCode` (simulated R01, R02...), `journalIds[]`, `holdId`, `scheduleId`.
+- **external_accounts** (simulated linked accounts at "other banks"): `memberId`, `nickname`, `bankName` (fictional, picked from a fixed list), `routingNumber` (always the demo number), `last4`, `outcome` (`post | return_r01 | return_r03`, chosen by account number suffix so walkthroughs are deterministic), `verifiedAt` (simulated micro-deposit step is optional, see Q17).
+- **payees** (bill pay): `memberId`, `name`, `category`, `accountRefLast4`, `outcome`.
+- **schedules**: `memberId`, `template` (a transfer request), `frequency` (`once | weekly | biweekly | monthly`), `startDate`, `nextRunDate`, `endDate` or `remainingCount`, `status` (`active | paused | completed | cancelled`), `lastRunAt`, `lastResult`.
+- **p2p_recipients** (optional saved recipients): `memberId`, `recipientMemberId`, `confirmedAt`.
+
+### Cards, deposits, notifications, disputes
+- **cards**: `accountId`, `memberId`, `displayPrefix` ("DEMO"), `last4`, `expMonth`, `expYear`, `status` (`active | frozen | reported_lost | replaced`), `pinHash` (argon2, select:false), `pinSetAt`, `replacedById`.
+- **check_deposits**: `memberId`, `accountId`, `amountCents`, `frontImageId`, `backImageId` (storage per Q3), `status` (`submitted | in_review | approved | rejected`), `reviewedBy`, `reviewNote`, `journalId`, `holdId`, `imagesDeleteAfter`.
+- **notifications**: `subjectType`, `subjectId`, `kind`, `title`, `body`, `readAt`, `createdAt`, `link`.
+- **email_outbox**: `to` (stored for the demo inbox, see Q10), `template`, `subject`, `text`, `createdAt`, `transport` (`log | resend`), `deliveredAt`. TTL 30 days.
+- **disputes**: `memberId`, `journalId` (the disputed transaction), `entryId`, `amountCents`, `reason`, `status` (`submitted | provisional_credit | resolved_member | resolved_bank | withdrawn`), `provisionalJournalId`, `resolutionJournalId`, `assignedTo`, `history[]`.
+- **reversal_requests**: `journalId`, `reason`, `amountCents`, `requestedBy`, `requiresSecondApprover` (amount ≥ threshold, Q6), `approvedBy` (must differ from `requestedBy`), `status` (`pending | approved | rejected | posted`), `reversalJournalId`.
+
+### Operations
+- **audit_logs** (append-only): `at`, `actor{ type: member|staff|system|job, id, role }`, `action` (enum, e.g. `auth.sign_in.success`, `hold.place`, `journal.reverse.request`), `target{ type, id }`, `ip`, `userAgent`, `requestId`, `sessionId`, `reason`, `changes` (summary, never secrets), `prevHash`, `hash` (SHA-256 chain for tamper evidence).
+- **rate_limits**: `key` (`bucket:subject`), `count`, `resetAt`, `expiresAt` (TTL). Atomic `findOneAndUpdate` with `$inc` (Q2).
+- **job_runs**: `job`, `runKey` (e.g. `interest-accrual:2026-12-15`), `status`, `startedAt`, `finishedAt`, `summary`. Unique `(job, runKey)` makes every job idempotent.
+- **statements**: `accountId`, `periodStart`, `periodEnd`, `openingBalanceCents`, `closingBalanceCents`, `generatedAt`. Lines are read from `ledger_entries` when viewed.
+- **interest_accruals**: `accountId`, `businessDate`, `balanceCents` (end of day), `rateBps`, `accruedMicroCents` (integer, 1/10,000 cent, display only), `postedJournalId`. Unique `(accountId, businessDate)`.
+
+## 4. Ledger design
+
+### Rules (the MONEY RULES, as mechanics)
+1. **Integer cents** everywhere (`Number.isSafeInteger` asserted; amounts > 0; max per entry far below 2^53).
+2. **Double entry:** a journal has ≥ 2 entries; Σ debits = Σ credits; every entry > 0 cents. Checked in code before insert and by the rebuild check.
+3. **One transaction:** `ledgerService.post(request, session)` runs inside `db.withTransaction` (`readConcern: snapshot`, `writeConcern: majority`). Journal, entries, cached balances, holds, the transfer's status and the audit record commit together or not at all.
+4. **Append-only:** `journals`, `ledger_entries`, `audit_logs` models register Mongoose `pre` hooks that throw on every update and delete operation. In Phase 7 the Atlas database user gets a custom role without `update`/`remove` on those collections. Corrections are reversing journals that point to the original with `reversesJournalId`.
+5. **Balances derive from the ledger.** For each account touched, in a fixed order (sorted by id, to avoid deadlock-like write conflicts):
+   `updateOne({ _id, version: v, ...(debit to member account ? { $expr: available ≥ amount } : {}) }, { $inc: { balanceCents: ±amount, version: 1 } })`. If nothing matched: re-read; if the version moved, throw a retryable `VersionConflict` (up to 5 tries with jitter); if funds are short, `InsufficientFunds`. The entry stores `accountVersion = v + 1` and `balanceAfterCents`; the unique `(accountId, accountVersion)` index is a second guard.
+6. **Idempotency:** every money route requires an `Idempotency-Key` header (UUID). Flow: insert `{scope, key, requestHash, status: in_progress}` (unique index). Duplicate with the same hash and `completed` → return the stored response. Same key, different body → 422. `in_progress` → 409 "still processing". The completed response is stored inside the same money transaction, so "money moved" and "response recorded" are atomic.
+7. **Rebuild check** (`npm run ledger:verify`, also run by tests and walkthroughs): for every account, `balanceCents == Σ credits − Σ debits` (signed by normal side) and `holdsCents == Σ active holds`; every journal balances; trial balance over all accounts is zero; no `(accountId, accountVersion)` gaps. Exits non-zero on any mismatch.
+
+### Sign convention
+Member deposit accounts are liabilities of the credit union: **credit increases** the balance. Internal GL accounts have their own normal side. `balance = Σ(entries on normal side) − Σ(entries on the other side)`.
+
+### Worked examples (tested field by field)
+
+**E1. Demo opening deposit, $5,000.00 into checking C (balance 0, version 0):**
+| account | side | amountCents | accountVersion | balanceAfterCents |
+|---|---|---|---|---|
+| DEMO_FUNDING (normal debit) | debit | 500000 | n+1 | +500000 (cumulative issued) |
+| C | credit | 500000 | 1 | 500000 |
+Journal `type: opening_deposit`, memo "Demo opening deposit", initiator `system`.
+
+**E2. Own transfer $250.00, checking C (500000) → savings S (0):**
+C debit 25000 → balance 475000, version 2; S credit 25000 → balance 25000, version 1. Available C = 475000 − holds.
+
+**E3. Member-to-member $40.00, A.checking → B.checking:** A debit 4000, B credit 4000; both versions +1; transfer `p2p` posted; notifications to both.
+
+**E4. ACH out $100.00 (submitted 10:00 ET on a business day, cut-off 16:00 ET):**
+- Submit: transfer `pending`, hold 10000 on C (available −10000, ledger unchanged). No journal.
+- Cut-off job: transfer `processing`; journal `ach_debit`: C debit 10000, ACH_CLEARING credit 10000; hold `consumed` (holdsCents −10000). Ledger −10000, available unchanged from submit.
+- Next business day settlement job: journal `ach_settlement`: ACH_CLEARING debit 10000, EXTERNAL_SETTLEMENT_SIM credit 10000; transfer `posted`.
+- Return (outcome `return_r01`, on settlement day +1): journal `ach_return`: EXTERNAL_SETTLEMENT_SIM debit 10000, C credit 10000; transfer `returned`, `returnCode: R01`; notification.
+
+**E5. Mobile check deposit $1,200.00, approved by staff:** journal `check_deposit`: CHECK_CLEARING debit 120000, C credit 120000; hold 120000 − 22500 = 97500 with `releaseAt` = 2 business days (Q18); the first $225.00 is available at once. Rejected deposits post nothing.
+
+**E6. Savings interest for December:** daily job stores `interest_accruals` (end-of-day balance × rate). Month-end posting: `interest = roundHalfEven(Σ dailyBalanceCents × rateBps / (10000 × 365))`, computed with BigInt; journal `interest`: INTEREST_EXPENSE debit, S credit. Zero interest posts nothing.
+
+**E7. Monthly service fee $5.00 (checking, average daily balance < $500.00):** C debit 500, FEE_INCOME credit 500. Fees never overdraw: if available < fee, the fee is waived (not partly charged) and the waiver is audited (decision D9).
+
+**E8. Staff reversal of journal J (two entries, 30000):** new journal `reversal` with the same accounts and sides swapped, `reversesJournalId = J`. If J's credit side was a member account and reversing would make it negative, the reversal is refused with a message (staff must place a hold or contact the member); overdraft is never created by staff action. Amount ≥ threshold needs a second approver (Q6).
+
+**E9. Dispute with provisional credit $60.00:** DISPUTE_PROVISIONAL debit 6000, C credit 6000. Resolved for the member: DISPUTE_LOSS debit 6000, DISPUTE_PROVISIONAL credit 6000 (member unaffected). Resolved for the bank: C debit 6000, DISPUTE_PROVISIONAL credit 6000 (can take the member to the available balance only; a shortfall stays as a hold note for staff, never a negative balance).
+
+**E10. Overdraft protection:** paying $300.00 from C with available 10000 and protection from S: in the same transaction, journal `overdraft_protection` S debit 20000 → C credit 20000, then the payment journal. No fee by default (Q17).
+
+### Concurrency
+Two transfers draining the same account at once: both read version v; one commits v+1; the other's conditional update matches nothing (or MongoDB raises a write conflict, retried by `withTransaction`), it re-reads, sees insufficient funds and fails with `InsufficientFunds`. Test: N parallel requests (different idempotency keys) against an account holding exactly one transfer's worth; exactly one succeeds; ledger verify passes.
+
+## 5. Auth design
+
+### 5.1 Tokens and cookies
+| Cookie | Content | Attributes |
+|---|---|---|
+| `__Host-sc_at` (member) / `__Host-sc_staff_at` | Access JWT (jose HS256), 10 min, `aud` = `member-access` / `staff-access`, `sub`, `sid` (session id), `role` | httpOnly, Secure, SameSite=Strict, Path=/ |
+| `__Secure-sc_rt` / `__Secure-sc_staff_rt` | Opaque refresh token (32 random bytes, base64url) | httpOnly, Secure, SameSite=Strict, `Path=/api/v1/auth/refresh` (or `/api/v1/staff/auth/refresh`) |
+| `__Host-sc_csrf` | CSRF token (random), readable by JS | Secure, SameSite=Strict, Path=/ |
+| `__Host-sc_dev` | Device id (random), 1 year | httpOnly, Secure, SameSite=Strict |
+
+In development (http://localhost) the prefixes and `Secure` are dropped, as conversion-tool does (`config.security.cookiePrefix`).
+
+- **Every authenticated request** verifies the JWT, then loads the session by `sid` (indexed, cached per request) and refuses revoked/expired sessions. Revocation ("sign out other devices", staff lock) takes effect immediately.
+- **Refresh** (`POST /auth/refresh`): look up by token hash. Current token → issue a new refresh token in the same family, store the old hash as `previousTokenHash`, new access token. A **rotated** token presented again: within a 10 s grace (two tabs refreshing at once) → 401 without revoking; after that → **reuse detected**: revoke the whole family, audit `auth.refresh.reuse_detected`, notify the member. Absolute session lifetime 12 h member / 8 h staff; idle timeout 30 min member / 15 min staff.
+
+### 5.2 Passwords
+argon2id (`@node-rs/argon2`), m=19 MiB, t=2, p=1 (OWASP minimum), parameters stored in the hash. Concurrency cap and dummy hash as in conversion-tool. Policy: 12–128 characters, checked against a small common-password list; no composition rules.
+
+### 5.3 Sign-up and email verification
+Membership application (fake data, every identity field labeled demo) → member `pending_verification` → 6-digit code by email (hashed, 10 min, 5 attempts, 60 s resend cooldown: conversion-tool's OTP pattern) → `active`, checking + savings accounts opened, demo opening deposit posted (Q20 for amounts). Same answer whether or not the email exists ("If this email can be used, we sent a code").
+
+### 5.4 Sign-in, lockout, MFA
+- Wrong password or unknown email: one message "Email or password is incorrect." Same timing.
+- **Lockout:** 5 failures within 15 min → locked for 15 min (`failedLogin.lockedUntil`); the message stays generic ("Email or password is incorrect, or sign-in is temporarily unavailable. Try again later or reset your password."). Member gets a notification + email log. Staff locks (`lockedByStaff`) need staff unlock.
+- **TOTP (optional for members, required for staff):** RFC 6238 (`otpauth`), 30 s, 6 digits, ±1 step; secret sealed with `secretBox` (AES-256-GCM, key `TOKEN_ENCRYPTION_KEY`); last used step stored to block replay; 10 single-use recovery codes (argon2-hashed). Password OK + MFA on → short-lived (5 min) `mfa_pending` token in a cookie, then `/mfa` page. MFA attempts rate-limited and counted toward lockout.
+- **New device:** no `__Host-sc_dev` cookie or unknown device hash on a successful sign-in → notification + email log "New sign-in from Chrome on macOS".
+
+### 5.5 Password reset
+`POST /auth/forgot-password` always answers the same. If the account exists, a 6-digit code (hashed, 15 min, 5 attempts) is emailed (log). `/reset-password`: email + code + new password. Success revokes **all** sessions, clears lockout, audits, notifies.
+
+### 5.6 Session management
+`GET /sessions` lists the member's active sessions (label, approximate location = IP prefix only, last used, "this device"). `DELETE /sessions/:id` and `POST /sessions/revoke-others`.
+
+### 5.7 Staff sign-in
+Separate pages (`/staff/sign-in`), routes (`/api/v1/staff/...`), cookies and audiences; a member token can never reach a staff route or the reverse. MFA enrolment forced at first sign-in. Staff sessions shorter.
+
+### 5.8 Email
+`email.send()` writes to `email_outbox` and the logger (subject + template + masked address only). Transport `log` by default everywhere; `resend` exists only if the owner enables it (Q4). Codes are never logged in production; in dev and test the outbox is how tests read codes.
+
+## 6. Roles and permissions
+
+| Permission | member | teller | support | compliance_admin |
+|---|---|---|---|---|
+| Own accounts, history, transfers, cards, disputes | ✓ (own only) | | | |
+| Look up members, view balances and history (read-only) | | ✓ | ✓ | ✓ |
+| Place / release holds | | ✓ | | ✓ |
+| Review check deposits (approve/reject) | | ✓ | | ✓ |
+| Lock / unlock member sign-in | | | ✓ | ✓ |
+| Revoke a member's sessions | | | ✓ | ✓ |
+| Request a reversal | | ✓ | | ✓ |
+| Approve a reversal (second approver, never the requester) | | | | ✓ |
+| Resolve disputes, post provisional credit | | | | ✓ |
+| View audit log | | | own actions | ✓ all |
+| Set or edit any balance | ✗ never | ✗ never | ✗ never | ✗ never |
+
+Enforced by `auth.requireStaff(req, Permission.X)` on every staff route (a `Permission` enum and a role → permissions map in config). Members: every query is scoped by `memberId` from the session; another member's resource answers **404** (not 403). Tests with two members and every role on every route.
+
+## 7. Money flows
+
+| Flow | States | Ledger effect | Holds | Limits |
+|---|---|---|---|---|
+| Own-account transfer | posted (instant) | E2 | none | per-txn + daily |
+| Member-to-member (by email or username) | posted (instant); confirmation screen shows the recipient's masked name ("Jordan R.") before submit | E3 | none | per-txn, daily, new-recipient cool-down (first transfer to a new recipient capped lower) |
+| ACH out to external account | pending → processing → posted / returned; cancel allowed while pending | E4 | at submit | per-txn, daily |
+| ACH in (pull from external) | pending → processing → posted (credited with hold) / returned | mirror of E4; credit at processing, hold until posted + 1 business day | yes | per-txn, daily |
+| Bill pay | same as ACH out, with payee; "delivery by" date shown | like E4 with BILLPAY_CLEARING | at submit | daily |
+| Scheduled / recurring | schedule → on run date the job creates the transfer with idempotency key `schedule:<id>:<date>` | as above | as above | checked at run time; failure notifies, never retries into an overdraft |
+| Mobile check deposit | submitted → in_review → approved / rejected → (hold released) | E5 | partial | per-check, daily |
+| Interest | daily accrual, monthly posting | E6 | | |
+| Fees | monthly | E7 | | |
+| Reversal | requested → (approved) → posted | E8 | | second approver ≥ threshold |
+| Dispute | submitted → provisional_credit → resolved | E9 | | |
+
+Insufficient funds: a debit needs `available ≥ amount` (after optional overdraft protection, E10). No member account goes below zero by any member action, job or staff action. Holds reduce available, not ledger.
+
+Business days and cut-offs (Q5): America/New_York; Monday–Friday excluding Federal Reserve holidays (New Year's Day, MLK Day, Presidents Day, Memorial Day, Juneteenth, Independence Day, Labor Day, Columbus Day, Veterans Day, Thanksgiving, Christmas; a Sunday holiday is observed Monday; a Saturday holiday is not moved, as the Fed does). The calendar is computed in `calendar` service, with unit tests per rule. ACH cut-off 4:00 PM ET; after cut-off or on a non-business day the transfer's `cutoffBusinessDate` is the next business day.
+
+## 8. Scheduled jobs and the demo clock
+
+Jobs: `interest-accrual` (daily), `interest-posting` (month end), `fees` (month end), `ach-cutoff` (business days after 16:00 ET), `ach-settlement` (business days, morning), `recurring-transfers` (daily), `hold-release` (hourly), `session-cleanup` (TTL does most).
+
+Each job is a service method taking a **business date**, idempotent through `job_runs (job, runKey)`, and catches up on missed dates (so a skipped cron day is processed on the next run). Jobs are triggered through `POST /api/internal/jobs/<job>` guarded by a bearer secret (`JOBS_SECRET`, compared in constant time) and not reachable from browsers (no cookies accepted, proxy blocks it from pages). Local: `npm run jobs:run -- <job|all>` and an optional scheduler service in Docker Compose. Deployed: depends on Q1.
+
+**Demo clock (decision D10):** a `clock` service returns now. In `test` and `walkthrough` environments only (refused when `NODE_ENV=production` and the DB name isn't the walkthrough DB), tests can set an offset so ACH states, holds and month-end can be walked through in minutes. Never exposed in the deployed demo.
+
+## 9. Security
+
+- Passwords argon2id; cookies per §5.1; short access + rotating refresh with reuse detection; sessions revocable.
+- **CSRF:** SameSite=Strict + `proxy.ts` origin/`Sec-Fetch-Site` check on every non-GET `/api` request (conversion-tool) + double-submit header `X-CSRF-Token` matching `__Host-sc_csrf` (constant-time compare). Job routes exempt (no cookies, bearer secret).
+- **Rate limits** (Mongo-backed, Q2), by client address and by account: sign-in, MFA, sign-up, verify, resend, forgot/reset, refresh, P2P lookup (to stop email enumeration), every money write, check upload.
+- **Input:** Joi with unknown fields rejected; `sanitizeFilter` + `strictQuery`; body size limit per route (JSON 32 KB; uploads per Q3); ObjectId validation.
+- **Authorization:** role/permission check on every route; member scoping on every query; 404 for other members' resources.
+- **Headers** (`proxy.ts`, from config): CSP with a per-request nonce (`script-src 'self' 'nonce-…' 'strict-dynamic'`; `style-src 'self' 'nonce-…'` with the nonce passed to MUI's Emotion cache; `img-src 'self' data: blob:`; `connect-src 'self'`; `frame-ancestors 'none'`; `form-action 'self'`; `base-uri 'none'`; `object-src 'none'`), `X-Content-Type-Options`, `Referrer-Policy: no-referrer`, `Permissions-Policy` (camera allowed `self` only on the check-capture page), `Cross-Origin-Opener-Policy: same-origin`, HSTS on HTTPS, `X-Robots-Tag: noindex`.
+- **Secrets:** only in env, read only in `config`; TOTP secrets sealed; refresh tokens, OTPs, reset codes, recovery codes and PINs stored only as hashes; gitleaks before every commit; `.env*` git-ignored except `.env.example`.
+- **Uploads (check images):** JPEG/PNG by magic bytes (not the extension or header), ≤ 2 MB each before processing, ≤ 4000 px, re-encoded with `sharp` (drops EXIF/GPS), served only to the owner and staff with `Content-Disposition: inline`, `X-Content-Type-Options: nosniff`, never from `public/`.
+- **Audit:** every auth event, staff action, money write, limit change, lock and export, with actor, ip, user agent, requestId, session id. Hash-chained. Staff can't delete it; nobody can edit it.
+- **Privacy in logs:** no codes, tokens, passwords, full emails (masked `j***@example.com`), or connection strings.
+
+## 10. Testing plan
+
+| Layer | Tool | Database | What |
+|---|---|---|---|
+| Unit | Vitest | none or `_test` | money formatting/parsing, calendar rules, ABA/demo-id/card display rules, idempotency hashing, interest math (BigInt, half-even), validators (unknown fields rejected) |
+| API | Vitest, route handlers called directly | `stallioncrestcu_test` | every route: success, validation, unauthenticated, wrong role, other member's data (two members), rate limit, CSRF, idempotency replay and mismatch |
+| Ledger | Vitest | `_test` | E1–E10 field by field; append-only hooks throw; rebuild check passes and catches a planted mismatch |
+| Concurrency | Vitest | `_test` | 20 parallel debits on an account funded for one: exactly one succeeds; ledger verify passes; same with P2P both directions (A→B and B→A at once) |
+| E2E + walkthrough | Playwright Chromium | `stallioncrestcu_walkthrough` (reset before each run) | per phase: dev mode and production build × phone (390×844, slow 3G profile) and desktop (1440×900); results written to `docs/qa/<timestamp>-phase-N/results.json`; the report counts failed steps from that file |
+| Design checks | Playwright + `@axe-core/playwright` | walkthrough | axe 0 violations; every interactive element ≥ 48×48 px; no amount clipped (`scrollWidth ≤ clientWidth`); nothing under the FAB (bounding-box overlap test); banner visible on every page; phone, tablet (820×1180), desktop |
+| Speed | Lighthouse (production build) | walkthrough | first visit on phone: LCP < 2.5 s with the profile recorded (Lighthouse mobile: Moto G Power emulation, 150 ms RTT, 1.6 Mbps down, 4× CPU slowdown); API read p95 < 300 ms locally (autocannon on list endpoints) |
+| Money snapshot | script | dev DB (read only) | before and after every test run: count, Σ per account and latest journal id of `stallioncrestcu_dev`; must be identical |
+
+A guard in the test setup throws if `MONGODB_DB_NAME` doesn't end in `_test` (Vitest) or `_walkthrough` (Playwright), so tests can never touch the dev DB with seeded demo money.
+
+## 11. Phase plan (adjusted to the conventions)
+
+Each phase ends with a report and STOP. Feature ids refer to [feature_list.json](../feature_list.json).
+
+0. **Docs** (this phase).
+1. **Foundation.** Make `init.sh` work (Docker Mongo 8 replica set, disk check). Install MUI, remove Tailwind (Q11), pin versions. `config`, `db` (+`withTransaction`), `logger`, `utils`, `BaseValidator` (reject unknown), Mongo rate limiter, `proxy.ts` (headers, CSP nonce, CSRF, noindex), MUI theme from design tokens, `DemoBanner`, landing page, split-screen auth layout; modules `auth`, `member`, `staff`, `session`, `audit`, `notification` (minimal), `email` (log); sign-up with Demo ID, verify, sign-in, lockout, reset, TOTP, sessions list/revoke, new-device alert, staff sign-in with forced MFA; seed script (staff + demo members, no money yet); Vitest + Playwright harness with DB guards, results file writer, walkthrough for Phase 1.
+2. **Accounts and ledger.** `account`, `ledger`, `hold` (model only), `idempotency`, `statement`; demo opening deposits in seed; balances (ledger vs available), history with search/filters/running balance, statements (printable), CSV export; `ledger:verify`; E1, E2 tests.
+3. **Internal movement.** `transfer` (internal, p2p), limits, insufficient funds, overdraft protection, holds in use, idempotency on every money route, concurrency tests.
+4. **Simulated external.** `calendar`, `payee`, external accounts, ACH and bill pay state machines, `schedule` (scheduled/recurring), `job` runner and job routes, demo clock, returns.
+5. **Cards, deposits, jobs.** `card` (freeze, PIN, lost), `check-deposit` (upload, review queue for staff minimal view, holds, release job), `interest`, `fee`, certificate (CD) account, notification center and email log UI.
+6. **Staff console.** Member lookup, read-only balances/history, holds, check review, reversals with second approver, disputes with provisional credit, member lock/unlock, audit log viewer.
+7. **Polish and deploy-readiness.** Performance, full accessibility pass, security review checklist, Atlas switch (least-privilege users incl. append-only role, IP access list), staging notes, scheduler wiring for the chosen host.
+
+## 12. Decisions (with my recommendation; all open to the owner)
+
+| # | Decision | Recommendation / choice | Why |
+|---|---|---|---|
+| D1 | Identity number | Generated **Demo ID** `DEMO-XXXX-XXXX`, no SSN field | ITINs start with 9 too; a 900–999 SSN field could still collect a real ITIN |
+| D2 | Card numbers | Store `last4` + "DEMO" prefix only; never a PAN | Nothing can pass Luhn or match an issuer |
+| D3 | Routing number | `990000001`, labeled DEMO | Prefix 99 invalid; fails ABA checksum (verified) |
+| D4 | Account numbers | `SC` + 10 digits with a check digit; shown as "••••1234" | Clearly not a real bank format; check digit catches typos in P2P/staff lookup |
+| D5 | Ledger shape | `journals` + `ledger_entries` + cached balance with `version`, unique `(accountId, accountVersion)` | Double entry, running balance for free, two concurrency guards |
+| D6 | Member and staff identities | Separate collections, cookies, audiences, routes | A member token can never act as staff |
+| D7 | Sessions | DB-backed sessions checked on each request + 10-min JWT | Immediate revocation; required for "sign out other devices" |
+| D8 | Password hashing | argon2id via `@node-rs/argon2` | Spec requires argon2/bcrypt; prebuilt binaries avoid native build issues |
+| D9 | Fees when funds are short | Waive and audit; never overdraw | "No member account below zero" rule stays absolute |
+| D10 | Demo clock | Test/walkthrough-only time offset | ACH/holds/month-end must be walkable in minutes |
+| D11 | Interest math | Daily accrual records; monthly posting of `roundHalfEven(Σ daily balance × rate / 365)` with BigInt | Integer-only, deterministic, testable |
+| D12 | Statements | Printable HTML page + browser "Save as PDF"; CSV export endpoint | No PDF library, accessible, fast |
+| D13 | Validation | Reject unknown fields (CONVENTIONS C1) | Spec |
+| D14 | Styling | MUI only, Tailwind removed | One system |
+| D15 | Charts | `@mui/x-charts` (the reference used recharts) | Stays in MUI, theme-aware |
+| D16 | Tests | Vitest + Playwright; real Mongo replica set in Docker | Transactions behave as in production |
+| D17 | Check images | GridFS in the same MongoDB (pending Q3) | No extra service or credentials; works locally and on Atlas |
+| D18 | Rate limits | MongoDB collection with TTL (pending Q2) | Works on serverless and Atlas; no new service |
+| D19 | P2P recipient privacy | Lookup by exact email/username returns only a masked name; rate-limited | Prevents member enumeration |
+| D20 | Overdraft | No overdraft lines; optional protection transfer from own savings, no fee | Simple and safe for a demo |
+
+## 13. Questions for the owner (each with my recommendation)
+
+1. **Deployment target and who runs scheduled jobs.** Next.js has no scheduler. *Recommend:* deploy on **Vercel** (or Render) and trigger the job routes with the host's cron (Vercel Cron / Render Cron Job) every 15 min; jobs are idempotent and catch up, so missed runs are harmless. Alternative: a small always-on worker container (Railway/Render/Fly) running the same `jobs:run` script. Locally: `npm run jobs:run` plus an optional Compose scheduler. I'd rather not use Workflow SDK for this (adds a platform dependency for what are short, idempotent batch jobs).
+2. **Rate-limit counters.** *Recommend:* a MongoDB `rate_limits` collection with a TTL index (atomic `$inc`), because it works anywhere the app can reach the database. Alternative if traffic grows: Upstash Redis.
+3. **Check images.** *Recommend:* GridFS in MongoDB; JPEG/PNG only, ≤ 2 MB per side before processing, re-encoded to strip metadata, ≤ 4000 px; deleted 30 days after the deposit is decided (metadata kept). On Atlas free tier (512 MB) this is fine for a demo. Alternative: an S3-compatible bucket (R2) with private objects.
+4. **Real email from the deployed demo?** *Recommend:* **no**, log only (`email_outbox` + logs).
+5. **Time zone and holiday calendar.** *Recommend:* America/New_York and Federal Reserve holidays (rules in §7).
+6. **Thresholds and limits.** *Recommend:* second approver for reversals **≥ $1,000.00**. Limits per member: own-account transfers $25,000/txn, no daily cap; P2P $2,500/txn, $5,000/day, first transfer to a new recipient ≤ $500; ACH out $5,000/txn, $10,000/day; ACH in $5,000/txn, $10,000/day; bill pay $5,000/txn, $10,000/day; mobile deposit $5,000/check, $10,000/day.
+7. **Staff accounts.** *Recommend:* created by the seed script only (emails/passwords from env vars, never printed), no staff sign-up, TOTP required on first sign-in.
+8. **Is the GitHub repo public?** The brief (PROJECT_SPEC.md) contains local paths with your macOS username. *Recommend:* keep the repo **private** until Phase 7; if it must be public, approve a dated change to PROJECT_SPEC.md that replaces the paths with placeholders.
+9. **Database names.** *Recommend three:* `stallioncrestcu_dev` (seeded demo money), `stallioncrestcu_test` (Vitest, wiped per run), `stallioncrestcu_walkthrough` (Playwright, reset per run). The deployed demo later gets its own (`stallioncrestcu_demo`) on Atlas.
+10. **How do visitors to the deployed demo verify their email if no real email is sent?** *Recommend:* a clearly labeled **"Demo inbox"** page that shows the messages for the sign-up started in that same browser (tied to a short-lived httpOnly cookie, never browsable by others). Alternative: auto-verify on the deployed demo.
+11. **Remove Tailwind?** create-next-app installed Tailwind v4; the spec requires MUI. *Recommend:* remove it in Phase 1.
+12. **Light and dark themes?** *Recommend:* ship both tokens (design.md), follow the system setting, with a toggle in settings; dark mode checked by axe too.
+13. **Seeded demo members and amounts.** *Recommend:* 2 demo members (e.g. "Avery Demo", "Jordan Demo") with $5,000.00 checking and $10,000.00 savings opening deposits each; every new sign-up gets $1,000.00 checking + $2,000.00 savings as "Demo opening deposit".
+14. **Deployed demo data reset.** *Recommend:* a weekly reset of the deployed demo database (re-seed), announced in the banner's tooltip/about page.
+15. **Savings rate and fees.** *Recommend:* savings 2.00% APR (demo), certificate 3.50% for 12 months; checking monthly fee $5.00 waived at ≥ $500.00 average daily balance; no NSF fees (payments are declined instead).
+16. **Session lifetimes.** *Recommend:* member idle 30 min / absolute 12 h; staff idle 15 min / absolute 8 h.
+17. **External account verification.** *Recommend:* a simulated micro-deposit step (two amounts shown in the demo inbox) is optional; skip it in Phase 4 unless you want it.
+18. **Check hold policy.** *Recommend:* first $225.00 available immediately after approval; rest after 2 business days; staff can release early (audited).
+19. **Disk space.** The Mac has about 15 GiB free (93% used). Docker MongoDB, Playwright's Chromium and test reports need roughly 3–5 GB. *Recommend:* free some space before Phase 1; `init.sh` warns under 10 GB and stops under 5 GB.
+20. **CD (share certificate) timing.** The spec says "later"; *recommend* Phase 5 with interest jobs.

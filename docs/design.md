@@ -1,0 +1,226 @@
+# Design system: Stallion Crest Credit Union (demo)
+
+Status: **waiting for the owner's approval** (Phase 0).
+Built with **MUI**, following **Material Design 3** principles (navigation by window size, FAB, snackbars, skeletons, 8 px grid, 48 px targets, a clear type scale, WCAG 2.1 AA), with our own brand, not the Google look.
+
+UI reference: the owner's design **american-digital-bank** (`/Users/opulencedeveloper/Desktop/opulence_works/personal/ODB/full_stack/american-digital-bank/`, read only; Next 14 + Tailwind + shadcn/ui). We reuse its look and page structure, rebuilt in MUI. Its name ("American Horizon"), logo and photos are **not** reused.
+
+---
+
+## 1. What we reuse from the reference, and how it maps to MUI
+
+| Reference (file) | What it looks like | Stallion Crest in MUI |
+|---|---|---|
+| Colour tokens (`src/app/globals.css`) | Near-black primary `oklch(0.2 0 0)` ≈ #161616, blue secondary `oklch(0.55 0.15 264)` ≈ #436CC8, gold accent `oklch(0.75 0.15 85)` ≈ #D9A514, white surfaces, #F8F8F8 cards, light borders, 8 px radius | Same family, retuned for AA: navy primary #1B3A6B, blue secondary #3A55C4, gold tertiary #D9A92B (dark text only). See §2. |
+| Public top nav (`components/navigation.tsx`) | Sticky, translucent white with blur, logo + name left, links with dropdowns centre, "Sign in" + gold CTA right, hamburger under `md` | `AppBar position="sticky"` (surface colour, bottom border), `Menu` dropdowns, gold `Button variant="contained" color="tertiary"` "Open an account"; under `md` a `Drawer` from the hamburger |
+| Landing hero (`app/page.tsx`) | Full-height carousel with photos under a 60% dark overlay, 5–6xl white headline, gold CTA, dot indicators | Single hero (no auto-rotating carousel: motion and LCP), navy gradient + abstract crest pattern (our own SVG), `displayMedium` headline, gold CTA; no stock photos |
+| Landing sections | Gold stats band, "What we offer" cards with images, CTA band, support centre, exchange rates, footer | Stats band on `tertiaryContainer`; product `Card`s (checking, savings, certificate, transfers, cards) with icons instead of photos; how-it-works steps; FAQ (`Accordion`); footer. Exchange rates dropped (no real-looking market data). |
+| Login (`app/login/page.tsx`) | Full-screen gradient primary→secondary→gold; two columns on `lg`: left brand (logo, "Welcome Back", three trust icons), right white card with form; 48 px inputs, show/hide password, "remember me", "Forgot password?", full-width blue button, divider "New to …?", outline "Create account" | **Split-screen auth layout** (§8): left brand panel on navy→blue gradient (no gold: white on gold fails contrast), right form panel on surface; 48 px+ inputs, show/hide password `IconButton`, "Forgot password?" link, full-width primary button, divider, outlined "Open an account" |
+| Register (`app/register/page.tsx`) | Long multi-step form | MUI `Stepper` (horizontal on desktop, vertical/progress text on phone): 1 Your details (fake), 2 Contact (fake), 3 Password, 4 Review. Every identity field has "Demo data only" helper text |
+| Dashboard shell (`components/dashboard-sidebar.tsx`) | 256 px sidebar: logo + name, user block (avatar, name, email), icon nav items (active = blue fill), sign-out at bottom; top bar with menu toggle, page title, bell with badge, avatar dropdown; content padding 24 px | Same structure with MD3 navigation per breakpoint (§7): permanent `Drawer` 280 px on desktop, `NavigationRail` (custom, 80 px) on tablet, bottom `BottomNavigation` on phone; top `AppBar` with title, notifications `Badge`, account `Menu` |
+| Dashboard home (`app/dashboard/page.tsx`) | Welcome line, gradient balance card (blue→gold, white text) with show/hide balance and quick actions, three summary cards, income/expense bar chart, recent transactions | Welcome line; **account cards** (one per account) with ledger and available balance, show/hide toggle kept; navy→blue gradient for the primary card only; quick actions (`Button`s + the FAB); income vs spending `@mui/x-charts` bar chart; recent activity list |
+| Transactions (`app/dashboard/transactions/page.tsx`) | Search with icon, type and status selects, download button, table | `TextField` with search adornment, `Select` filters + date range, "Export CSV"; `Table` on desktop, `List` rows on phone; running balance column |
+| Virtual card (`app/dashboard/virtual-card/page.tsx`) | Gradient card, mono number with wide tracking | Card face component: navy gradient, "DEMO •••• 4821", "DEMO CARD, NOT VALID FOR PAYMENT", status chip, freeze `Switch`, actions |
+| Transfer pages (`domestic-transfer`, `wire-transfer`) | Single long forms | Stepper flow: details → review (amount, from, to, fees, delivery date) → done, with idempotent submit |
+| Admin pages (`app/admin/...`) | Lists of users, pending approvals | Staff console in the same shell with its own nav items and a "STAFF" label in the app bar |
+| Skeleton (`components/wireframe-loader.tsx`) | Full-page wireframe shown for a fixed 0.8–2 s | MUI `Skeleton` shaped like the content, shown **only while data loads** (no artificial delay) |
+| Toasts (`sonner`, top-right) | | MUI `Snackbar` (bottom, above the nav bar) |
+| Icons (lucide) | | `@mui/icons-material` (Rounded set) |
+| Font (Geist Sans/Mono) | | Geist Sans via `next/font` (self-hosted), tabular figures for money |
+
+## 2. Colour tokens
+
+Token names are what `src/theme/tokens.ts` exports (MD3 role names). Contrast ratios computed with the WCAG 2.1 relative-luminance formula in Phase 0; Phase 1 adds a unit test that recomputes every pair below from `src/theme/tokens.ts`, and axe re-checks rendered pages in every walkthrough.
+
+### Light
+
+| Token | Hex | Use |
+|---|---|---|
+| `primary` | #1B3A6B | Main buttons, active nav, links in headings |
+| `onPrimary` | #FFFFFF | Text/icons on primary |
+| `primaryContainer` | #DCE5F7 | Selected nav item, chips, tonal buttons |
+| `onPrimaryContainer` | #0E2448 | Text on primaryContainer |
+| `secondary` | #3A55C4 | Links, focus ring, secondary buttons |
+| `onSecondary` | #FFFFFF | |
+| `tertiary` (gold) | #D9A92B | Marketing CTAs, highlights. **Dark text only.** |
+| `onTertiary` | #2B2000 | |
+| `tertiaryContainer` | #FFF0C7 | Stats band, info callouts |
+| `onTertiaryContainer` | #3D2E00 | |
+| `surface` | #FFFFFF | Page background |
+| `surfaceContainer` | #F4F5F7 | Cards, side panels, nav rail/drawer |
+| `onSurface` | #1A1C20 | Body text |
+| `onSurfaceVariant` | #545964 | Secondary text, captions |
+| `outline` | #767A84 | Input borders, dividers that carry meaning (≥ 3:1) |
+| `outlineVariant` | #DADCE1 | Decorative dividers only |
+| `error` / `onError` | #B3261E / #FFFFFF | Errors, destructive buttons |
+| `success` | #1E6B3A | Credits, success states (always with an icon or sign) |
+| `warning` | #8A5300 | Pending, holds |
+| `demoBanner` / `onDemoBanner` | #FFE08A / #3D2E00 | The demo banner |
+
+| Pair | Ratio | AA (4.5 text / 3 UI) |
+|---|---|---|
+| onSurface on surface | 17.06 | ✓ |
+| onSurface on surfaceContainer | 15.64 | ✓ |
+| onSurfaceVariant on surface | 7.02 | ✓ |
+| onSurfaceVariant on surfaceContainer | 6.44 | ✓ |
+| onPrimary on primary | 11.27 | ✓ |
+| onPrimaryContainer on primaryContainer | 12.16 | ✓ |
+| secondary (link) on surface | 6.41 | ✓ |
+| secondary (link) on surfaceContainer | 5.88 | ✓ |
+| onSecondary on secondary | 6.41 | ✓ |
+| onTertiary on tertiary (gold) | 7.38 | ✓ |
+| onTertiaryContainer on tertiaryContainer | 11.67 | ✓ |
+| error on surface / onError on error | 6.54 | ✓ |
+| success on surface | 6.52 | ✓ |
+| warning on surface | 6.33 | ✓ |
+| outline on surface (UI) | 4.30 | ✓ (≥ 3) |
+| outline on surfaceContainer (UI) | 3.94 | ✓ (≥ 3) |
+| focus ring (secondary) on surface | 6.41 | ✓ (≥ 3) |
+| onDemoBanner on demoBanner | 10.24 | ✓ |
+
+### Dark
+
+| Token | Hex |
+|---|---|
+| `primary` / `onPrimary` | #AFC6FF / #0E2448 |
+| `secondary` (links) | #B8C4FF |
+| `tertiary` / `onTertiary` | #E9C35C / #2B2000 |
+| `surface` / `surfaceContainer` | #111318 / #1D2027 |
+| `onSurface` / `onSurfaceVariant` | #E6E7EA / #B6BAC4 |
+| `outline` | #8C909A |
+| `error` / `success` / `warning` | #FFB4AB / #7FD99B / #FFB95C |
+| `demoBanner` / `onDemoBanner` | #E9C35C / #2B2000 |
+
+| Pair | Ratio |
+|---|---|
+| onSurface on surface | 15.03 |
+| onSurface on surfaceContainer | 13.18 |
+| onSurfaceVariant on surface | 9.56 |
+| onSurfaceVariant on surfaceContainer | 8.39 |
+| primary on surface | 10.92 |
+| onPrimary on primary | 9.05 |
+| secondary (link) on surfaceContainer | 9.61 |
+| tertiary on surface | 10.99 |
+| onTertiary on tertiary / banner | 9.49 |
+| error / success / warning on surface | 10.94 / 10.88 / 10.92 |
+| outline on surface (UI) | 5.81 |
+
+Colour is never the only signal: credits show "+" and a "Credit" label (or icon with an accessible name), debits "−"; statuses use a chip with text.
+
+## 3. Type scale
+
+Font: **Geist Sans** (400, 500, 600), fallback `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`. Money uses `font-variant-numeric: tabular-nums` (Geist has tabular figures). Sizes in px / line height.
+
+| MD3 role (token) | Size / line | Weight | MUI variant |
+|---|---|---|---|
+| `displayLarge` | 57/64 | 400 | — (marketing only, custom) |
+| `displayMedium` | 45/52 | 500 | `h1` on landing hero (clamp to 36/44 on phones) |
+| `displaySmall` | 36/44 | 500 | landing section titles |
+| `headlineLarge` | 32/40 | 600 | `h1` in app pages (28/36 on phones) |
+| `headlineMedium` | 28/36 | 600 | `h2` |
+| `headlineSmall` | 24/32 | 600 | `h3`, balance amounts on cards |
+| `titleLarge` | 22/28 | 600 | `h4`, app bar title |
+| `titleMedium` | 16/24 | 600 | `h5`, card titles |
+| `titleSmall` | 14/20 | 600 | `h6`, `subtitle2` |
+| `bodyLarge` | 16/24 | 400 | `body1` (default), all inputs (16 px stops iOS zoom) |
+| `bodyMedium` | 14/20 | 400 | `body2` |
+| `bodySmall` | 12/16 | 400 | `caption` |
+| `labelLarge` | 14/20 | 600 | `button` (no uppercase) |
+| `labelMedium` | 12/16 | 600 | chips, nav labels |
+| `labelSmall` | 11/16 | 600 | badges (never for essential info) |
+
+Text scales with the browser setting (rem units); layouts tested at 200% zoom.
+
+## 4. Spacing (8 px grid)
+
+`theme.spacing(n) = 8n px`. Tokens: `space.half` 4 (icon gaps only), `space.1` 8, `space.2` 16, `space.3` 24, `space.4` 32, `space.5` 40, `space.6` 48, `space.8` 64. Page padding: 16 phone, 24 tablet, 32 desktop. Card padding 16 / 24. Section gap 24 / 32. Content max width 1200 (app), 1280 (landing).
+
+## 5. Shape (radius)
+
+Reference uses 8 px (`--radius: 0.5rem`). Tokens: `shape.xs` 4 (badges), `shape.sm` 8 (buttons, inputs, chips, menus; reference look), `shape.md` 12 (cards, snackbars), `shape.lg` 16 (FAB, bottom sheets, nav indicator), `shape.xl` 28 (dialogs), `shape.full` 9999 (avatars, pills, nav-rail active indicator).
+
+## 6. Elevation
+
+MD3 levels, tonal surfaces first, shadows light. Tokens `elevation.0`–`elevation.5` = 0, 1, 3, 6, 8, 12 dp.
+- Level 0 + `outlineVariant` border: cards, tables (reference cards are flat with a border).
+- Level 1: app bar when scrolled.
+- Level 2: menus, popovers, select lists.
+- Level 3: FAB, snackbars, dialogs, the demo banner (so it reads as above everything).
+- Dark mode uses lighter surface tones instead of heavier shadows.
+
+## 7. Breakpoints and navigation
+
+MUI breakpoints customised to MD3 window classes: `xs` 0, `sm` 600, `md` 840, `lg` 1200, `xl` 1600.
+
+| Window | Width | Member/staff navigation | Main action |
+|---|---|---|---|
+| Compact (phone) | < 600 | `BottomNavigation` (80 px), 4 destinations + "More": **Home, Accounts, Move money, Cards, More**; top `AppBar` with title, notifications, account menu | `Fab` "Move money" bottom-right, 16 px above the bottom nav (bottom: 80 + 16) |
+| Medium (tablet) | 600–1199 | **Navigation rail** (80 px) on the left with icons + labels; FAB in the rail's top slot | FAB in rail |
+| Expanded (desktop) | ≥ 1200 | Permanent **sidebar** `Drawer` 280 px: logo, member block (name, masked email), nav list, sign-out at the bottom (reference layout) | Extended FAB "Move money" at the top of the sidebar |
+
+Public pages: sticky top `AppBar`; under `md` the links move into a `Drawer`. Auth pages: see §8.
+
+Staff console uses the same shell with staff destinations (Members, Check reviews, Reversals, Disputes, Audit log) and a "STAFF" chip in the app bar; it has no FAB.
+
+## 8. Split-screen auth layout ("Clean Fintech Minimalism")
+
+| Window | Layout |
+|---|---|
+| ≥ 1200 | Two columns 5:7. Left **brand panel**: navy→blue gradient (#1B3A6B → #3A55C4), Stallion Crest logo, one-line promise, three plain points ("Simulated money, real banking flows", "Two-factor sign-in", "Built as a portfolio demo"), small crest pattern. Right: form centred, max width 440, on `surface`. |
+| 600–1199 | Compact brand strip on top (logo + one line, 120 px), form card below, max width 480. |
+| < 600 | Form only, with logo above the title; full-width fields; no card border. |
+
+Same fields everywhere: labels above (not placeholders), 56 px outlined `TextField`s, helper text under each field, show/hide password, full-width primary button, secondary link actions with ≥ 48 px targets. Identity fields carry "Demo data only, do not enter real information." MFA screen: 6 single-digit inputs that accept paste, plus "Use a recovery code".
+
+No trust claims like "Bank-Level Security" (reference login); nothing that implies a real bank.
+
+## 9. Demo banner placement
+
+- Rendered by the **root layout**, first element in `<body>`, outside every route group: present on public, auth, member and staff pages, errors and 404.
+- `position: sticky; top: 0`, `z-index: 1600` (above MUI app bar 1100, drawer 1200, modal 1300, snackbar 1400, tooltip 1500) so no dialog, menu or snackbar covers it. App bars stick **below** it (`top: var(--demo-banner-height)`), measured with a `ResizeObserver` because it can wrap to two lines on phones.
+- Text: "**Demo project. Not a real bank. No real money.**" with a "Learn more" link to `/about-this-demo`. `role="region"` with `aria-label="Demo notice"`. No close button. Min height 40 px, 16 px horizontal padding, `labelLarge` text, colours `demoBanner`/`onDemoBanner` (10.24:1).
+- The FAB and bottom nav are at the bottom of the screen and can't overlap it; a Playwright check asserts no overlap on every page at phone, tablet and desktop sizes.
+- No full-screen dialogs (they would sit under the banner awkwardly): phone flows that need a full screen are routes.
+- Also in the footer ("Stallion Crest is a demo project. Not a real bank. No real money. No real deposits, no insurance, no real routing number.") and in page metadata (title suffix " · Demo", description starts with "Demo project.").
+
+## 10. Money formatting and clipping
+
+- Source of truth: integer cents. One formatter, `formatCents(cents, { sign })` in `src/utils/money.ts`: splits with integer math (no `/ 100` float), groups the dollars with `Intl.NumberFormat("en-US")`, returns "$1,234.56". Negative uses the real minus sign: "−$12.34".
+- Signed lists: "+$40.00" (credit, `success` colour + "Credit" text for screen readers), "−$40.00" (debit, `onSurface`). Pending items in `warning` with a "Pending" chip.
+- Input: a text field with `inputMode="decimal"`, "$" adornment, parsing by string (`parseDollarsToCents("1,234.5") → 123450`), rejects more than 2 decimals; the API gets cents.
+- Two balances on account screens: **Available** (large) and **Ledger** ("Current balance"), with a hold note when they differ.
+- Never clipped: amounts use `white-space: nowrap`, `tabular-nums`, no `text-overflow: ellipsis`; the label wraps or moves above the amount instead. Large balances step down one type size with `clamp()`; tables put amounts in right-aligned columns with `min-width: max-content`. Tested with $99,999,999.99 at 320 px wide; the walkthrough asserts `scrollWidth ≤ clientWidth` on every amount element (`data-amount`).
+- Masking: account "••••1234", card "DEMO •••• 4821", routing "990000001 (DEMO)". Balance hide toggle (reference) kept; hidden state shows "••••••" with an accessible label "Balance hidden".
+
+## 11. Components and states
+
+- **Buttons:** `contained` (primary action, one per view), `outlined`, `text`; min height **48 px** (MUI default 36.5 is overridden), labels sentence case, no uppercase. Destructive actions use `error` and a confirm dialog.
+- **Icon buttons, checkboxes, radios, switches:** 48 × 48 hit area.
+- **Lists/nav items:** min height 48 (56 with two lines).
+- **Text fields:** outlined, 56 px, label always visible, error text under the field plus `aria-describedby`.
+- **Snackbars:** bottom centre on phones (above the bottom nav), bottom left on desktop; 4–6 s; never the only place an error appears for a form.
+- **Skeletons:** shaped like the content, shown only during loading; `aria-busy` on the region.
+- **Dialogs:** confirmations and short forms; focus trapped; `shape.xl`.
+- **Chips:** status (Pending, Posted, Returned, Frozen, On hold) with text, not colour only.
+- **Empty states:** icon, one sentence, one action.
+- **Focus:** visible 3 px `secondary` outline with 2 px offset on every interactive element.
+- **Motion:** 150–250 ms, standard easing; respects `prefers-reduced-motion`; no hover scaling (reference scales every link/button on hover; dropped).
+
+## 12. Conflicts between the reference and our rules
+
+Listed for the owner. In each case the rule wins and the reference is adapted, unless you say otherwise.
+
+| # | Reference does | Rule | What we do |
+|---|---|---|---|
+| R1 | Brand "American Horizon", its logo (`americanh-logo.*`, `skyflex-logo.tsx`), people photos | Replace any name/logo/branding | Stallion Crest wordmark + crest mark (new SVG); no reference images reused |
+| R2 | Products page says "FDIC insured" | No regulator claims | Removed; replaced by the demo notice |
+| R3 | White text on the blue→gold gradient (2.25:1 on gold) | WCAG AA | Gradients navy→blue only; gold carries dark text |
+| R4 | Borders #DEDEDE on white (1.35:1) used on inputs | 3:1 for UI components | Inputs use `outline` #767A84 (4.30:1); light borders only for decoration |
+| R5 | Token persisted in `localStorage` via `redux-persist` | httpOnly cookies, no tokens in browser storage | Nothing persisted; cookies only |
+| R6 | Balances as floats (`toLocaleString()` + ".00") and `initialDeposit` set by admin | Integer cents; no balance editing | Ledger-derived cents and `formatCents` |
+| R7 | Artificial 0.8–2 s loader before every page | Speed budget (2.5 s on phone) | Skeletons only while loading |
+| R8 | Sidebar from 1024 px, hamburger overlay below | MD3 nav bar / rail / sidebar | §7 |
+| R9 | 36–40 px icon buttons and some 40 px buttons | 48 px targets | Overrides in the theme |
+| R10 | "Bank-Level Security" and "24/7 Support" claims on the login | Nothing implying a real bank | Neutral demo-appropriate points (§8) |
+| R11 | Wire transfer form asks for a routing number | Only the demo routing number | External accounts are simulated; routing always the demo number; no wire product in scope |
+| R12 | Exchange-rate table on the landing page | No real-looking financial data | Dropped |
