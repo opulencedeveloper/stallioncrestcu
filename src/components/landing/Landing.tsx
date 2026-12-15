@@ -115,7 +115,7 @@ export default function Landing() {
         </Container>
       </Box>
 
-      <Container component="section" id="products" aria-labelledby="products-title" maxWidth="lg" sx={{ py: { xs: 6, md: 8 }, scrollMarginTop: 120 }}>
+      <Container component="section" id="products" aria-labelledby="products-title" maxWidth="lg" sx={{ py: { xs: 6, md: 8 } }}>
         <Typography id="products-title" variant="h2" sx={{ mb: 1 }}>
           {productsContent.title}
         </Typography>
@@ -143,7 +143,7 @@ export default function Landing() {
         </Grid>
       </Container>
 
-      <Box component="section" id="how-it-works" aria-labelledby="how-title" sx={{ bgcolor: "surfaceContainer", py: { xs: 6, md: 8 }, scrollMarginTop: 120 }}>
+      <Box component="section" id="how-it-works" aria-labelledby="how-title" sx={{ bgcolor: "surfaceContainer", py: { xs: 6, md: 8 } }}>
         <Container maxWidth="lg">
           <Typography id="how-title" variant="h2" sx={{ mb: 4 }}>
             {howItWorksContent.title}
@@ -169,7 +169,7 @@ export default function Landing() {
         </Container>
       </Box>
 
-      <Container component="section" id="faq" aria-labelledby="faq-title" maxWidth="md" sx={{ py: { xs: 6, md: 8 }, scrollMarginTop: 120 }}>
+      <Container component="section" id="faq" aria-labelledby="faq-title" maxWidth="md" sx={{ py: { xs: 6, md: 8 } }}>
         <Typography id="faq-title" variant="h2" sx={{ mb: 3 }}>
           {faqContent.title}
         </Typography>
@@ -180,7 +180,7 @@ export default function Landing() {
                 {item.q}
               </Typography>
             </AccordionSummary>
-            <AccordionDetails id={`faq-${index}-content`}>
+            <AccordionDetails>
               <Typography color="text.secondary">{item.a}</Typography>
             </AccordionDetails>
           </Accordion>

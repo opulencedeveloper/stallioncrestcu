@@ -2,7 +2,7 @@
 
 import { createTheme } from "@mui/material/styles";
 import NextLink from "next/link";
-import { breakpointTokens, colorTokens as c, minTargetPx, shapeTokens, spacingUnit } from "./tokens";
+import { breakpointTokens, colorTokens as c, demoBannerHeightVar, minTargetPx, shapeTokens, spacingUnit } from "./tokens";
 
 declare module "@mui/material/styles" {
   interface Palette {
@@ -77,6 +77,9 @@ export const theme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: {
+        // Anchors and keyboard focus stop below the sticky demo banner and
+        // app bar instead of under them.
+        html: { scrollPaddingTop: `calc(var(${demoBannerHeightVar}, 40px) + 72px)` },
         // Money and other figures line up in columns.
         "[data-amount], .tabular": { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
         "@media (prefers-reduced-motion: reduce)": {
