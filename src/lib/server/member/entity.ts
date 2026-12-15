@@ -1,6 +1,7 @@
 import mongoose, { Schema } from "mongoose";
+import { mfaSchema } from "../mfa/entity";
 import { MemberStatus } from "./enum";
-import { IEmailVerification, IMember, IMemberAddress } from "./interface";
+import { IEmailVerification, IMember, IMemberAddress, IPasswordReset } from "./interface";
 
 const addressSchema = new Schema<IMemberAddress>(
   {
@@ -19,6 +20,16 @@ const emailVerificationSchema = new Schema<IEmailVerification>(
     sentAt: { type: Date, required: true },
     attempts: { type: Number, required: true, default: 0 },
     inboxTokenHash: { type: String, default: null },
+  },
+  { _id: false },
+);
+
+const passwordResetSchema = new Schema<IPasswordReset>(
+  {
+    codeHash: { type: String, required: true },
+    expiresAt: { type: Date, required: true },
+    sentAt: { type: Date, required: true },
+    attempts: { type: Number, required: true, default: 0 },
   },
   { _id: false },
 );
@@ -43,6 +54,11 @@ const memberSchema = new Schema<IMember>(
     emailVerifiedAt: { type: Date, default: null },
     // Present only while a sign-up waits for its code.
     emailVerification: { type: emailVerificationSchema, select: false, default: null },
+    // Present only while a reset waits for its code.
+    passwordReset: { type: passwordResetSchema, select: false, default: null },
+    mfa: { type: mfaSchema, select: false, default: () => ({}) },
+    // Raised by a password reset: a sign-in begun before it can't finish (D28).
+    securityVersion: { type: Number, required: true, default: 0 },
     termsAcceptedAt: { type: Date, required: true },
     lastSignInAt: { type: Date, default: null },
   },
@@ -54,6 +70,8 @@ const memberSchema = new Schema<IMember>(
         const out = ret as Record<string, unknown>;
         delete out.passwordHash;
         delete out.emailVerification;
+        delete out.passwordReset;
+        delete out.mfa;
         return out;
       },
     },

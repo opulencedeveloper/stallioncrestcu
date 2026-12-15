@@ -23,6 +23,12 @@ class RateLimiter {
     return this.take(bucket, utils.sha256(subject.toLowerCase()));
   }
 
+  // Starts an account's window over. Only for someone who has just proved
+  // they own the account (a completed password reset, D27).
+  public async resetAccount(bucket: RateLimitBucket, subject: string) {
+    await RateLimit.deleteOne({ key: `${bucket}:${utils.sha256(subject.toLowerCase())}` });
+  }
+
   private async take(bucket: RateLimitBucket, subject: string): Promise<GuardCheck> {
     const { limit, windowMs } = config.security.rateLimits[bucket];
     await connectDB();

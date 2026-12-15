@@ -1,4 +1,5 @@
 import { HydratedDocument } from "mongoose";
+import { IMfa } from "../mfa/interface";
 import { MemberStatus } from "./enum";
 
 // Fake data only (PROJECT_SPEC.md safeguards): every field is labeled demo
@@ -20,6 +21,13 @@ export interface IEmailVerification {
   inboxTokenHash: string | null;
 }
 
+export interface IPasswordReset {
+  codeHash: string;
+  expiresAt: Date;
+  sentAt: Date;
+  attempts: number;
+}
+
 export interface IMember {
   email: string;
   passwordHash: string;
@@ -34,6 +42,9 @@ export interface IMember {
   status: MemberStatus;
   emailVerifiedAt?: Date | null;
   emailVerification?: IEmailVerification | null;
+  passwordReset?: IPasswordReset | null;
+  mfa: IMfa;
+  securityVersion: number;
   termsAcceptedAt: Date;
   lastSignInAt?: Date | null;
   createdAt: Date;

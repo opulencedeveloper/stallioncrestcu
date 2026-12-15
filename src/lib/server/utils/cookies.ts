@@ -4,15 +4,19 @@ import { CookieName, CookiePrefix } from "./enum";
 // Cookie names and attributes (architecture.md §5.1). Kept free of database
 // and native modules so src/proxy.ts can use it.
 
-const REFRESH_PATH = "/api/v1/auth/refresh";
+// Each refresh cookie is sent to its own refresh route only.
+const REFRESH_PATHS: Partial<Record<CookieName, string>> = {
+  [CookieName.MemberRefresh]: "/api/v1/auth/refresh",
+  [CookieName.StaffRefresh]: "/api/v1/staff/auth/refresh",
+};
 
 class Cookies {
   // "__Host-sc_at" everywhere except http://localhost, where browsers refuse
   // Secure and prefixed cookies and the bare name is used. The refresh
-  // cookie is "__Secure-": "__Host-" would force Path=/.
+  // cookies are "__Secure-": "__Host-" would force Path=/.
   public name(name: CookieName) {
     if (config.security.isLocalHttp) return name;
-    return `${name === CookieName.MemberRefresh ? CookiePrefix.Secure : CookiePrefix.Host}${name}`;
+    return `${REFRESH_PATHS[name] ? CookiePrefix.Secure : CookiePrefix.Host}${name}`;
   }
 
   public options(name: CookieName, maxAgeSeconds: number) {
@@ -22,7 +26,7 @@ class Cookies {
       httpOnly: name !== CookieName.Csrf,
       secure: !config.security.isLocalHttp,
       sameSite: "strict" as const,
-      path: name === CookieName.MemberRefresh ? REFRESH_PATH : "/",
+      path: REFRESH_PATHS[name] ?? "/",
       maxAge: maxAgeSeconds,
     };
   }

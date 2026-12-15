@@ -11,6 +11,7 @@ export enum AuditActorType {
 export enum AuditTargetType {
   Member = "member",
   Session = "session",
+  Staff = "staff",
 }
 
 export enum AuditOutcome {
@@ -34,5 +35,24 @@ export enum AuditAction {
   RefreshFailure = "auth.refresh.failure",
   RefreshReuseDetected = "auth.refresh.reuse_detected",
   SessionExpired = "auth.session.expired",
+  // Phase 1B. The staff sign-in events use the same names with a staff
+  // actor or target.
+  SignInMfaRequired = "auth.sign_in.mfa_required",
+  SignInLocked = "auth.sign_in.locked",
+  NewDevice = "auth.sign_in.new_device",
+  MfaFailure = "auth.mfa.failure",
+  MfaSetupStarted = "auth.mfa.setup_started",
+  MfaEnabled = "auth.mfa.enabled",
+  MfaDisabled = "auth.mfa.disabled",
+  RecoveryCodeUsed = "auth.mfa.recovery_code_used",
+  RecoveryCodesReplaced = "auth.mfa.recovery_codes_replaced",
+  PasswordResetRequested = "auth.password_reset.requested",
+  PasswordResetFailure = "auth.password_reset.failure",
+  PasswordResetDone = "auth.password_reset.done",
+  SessionRevoked = "auth.session.revoked",
+  OtherSessionsRevoked = "auth.session.others_revoked",
+  StaffMfaSetupRequired = "staff.sign_in.mfa_setup_required",
+  StaffPermissionDenied = "staff.permission.denied",
+  SeedStaffCreated = "seed.staff.created",
   SeedMemberCreated = "seed.member.created",
 }

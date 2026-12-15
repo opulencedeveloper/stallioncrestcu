@@ -46,6 +46,35 @@ class Email {
     });
   }
 
+  // `inboxTokenHash` is null unless the browser asking is a known device of
+  // this member (D26): the code must not be readable by whoever typed the
+  // address.
+  public sendPasswordResetCode(to: string, code: string, inboxTokenHash: string | null) {
+    const minutes = config.passwordReset.expiresInSeconds / 60;
+    return this.send({
+      to,
+      template: EmailTemplate.PasswordResetCode,
+      subject: `Your ${config.app.shortName} (demo) password reset code`,
+      text: [
+        `Your password reset code is ${code}.`,
+        `It expires in ${minutes} minutes. Don't share it with anyone.`,
+        "If you didn't ask to reset your password, you can ignore this message. Your password hasn't changed.",
+        `${config.app.shortName} is a demo project. Not a real bank. No real money.`,
+      ].join("\n\n"),
+      inboxTokenHash,
+    });
+  }
+
+  public sendSecurityAlert(to: string, title: string, body: string, inboxTokenHash: string | null) {
+    return this.send({
+      to,
+      template: EmailTemplate.SecurityAlert,
+      subject: `${title} · ${config.app.shortName} (demo)`,
+      text: [body, `${config.app.shortName} is a demo project. Not a real bank. No real money.`].join("\n\n"),
+      inboxTokenHash,
+    });
+  }
+
   // What the owner of an address that already has a membership would get
   // if someone tried to sign up with it. No code, nothing to act on.
   public sendExistingMembershipNotice(to: string, inboxTokenHash: string | null) {

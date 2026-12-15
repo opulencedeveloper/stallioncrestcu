@@ -1,4 +1,5 @@
 import "server-only";
+import { Permission, StaffRole } from "../staff/enum";
 
 // The only place environment variables are read (CONVENTIONS.md §7).
 // Read lazily so a missing variable fails the request that needs it,
@@ -27,7 +28,17 @@ const config = {
     signInPath: "/sign-in",
     redirectToParam: "redirectTo",
     // Pages only signed-in members can open (see src/proxy.ts).
-    memberPaths: ["/dashboard"],
+    memberPaths: ["/dashboard", "/security"],
+    // The code step of a member's sign-in: opens only with a pending one.
+    mfaPath: "/mfa",
+    // The staff console. Everything under /staff needs a staff session,
+    // except its own sign-in steps (see src/proxy.ts).
+    staff: {
+      homePath: "/staff",
+      signInPath: "/staff/sign-in",
+      mfaPath: "/staff/mfa",
+      setupMfaPath: "/staff/setup-mfa",
+    },
     // Pages a signed-in member is sent away from, to the dashboard.
     signedOutOnlyPaths: ["/sign-in", "/sign-up"],
   },
@@ -84,6 +95,10 @@ const config = {
       // Signed out this long after sign-in, whatever the activity (Q16).
       absoluteLifetimeMs: 12 * 60 * MINUTE_MS,
     },
+    staff: {
+      idleTimeoutMs: 15 * MINUTE_MS,
+      absoluteLifetimeMs: 8 * 60 * MINUTE_MS,
+    },
     // Two tabs refreshing at once both present the same refresh token; the
     // loser gets a 401 without the session being revoked, if it comes within
     // this window. Later reuse of a rotated token revokes the family.
@@ -115,6 +130,78 @@ const config = {
     maxAttempts: 5,
     resendCooldownSeconds: 60,
   },
+  passwordReset: {
+    expiresInSeconds: 15 * 60,
+    maxAttempts: 5,
+    resendCooldownSeconds: 60,
+  },
+  // Too many wrong passwords or codes for one email lock its sign-in
+  // (architecture.md §5.4, D27).
+  lockout: {
+    maxFailures: 5,
+    windowMs: 15 * MINUTE_MS,
+    lockMs: 15 * MINUTE_MS,
+  },
+  // Two-factor sign-in (TOTP, RFC 6238).
+  mfa: {
+    // Shown in the authenticator app next to the account.
+    issuer: "Stallion Crest (demo)",
+    digits: 6,
+    periodSeconds: 30,
+    // Codes one step early or late are accepted (clocks differ).
+    windowSteps: 1,
+    // RFC 4226 recommends 160 bits.
+    secretBytes: 20,
+    qrCodeWidthPx: 240,
+    // An unconfirmed setup expires and changes nothing.
+    setupExpiresInSeconds: 10 * 60,
+    // Time to enter the code after the password.
+    pendingSeconds: 5 * 60,
+    // Staff's first sign-in: time to set up an authenticator app.
+    staffSetupSeconds: 10 * 60,
+    recoveryCodes: {
+      count: 10,
+      // No look-alikes (0/O, 1/I). 10 characters are 50 random bits.
+      alphabet: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+      groupLength: 5,
+      groups: 2,
+    },
+  },
+  notifications: {
+    maxListed: 50,
+  },
+  staff: {
+    // Who may do what: exactly the table in architecture.md §6 (a test
+    // compares them). No permission sets or edits a balance: none exists.
+    rolePermissions: {
+      [StaffRole.Teller]: [
+        Permission.StaffHome,
+        Permission.MembersRead,
+        Permission.HoldsManage,
+        Permission.CheckDepositsReview,
+        Permission.ReversalsRequest,
+      ],
+      [StaffRole.Support]: [
+        Permission.StaffHome,
+        Permission.MembersRead,
+        Permission.MembersLock,
+        Permission.MemberSessionsRevoke,
+        Permission.AuditReadOwn,
+      ],
+      [StaffRole.ComplianceAdmin]: [
+        Permission.StaffHome,
+        Permission.MembersRead,
+        Permission.HoldsManage,
+        Permission.CheckDepositsReview,
+        Permission.MembersLock,
+        Permission.MemberSessionsRevoke,
+        Permission.ReversalsRequest,
+        Permission.ReversalsApprove,
+        Permission.DisputesResolve,
+        Permission.AuditReadAll,
+      ],
+    } as Record<StaffRole, readonly Permission[]>,
+  },
   demoInbox: {
     // The cookie that ties this browser to the messages of the sign-ups it
     // started. Short-lived: the inbox is only for finishing a sign-up.
@@ -128,7 +215,7 @@ const config = {
     transport: "log" as const,
     outboxRetentionDays: 30,
   },
-  // Secrets stored for members (TOTP secrets, Phase 1B) are sealed with
+  // TOTP secrets of members and staff are sealed with
   // this key: 32 random bytes, base64 (openssl rand -base64 32).
   secrets: {
     get encryptionKey() {
@@ -150,6 +237,18 @@ const config = {
       return [1, 2].map((n) => ({
         email: requireEnv(`SEED_MEMBER_${n}_EMAIL`),
         password: requireEnv(`SEED_MEMBER_${n}_PASSWORD`),
+      }));
+    },
+    get staff() {
+      return [
+        { role: StaffRole.ComplianceAdmin, prefix: "SEED_ADMIN" },
+        { role: StaffRole.Teller, prefix: "SEED_TELLER" },
+        { role: StaffRole.Support, prefix: "SEED_SUPPORT" },
+      ].map(({ role, prefix }) => ({
+        role,
+        prefix,
+        email: requireEnv(`${prefix}_EMAIL`),
+        password: requireEnv(`${prefix}_PASSWORD`),
       }));
     },
     // The seed refuses databases whose names end like these: tests and the
@@ -174,6 +273,22 @@ const config = {
       refresh: { limit: 60, windowMs: 15 * MINUTE_MS },
       demoInbox: { limit: 60, windowMs: 15 * MINUTE_MS },
       me: { limit: 600, windowMs: 15 * MINUTE_MS },
+      mfa: { limit: 20, windowMs: 15 * MINUTE_MS },
+      mfaAccount: { limit: 10, windowMs: 15 * MINUTE_MS },
+      forgotPassword: { limit: 10, windowMs: 60 * MINUTE_MS },
+      forgotPasswordAccount: { limit: 5, windowMs: 60 * MINUTE_MS },
+      resetPassword: { limit: 20, windowMs: 15 * MINUTE_MS },
+      resetPasswordAccount: { limit: 10, windowMs: 15 * MINUTE_MS },
+      mfaSettings: { limit: 60, windowMs: 15 * MINUTE_MS },
+      sessions: { limit: 300, windowMs: 15 * MINUTE_MS },
+      notifications: { limit: 300, windowMs: 15 * MINUTE_MS },
+      staffSignIn: { limit: 20, windowMs: 15 * MINUTE_MS },
+      staffSignInAccount: { limit: 10, windowMs: 15 * MINUTE_MS },
+      staffMfa: { limit: 20, windowMs: 15 * MINUTE_MS },
+      staffMfaAccount: { limit: 10, windowMs: 15 * MINUTE_MS },
+      staffMfaSetup: { limit: 30, windowMs: 15 * MINUTE_MS },
+      staffRefresh: { limit: 60, windowMs: 15 * MINUTE_MS },
+      staffMe: { limit: 600, windowMs: 15 * MINUTE_MS },
     },
     // Each argon2 hash takes 19 MiB; more at once wait their turn.
     maxConcurrentHashes: 4,

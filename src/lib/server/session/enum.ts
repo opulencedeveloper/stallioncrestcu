@@ -5,6 +5,9 @@ export enum SessionSubjectType {
 
 export enum SessionRevokedReason {
   SignOut = "sign_out",
+  // Ended by the member from their list of sessions.
+  RevokedByMember = "revoked_by_member",
+  PasswordReset = "password_reset",
   RefreshReuse = "refresh_reuse",
   IdleTimeout = "idle_timeout",
   AbsoluteTimeout = "absolute_timeout",

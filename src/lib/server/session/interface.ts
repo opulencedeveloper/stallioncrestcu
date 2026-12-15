@@ -36,6 +36,18 @@ export interface INewSession {
   userAgent: string;
   ip: string;
   absoluteLifetimeMs: number;
+  // When the sign-in included a two-factor code.
+  mfaVerifiedAt?: Date | null;
+}
+
+// One of the member's own sessions, as their Security page shows it. No
+// token hashes and no family id.
+export interface ISessionDto {
+  id: string;
+  label: string;
+  ipPrefix: string;
+  lastUsedAt: string;
+  isCurrent: boolean;
 }
 
 export type RefreshResult =

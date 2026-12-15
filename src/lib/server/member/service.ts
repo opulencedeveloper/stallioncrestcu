@@ -4,7 +4,7 @@ import config from "../config";
 import { logger } from "../utils/logger";
 import Member from "./entity";
 import { MemberStatus } from "./enum";
-import { IEmailVerification, INewMember, MemberDocument } from "./interface";
+import { IEmailVerification, INewMember, IPasswordReset, MemberDocument } from "./interface";
 
 const DUPLICATE_KEY = 11000;
 
@@ -22,7 +22,53 @@ class MemberService {
   }
 
   async findByEmailForSignIn(email: string): Promise<MemberDocument | null> {
-    return Member.findOne({ email: email.toLowerCase() }).select("+passwordHash +emailVerification");
+    return Member.findOne({ email: email.toLowerCase() }).select("+passwordHash +emailVerification +mfa");
+  }
+
+  async findActiveById(memberId: string): Promise<MemberDocument | null> {
+    return Member.findOne({ _id: memberId, status: MemberStatus.Active });
+  }
+
+  async findActiveWithPassword(memberId: string): Promise<MemberDocument | null> {
+    return Member.findOne({ _id: memberId, status: MemberStatus.Active }).select("+passwordHash");
+  }
+
+  // Only active members: an unverified one can't use a reset to get around
+  // email verification, and a closed or staff-locked one can't get back in.
+  async findActiveByEmailWithReset(email: string): Promise<MemberDocument | null> {
+    return Member.findOne({ email: email.toLowerCase(), status: MemberStatus.Active }).select("+passwordReset");
+  }
+
+  async setPasswordReset(memberId: string, passwordReset: IPasswordReset) {
+    await Member.updateOne({ _id: memberId, status: MemberStatus.Active }, { $set: { passwordReset } });
+  }
+
+  // Atomically uses one attempt at this code; false once they are used up.
+  async consumeResetAttempt(memberId: string, codeHash: string): Promise<boolean> {
+    const result = await Member.updateOne(
+      {
+        _id: memberId,
+        "passwordReset.codeHash": codeHash,
+        "passwordReset.attempts": mongoose.trusted({ $lt: config.passwordReset.maxAttempts }),
+      },
+      { $inc: { "passwordReset.attempts": 1 } },
+    );
+    return result.modifiedCount === 1;
+  }
+
+  // Swaps the password and uses up the code in one update, so a code works
+  // once. Two-factor stays on; an unconfirmed setup is dropped.
+  async resetPassword(memberId: string, codeHash: string, passwordHash: string): Promise<boolean> {
+    const result = await Member.updateOne(
+      { _id: memberId, status: MemberStatus.Active, "passwordReset.codeHash": codeHash },
+      { $set: { passwordHash, passwordReset: null, "mfa.setup": null }, $inc: { securityVersion: 1 } },
+    );
+    return result.modifiedCount === 1;
+  }
+
+  async securityVersion(memberId: string): Promise<number | null> {
+    const member = await Member.findOne({ _id: memberId, status: MemberStatus.Active }, { securityVersion: 1 });
+    return member ? member.securityVersion : null;
   }
 
   // A new membership application, waiting for its email code. A Demo ID

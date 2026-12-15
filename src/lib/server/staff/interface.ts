@@ -1,0 +1,37 @@
+import { HydratedDocument } from "mongoose";
+import { IMfa } from "../mfa/interface";
+import { StaffRole, StaffStatus } from "./enum";
+
+// Created by the seed only (Q7): there is no staff sign-up and no staff
+// password reset page.
+export interface IStaff {
+  email: string;
+  name: string;
+  passwordHash: string;
+  role: StaffRole;
+  status: StaffStatus;
+  mfa: IMfa;
+  securityVersion: number;
+  lastSignInAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type StaffDocument = HydratedDocument<IStaff>;
+
+export interface INewStaff {
+  email: string;
+  name: string;
+  passwordHash: string;
+  role: StaffRole;
+}
+
+export interface IStaffSignInInput {
+  email: string;
+  password: string;
+}
+
+export interface IStaffProfileDto {
+  name: string;
+  role: StaffRole;
+}

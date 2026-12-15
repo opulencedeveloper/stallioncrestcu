@@ -79,7 +79,7 @@ describe("SEC-002: cookie names and flags", () => {
     vi.spyOn(config.app, "url", "get").mockReturnValue(url);
     for (const name of Object.values(CookieName)) {
       expect(cookies.options(name, 60), name).toMatchObject({ secure: true, sameSite: "strict", httpOnly: name !== CookieName.Csrf });
-      expect(cookies.name(name)).toMatch(name === CookieName.MemberRefresh ? /^__Secure-/ : /^__Host-/);
+      expect(cookies.name(name)).toMatch([CookieName.MemberRefresh, CookieName.StaffRefresh].includes(name) ? /^__Secure-/ : /^__Host-/);
     }
   });
   it("drops Secure only on http://localhost, where browsers refuse it", () => {

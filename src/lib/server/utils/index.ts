@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { unstable_rethrow } from "next/navigation";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import config from "../config";
 import { MessageResponse } from "./enum";
 import { CustomHttpResponse, Handler } from "./interface";
@@ -57,6 +57,26 @@ class Utils {
         }
       });
     };
+  }
+
+  // Work that only a real account causes (a lock notice, a reset code) runs
+  // once the answer is on its way, so a known email never answers slower
+  // than an unknown one (D30). Outside Next.js (tests call route handlers
+  // directly) it simply runs before the answer.
+  public async afterResponse(work: () => Promise<void>) {
+    const context = requestContext.get();
+    const run = async () => {
+      try {
+        await (context ? requestContext.run(context, work) : work());
+      } catch (error) {
+        logger.error("Work after the response failed", error);
+      }
+    };
+    try {
+      after(run);
+    } catch {
+      await run();
+    }
   }
 
   // Set by src/proxy.ts on every request; generated here when a route is

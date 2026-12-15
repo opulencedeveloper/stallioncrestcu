@@ -3,6 +3,10 @@ export enum MessageResponse {
   Success = "success",
   // Sign-in with the right password, but the email isn't verified yet.
   VerifyEmail = "verify_email",
+  // Right password; the two-factor code comes next (/mfa).
+  MfaRequired = "mfa_required",
+  // Staff only: right password, but two-factor must be set up first.
+  MfaSetupRequired = "mfa_setup_required",
 }
 
 export enum LogLevel {
@@ -17,6 +21,11 @@ export enum LogLevel {
 export enum TokenAudience {
   MemberAccess = "member-access",
   StaffAccess = "staff-access",
+  // Between the right password and the code: each opens its own step only
+  // (architecture.md D28).
+  MemberMfa = "member-mfa",
+  StaffMfa = "staff-mfa",
+  StaffMfaSetup = "staff-mfa-setup",
 }
 
 // Cookie names without their prefix (see auth.cookieName and
@@ -31,6 +40,12 @@ export enum CookieName {
   // the client's silent refresh. Grants nothing by itself.
   SignedIn = "sc_signed_in",
   DemoInbox = "sc_inbox",
+  MemberMfa = "sc_mfa",
+  StaffAccess = "sc_staff_at",
+  StaffRefresh = "sc_staff_rt",
+  StaffSignedIn = "sc_staff_signed_in",
+  StaffMfa = "sc_staff_mfa",
+  StaffMfaSetup = "sc_staff_setup",
 }
 
 // Where each cookie is sent. "__Host-" needs Path=/; the refresh cookie
@@ -52,4 +67,20 @@ export enum RateLimitBucket {
   Refresh = "refresh",
   DemoInbox = "demoInbox",
   Me = "me",
+  Mfa = "mfa",
+  MfaAccount = "mfaAccount",
+  ForgotPassword = "forgotPassword",
+  ForgotPasswordAccount = "forgotPasswordAccount",
+  ResetPassword = "resetPassword",
+  ResetPasswordAccount = "resetPasswordAccount",
+  MfaSettings = "mfaSettings",
+  Sessions = "sessions",
+  Notifications = "notifications",
+  StaffSignIn = "staffSignIn",
+  StaffSignInAccount = "staffSignInAccount",
+  StaffMfa = "staffMfa",
+  StaffMfaAccount = "staffMfaAccount",
+  StaffMfaSetup = "staffMfaSetup",
+  StaffRefresh = "staffRefresh",
+  StaffMe = "staffMe",
 }
