@@ -1,0 +1,759 @@
+{
+  "phase": "1A",
+  "mode": "production build",
+  "network": "no throttling",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "project": "phone",
+  "startedAt": "2026-12-15T08:40:16.870Z",
+  "endedAt": "2026-12-15T08:44:40.440Z",
+  "counts": {
+    "planned": 31,
+    "run": 31,
+    "passed": 31,
+    "failed": 0,
+    "notRun": 0,
+    "consoleErrors": 0,
+    "cspViolations": 0,
+    "documentsChecked": 62
+  },
+  "runErrors": [],
+  "steps": [
+    {
+      "name": "Landing page: banner, footer notice, no regulator terms, noindex",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:17.110Z",
+      "durationMs": 1283,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 15,
+          "amountsChecked": 1,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Every page: noindex, security headers, a fresh CSP nonce per load, banner on top, no regulator terms",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:18.393Z",
+      "durationMs": 6953,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 8,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/about-this-demo",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 9,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/demo-inbox",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 10,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/sign-in",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 12,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/sign-up",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 21,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/verify-email",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 12,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/demo-inbox",
+          "state": "loading",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 9,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Header links open real pages and Back returns",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:25.347Z",
+      "durationMs": 789,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Mobile menu links open real pages and Back returns (desktop: no menu button, every link is in the header)",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:26.136Z",
+      "durationMs": 5857,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/",
+          "state": "menu open",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 7,
+          "amountsChecked": 1,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/",
+          "state": "anchor",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 15,
+          "amountsChecked": 1,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Footer links open real pages and Back returns",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:31.994Z",
+      "durationMs": 1308,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Landing page buttons, banner link and questions work",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:33.303Z",
+      "durationMs": 3232,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/",
+          "state": "questions open",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 15,
+          "amountsChecked": 1,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Links between the sign-in and sign-up pages and the logo work",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:36.535Z",
+      "durationMs": 2781,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 4,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Unknown URL shows the styled not-found page",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:39.316Z",
+      "durationMs": 1452,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/no-such-page Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "documentsChecked": 2,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/no-such-page",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 10,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Sign-up: the empty form shows an error on every required field and sends nothing",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:40.830Z",
+      "durationMs": 1700,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/sign-up",
+          "state": "form errors",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 21,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Sign-up: bad email, non-fictional phone, under-18 date, short password and unchecked terms each show their own error and send nothing",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:42.531Z",
+      "durationMs": 1192,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Sign up with valid fake data",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:43.770Z",
+      "durationMs": 1652,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/verify-email",
+          "state": "code sent",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 11,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Read the code in the demo inbox",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:45.423Z",
+      "durationMs": 298,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 0,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/demo-inbox",
+          "state": "with a message",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 10,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Verify: a wrong code shows the generic message",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:45.722Z",
+      "durationMs": 507,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/auth/verify-email Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ],
+      "documentsChecked": 0,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/verify-email",
+          "state": "wrong code",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 11,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Verify: resend is disabled with a countdown, then sends a new code to the demo inbox",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:40:46.229Z",
+      "durationMs": 60600,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/auth/verify-email Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ],
+      "documentsChecked": 0,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Verify with the new code and land on member home (greeting, Demo ID, accounts notice, no dollar amounts)",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:41:46.831Z",
+      "durationMs": 846,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 0,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/dashboard",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 8,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Signed in: the sign-in and sign-up pages redirect to member home",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:41:47.677Z",
+      "durationMs": 4248,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 5,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/dashboard",
+          "state": "loading",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 8,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Sign out",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:41:51.926Z",
+      "durationMs": 685,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Signed-out member home goes to sign-in with redirectTo, and signing in returns to the original page",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:41:52.613Z",
+      "durationMs": 1453,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 3,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "A redirectTo of //evil.example or https://evil.example lands on member home",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:41:54.067Z",
+      "durationMs": 2368,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 4,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "A wrong password and an unknown email show exactly the same message",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:41:56.436Z",
+      "durationMs": 1159,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/sign-in",
+          "state": "failed sign-in",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 12,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Sign up again with a verified email: same success screen, and the demo inbox shows a notice with no code",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:41:57.644Z",
+      "durationMs": 1760,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/demo-inbox",
+          "state": "existing membership notice",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 10,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "An unverified member who signs in is sent to verify, with a new code in this browser's demo inbox",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:41:59.449Z",
+      "durationMs": 64852,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 2,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Access token gone, page reloaded: the silent refresh keeps the session",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:43:04.807Z",
+      "durationMs": 1646,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/members/me Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "documentsChecked": 2,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Two tabs reloading at once without an access token both stay signed in",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:43:06.454Z",
+      "durationMs": 2270,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/members/me Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/members/me Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/members/me Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/members/me Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "documentsChecked": 5,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Two members in two browsers: neither sees the other's messages, name or Demo ID",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:43:08.725Z",
+      "durationMs": 2590,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 4,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "A member's copied access cookie shows nothing of theirs after they sign out",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:43:11.316Z",
+      "durationMs": 2263,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/members/me Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/members/me Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/refresh Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "documentsChecked": 5,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "CSRF: a write without the CSRF header is refused (403) with the friendly message",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:43:13.580Z",
+      "durationMs": 1488,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ],
+      "documentsChecked": 2,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "CSRF: writes from another origin (a second local port) are refused and change nothing",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:43:15.069Z",
+      "durationMs": 756,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/auth/sign-out Failed to load resource: net::ERR_BLOCKED_BY_RESPONSE.NotSameOrigin",
+        "/api/v1/auth/sign-out Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Keyboard only: skip link, then sign in with Tab and Enter, focus always visible",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:43:15.898Z",
+      "durationMs": 6296,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 2,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Keyboard only: every stop on the landing page shows its focus",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:43:22.195Z",
+      "durationMs": 75164,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Repeated sign-in attempts hit the rate limit and show the Too many attempts message",
+      "status": "passed",
+      "startedAt": "2026-12-15T08:44:37.860Z",
+      "durationMs": 2569,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+      ],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/sign-in",
+          "state": "too many attempts",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 12,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    }
+  ]
+}
