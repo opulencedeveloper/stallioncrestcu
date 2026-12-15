@@ -1,11 +1,11 @@
-# Architecture: Stallion Crest Credit Union (demo)
+# Architecture: Stallion Crest Credit Union
 
 Status: **approved by the owner 2026-12-15** with the changes recorded below (§11 Phase 1 split, §12 D21–D25, §13 owner answers). Phase 1A built the foundation and Phase 1B the rest of sign-in security and staff sign-in (both approved by the owner 2026-12-15); Phase 2 adds accounts and the ledger (D33 onwards).
 Scope: [PROJECT_SPEC.md](../PROJECT_SPEC.md). Code style: [CONVENTIONS.md](../CONVENTIONS.md). Look: [design.md](design.md).
 
 Recorded versions (2026-12-15, pinned exactly in package.json): Next.js **16.5.1** (App Router, `proxy.ts`; Cache Components off, see D24), React **19.3.1**, TypeScript **5.9.3**, Node **22.16.0**, Docker 29.10.1, gitleaks 8.30.1, MongoDB **8** (Docker image `mongo:8`, single-node replica set). Runtime: @mui/material, @mui/icons-material and @mui/material-nextjs **9.6.0**, @emotion/react **11.14.0**, @emotion/styled **11.14.1**, @emotion/cache **11.14.0**, mongoose **9.13.5**, joi **18.3.2**, jose **6.3.1**, otpauth **9.6.0** and qrcode **1.5.4** (Phase 1B, TOTP), @node-rs/argon2 **2.2.2**, @reduxjs/toolkit **2.16.0**, react-redux **9.3.1**, axios **1.22.0**, server-only 0.0.1. Dev: vitest **5.1.2**, @playwright/test **1.66.0** (Chromium build 1259), @axe-core/playwright **4.14.1**, tsx **4.23.16**, eslint **10.17.0** with eslint-config-next 16.5.1, @types/node 22.20.8, @types/react 19.3.4, @types/react-dom 19.3.0, @types/qrcode 1.5.6. Tailwind and PostCSS removed (D14).
 
-Contents: 1 Overview · 2 Demo safeguards · 3 Data model · 4 Ledger · 5 Auth · 6 Roles · 7 Money flows · 8 Jobs and time · 9 Security · 10 Testing · 11 Phase plan · 12 Decisions · 13 Owner questions
+Contents: 1 Overview · 2 Safeguards · 3 Data model · 4 Ledger · 5 Auth · 6 Roles · 7 Money flows · 8 Jobs and time · 9 Security · 10 Testing · 11 Phase plan · 12 Decisions · 13 Owner questions
 
 ---
 
@@ -24,19 +24,21 @@ Browser (MUI app) ──axios/useHttp──▶ proxy.ts (headers, CSRF origin ch
 Scheduled jobs (interest, fees, ACH, recurring, hold release) ─▶ /api/internal/jobs/<job> (secret) ─▶ same services
 ```
 
-## 2. Demo safeguards in the design
+## 2. Safeguards in the design
+
+Owner decision 2026-12-15: the word "demo" and the banner are gone from everything users see, and one footer line replaces them (PROJECT_SPEC.md). Below, and in the older decisions and owner answers of §12 and §13, "Demo ID" is now called Member number, "demo inbox" is Inbox (page `/inbox`), and "Demo opening deposit" is "Opening deposit". Code names (`demoId`, `demo-inbox`, `DEMO_FUNDING`) stay.
 
 | Safeguard | Where it is enforced |
 |---|---|
-| Banner "Demo project. Not a real bank. No real money." on every page | Root `app/layout.tsx` renders `DemoBanner` outside every route group, so no layout can omit it. Also in the footer and `metadata` (title suffix and description). An e2e test checks it on every walkthrough page. |
+| Footer line "Student project. Not a real financial institution." on every page (owner, 2026-12-15; it replaced the banner) | Root `app/layout.tsx` renders `SiteNotice` outside every route group, so no layout can omit it; `global-error.tsx`, which replaces the root layout, renders it itself. It is also in the `metadata` description, README.md and printed statements. The walkthrough checks on every page that it is there, visible and not covered, and that no visible text, title, description or accessible name says "demo". |
 | No regulator logos or claims | No FDIC/NCUA/"Equal Housing" text or assets. A unit test greps `src/` and `public/` for banned terms. |
-| Fake routing number | `config.demo.routingNumber = "990000001"`. Prefix 99 is outside every valid ABA range (00–12, 21–32, 61–72, 80), and it **fails** the ABA checksum (sum 91, not a multiple of 10; verified). Always shown as "Routing (DEMO) 990000001". Unit test asserts both properties. |
+| Fake routing number | `config.demo.routingNumber = "990000001"`. Prefix 99 is outside every valid ABA range (00–12, 21–32, 61–72, 80), and it **fails** the ABA checksum (sum 91, not a multiple of 10; verified). Unit tests assert both properties, and that the number is typed nowhere else in `src`. No page shows it yet. |
 | No real external transfers | ACH, bill pay and "wire" are state machines inside the app. No network client for payments exists. External accounts and payees are records in our database. |
 | No balance editing | No model, service, route or UI accepts a balance. Cached balances are written only by `ledgerService.post`. A test enumerates every route and asserts none accepts a `balance*` field. |
-| Demo opening funds | Seed posts a journal with memo **"Demo opening deposit"** from the internal GL account `DEMO_FUNDING`. |
-| Fake identity data only | **Decision D1:** no SSN field at all. Each member gets a generated **Demo ID** (`DEMO-XXXX-XXXX`, base32 letters and digits, never a 9-digit number), shown as "Demo ID (not a real identifier)". Real ITINs also start with 9, so a 900–999 SSN field could still collect a real ITIN. Date of birth, address and phone are labeled "demo data"; the phone field accepts only 555-01xx fictional numbers. No document uploads at sign-up. |
-| Cards | **Decision D2:** no full card number (PAN) is ever generated or stored. A card stores `last4` (random) and is displayed "DEMO •••• 4821". There is nothing to pass Luhn or match an issuer prefix. |
-| Check deposit | A downloadable "DEMO CHECK" image (watermarked, fictional bank, routing 990000001) in `public/demo/`. Upload page says never to upload a real check. JPEG/PNG only, size limit, re-encoded to strip metadata (§9). |
+| Demo opening funds | Sign-up and seed post journals with memo **"Opening deposit"** from the internal GL account `DEMO_FUNDING`. |
+| Fake identity data only | **Decision D1:** no SSN field at all. Each member gets a generated **Member number** (`XXXX-XXXX`, letters and digits, never a 9-digit number). Records from before 2026-12-15 are stored as `DEMO-XXXX-XXXX` (field `demoId`), are not edited, and are shown without the prefix. Real ITINs also start with 9, so a 900–999 SSN field could still collect a real ITIN. The sign-up page asks for made-up details only; the phone field accepts only 555-01xx fictional numbers. No document uploads at sign-up. |
+| Cards | **Decision D2:** no full card number (PAN) is ever generated or stored. A card stores `last4` (random) and is displayed "•••• 4821". There is nothing to pass Luhn or match an issuer prefix. |
+| Check deposit | A downloadable, watermarked sample check image (fictional bank, the fake routing number) in `public/`. Upload page says never to upload a real check. JPEG/PNG only, size limit, re-encoded to strip metadata (§9). |
 | Email | Log-only transport by default (§5.8, Q4). |
 | noindex | Root metadata `robots: { index: false, follow: false }`, `X-Robots-Tag: noindex, nofollow` header in `proxy.ts`, `robots.ts` disallows `/`. |
 
@@ -62,13 +64,13 @@ All collections have `timestamps: true` unless they are append-only (then only `
 
 ### Money movement
 - **transfers**: `reference`, `kind` (`internal | p2p | ach | billpay`), `memberId`, `fromAccountId`, `toAccountId` (internal/p2p), `recipientMemberId` (p2p), `externalAccountId` / `payeeId`, `amountCents`, `memo`, `status` (`pending | processing | posted | returned | cancelled | failed`), `statusHistory[{ status, at, by, note }]`, `scheduledFor`, `submittedAt`, `cutoffBusinessDate`, `returnCode` (simulated R01, R02...), `journalIds[]`, `holdId`, `scheduleId`.
-- **external_accounts** (simulated linked accounts at "other banks"): `memberId`, `nickname`, `bankName` (fictional, picked from a fixed list), `routingNumber` (always the demo number), `last4`, `outcome` (`post | return_r01 | return_r03`, chosen by account number suffix so walkthroughs are deterministic), `verifiedAt` (simulated micro-deposit step is optional, see Q17).
+- **external_accounts** (simulated linked accounts at "other banks"): `memberId`, `nickname`, `bankName` (fictional, picked from a fixed list), `routingNumber` (always the fake number), `last4`, `outcome` (`post | return_r01 | return_r03`, chosen by account number suffix so walkthroughs are deterministic), `verifiedAt` (simulated micro-deposit step is optional, see Q17).
 - **payees** (bill pay): `memberId`, `name`, `category`, `accountRefLast4`, `outcome`.
 - **schedules**: `memberId`, `template` (a transfer request), `frequency` (`once | weekly | biweekly | monthly`), `startDate`, `nextRunDate`, `endDate` or `remainingCount`, `status` (`active | paused | completed | cancelled`), `lastRunAt`, `lastResult`.
 - **p2p_recipients** (optional saved recipients): `memberId`, `recipientMemberId`, `confirmedAt`.
 
 ### Cards, deposits, notifications, disputes
-- **cards**: `accountId`, `memberId`, `displayPrefix` ("DEMO"), `last4`, `expMonth`, `expYear`, `status` (`active | frozen | reported_lost | replaced`), `pinHash` (argon2, select:false), `pinSetAt`, `replacedById`.
+- **cards**: `accountId`, `memberId`, `last4`, `expMonth`, `expYear`, `status` (`active | frozen | reported_lost | replaced`), `pinHash` (argon2, select:false), `pinSetAt`, `replacedById`.
 - **check_deposits**: `memberId`, `accountId`, `amountCents`, `frontImageId`, `backImageId` (storage per Q3), `status` (`submitted | in_review | approved | rejected`), `reviewedBy`, `reviewNote`, `journalId`, `holdId`, `imagesDeleteAfter`.
 - **notifications**: `subjectType`, `subjectId`, `kind`, `title`, `body`, `readAt`, `createdAt`, `link`.
 - **email_outbox**: `to` (stored for the demo inbox, see Q10), `template`, `subject`, `text`, `createdAt`, `transport` (`log | resend`), `deliveredAt`. TTL 30 days.
@@ -99,12 +101,12 @@ Member deposit accounts are liabilities of the credit union: **credit increases*
 
 ### Worked examples (tested field by field)
 
-**E1. Demo opening deposit, $5,000.00 into checking C (balance 0, version 0):**
+**E1. Opening deposit, $5,000.00 into checking C (balance 0, version 0):**
 | account | side | amountCents | accountVersion | balanceAfterCents |
 |---|---|---|---|---|
 | DEMO_FUNDING (normal debit) | debit | 500000 | n+1 | +500000 (cumulative issued) |
 | C | credit | 500000 | 1 | 500000 |
-Journal `type: opening_deposit`, memo "Demo opening deposit", initiator `system`.
+Journal `type: opening_deposit`, memo "Opening deposit", initiator `system`.
 
 **E2. Own transfer $250.00, checking C (500000) → savings S (0):**
 C debit 25000 → balance 475000, version 2; S credit 25000 → balance 25000, version 1. Available C = 475000 − holds.
@@ -159,7 +161,7 @@ In development (http://localhost) the prefixes and `Secure` are dropped, as conv
 argon2id (`@node-rs/argon2`), m=19 MiB, t=2, p=1 (OWASP minimum), parameters stored in the hash. Concurrency cap and dummy hash as in conversion-tool. Policy: 12–128 characters, checked against a small common-password list; no composition rules.
 
 ### 5.3 Sign-up and email verification
-Membership application (fake data, every identity field labeled demo) → member `pending_verification` → 6-digit code by email (hashed, 10 min, 5 attempts, 60 s resend cooldown: conversion-tool's OTP pattern) → `active`, checking + savings accounts opened, demo opening deposit posted (Q20 for amounts). Same answer whether or not the email exists ("If this email can be used, we sent a code").
+Membership application (made-up details only) → member `pending_verification` → 6-digit code by email (hashed, 10 min, 5 attempts, 60 s resend cooldown: conversion-tool's OTP pattern) → `active`, checking + savings accounts opened, opening deposits posted (Q13 for amounts, D34). Same answer whether or not the email exists ("If this email can be used, we sent a code").
 
 ### 5.4 Sign-in, lockout, MFA
 - **One message for every failed sign-in** (owner-approved 2026-12-15): whether the password is wrong, the email is unknown or the account is locked, the answer is exactly the same message, status and shape ("Email or password is incorrect."), with the same timing (a dummy argon2 hash runs for unknown emails).
@@ -170,7 +172,7 @@ Membership application (fake data, every identity field labeled demo) → member
 ### 5.5 Password reset
 `POST /auth/forgot-password` always gives the same answer, status, cookies and comparable timing, whatever the email. If it belongs to an active member, a 6-digit code (hashed, 15 min, 5 attempts, 60 s resend cooldown) is written to the email log.
 
-**Where the code appears (D26):** in the requesting browser's demo inbox only if that browser is already a known device of that member (`sc_dev` matches a `devices` record). Otherwise the message exists only in `email_outbox` with no inbox token, and nothing is shown. The page always says: "If this email belongs to a member, we sent a code. In this demo, the code appears in the demo inbox only in a browser that has signed in to that account before."
+**Where the code appears (D26):** in the requesting browser's Inbox only if that browser is already a known device of that member (`sc_dev` matches a `devices` record). Otherwise the message exists only in `email_outbox` with no inbox token, and nothing is shown. The page always says: "If this email belongs to a member, we sent a code. No real email is sent: the code appears in the Inbox only in a browser that has signed in to that account before."
 
 `POST /auth/reset-password` takes email + code + new password (same rules as sign-up). Every refusal (wrong, expired or used-up code, unknown or unverified email) is one generic message. Success uses up the code, revokes **all** the member's sessions, forgets every known browser of the member except the one doing the reset if it was already known (D26), ends pending MFA steps and unconfirmed TOTP setups (D28), clears the lock, audits and notifies. It doesn't sign in, doesn't turn TOTP off, and doesn't verify an unverified email.
 
@@ -254,7 +256,7 @@ Each job is a service method taking a **business date**, idempotent through `job
 | Ledger | Vitest | `_test` | E1–E10 field by field; append-only hooks throw; rebuild check passes and catches a planted mismatch |
 | Concurrency | Vitest | `_test` | 20 parallel debits on an account funded for one: exactly one succeeds; ledger verify passes; same with P2P both directions (A→B and B→A at once) |
 | E2E + walkthrough | Playwright Chromium | `stallioncrestcu_walkthrough` (reset before each run) | per phase: dev mode and production build × phone (390×844) and desktop (1440×900), all at full network speed (owner-approved 2026-12-15); results written to `docs/qa/<timestamp>-phase-N/results.json`; the report counts failed steps from that file |
-| Design checks | Playwright + `@axe-core/playwright` | walkthrough | axe 0 violations; every interactive element ≥ 48×48 px; no amount clipped (`scrollWidth ≤ clientWidth`); nothing under the FAB (bounding-box overlap test); banner visible on every page; phone, tablet (820×1180), desktop |
+| Design checks | Playwright + `@axe-core/playwright` | walkthrough | axe 0 violations; every interactive element ≥ 48×48 px; no amount clipped (`scrollWidth ≤ clientWidth`); nothing under the FAB (bounding-box overlap test); footer line visible and never covered on every page; phone, tablet (820×1180), desktop |
 | Speed | none | none | No speed test in any phase, including Phase 7 (Lighthouse page speed and API timing removed, owner-approved 2026-12-15). |
 | Money snapshot | script | dev DB (read only) | before and after every test run: count, Σ per account and latest journal id of `stallioncrestcu_dev`; must be identical |
 
@@ -268,7 +270,7 @@ Each phase ends with a report and STOP. Feature ids refer to [feature_list.json]
 1. Split into two sessions (owner-approved 2026-12-15), each with its own review and STOP:
    - **1A. Foundation and member sign-in.** Make `init.sh` work; project setup per CONVENTIONS.md; remove Tailwind; MUI theme (light); demo banner; landing page; about-this-demo page; split-screen auth layout; member sign-up (Demo ID), email verification through the demo inbox, sign-in, sign-out; database-backed sessions with short access tokens and rotating refresh tokens with reuse detection; CSRF; rate limits; security headers and CSP; audit records for auth events; seed of demo members (no money); Vitest and Playwright harness with database guards, results file, money snapshot script, walkthrough.
    - **1B. Rest of auth.** Optional TOTP for members, account lockout, password reset, session list and sign-out of other devices, new-device alerts, staff sign-in with forced TOTP, staff seed, role checks on staff routes.
-2. **Accounts and ledger.** `account`, `ledger`, `hold` (model only), `idempotency`, `statement`; demo opening deposits in seed; balances (ledger vs available), history with search/filters/running balance, statements (printable), CSV export; `ledger:verify`; E1, E2 tests.
+2. **Accounts and ledger.** `account`, `ledger`, `hold` (model only), `idempotency`, `statement`; opening deposits at sign-up and in the seed; balances (ledger vs available), history with search/filters/running balance, statements (printable), CSV export; `ledger:verify`; E1, E2 tests.
 3. **Internal movement.** `transfer` (internal, p2p), limits, insufficient funds, overdraft protection, holds in use, idempotency on every money route, concurrency tests.
 4. **Simulated external.** `calendar`, `payee`, external accounts, ACH and bill pay state machines, `schedule` (scheduled/recurring), `job` runner and job routes, demo clock, returns.
 5. **Cards, deposits, jobs.** `card` (freeze, PIN, lost), `check-deposit` (upload, review queue for staff minimal view, holds, release job), `interest`, `fee`, certificate (CD) account, notification center and email log UI.
@@ -279,9 +281,9 @@ Each phase ends with a report and STOP. Feature ids refer to [feature_list.json]
 
 | # | Decision | Recommendation / choice | Why |
 |---|---|---|---|
-| D1 | Identity number | Generated **Demo ID** `DEMO-XXXX-XXXX`, no SSN field | ITINs start with 9 too; a 900–999 SSN field could still collect a real ITIN |
-| D2 | Card numbers | Store `last4` + "DEMO" prefix only; never a PAN | Nothing can pass Luhn or match an issuer |
-| D3 | Routing number | `990000001`, labeled DEMO | Prefix 99 invalid; fails ABA checksum (verified) |
+| D1 | Identity number | Generated **Member number** `XXXX-XXXX` (called Demo ID, `DEMO-XXXX-XXXX`, until 2026-12-15), no SSN field | ITINs start with 9 too; a 900–999 SSN field could still collect a real ITIN |
+| D2 | Card numbers | Store `last4` only; never a PAN | Nothing can pass Luhn or match an issuer |
+| D3 | Routing number | `990000001` | Prefix 99 invalid; fails ABA checksum (verified) |
 | D4 | Account numbers | `SC` + 10 digits with a check digit; shown as "••••1234" | Clearly not a real bank format; check digit catches typos in P2P/staff lookup |
 | D5 | Ledger shape | `journals` + `ledger_entries` + cached balance with `version`, unique `(accountId, accountVersion)` | Double entry, running balance for free, two concurrency guards |
 | D6 | Member and staff identities | Separate collections, cookies, audiences, routes | A member token can never act as staff |
@@ -340,10 +342,10 @@ Each phase ends with a report and STOP. Feature ids refer to [feature_list.json]
    - **Owner answer, 2026-12-15:** Light theme only for now. Dark tokens stay in design.md, marked "not shipped; Phase 7 option". No theme toggle.
 13. **Seeded demo members and amounts.** *Recommend:* 2 demo members (e.g. "Avery Demo", "Jordan Demo") with $5,000.00 checking and $10,000.00 savings opening deposits each; every new sign-up gets $1,000.00 checking + $2,000.00 savings as "Demo opening deposit".
    - **Owner answer, 2026-12-15:** As recommended (2 seeded demo members; new sign-ups get $1,000.00 checking + $2,000.00 savings as "Demo opening deposit" once accounts exist in Phase 2).
-14. **Deployed demo data reset.** *Recommend:* a weekly reset of the deployed demo database (re-seed), announced in the banner's tooltip/about page.
+14. **Deployed demo data reset.** *Recommend:* a weekly reset of the deployed demo database (re-seed), announced in README.md.
    - **Owner answer, 2026-12-15:** Weekly reset of the deployed demo database (Phase 7).
 15. **Savings rate and fees.** *Recommend:* savings 2.00% APR (demo), certificate 3.50% for 12 months; checking monthly fee $5.00 waived at ≥ $500.00 average daily balance; no NSF fees (payments are declined instead).
-   - **Owner answer, 2026-12-15:** Savings 2.00%, 12-month certificate 3.50%, labeled "interest rate (demo)", never "APR"; checking fee $5.00 waived at an average daily balance of $500.00 or more; no NSF fees.
+   - **Owner answer, 2026-12-15:** Savings 2.00%, 12-month certificate 3.50%, labeled "Interest rate" (changed from "interest rate (demo)" 2026-12-15), never "APR"; checking fee $5.00 waived at an average daily balance of $500.00 or more; no NSF fees.
 16. **Session lifetimes.** *Recommend:* member idle 30 min / absolute 12 h; staff idle 15 min / absolute 8 h.
    - **Owner answer, 2026-12-15:** As recommended (member idle 30 min / absolute 12 h; staff idle 15 min / absolute 8 h).
 17. **External account verification.** *Recommend:* a simulated micro-deposit step (two amounts shown in the demo inbox) is optional; skip it in Phase 4 unless you want it.

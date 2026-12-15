@@ -10,6 +10,12 @@ NON-NEGOTIABLE DEMO SAFEGUARDS (build these in from the first screen, never remo
 - No feature that lets staff or admins set or type a customer's balance. Money only changes through ledger transactions (deposits, transfers, fees, interest, reversals), each with an audit trail. Demo starting funds come from a seeded, clearly labeled "Demo opening deposit".
 - Identity data is fake test data only: never collect real SSNs, IDs, or documents. Use test formats (e.g. SSN fields accept only the 900-999 test range or are replaced by a "demo ID").
 - Public pages: robots noindex until the owner decides otherwise.
+
+CHANGE (owner-approved 2026-12-15, Phase 2): the word "demo" and the banner go. One small footer line on every page replaces them: "Student project. Not a real financial institution." This replaces every rule in this file about the banner and about labelling things "demo":
+- The line is on every page (public, auth, signed-in, staff, inbox, error and not-found) and on printed statements. It is real text of at least 12 px with a contrast of at least 4.5:1, it can't be dismissed, and it is never hidden or covered, also on phones above the bottom navigation. The same sentence is in the meta description and near the top of README.md.
+- Gone: the banner, the old footer notice, the "Demo" title suffix, "Demo project." in the meta description, the "DEMO" prefix on the routing number and the card face, the "demo data" labels on sign-up fields, and the page /about-this-demo (its content is in README.md).
+- Renamed: Demo ID is "Member number", the demo inbox is "Inbox", "interest rate (demo)" is "Interest rate", "Demo opening deposit" is "Opening deposit". No visible text, title, label, message or file name says "demo". Names users never see (code, cookies, DEMO_FUNDING) may stay.
+- Unchanged, and never weakened: noindex everywhere; no FDIC, NCUA or other regulator names, logos or claims; the fake routing number that can't be a real bank's; no SSN field; 555-01xx phone numbers only; fake data only; no real external transfers; no real email; no balance editing.
  
 SAFEGUARD IMPLEMENTATION NOTES (how to meet the safeguards above; they never weaken them)
 - Identity: real IRS ITINs also start with 9, so recommend the "demo ID" option (generated, clearly labeled, never a 9-digit SSN-shaped number) over a 900-999 SSN field. Record this in architecture.md as a decision.

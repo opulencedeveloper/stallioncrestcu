@@ -236,7 +236,7 @@ export default config;
 
 All tunables (limits, timeouts, rate-limit windows, cookie prefix, headers) are plain values in `config`, with a comment saying why. Secrets are validated on read (length, base64 size). Client code never reads `process.env` except `NODE_ENV`; client constants live in `src/constants/`.
 
-**(proposed)** `config.demo` holds the safeguards: banner text, `routingNumber: "990000001"` labeled DEMO, card display prefix, demo ID format. `config.money` holds limits, thresholds, fee and interest settings, time zone.
+**(proposed)** `config.demo` holds the safeguards: `routingNumber: "990000001"`, Member number format, fictional phone pattern. The word "demo" is never in anything users see (owner, 2026-12-15). `config.money` holds limits, thresholds, fee and interest settings, time zone.
 
 ## 8. Database connection (from conversion-tool, one addition)
 
