@@ -90,14 +90,24 @@ export async function openFilters(page: Page) {
   await expect(page.locator("#filter-search")).toBeVisible();
 }
 
+// The history for the filters now in the address: rows, or the line that says
+// there are none. A quiet page is not enough: there is a moment between the
+// new address and its request when nothing is open and only the skeleton shows.
+const historyShown = (page: Page) => expect(page.getByTestId("transactions-shown").or(page.getByTestId("transactions-empty"))).toBeVisible();
+
+// For filters that differ from those in use: the address has to change.
 export async function applyFilters(page: Page) {
+  const before = page.url();
   await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page).not.toHaveURL(before);
+  await historyShown(page);
   await settle(page);
 }
 
 export async function clearFilters(page: Page) {
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(page.getByRole("button", { name: "Clear filters" })).toHaveCount(0);
+  await historyShown(page);
   await settle(page);
 }
 
