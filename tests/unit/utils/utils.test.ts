@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import config from "@/lib/server/config";
 import { utils } from "@/lib/server/utils";
 import { password } from "@/lib/server/utils/password";
 import { secretBox } from "@/lib/server/utils/secret-box";
 import { token } from "@/lib/server/utils/token";
-import { TokenAudience } from "@/lib/server/utils/enum";
+import { cookies } from "@/lib/server/utils/cookies";
+import { CookieName, TokenAudience } from "@/lib/server/utils/enum";
 
 describe("getSafeRedirectPath (no open redirects)", () => {
   it.each([
@@ -68,5 +70,20 @@ describe("access tokens", () => {
     const payload = JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString());
     expect(payload.exp - payload.iat).toBe(600);
     expect(await token.verifyAccessToken(TokenAudience.MemberAccess, `${jwt}x`)).toBeNull();
+  });
+});
+
+describe("SEC-002: cookie names and flags", () => {
+  afterEach(() => void vi.restoreAllMocks());
+  it.each(["https://demo.example", "http://demo.example", "https://localhost"])("on %s every cookie is Secure, strict and prefixed, and only the CSRF token is readable", (url) => {
+    vi.spyOn(config.app, "url", "get").mockReturnValue(url);
+    for (const name of Object.values(CookieName)) {
+      expect(cookies.options(name, 60), name).toMatchObject({ secure: true, sameSite: "strict", httpOnly: name !== CookieName.Csrf });
+      expect(cookies.name(name)).toMatch(name === CookieName.MemberRefresh ? /^__Secure-/ : /^__Host-/);
+    }
+  });
+  it("drops Secure only on http://localhost, where browsers refuse it", () => {
+    vi.spyOn(config.app, "url", "get").mockReturnValue("http://localhost:3000");
+    expect(cookies.options(CookieName.MemberAccess, 60)).toMatchObject({ secure: false, httpOnly: true, sameSite: "strict" });
   });
 });

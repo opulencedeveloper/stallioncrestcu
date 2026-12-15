@@ -4,6 +4,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import {
   codeIn,
   cookieNames,
+  expectAuthLayout,
   expectHome,
   fillSignUp,
   focusStop,
@@ -157,6 +158,10 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
     });
 
     await w.step(S.authLinks, async () => {
+      for (const path of ["/sign-in", "/sign-up", "/verify-email"]) {
+        await visit(page, path);
+        await expectAuthLayout(page, viewport);
+      }
       await visit(page, "/sign-in");
       await page.locator("main").getByRole("link", { name: "Open a demo account" }).click();
       await expect(page.getByRole("heading", { name: "Open a demo membership" })).toBeVisible();
@@ -191,6 +196,13 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       await visit(page, "/sign-up");
       // No SSN field anywhere; the Demo ID replaces it.
       expect(await page.locator("form input, form select").evaluateAll((els) => els.map((el) => el.getAttribute("name") ?? "").filter((n) => /ssn|social|tax/i.test(n)))).toEqual([]);
+      // Every identity field sits in a group labeled demo data (SAFE-006),
+      // and there is nowhere to upload a document.
+      const unlabeled = await page.locator('form input:not([type="checkbox"]):not([name="password"]), form select').evaluateAll((els) =>
+        els.filter((el) => !/demo data/i.test(el.closest("fieldset")?.querySelector("legend")?.textContent ?? "")).map((el) => el.getAttribute("name")),
+      );
+      expect(unlabeled).toEqual([]);
+      await expect(page.locator('input[type="file"]')).toHaveCount(0);
       // A submit before the page's scripts are ready must never put the
       // password in the address bar.
       expect(await page.locator("form").evaluate((form: HTMLFormElement) => form.method)).toBe("post");

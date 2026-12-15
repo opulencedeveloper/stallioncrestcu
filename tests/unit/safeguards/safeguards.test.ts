@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import config from "@/lib/server/config";
+import { EmailTransport } from "@/lib/server/demo-inbox/enum";
 import { memberService } from "@/lib/server/member/service";
 import { demoNoticeContent, siteContent } from "@/resources/layout";
 
@@ -82,5 +83,17 @@ describe("SAFE-006: Demo ID instead of an SSN (D1)", () => {
     const pattern = config.demo.phonePattern;
     for (const ok of ["212-555-0142", "(415) 555-0100", "312.555.0199", "2125550150"]) expect(pattern.test(ok), ok).toBe(true);
     for (const bad of ["212-555-0200", "212-555-1234", "212-867-5309", "112-555-0142", "555-0142"]) expect(pattern.test(bad), bad).toBe(false);
+  });
+});
+
+describe("SAFE-007: email is log-only", () => {
+  it("has one transport, the log, and no code or package that could send a real email", () => {
+    expect(Object.values(EmailTransport)).toEqual(["log"]);
+    expect(config.email.transport).toBe("log");
+    const { dependencies } = JSON.parse(fs.readFileSync(path.resolve("package.json"), "utf8")) as { dependencies: Record<string, string> };
+    const mailer = /nodemailer|smtp|sendgrid|mailgun|postmark|^resend$|aws-sdk|mailchimp|sparkpost/i;
+    expect(Object.keys(dependencies).filter((name) => mailer.test(name))).toEqual([]);
+    const senders = filesUnder(path.resolve("src")).filter((file) => /nodemailer|createTransport|smtps?:\/\/|api\.(sendgrid|mailgun|postmarkapp|resend)\./i.test(fs.readFileSync(file, "utf8")));
+    expect(senders).toEqual([]);
   });
 });

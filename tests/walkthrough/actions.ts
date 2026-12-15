@@ -156,6 +156,34 @@ export async function expectHome(page: Page, person: Person) {
   await expect(page.getByTestId("member-demo-id")).toHaveText(/^DEMO-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
 }
 
+// Split-screen auth layout (MEM-009, design.md §8): brand panel beside the
+// form from 1200 px, a compact strip above it from 600 px, and on phones
+// the form only, with the logo.
+export async function expectAuthLayout(page: Page, viewport: { width: number; height: number }) {
+  const box = async (locator: Locator) => {
+    const found = await locator.boundingBox();
+    if (!found) throw new Error("not on screen");
+    return found;
+  };
+  const panel = page.locator('aside[aria-label="Stallion Crest"]');
+  const logo = page.locator('a[aria-label="Stallion Crest home"]:visible');
+  const form = await box(page.locator("main form"));
+  await expect(logo).toHaveCount(1);
+  if (viewport.width >= 1200) {
+    const beside = await box(panel);
+    expect(beside.x + beside.width).toBeLessThanOrEqual(form.x);
+    expect(beside.width).toBeGreaterThan(viewport.width / 3);
+    return;
+  }
+  await expect(panel).toBeHidden();
+  const mark = await box(logo);
+  expect(mark.y + mark.height).toBeLessThanOrEqual(form.y);
+  const promise = page.getByText("Simulated money, real banking flows.", { exact: true });
+  if (viewport.width < 600) return expect(promise).toBeHidden();
+  const strip = await box(promise);
+  expect(strip.y + strip.height).toBeLessThanOrEqual(form.y);
+}
+
 export async function submitSignIn(page: Page, email: string, password: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel(/^Password/).fill(password);
