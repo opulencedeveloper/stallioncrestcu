@@ -1,4 +1,4 @@
-// npm run walkthrough [-- --phase 1a] [-- --only dev|prod]
+// npm run walkthrough [-- --phase 1a] [-- --run dev-desktop]
 //
 // The phase walkthrough in Chromium (architecture.md §10): a dev server and
 // a production build, each on a phone (390×844, slow 3G) and a desktop
@@ -6,7 +6,9 @@
 // Every run starts from an empty walkthrough database. Results go to
 // docs/qa/<timestamp>-phase-<phase>/: one results file per run (steps,
 // timings, counts; never cookies, tokens, codes or emails) and a summary.
-// Failed steps are counted from those files, not from the console.
+// Failed steps are counted from those files, not from the console. A single
+// run (--run) is for working on the suite: it writes under test-results/,
+// which git ignores, never to docs/qa/.
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -18,7 +20,7 @@ const option = (name: string) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const phase = (option("phase") ?? "1a").toLowerCase();
-const only = option("only");
+const only = option("run");
 const port = Number(process.env.WALKTHROUGH_PORT ?? 3100);
 const baseURL = `http://localhost:${port}`;
 const walkthroughDb = process.env.MONGODB_WALKTHROUGH_DB_NAME;
@@ -28,19 +30,20 @@ interface Run {
   mode: "dev" | "prod";
   project: "phone" | "desktop" | "tablet";
   network: "slow-3g" | "none";
-  required: boolean;
 }
 
-const RUNS: Run[] = [
-  { mode: "dev", project: "phone", network: "slow-3g", required: true },
-  { mode: "dev", project: "desktop", network: "none", required: true },
-  { mode: "prod", project: "phone", network: "slow-3g", required: true },
-  { mode: "prod", project: "desktop", network: "none", required: true },
-  { mode: "prod", project: "tablet", network: "none", required: false },
-].filter((r) => !only || r.mode === only) as Run[];
+const ALL_RUNS: Run[] = [
+  { mode: "dev", project: "phone", network: "slow-3g" },
+  { mode: "dev", project: "desktop", network: "none" },
+  { mode: "prod", project: "phone", network: "slow-3g" },
+  { mode: "prod", project: "desktop", network: "none" },
+  { mode: "prod", project: "tablet", network: "none" },
+];
+const RUNS = ALL_RUNS.filter((r) => !only || `${r.mode}-${r.project}` === only);
+if (!RUNS.length) throw new Error(`Unknown run "${only}". One of: ${ALL_RUNS.map((r) => `${r.mode}-${r.project}`).join(", ")}`);
 
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-const outDir = path.join("docs", "qa", `${stamp}-phase-${phase}`);
+const outDir = path.join(...(only ? ["test-results", "walkthrough"] : ["docs", "qa"]), `${stamp}-phase-${phase}`);
 fs.mkdirSync(outDir, { recursive: true });
 
 const serverEnv = { ...process.env, MONGODB_DB_NAME: walkthroughDb, APP_URL: baseURL, PORT: String(port) };
@@ -108,53 +111,102 @@ async function main() {
   return summarize();
 }
 
+interface Design {
+  page: string;
+  state: string;
+  axeViolations: unknown[];
+  targetsChecked: number;
+  smallTargets: unknown[];
+  amountsChecked: number;
+  clippedAmounts: unknown[];
+  fabsChecked: number;
+  underFab: unknown[];
+  bannerCovered: unknown[];
+  safeguardProblems: unknown[];
+  horizontalOverflowPx: number;
+}
+interface Step {
+  name: string;
+  status: string;
+  error: string | null;
+  design: Design[];
+  expectedHttpErrors: string[];
+}
+interface RunResult {
+  mode: string;
+  network: string;
+  viewport: { width: number; height: number };
+  startedAt: string;
+  endedAt: string;
+  counts: Record<"planned" | "run" | "passed" | "failed" | "notRun" | "consoleErrors" | "cspViolations" | "documentsChecked", number>;
+  runErrors: string[];
+  steps: Step[];
+}
+
+// Everything in the report is read back from the results files.
 function summarize() {
   const rows = RUNS.map((r) => {
-    const file = path.join(outDir, `${r.mode}-${r.project}.json`);
-    if (!fs.existsSync(file)) return { run: `${r.mode}-${r.project}`, required: r.required, missing: true };
-    const data = JSON.parse(fs.readFileSync(file, "utf8"));
-    return { run: `${r.mode}-${r.project}`, required: r.required, missing: false, ...data };
+    const name = `${r.mode}-${r.project}`;
+    const file = path.join(outDir, `${name}.json`);
+    return { name, data: fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as RunResult) : null };
   });
+  const present = rows.flatMap((row) => (row.data ? [{ name: row.name, data: row.data }] : []));
   const lines = [
     `# Phase ${phase.toUpperCase()} walkthrough, ${stamp}`,
     "",
-    "Counted from the results files in this folder (one per run). Steps that did not run count as failed.",
+    "Counted from the results files in this folder (one per run). Steps that did not run count as failed. The tablet run is the design pass; it runs every step too.",
     "",
-    "| Run | Mode | Network | Viewport | Started | Ended | Steps planned | Run | Failed | Not run | Console errors | CSP violations |",
-    "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    "| Run | Mode | Network | Viewport | Started | Ended | Steps planned | Run | Passed | Failed | Not run | Console errors | CSP violations | Page headers checked |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
   ];
-  let failedRequired = 0;
-  for (const row of rows) {
-    if (row.missing) {
-      lines.push(`| ${row.run} | | | | | | | | results file missing | | | |`);
-      if (row.required) failedRequired += 1;
+  let failed = 0;
+  for (const { name, data } of rows) {
+    if (!data) {
+      lines.push(`| ${name} | results file missing | | | | | | | | | | | | |`);
+      failed += 1;
       continue;
     }
-    const c = row.counts;
-    if (row.required) failedRequired += c.failed + c.notRun;
+    const c = data.counts;
+    failed += c.failed + c.notRun + data.runErrors.length;
     lines.push(
-      `| ${row.run}${row.required ? "" : " (design pass)"} | ${row.mode} | ${row.network} | ${row.viewport.width}×${row.viewport.height} | ${row.startedAt} | ${row.endedAt} | ${c.planned} | ${c.run} | ${c.failed} | ${c.notRun} | ${c.consoleErrors} | ${c.cspViolations} |`,
+      `| ${name} | ${data.mode} | ${data.network} | ${data.viewport.width}×${data.viewport.height} | ${data.startedAt} | ${data.endedAt} | ${c.planned} | ${c.run} | ${c.passed} | ${c.failed} | ${c.notRun} | ${c.consoleErrors} | ${c.cspViolations} | ${c.documentsChecked} |`,
     );
   }
-  lines.push("", "## Design checks per page", "");
-  lines.push("| Run | Page | axe violations | Targets checked | Under 48 px | Amounts checked | Clipped | FABs checked | Under FAB | Banner covered | Sideways scroll |");
-  lines.push("|---|---|---|---|---|---|---|---|---|---|---|");
-  for (const row of rows) {
-    if (row.missing) continue;
-    for (const step of row.steps) {
-      const d = step.design;
-      if (!d) continue;
+  lines.push("", "## Steps", "", `| Step | ${present.map((row) => row.name).join(" | ")} |`, `|---|${present.map(() => "---").join("|")}|`);
+  for (const step of present[0]?.data.steps ?? []) {
+    lines.push(`| ${step.name} | ${present.map((row) => row.data.steps.find((s) => s.name === step.name)?.status ?? "not planned").join(" | ")} |`);
+  }
+  lines.push("", "## Design and safeguard checks per page", "");
+  lines.push("| Run | Page | State | axe violations | Targets checked | Under 48 px | Amounts checked | Clipped | FABs checked | Under FAB | Banner covered | Safeguard problems | Sideways scroll |");
+  lines.push("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+  for (const { name, data } of present) {
+    for (const d of data.steps.flatMap((step) => step.design)) {
       lines.push(
-        `| ${row.run} | ${d.page} | ${d.axeViolations.length} | ${d.targetsChecked} | ${d.smallTargets.length} | ${d.amountsChecked} | ${d.clippedAmounts.length} | ${d.fabsChecked} | ${d.underFab.length} | ${d.bannerCovered.length} | ${d.horizontalOverflowPx} px |`,
+        `| ${name} | ${d.page} | ${d.state} | ${d.axeViolations.length} | ${d.targetsChecked} | ${d.smallTargets.length} | ${d.amountsChecked} | ${d.clippedAmounts.length} | ${d.fabsChecked} | ${d.underFab.length} | ${d.bannerCovered.length} | ${d.safeguardProblems.length} | ${d.horizontalOverflowPx} px |`,
       );
     }
   }
-  const failures = rows.flatMap((row) => (row.missing ? [] : row.steps.filter((s: { status: string }) => s.status === "failed").map((s: { name: string; error: string }) => `- ${row.run}: ${s.name}: ${s.error}`)));
+  lines.push("", "## Expected 4xx responses per step", "", "Chrome logs these as console errors; each is what the step sets out to cause, so they are listed here and not counted above.", "");
+  for (const { name, data } of present) {
+    for (const step of data.steps) {
+      if (!step.expectedHttpErrors.length) continue;
+      const tally = new Map<string, number>();
+      for (const error of step.expectedHttpErrors) {
+        const key = `${error.split(" ")[0]} ${/status of (\d+)/.exec(error)?.[1] ?? ""}`;
+        tally.set(key, (tally.get(key) ?? 0) + 1);
+      }
+      lines.push(`- ${name}: ${step.name}: ${[...tally].map(([key, n]) => `${key} ×${n}`).join(", ")}`);
+    }
+  }
+  const failures = present.flatMap(({ name, data }) => [
+    ...data.steps.filter((s) => s.status === "failed").map((s) => `- ${name}: ${s.name}: ${s.error}`),
+    ...data.runErrors.map((error) => `- ${name}: ${error}`),
+  ]);
   if (failures.length) lines.push("", "## Failed steps", "", ...failures);
-  lines.push("", `Required runs: ${rows.filter((r) => r.required).length}; failed or not-run steps in required runs: ${failedRequired}.`);
+  lines.push("", `Runs: ${rows.length}; failed or not-run steps: ${failed}.`);
   fs.writeFileSync(path.join(outDir, "README.md"), `${lines.join("\n")}\n`);
   console.log(`\n${lines.join("\n")}`);
-  return failedRequired === 0 ? 0 : 1;
+  return failed === 0 ? 0 : 1;
 }
 
 main()

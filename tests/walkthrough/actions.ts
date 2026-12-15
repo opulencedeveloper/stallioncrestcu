@@ -1,0 +1,215 @@
+import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { demoBannerHeightVar } from "@/theme/tokens";
+import type { Walkthrough } from "./support";
+
+// What a real visitor does, shared by the walkthrough steps: opening pages,
+// following links, filling in the forms, reading the demo inbox.
+
+export const PASSWORD = "violet harbor lantern 42";
+const CODE = /code is (\d{6})/;
+
+export interface Person {
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+export const pathOf = (page: Page) => {
+  const url = new URL(page.url());
+  return `${url.pathname}${url.search}${url.hash}`;
+};
+
+// Opens a page from the address bar and waits until it can be used: on slow
+// 3G the markup is there long before React has taken over the form.
+export async function visit(page: Page, path: string) {
+  const response = await page.goto(path);
+  await ready(page);
+  return response;
+}
+
+export async function ready(page: Page) {
+  await page.waitForFunction(
+    (heightVar) => {
+      const hydrated = (el: Element) => Object.keys(el).some((key) => key.startsWith("__reactProps"));
+      return (
+        document.documentElement.style.getPropertyValue(heightVar) !== "" &&
+        [...document.querySelectorAll("form, main button")].every(hydrated)
+      );
+    },
+    demoBannerHeightVar,
+    { timeout: 300_000 },
+  );
+  await page.waitForLoadState("networkidle");
+}
+
+// A link's destination is a real page: the address the link promised, a
+// main heading, not the not-found page, and a 200 from the server. Anchor
+// links must bring their section into view, below the sticky bars.
+export async function expectRealPage(page: Page, href: string) {
+  await expect.poll(() => pathOf(page)).toBe(href);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByTestId("not-found")).toHaveCount(0);
+  expect((await page.request.get(href, { maxRedirects: 0 })).status()).toBe(200);
+  const hash = new URL(page.url()).hash;
+  if (!hash) return;
+  await expect
+    .poll(() =>
+      page.evaluate((id) => {
+        const heading = document.querySelector(`${id} h2`)!.getBoundingClientRect();
+        const header = document.querySelector("header")!.getBoundingClientRect();
+        return heading.top >= header.bottom - 1 && heading.bottom <= window.innerHeight;
+      }, hash),
+    )
+    .toBe(true);
+}
+
+// Follows every link `links` finds, one at a time, and comes back with the
+// browser's Back button. `open` runs before each one (the mobile menu closes
+// when a link is followed). Returns the addresses followed.
+export async function followEach(w: Walkthrough, page: Page, links: Locator, open: () => Promise<void> = async () => undefined) {
+  await open();
+  const start = pathOf(page);
+  const hrefs: string[] = [];
+  const count = await links.count();
+  expect(count).toBeGreaterThan(0);
+  for (let i = 0; i < count; i++) {
+    if (i > 0) await open();
+    const link = links.nth(i);
+    const href = (await link.getAttribute("href"))!;
+    hrefs.push(href);
+    await link.click();
+    await expectRealPage(page, href);
+    await w.design(page, new URL(page.url()).hash ? "anchor" : "default");
+    if (href === start) continue;
+    await page.goBack();
+    await expect.poll(() => pathOf(page)).toBe(start);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByTestId("not-found")).toHaveCount(0);
+  }
+  return hrefs;
+}
+
+// Every address the page requests while `body` runs that matches `path`.
+export async function requestsDuring(page: Page, path: RegExp, body: () => Promise<void>) {
+  const seen: string[] = [];
+  const onRequest = (request: { url(): string; method(): string }) => {
+    if (path.test(request.url())) seen.push(`${request.method()} ${new URL(request.url()).pathname}`);
+  };
+  page.on("request", onRequest);
+  try {
+    await body();
+  } finally {
+    page.off("request", onRequest);
+  }
+  return seen;
+}
+
+export async function fillSignUp(page: Page, person: Person, overrides: Partial<Record<"email" | "phone" | "dateOfBirth" | "password", string>> = {}) {
+  await page.getByLabel("First name").fill(person.firstName);
+  await page.getByLabel("Last name").fill(person.lastName);
+  await page.getByLabel("Date of birth").fill(overrides.dateOfBirth ?? "1990-04-12");
+  await page.getByLabel("Email").fill(overrides.email ?? person.email);
+  await page.getByLabel("Phone").fill(overrides.phone ?? "212-555-0142");
+  await page.getByLabel("Street address").fill("100 Demo Street");
+  await page.getByLabel("City").fill("Springfield");
+  await page.getByLabel("State").selectOption("IL");
+  await page.getByLabel("ZIP code").fill("62701");
+  await page.getByLabel(/^Password/).fill(overrides.password ?? PASSWORD);
+  await page.getByLabel(/I understand this is a demo/).check();
+}
+
+// Submits the filled-in application and returns what the visitor then sees,
+// without the parts that always differ (their email, the countdown).
+export async function submitSignUp(page: Page, person: Person) {
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/verify-email$/);
+  await expect(page.getByRole("heading", { name: "Verify your email" })).toBeVisible();
+  await expect(page.locator("main")).toContainText(person.email);
+  const text = await page.locator("main").innerText();
+  return text.replaceAll(person.email, "[email]").replace(/in \d+ s/, "in N s");
+}
+
+// The demo inbox of this browser, newest message first.
+export async function readInbox(page: Page) {
+  await expect(page).toHaveURL(/\/demo-inbox$/);
+  await expect(page.getByTestId("demo-inbox-text").first()).toBeVisible();
+  return page.getByTestId("demo-inbox-text").allInnerTexts();
+}
+
+export function codeIn(message: string) {
+  const code = CODE.exec(message)?.[1];
+  if (!code) throw new Error("The newest message has no 6-digit code");
+  return code;
+}
+
+export async function submitCode(page: Page, code: string) {
+  await page.getByLabel("6-digit code").fill(code);
+  await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname === "/api/v1/auth/verify-email"),
+    page.getByRole("button", { name: "Verify and continue" }).click(),
+  ]);
+}
+
+export async function expectHome(page: Page, person: Person) {
+  await expect(page).toHaveURL(/\/dashboard(\?|$)/);
+  await expect(page.getByTestId("member-greeting")).toHaveText(`Welcome, ${person.firstName}`);
+  await expect(page.getByTestId("member-demo-id")).toHaveText(/^DEMO-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+}
+
+export async function submitSignIn(page: Page, email: string, password: string) {
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel(/^Password/).fill(password);
+  const [response] = await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname === "/api/v1/auth/sign-in"),
+    page.getByRole("button", { name: "Sign in", exact: true }).click(),
+  ]);
+  return response;
+}
+
+export async function signOut(page: Page) {
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+}
+
+export async function cookieNames(context: BrowserContext) {
+  return (await context.cookies()).map((cookie) => cookie.name);
+}
+
+export interface FocusStop {
+  what: string;
+  id: string;
+  insideMain: boolean;
+  problem: string | null;
+}
+
+// What has keyboard focus, and whether a person can see that it has: a ring
+// at least 2 px thick, on screen, and not hidden under the sticky bars.
+export async function focusStop(page: Page): Promise<FocusStop | null> {
+  // Focus styles may fade in (150-250 ms, design.md §11).
+  await page.waitForTimeout(300);
+  return page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    // The page itself, or Next.js's dev tools button (development only).
+    if (!el || el === document.body || el.tagName === "NEXTJS-PORTAL") return null;
+    const label = (el.getAttribute("aria-label") || el.innerText || el.id).trim().replace(/\s+/g, " ").slice(0, 40);
+    const ringOn = (target: Element | null | undefined) => {
+      if (!target) return false;
+      const style = getComputedStyle(target);
+      return style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2;
+    };
+    // MUI's outlined inputs show focus as a 2 px border on their frame.
+    const frame = el.closest(".MuiOutlinedInput-root")?.querySelector("fieldset");
+    const hasRing = ringOn(el) || (el.matches("input, select, textarea") && Boolean(frame) && parseFloat(getComputedStyle(frame!).borderTopWidth) >= 2);
+    const rect = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 24));
+    const onTop = Boolean(hit) && (el.contains(hit) || Boolean(hit!.contains(el) && hit !== document.body && hit !== document.documentElement) || Boolean(el.closest(".MuiOutlinedInput-root")?.contains(hit!)));
+    const problems = [!hasRing && "no visible focus ring", !onTop && "hidden or off screen"].filter(Boolean);
+    return {
+      what: `${el.tagName.toLowerCase()} "${label}"`,
+      id: el.id,
+      insideMain: Boolean(el.closest("main")),
+      problem: problems.length ? problems.join(", ") : null,
+    };
+  });
+}

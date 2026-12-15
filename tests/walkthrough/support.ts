@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import type { BrowserContext, Page, TestInfo } from "@playwright/test";
+import type { Browser, BrowserContext, Page, TestInfo } from "@playwright/test";
 
 // Shared by every phase walkthrough: a step recorder that writes the results
 // file the report counts from, console and CSP capture, network throttling,
@@ -23,6 +23,7 @@ export const SLOW_3G = {
 
 export interface DesignResult {
   page: string;
+  state: string;
   axeViolations: { id: string; impact: string | null; nodes: number }[];
   smallTargets: { what: string; width: number; height: number }[];
   targetsChecked: number;
@@ -32,6 +33,9 @@ export interface DesignResult {
   underFab: string[];
   bannerCovered: string[];
   horizontalOverflowPx: number;
+  // Demo safeguards on the same page: banner wording, footer notice, page
+  // title and noindex meta, and no regulator terms in the visible text.
+  safeguardProblems: string[];
 }
 
 export interface StepResult {
@@ -45,31 +49,78 @@ export interface StepResult {
   // responses the step itself expects (a wrong password's 401, an expired
   // access token's 401 before the silent refresh). Listed, not hidden.
   expectedHttpErrors: string[];
-  design: DesignResult | null;
+  // Page (document) responses whose security headers were checked.
+  documentsChecked: number;
+  headerProblems: string[];
+  design: DesignResult[];
   error: string | null;
 }
 
 interface Expected {
   path: string;
-  status: number;
+  // A status, or the browser's own network error (net::ERR_...).
+  status: number | string;
 }
 
+interface StepOptions {
+  expect?: Expected[];
+}
+
+class StepFailed extends Error {}
+
+// Records one walkthrough run. It watches every page opened through it, in
+// any number of browser contexts ("browsers"), so a step that uses two
+// members or two tabs is held to the same zero-error rule as any other.
 export class Walkthrough {
   readonly steps: StepResult[] = [];
+  private readonly pages = new Set<Page>();
+  private readonly contexts = new Set<BrowserContext>();
+  private readonly designed = new Set<string>();
+  private readonly runErrors: string[] = [];
   private consoleErrors: string[] = [];
   private httpErrors: { url: string; text: string }[] = [];
-  private failed = false;
+  private cspViolations: string[] = [];
+  private headerProblems: string[] = [];
+  private documentsChecked = 0;
+  private current: StepResult | null = null;
   private readonly startedAt = new Date().toISOString();
 
   constructor(
-    private readonly page: Page,
+    private readonly browser: Browser,
     private readonly info: TestInfo,
     private readonly meta: Record<string, unknown>,
-    plannedSteps: string[],
+    private readonly network: typeof SLOW_3G | null,
+    plannedSteps: readonly string[],
   ) {
     for (const name of plannedSteps) {
-      this.steps.push({ name, status: "not run", startedAt: null, durationMs: null, consoleErrors: [], cspViolations: [], expectedHttpErrors: [], design: null, error: null });
+      this.steps.push({ name, status: "not run", startedAt: null, durationMs: null, consoleErrors: [], cspViolations: [], expectedHttpErrors: [], documentsChecked: 0, headerProblems: [], design: [], error: null });
     }
+    // On disk before the first step: a run that dies still lists every step.
+    this.write();
+  }
+
+  // A separate browser profile: its own cookies, storage and demo inbox.
+  async openBrowser(): Promise<BrowserContext> {
+    const context = await this.browser.newContext();
+    this.contexts.add(context);
+    // Reported as they happen, so violations survive page navigations.
+    await context.exposeBinding("__reportCsp", (_source, text: string) => void this.cspViolations.push(scrub(text)));
+    await context.addInitScript(() => {
+      document.addEventListener("securitypolicyviolation", (event) => {
+        (window as unknown as { __reportCsp: (text: string) => void }).__reportCsp(
+          `${location.pathname}: ${event.violatedDirective} ${event.blockedURI || "inline"}`,
+        );
+      });
+    });
+    return context;
+  }
+
+  // A tab in that browser, throttled and watched.
+  async openTab(context: BrowserContext): Promise<Page> {
+    const page = await context.newPage();
+    await throttle(page, this.network);
+    this.pages.add(page);
+    page.on("close", () => this.pages.delete(page));
     page.on("console", (message) => {
       if (message.type() !== "error") return;
       const text = scrub(message.text());
@@ -77,78 +128,138 @@ export class Walkthrough {
       else this.consoleErrors.push(text);
     });
     page.on("pageerror", (error) => this.consoleErrors.push(`pageerror: ${scrub(error.message)}`));
-  }
-
-  // Call once before the first navigation.
-  static async installCspListener(context: BrowserContext) {
-    await context.addInitScript(() => {
-      const w = window as unknown as { __csp?: string[] };
-      w.__csp = [];
-      document.addEventListener("securitypolicyviolation", (event) => {
-        w.__csp!.push(`${event.violatedDirective} ${event.blockedURI || "inline"}`);
-      });
+    page.on("response", (response) => {
+      const request = response.request();
+      if (!request.isNavigationRequest() || request.frame() !== page.mainFrame()) return;
+      const url = new URL(response.url());
+      if (url.origin !== new URL(this.baseURL()).origin || url.pathname.startsWith("/api/")) return;
+      this.documentsChecked += 1;
+      this.headerProblems.push(...headerProblems(url.pathname, response.headers()));
     });
+    return page;
   }
 
-  // Runs one named step. A failed step stops the walkthrough; the rest stay
-  // "not run" and count as failed in the report.
-  async step(name: string, body: () => Promise<void>, options: { design?: boolean; expect?: Expected[] } = {}) {
-    const result = this.steps.find((s) => s.name === name);
-    if (!result) throw new Error(`Unplanned step: ${name}`);
-    if (this.failed) return;
-    result.startedAt = new Date().toISOString();
-    const started = Date.now();
-    this.consoleErrors = [];
-    this.httpErrors = [];
+  async closeBrowser(context: BrowserContext) {
+    this.contexts.delete(context);
+    await context.close();
+  }
+
+  // Steps that depend on each other. A failed step ends its group (the rest
+  // of the group stays "not run" and counts as failed); other groups still
+  // run unless they need a step that did not pass.
+  async group(needs: readonly string[], body: () => Promise<void>) {
+    const missing = needs.filter((name) => this.steps.find((s) => s.name === name)?.status !== "passed");
+    if (missing.length) return;
     try {
       await body();
-      await this.page.waitForLoadState("networkidle").catch(() => undefined);
-      if (options.design) result.design = await designCheck(this.page);
-      result.cspViolations = await readCsp(this.page);
-      const unexpectedHttp: string[] = [];
-      for (const error of this.httpErrors) {
-        const pathname = safePath(error.url);
-        const expected = options.expect?.some((e) => pathname === e.path && error.text.includes(`status of ${e.status}`));
-        if (expected) result.expectedHttpErrors.push(`${pathname} ${error.text}`);
-        else unexpectedHttp.push(`${pathname} ${error.text}`);
-      }
-      result.consoleErrors = [...this.consoleErrors, ...unexpectedHttp];
-      const problems = [
-        result.consoleErrors.length && `${result.consoleErrors.length} console errors`,
-        result.cspViolations.length && `${result.cspViolations.length} CSP violations`,
-        result.design && designProblems(result.design),
-      ].filter(Boolean);
-      if (problems.length) throw new Error(problems.join("; "));
-      result.status = "passed";
     } catch (error) {
-      result.status = "failed";
-      result.error = scrub(error instanceof Error ? error.message : String(error)).slice(0, 500);
-      this.failed = true;
+      if (!(error instanceof StepFailed)) this.runErrors.push(clean(error));
     } finally {
-      result.durationMs = Date.now() - started;
+      for (const context of [...this.contexts]) await this.closeBrowser(context).catch(() => undefined);
       this.write();
     }
-    if (this.failed) throw new Error(`Step failed: ${name}: ${result.error}`);
   }
 
-  write() {
+  async step(name: string, body: () => Promise<void>, options: StepOptions = {}) {
+    const result = this.steps.find((s) => s.name === name);
+    if (!result) throw new Error(`Unplanned step: ${name}`);
+    if (result.status !== "not run") throw new Error(`Step run twice: ${name}`);
+    result.startedAt = new Date().toISOString();
+    const started = Date.now();
+    this.current = result;
+    this.consoleErrors = [];
+    this.httpErrors = [];
+    this.cspViolations = [];
+    this.headerProblems = [];
+    this.documentsChecked = 0;
+    let bodyError: string | null = null;
+    try {
+      await body();
+      for (const page of this.pages) await page.waitForLoadState("networkidle").catch(() => undefined);
+    } catch (error) {
+      bodyError = clean(error);
+      await this.screenshots(name);
+    }
+    // Collected for failed steps too, so a failure shows everything it saw.
+    const unexpectedHttp: string[] = [];
+    for (const error of this.httpErrors) {
+      const pathname = safePath(error.url);
+      const expected = options.expect?.some((e) => pathname === e.path && error.text.includes(typeof e.status === "number" ? `status of ${e.status}` : e.status));
+      (expected ? result.expectedHttpErrors : unexpectedHttp).push(`${pathname} ${error.text}`);
+    }
+    result.consoleErrors = [...this.consoleErrors, ...unexpectedHttp];
+    result.cspViolations = [...this.cspViolations];
+    result.headerProblems = [...this.headerProblems];
+    result.documentsChecked = this.documentsChecked;
+    const problems = [
+      bodyError,
+      result.consoleErrors.length && `${result.consoleErrors.length} console errors`,
+      result.cspViolations.length && `${result.cspViolations.length} CSP violations`,
+      result.headerProblems.length && `headers: ${result.headerProblems.join(", ")}`,
+      ...result.design.map(designProblems),
+    ].filter(Boolean);
+    result.status = problems.length ? "failed" : "passed";
+    result.error = problems.length ? problems.join("; ").slice(0, 1500) : null;
+    result.durationMs = Date.now() - started;
+    this.current = null;
+    this.write();
+    console.log(`  ${result.status === "passed" ? "✓" : "✗"} ${name} (${(result.durationMs / 1000).toFixed(1)} s)${result.error ? `\n      ${result.error}` : ""}`);
+    if (problems.length) throw new StepFailed(name);
+  }
+
+  // Design and safeguard checks for the page as it is now, counted in the
+  // current step. `state` names what is on screen when a page is checked in
+  // more than one state (form errors, open menu).
+  async design(page: Page, state = "default") {
+    if (!this.current) throw new Error("design() is only for use inside a step");
+    const key = `${new URL(page.url()).pathname} ${state}`;
+    if (this.designed.has(key)) return;
+    this.designed.add(key);
+    await page.waitForLoadState("networkidle").catch(() => undefined);
+    this.current.design.push(await designCheck(page, state));
+  }
+
+  finish() {
+    this.write();
+    const bad = this.steps.filter((s) => s.status !== "passed");
+    if (bad.length || this.runErrors.length) {
+      throw new Error([...bad.map((s) => `${s.status}: ${s.name}${s.error ? `: ${s.error}` : ""}`), ...this.runErrors].join("\n"));
+    }
+  }
+
+  private baseURL() {
+    return this.info.project.use.baseURL!;
+  }
+
+  // For debugging only, under test-results/ (git-ignored).
+  private async screenshots(name: string) {
+    let index = 0;
+    for (const page of this.pages) {
+      const file = path.join("test-results", "walkthrough-failures", `${this.info.project.name}-${name.replace(/[^a-z0-9]+/gi, "-").slice(0, 60)}-${index++}.png`);
+      await page.screenshot({ path: file, timeout: 15_000 }).catch(() => undefined);
+    }
+  }
+
+  private write() {
     const file = process.env.WALKTHROUGH_RESULTS_FILE ?? path.join("test-results", "walkthrough", `${this.info.project.name}.json`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
+    const count = (status: StepResult["status"]) => this.steps.filter((s) => s.status === status).length;
     const counts = {
       planned: this.steps.length,
-      run: this.steps.filter((s) => s.status !== "not run").length,
-      passed: this.steps.filter((s) => s.status === "passed").length,
-      failed: this.steps.filter((s) => s.status === "failed").length,
-      notRun: this.steps.filter((s) => s.status === "not run").length,
+      run: this.steps.length - count("not run"),
+      passed: count("passed"),
+      failed: count("failed"),
+      notRun: count("not run"),
       consoleErrors: this.steps.reduce((n, s) => n + s.consoleErrors.length, 0),
       cspViolations: this.steps.reduce((n, s) => n + s.cspViolations.length, 0),
+      documentsChecked: this.steps.reduce((n, s) => n + s.documentsChecked, 0),
     };
-    const body = { ...this.meta, project: this.info.project.name, startedAt: this.startedAt, endedAt: new Date().toISOString(), counts, steps: this.steps };
+    const body = { ...this.meta, project: this.info.project.name, startedAt: this.startedAt, endedAt: new Date().toISOString(), counts, runErrors: this.runErrors, steps: this.steps };
     fs.writeFileSync(file, `${JSON.stringify(body, null, 2)}\n`);
   }
 }
 
-export async function throttle(page: Page, profile: typeof SLOW_3G | null) {
+async function throttle(page: Page, profile: typeof SLOW_3G | null) {
   if (!profile) return;
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Network.enable");
@@ -160,15 +271,52 @@ export async function throttle(page: Page, profile: typeof SLOW_3G | null) {
   });
 }
 
-async function readCsp(page: Page) {
-  const list = await page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? []);
-  // Reset per step; the listener survives client-side navigation only.
-  await page.evaluate(() => ((window as unknown as { __csp?: string[] }).__csp = []));
-  return list;
+// Security headers every page must carry (SEC-010, SAFE-005).
+function headerProblems(pathname: string, headers: Record<string, string>): string[] {
+  const csp = headers["content-security-policy"] ?? "";
+  const directive = (name: string) => csp.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${name} `)) ?? "";
+  const checks: [string, boolean][] = [
+    ["script-src nonce", /'nonce-[A-Za-z0-9+/=]{16,}'/.test(directive("script-src"))],
+    ["script-src strict-dynamic", directive("script-src").includes("'strict-dynamic'")],
+    ["no script unsafe-inline", !directive("script-src").includes("'unsafe-inline'")],
+    ["frame-ancestors 'none'", directive("frame-ancestors") === "frame-ancestors 'none'"],
+    ["object-src 'none'", directive("object-src") === "object-src 'none'"],
+    ["nosniff", headers["x-content-type-options"] === "nosniff"],
+    ["referrer policy", headers["referrer-policy"] === "no-referrer"],
+    ["X-Robots-Tag noindex", (headers["x-robots-tag"] ?? "").includes("noindex")],
+  ];
+  return checks.filter(([, ok]) => !ok).map(([name]) => `${pathname}: ${name} missing`);
 }
 
-export async function designCheck(page: Page): Promise<DesignResult> {
-  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+const DEMO_BANNER = "Demo project. Not a real bank. No real money.";
+const REGULATOR_TERMS = /\b(FDIC|NCUA)\b|Equal Housing|federally insured|insured by|NCUSIF/i;
+
+async function safeguardProblems(page: Page) {
+  const seen = await page.evaluate(() => ({
+    banner: document.querySelector<HTMLElement>("[data-testid=demo-banner]")?.innerText ?? "",
+    footer: document.querySelector<HTMLElement>("[data-testid=footer-demo-notice]")?.innerText ?? "",
+    robots: [...document.querySelectorAll('meta[name="robots"]')].map((m) => m.getAttribute("content") ?? ""),
+    description: document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "",
+    title: document.title,
+    text: document.body.innerText,
+  }));
+  const term = REGULATOR_TERMS.exec(seen.text)?.[0];
+  return [
+    !seen.banner.includes(DEMO_BANNER) && "banner wording",
+    !(seen.footer.includes("Not a real bank") && seen.footer.includes("No real money")) && "footer notice",
+    !(seen.robots.length && seen.robots.every((r) => r.includes("noindex"))) && "noindex meta",
+    !seen.title.endsWith("· Demo") && `title "${seen.title}"`,
+    !seen.description.startsWith("Demo project.") && "meta description",
+    term && `regulator term "${term}"`,
+  ].filter((p): p is string => Boolean(p));
+}
+
+async function designCheck(page: Page, state: string): Promise<DesignResult> {
+  const axe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    // Next.js's own dev tools button (development only), not our page.
+    .exclude("nextjs-portal")
+    .analyze();
   const layout = await page.evaluate((min) => {
     const visible = (el: Element) => {
       const style = getComputedStyle(el);
@@ -253,6 +401,8 @@ export async function designCheck(page: Page): Promise<DesignResult> {
   }, MIN_TARGET_PX);
   return {
     page: new URL(page.url()).pathname,
+    state,
+    safeguardProblems: await safeguardProblems(page),
     axeViolations: axe.violations.map((v) => ({ id: v.id, impact: v.impact ?? null, nodes: v.nodes.length })),
     ...layout,
   };
@@ -265,9 +415,10 @@ function designProblems(d: DesignResult) {
     d.clippedAmounts.length && `clipped amounts: ${d.clippedAmounts.join(", ")}`,
     d.underFab.length && `under the FAB: ${d.underFab.join(", ")}`,
     d.bannerCovered.length && `banner: ${d.bannerCovered.join(", ")}`,
+    d.safeguardProblems.length && `safeguards: ${d.safeguardProblems.join(", ")}`,
     d.horizontalOverflowPx > 0 && `page scrolls sideways by ${d.horizontalOverflowPx} px`,
   ].filter(Boolean);
-  return problems.length ? problems.join("; ") : null;
+  return problems.length ? `${d.page} (${d.state}): ${problems.join("; ")}` : null;
 }
 
 function safePath(url: string) {
@@ -276,6 +427,11 @@ function safePath(url: string) {
   } catch {
     return url;
   }
+}
+
+function clean(error: unknown) {
+  const text = error instanceof Error ? error.message : String(error);
+  return scrub(text.replace(/\u001b\[[0-9;]*m/g, "")).replace(/\s+/g, " ").slice(0, 900);
 }
 
 // Keeps codes, tokens and emails out of the results file.
