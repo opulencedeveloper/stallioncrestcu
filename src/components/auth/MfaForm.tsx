@@ -64,7 +64,7 @@ export default function MfaForm({ realm }: RealmProps) {
         <Typography id="mfa-title" variant="h1">
           {isRecovery ? t.recoveryTitle : t.title}
         </Typography>
-        <Typography color="text.secondary">{isRecovery ? t.recoverySubtitle : t.subtitle}</Typography>
+        <Typography color="textSecondary">{isRecovery ? t.recoverySubtitle : t.subtitle}</Typography>
       </Stack>
 
       {error && (

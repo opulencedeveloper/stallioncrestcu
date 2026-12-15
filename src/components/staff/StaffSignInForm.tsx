@@ -44,7 +44,7 @@ export default function StaffSignInForm() {
         <Typography id="staff-sign-in-title" variant="h1">
           {t.title}
         </Typography>
-        <Typography color="text.secondary">{t.subtitle}</Typography>
+        <Typography color="textSecondary">{t.subtitle}</Typography>
       </Stack>
       {error && (
         <Alert severity="error" role="alert" data-testid="sign-in-error" sx={{ mb: 3 }}>

@@ -119,7 +119,7 @@ export default function Landing() {
         <Typography id="products-title" variant="h2" sx={{ mb: 1 }}>
           {productsContent.title}
         </Typography>
-        <Typography color="text.secondary" sx={{ mb: 4 }}>
+        <Typography color="textSecondary" sx={{ mb: 4 }}>
           {productsContent.intro}
         </Typography>
         <Grid container spacing={3}>
@@ -135,7 +135,7 @@ export default function Landing() {
                   <Typography variant="h3" component="h3" sx={{ fontSize: "1.25rem", mb: 1 }}>
                     {item.title}
                   </Typography>
-                  <Typography color="text.secondary">{item.body}</Typography>
+                  <Typography color="textSecondary">{item.body}</Typography>
                 </CardContent>
               </Card>
             </Grid>
@@ -161,7 +161,7 @@ export default function Landing() {
                   <Typography variant="h3" component="h3" sx={{ fontSize: "1.25rem" }}>
                     {step.title}
                   </Typography>
-                  <Typography color="text.secondary">{step.body}</Typography>
+                  <Typography color="textSecondary">{step.body}</Typography>
                 </Stack>
               </Grid>
             ))}
@@ -181,7 +181,7 @@ export default function Landing() {
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
-              <Typography color="text.secondary">{item.a}</Typography>
+              <Typography color="textSecondary">{item.a}</Typography>
             </AccordionDetails>
           </Accordion>
         ))}

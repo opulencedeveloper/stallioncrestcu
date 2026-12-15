@@ -73,7 +73,7 @@ export default function SecurityAlerts({ changes }: SecurityAlertsProps) {
               <Typography variant="body2" sx={{ mt: 0.5 }}>
                 {alert.body}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {timeFormat.format(new Date(alert.createdAt))}
               </Typography>
             </Box>

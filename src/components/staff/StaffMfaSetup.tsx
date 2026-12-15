@@ -40,7 +40,7 @@ export default function StaffMfaSetup() {
       <Stack spacing={1} sx={{ mb: 3, alignItems: "flex-start" }}>
         <Chip label={staffSignInContent.chip} color="primary" size="small" />
         <Typography variant="h1">{t.title}</Typography>
-        <Typography color="text.secondary">{t.subtitle}</Typography>
+        <Typography color="textSecondary">{t.subtitle}</Typography>
       </Stack>
       <Stack spacing={3}>
         {error && (

@@ -42,7 +42,7 @@ export default function StaffHome() {
               <Typography variant="h1" data-testid="staff-greeting">
                 {t.greeting(profile.name)}
               </Typography>
-              <Typography color="text.secondary">
+              <Typography color="textSecondary">
                 {t.role}:{" "}
                 <Box component="span" data-testid="staff-role" sx={{ fontWeight: 600, color: "text.primary" }}>
                   {staffRoleLabels[profile.role]}
@@ -61,7 +61,7 @@ export default function StaffHome() {
               <Typography id="staff-tools-title" variant="h2" sx={{ fontSize: "1.375rem", mb: 1 }}>
                 {t.toolsTitle}
               </Typography>
-              <Typography color="text.secondary">{t.toolsNote}</Typography>
+              <Typography color="textSecondary">{t.toolsNote}</Typography>
             </CardContent>
           </Card>
         </Stack>

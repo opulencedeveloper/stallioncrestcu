@@ -67,7 +67,7 @@ export default function SignInForm() {
         <Typography id="sign-in-title" variant="h1">
           {t.title}
         </Typography>
-        <Typography color="text.secondary">{t.subtitle}</Typography>
+        <Typography color="textSecondary">{t.subtitle}</Typography>
       </Stack>
 
       {resetDone && !error && (
@@ -113,7 +113,7 @@ export default function SignInForm() {
           {t.submit}
         </Button>
         <Divider>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {t.newHere}
           </Typography>
         </Divider>

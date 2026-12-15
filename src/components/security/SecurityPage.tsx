@@ -22,7 +22,7 @@ export default function SecurityPage() {
         <Stack spacing={3}>
           <Stack spacing={1}>
             <Typography variant="h1">{t.title}</Typography>
-            <Typography color="text.secondary">{t.intro}</Typography>
+            <Typography color="textSecondary">{t.intro}</Typography>
           </Stack>
           <SecuritySection id="password" title={t.passwordTitle} intro={t.passwordBody}>
             <Button href={ROUTES.FORGOT_PASSWORD} variant="outlined" sx={{ alignSelf: "flex-start" }}>

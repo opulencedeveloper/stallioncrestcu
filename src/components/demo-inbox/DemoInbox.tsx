@@ -47,7 +47,7 @@ export default function DemoInbox() {
         <Stack spacing={3}>
           <Stack spacing={1}>
             <Typography variant="h1">{t.title}</Typography>
-            <Typography color="text.secondary">{t.intro}</Typography>
+            <Typography color="textSecondary">{t.intro}</Typography>
           </Stack>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
             <Button variant="contained" startIcon={<RefreshRounded />} onClick={load} disabled={isLoading}>
@@ -90,7 +90,7 @@ export default function DemoInbox() {
                       <Typography variant="h2" sx={{ fontSize: "1.125rem", mb: 1 }}>
                         {message.subject}
                       </Typography>
-                      <Typography variant="body2" color="text.secondary" sx={{ mb: 2, overflowWrap: "anywhere" }}>
+                      <Typography variant="body2" color="textSecondary" sx={{ mb: 2, overflowWrap: "anywhere" }}>
                         {t.to}: {message.to} · {t.sent}: {timeFormat.format(new Date(message.sentAt))}
                       </Typography>
                       <Typography sx={{ whiteSpace: "pre-wrap" }} data-testid="demo-inbox-text">

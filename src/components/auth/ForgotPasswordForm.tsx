@@ -50,7 +50,7 @@ export default function ForgotPasswordForm() {
         <Typography id="forgot-title" variant="h1">
           {t.title}
         </Typography>
-        <Typography color="text.secondary">{t.subtitle}</Typography>
+        <Typography color="textSecondary">{t.subtitle}</Typography>
       </Stack>
 
       {error && (

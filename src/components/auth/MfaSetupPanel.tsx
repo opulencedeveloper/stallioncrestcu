@@ -56,10 +56,10 @@ export default function MfaSetupPanel({ setup, confirmUrl, onConfirmed, onCancel
             >
               {setup.key.match(/.{1,4}/g)?.join(" ")}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {t.keyHelp}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {t.expires(Math.round(setup.expiresInSeconds / 60))}
             </Typography>
           </Stack>

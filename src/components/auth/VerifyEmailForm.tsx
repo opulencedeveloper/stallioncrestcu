@@ -80,7 +80,7 @@ export default function VerifyEmailForm() {
         <Typography id="verify-title" variant="h1">
           {t.title}
         </Typography>
-        <Typography color="text.secondary">{knownEmail ? t.subtitle(knownEmail) : t.subtitleNoEmail}</Typography>
+        <Typography color="textSecondary">{knownEmail ? t.subtitle(knownEmail) : t.subtitleNoEmail}</Typography>
       </Stack>
 
       {error && (

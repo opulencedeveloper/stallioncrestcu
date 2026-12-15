@@ -12,7 +12,7 @@ export default function NotFoundMessage() {
       <Container maxWidth="md">
         <Stack spacing={3} sx={{ alignItems: "flex-start" }}>
           <Typography variant="h1">{t.title}</Typography>
-          <Typography color="text.secondary">{t.body}</Typography>
+          <Typography color="textSecondary">{t.body}</Typography>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ width: { xs: "100%", sm: "auto" } }}>
             <Button href={ROUTES.HOME} variant="contained">
               {t.home}

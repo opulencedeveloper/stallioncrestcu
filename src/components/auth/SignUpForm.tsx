@@ -126,7 +126,7 @@ export default function SignUpForm() {
         <Typography id="sign-up-title" variant="h1">
           {t.title}
         </Typography>
-        <Typography color="text.secondary">{t.subtitle}</Typography>
+        <Typography color="textSecondary">{t.subtitle}</Typography>
       </Stack>
 
       {error && (

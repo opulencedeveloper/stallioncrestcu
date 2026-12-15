@@ -14,7 +14,7 @@ export default function SecuritySection({ id, title, intro, children }: SectionP
             <Typography id={`${id}-title`} variant="h2" sx={{ fontSize: "1.375rem" }}>
               {title}
             </Typography>
-            {intro && <Typography color="text.secondary">{intro}</Typography>}
+            {intro && <Typography color="textSecondary">{intro}</Typography>}
           </Stack>
           {children}
         </Stack>

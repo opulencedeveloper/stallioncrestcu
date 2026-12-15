@@ -53,7 +53,7 @@ export default function ResetPasswordForm() {
         <Typography id="reset-title" variant="h1">
           {t.title}
         </Typography>
-        <Typography color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
+        <Typography color="textSecondary" sx={{ overflowWrap: "anywhere" }}>
           {knownEmail ? t.subtitle(knownEmail) : t.subtitleNoEmail}
         </Typography>
       </Stack>
@@ -102,7 +102,7 @@ export default function ResetPasswordForm() {
           helperText={errors.password ?? t.passwordHelp}
           required
         />
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {t.note}
         </Typography>
         <Button type="submit" variant="contained" size="large" fullWidth disabled={isLoading}>
