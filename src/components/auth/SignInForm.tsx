@@ -52,7 +52,7 @@ export default function SignInForm() {
   };
 
   return (
-    <Box component="form" noValidate onSubmit={onSubmit} aria-labelledby="sign-in-title">
+    <Box component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="sign-in-title">
       <Stack spacing={1} sx={{ mb: 3 }}>
         <Typography id="sign-in-title" variant="h1">
           {t.title}

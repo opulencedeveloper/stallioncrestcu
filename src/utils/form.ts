@@ -12,3 +12,12 @@ export function fieldErrorsFrom(res: AxiosResponse<ApiBody>): Record<string, str
   }
   return errors;
 }
+
+// Whether someone born on `isoDate` ("YYYY-MM-DD") is at least `years` old.
+// Compares UTC dates, exactly like dateOfBirthField in
+// src/lib/server/auth/validator.ts, so the form and the API always agree.
+export function isAtLeastYearsOld(isoDate: string, years: number, now = new Date()): boolean {
+  const latest = new Date(now);
+  latest.setUTCFullYear(latest.getUTCFullYear() - years);
+  return isoDate <= latest.toISOString().slice(0, 10);
+}

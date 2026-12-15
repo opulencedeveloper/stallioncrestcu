@@ -21,6 +21,8 @@ export const DEMO_INBOX_API = {
 export const AUTH_RULES = {
   PASSWORD_MIN_LENGTH: 12,
   PASSWORD_MAX_LENGTH: 128,
+  // Matches config.demo.minAgeYears.
+  MIN_AGE_YEARS: 18,
   CODE_LENGTH: 6,
   RESEND_COOLDOWN_SECONDS: 60,
   // Stricter than type="email" ("a@b"), so the UI only accepts what the API

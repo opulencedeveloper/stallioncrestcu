@@ -82,7 +82,7 @@ export default function VerifyEmailForm() {
   const error = verify.error ?? resend.error;
 
   return (
-    <Box component="form" noValidate onSubmit={onSubmit} aria-labelledby="verify-title">
+    <Box component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="verify-title">
       <Stack spacing={1} sx={{ mb: 3 }}>
         <Typography id="verify-title" variant="h1">
           {t.title}

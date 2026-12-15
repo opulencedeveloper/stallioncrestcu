@@ -19,7 +19,7 @@ import { US_STATE_CODES } from "@/constants/member";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
 import { demoFieldHelp, signUpContent as t } from "@/resources/auth";
-import { fieldErrorsFrom } from "@/utils/form";
+import { fieldErrorsFrom, isAtLeastYearsOld } from "@/utils/form";
 
 const empty = {
   firstName: "",
@@ -44,6 +44,8 @@ function validate(values: typeof empty, acceptTerms: boolean) {
   if (values.password.length < AUTH_RULES.PASSWORD_MIN_LENGTH)
     errors.password = `Password must be at least ${AUTH_RULES.PASSWORD_MIN_LENGTH} characters`;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(values.dateOfBirth)) errors.dateOfBirth = "Enter your (demo) date of birth";
+  else if (!isAtLeastYearsOld(values.dateOfBirth, AUTH_RULES.MIN_AGE_YEARS))
+    errors.dateOfBirth = `You must be at least ${AUTH_RULES.MIN_AGE_YEARS} (demo data)`;
   if (!AUTH_RULES.PHONE_PATTERN.test(values.phone.trim()))
     errors.phone = "Use a fictional number from 555-0100 to 555-0199, e.g. 212-555-0142";
   if (!values["address.line1"].trim()) errors["address.line1"] = "Street address is required";
@@ -116,8 +118,10 @@ export default function SignUpForm() {
     });
   };
 
+  // method="post": a submit before this script has loaded (slow phones) must
+  // never put the fields, password included, in the address bar.
   return (
-    <Box component="form" noValidate onSubmit={onSubmit} aria-labelledby="sign-up-title">
+    <Box component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="sign-up-title">
       <Stack spacing={1} sx={{ mb: 3 }}>
         <Typography id="sign-up-title" variant="h1">
           {t.title}
