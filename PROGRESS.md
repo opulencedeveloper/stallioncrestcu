@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current state (2026-12-15)
-**Phase 1A (Foundation and member sign-in): built and seeded; the final full-speed walkthrough, the speed re-run and the report are left.** The owner approved the Phase 0 docs (commit 3667906) on 2026-12-15 with changes: Phase 1 is split into 1A and 1B (PROJECT_SPEC.md dated change, architecture.md §11, D21); owner answers to Q1–Q20 are written into architecture.md §13; light theme only (D22); one sign-in failure message for every case (architecture.md §5.4); check holds follow Regulation CC's $275 next-day amount (E5, §7); MEM-010 (demo inbox) added to feature_list.json.
+**Phase 1A (Foundation and member sign-in) is finished and waiting for the owner's review. Phase 1B has not started.** The owner approved the Phase 0 docs (commit 3667906) on 2026-12-15 with changes: Phase 1 is split into 1A and 1B (PROJECT_SPEC.md dated change, architecture.md §11, D21); owner answers to Q1–Q20 are written into architecture.md §13; light theme only (D22); one sign-in failure message for every case (architecture.md §5.4); check holds follow Regulation CC's $275 next-day amount (E5, §7); MEM-010 (demo inbox) added to feature_list.json.
 
 **Owner decision 2026-12-15: slow 3G is removed from the walkthroughs.** All five runs (dev-phone, dev-desktop, prod-phone, prod-desktop, prod-tablet) use full network speed. Only the Lighthouse speed test simulates a slower network; its mobile profile is unchanged. Reports in docs/qa/ from before the decision stay as they are.
 
@@ -16,17 +16,27 @@ Environment: git 2.54.0, Docker 29.10.1, Node 22.16.0, npm 11.7.0, gitleaks 8.30
 - Task 11: `scripts/seed.ts` written (2 verified demo members, refuses `_test`/`_walkthrough`, never prints credentials). Run twice on the dev database on 2026-12-15: 2 members created, then left unchanged.
 - Task 12: 282 Vitest unit + API tests pass; money snapshot before/after matches (dev DB: 0 journals, 0 accounts).
 - Tasks 13–15 harness written: `scripts/reset-walkthrough-db.ts`, `playwright.config.ts`, `tests/walkthrough/{support,phase-1a.spec,global-setup}.ts`, `scripts/walkthrough.ts` (dev + prod × phone + desktop, plus a tablet design pass), `scripts/speed.ts`.
-- Speed (docs/qa/2026-12-15T01-06-59Z-phase-1a-speed/, production, phone 390×844 first visit, Lighthouse 12.8.2 default mobile profile: slow 4G, 4× CPU): applied throttling LCP 1397 ms (/) and 1357 ms (/sign-in), target met; Lighthouse's simulated estimate 2919 ms and 3071 ms, missed (its model counts every script chunk started before LCP; observed unthrottled LCP = FCP = 158 ms). API GET /api/v1/members/me: 400 requests, 0 non-2xx, p50 26.9 ms, p95 38 ms, p99 46 ms.
+- Speed, final pages (docs/qa/2026-12-15T08-55-16Z-phase-1a-speed/, same profile): applied throttling LCP 1445 ms (/) and 1455 ms (/sign-in), target met; simulated estimate 2900 ms and 3229 ms, missed. The owner accepted this split for 1A; Phase 7 revisits the simulated LCP. API GET /api/v1/members/me: 400 requests, 0 non-2xx, p50 33.3 ms, p95 85.7 ms, p99 114.4 ms.
+- Speed, first measurement (docs/qa/2026-12-15T01-06-59Z-phase-1a-speed/, production, phone 390×844 first visit, Lighthouse 12.8.2 default mobile profile: slow 4G, 4× CPU): applied throttling LCP 1397 ms (/) and 1357 ms (/sign-in), target met; Lighthouse's simulated estimate 2919 ms and 3071 ms, missed (its model counts every script chunk started before LCP; observed unthrottled LCP = FCP = 158 ms). API GET /api/v1/members/me: 400 requests, 0 non-2xx, p50 26.9 ms, p95 38 ms, p99 46 ms.
 
 - Browser regression: 31 steps per run, several browsers and tabs. It found and fixed (failing test or step first): production sign-out left the member on /dashboard; two tabs refreshing at once stranded one; a leftover access cookie caused a redirect loop; an under-18 date reached the server; auth forms could put fields in the URL before scripts loaded; no styled not-found page; the skip link did not move focus; duplicate ids in the questions; unlabeled loading placeholders.
-- Walkthrough history: `2026-12-15T05-40-20-810Z-phase-1a` not clean (dev-phone: 1 failed, 1 not run); `2026-12-15T07-14-51-732Z-phase-1a` 5 × 31 passed, phones still on slow 3G, kept as a record.
+- Walkthrough history: `2026-12-15T05-40-20-810Z-phase-1a` not clean (dev-phone: 1 failed, 1 not run); `2026-12-15T07-14-51-732Z-phase-1a` 5 × 31 passed, phones still on slow 3G, kept as a record; `2026-12-15T08-15-45-613Z-phase-1a` at full speed, not clean, stopped early (fault in a new layout check). **Final: `2026-12-15T08-31-08-580Z-phase-1a`, full speed, all 5 runs 31 of 31, 0 console errors, 0 CSP violations.** Money snapshot unchanged before and after.
 - **Open: the 05:40 dev-phone failure has no proven cause.** `page.waitForLoadState` timed out after 300 s on a loaded sign-in page. Not reproduced in 44 slow-3G repeats or in the 07:14 dev-phone run. The suite's wait now fails after its limit and names the open request, so a repeat would identify itself.
 
-## Continue from here
-1. `npm run walkthrough` on the final code at full speed: all 5 runs 31 of 31, 0 console errors, 0 CSP violations; check the new docs/qa/ folder for secrets before staging.
-2. `npm run speed` once (app pages changed since the last speed report).
-3. feature_list.json: set `passes: true` only for entries whose tests and walkthrough steps all pass.
-4. Final Phase 1A report, commit, push, STOP. Phase 1B starts only after the owner reviews 1A.
+## Features passing after 1A (19)
+SAFE-002, 003, 005, 006, 007; MEM-001, 002, 003, 009, 010; SEC-001, 002, 003, 004, 005, 007, 010; OPS-001, 002.
+
+Still false in phase 1, and why:
+- SAFE-001: the banner is proven on every public, auth and member page; staff pages don't exist yet (1B).
+- SAFE-004: the number and its DEMO label are proven in config, but the about page has the number typed in (`src/resources/about.ts`) instead of reading config.
+- AUD-001: auth events are audited; staff events come with 1B.
+- SEC-012: sign-in is proven; reset and lock come with 1B.
+- MEM-004 to MEM-008, SEC-008, SEC-011, STAFF-001: built in 1B.
+
+## Next step: Phase 1B (only after the owner approves 1A)
+Optional TOTP for members, account lockout, password reset, session list and sign-out of other devices, new-device alerts, staff sign-in with forced TOTP, staff seed, role checks on staff routes (architecture.md §11). Also settle SAFE-004's typed-in number.
+
+Open question for the owner: the dev database holds a third member, created 2026-12-15 04:24 UTC, that neither the seed nor the tests made. It was left untouched.
 
 ## Decisions
 Approved: D1–D20 (architecture.md §12), C1–C11 (CONVENTIONS.md §17). New in 1A: D21 Phase 1 split, D22 light theme only until Phase 7, D23 CSP style attributes, D24 Cache Components off, D25 demo inbox scope (all in architecture.md §12; D23–D25 approved by the owner 2026-12-15); walkthroughs at full network speed (2026-12-15).
