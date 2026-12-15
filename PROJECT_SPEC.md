@@ -96,11 +96,11 @@ SECURITY
  
 TESTING STANDARD (every phase)
 - Unit and API tests for every route and service (including permission, isolation and validation tests); ledger worked examples tested field by field.
-- A full walkthrough in Chromium per phase, like a real user: development mode and production mode, each on a phone (390x844, slow 3G) and desktop, from a reset of test data, zero failed steps counted from a results file (not only Playwright's summary). Reports in docs/qa/ with timestamps.
+- A full walkthrough in Chromium per phase, like a real user: development mode and production mode, each on a phone (390x844) and desktop, all at full network speed (owner-approved 2026-12-15; the speed test is the only one that simulates a slower network), from a reset of test data, zero failed steps counted from a results file (not only Playwright's summary). Reports in docs/qa/ with timestamps.
 - Tests and walkthroughs use their own databases, never the development database holding seeded demo money.
 - Seeded demo money never changed by tests: snapshot before and after.
 - Design checks: axe 0 violations, 48 px targets, no clipped amounts, nothing hidden under the FAB, on phone, tablet and desktop.
-- Speed: first visit on a phone under 2.5 s to main content, measured on the production build with a named mobile network and CPU profile recorded in the report (slow 3G stays for the functional walkthrough; its added latency makes 2.5 s unreachable); API reads p95 under 300 ms locally; measure and report.
+- Speed: first visit on a phone under 2.5 s to main content, measured on the production build with a named mobile network and CPU profile recorded in the report (the only test that simulates a slower network: all walkthroughs run at full network speed, owner-approved 2026-12-15); API reads p95 under 300 ms locally; measure and report.
 - feature_list.json is updated only from passing tests and walkthrough steps; the report lists every feature that changed to passing.
  
 PHASES (each ends with STOP for review; never start the next phase without approval)
