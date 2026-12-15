@@ -1,0 +1,96 @@
+import { NextResponse } from "next/server";
+import { AccountDocument } from "../account/interface";
+import { accountService } from "../account/service";
+import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../audit/enum";
+import { auditService } from "../audit/service";
+import config from "../config";
+import { JournalType } from "../ledger/enum";
+import { utils } from "../utils";
+import { calendarDate } from "../utils/calendar-date";
+import { csv } from "../utils/csv";
+import { MessageResponse } from "../utils/enum";
+import { TransactionDirection } from "./enum";
+import { ITransactionDto, ITransactionFilters, ITransactionPageDto, ITransactionQuery } from "./interface";
+import { transactionService } from "./service";
+
+const CSV_COLUMNS = ["Date", "Description", "Type", "Reference", "Credit or debit", "Amount", "Balance"];
+const TYPE_LABELS: Record<JournalType, string> = {
+  [JournalType.OpeningDeposit]: "Opening deposit",
+  [JournalType.InternalTransfer]: "Transfer",
+  [JournalType.Reversal]: "Reversal",
+};
+
+class TransactionController {
+  public async list(memberId: string, accountId: string, { cursor, limit, ...filters }: ITransactionQuery) {
+    const account = await accountService.findForMember(memberId, accountId);
+    if (!account) return utils.notFound();
+    const [rows, matchCount, types] = await Promise.all([
+      transactionService.find(account, filters, { beforeVersion: cursor, limit: limit + 1 }),
+      transactionService.count(account, filters),
+      transactionService.types(account),
+    ]);
+    const page = rows.slice(0, limit);
+    const data: ITransactionPageDto = {
+      transactions: page.map((row) => row.dto),
+      nextCursor: rows.length > limit ? page[page.length - 1].version : null,
+      matchCount,
+      exportLimit: config.transactions.maxExportRows,
+      types,
+    };
+    return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Transactions found.", data });
+  }
+
+  // The same rows and order as the page, all of them. Above the limit it is
+  // refused: a file that silently stops early would be wrong.
+  public async exportCsv(memberId: string, sessionId: string, accountId: string, filters: ITransactionFilters) {
+    const account = await accountService.findForMember(memberId, accountId);
+    if (!account) return utils.notFound();
+    const { maxExportRows } = config.transactions;
+    const rows = await transactionService.find(account, filters, { limit: maxExportRows + 1 });
+    if (rows.length > maxExportRows) {
+      return utils.customResponse({
+        status: 422,
+        message: MessageResponse.Error,
+        description: `An export holds up to ${maxExportRows.toLocaleString("en-US")} transactions and this one has more. Choose a shorter date range.`,
+        data: null,
+      });
+    }
+    await auditService.record({
+      actor: { type: AuditActorType.Member, id: memberId },
+      action: AuditAction.TransactionsExported,
+      outcome: AuditOutcome.Success,
+      target: { type: AuditTargetType.Account, id: account.id },
+      sessionId,
+      details: { rows: rows.length },
+    });
+    return new NextResponse(csv.file([CSV_COLUMNS, ...rows.map((row) => this.toCells(row.dto))]), {
+      status: 200,
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${this.fileName(account, filters)}"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  private toCells(row: ITransactionDto) {
+    const isDebit = row.direction === TransactionDirection.Debit;
+    return [
+      row.effectiveDate,
+      csv.text(row.memo),
+      csv.text(TYPE_LABELS[row.type]),
+      csv.text(row.reference),
+      isDebit ? "Debit" : "Credit",
+      csv.amount(isDebit ? -row.amountCents : row.amountCents),
+      csv.amount(row.balanceAfterCents),
+    ];
+  }
+
+  // The masked number ("xxxx1234", as bullets aren't safe in every file
+  // system) and the dates, nothing else.
+  private fileName(account: AccountDocument, { from, to }: ITransactionFilters) {
+    return `account-xxxx${accountService.lastFour(account)}_${from ?? account.openedOn}_to_${to ?? calendarDate.today()}.csv`;
+  }
+}
+
+export const transactionController = new TransactionController();
