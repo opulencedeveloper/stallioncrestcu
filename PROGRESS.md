@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current state (2026-12-15)
-**Phase 1A (Foundation and member sign-in) was reviewed and approved by the owner on 2026-12-15 (commit b42822c): 282 tests, 5 walkthrough runs of 31 steps with 0 failed, 19 features passing. Phase 1B (rest of sign-in security, staff sign-in) is in progress.** The owner approved the Phase 0 docs (commit 3667906) on 2026-12-15 with changes: Phase 1 is split into 1A and 1B (PROJECT_SPEC.md dated change, architecture.md §11, D21); owner answers to Q1–Q20 are written into architecture.md §13; light theme only (D22); one sign-in failure message for every case (architecture.md §5.4); check holds follow Regulation CC's $275 next-day amount (E5, §7); MEM-010 (demo inbox) added to feature_list.json.
+**Phase 1B (rest of sign-in security, staff sign-in) is finished and waiting for the owner's review.** 502 unit and API tests; 5 walkthrough runs, each 31 of 31 (1A) and 17 of 17 (1B) steps; 30 features passing. Phase 1A was reviewed and approved by the owner on 2026-12-15 (commit b42822c): 282 tests, 5 walkthrough runs of 31 steps with 0 failed, 19 features passing. The owner approved the Phase 0 docs (commit 3667906) on 2026-12-15 with changes: Phase 1 is split into 1A and 1B (PROJECT_SPEC.md dated change, architecture.md §11, D21); owner answers to Q1–Q20 are written into architecture.md §13; light theme only (D22); one sign-in failure message for every case (architecture.md §5.4); check holds follow Regulation CC's $275 next-day amount (E5, §7); MEM-010 (demo inbox) added to feature_list.json.
 
 **Owner decision 2026-12-15: slow 3G is removed from the walkthroughs.** All five runs (dev-phone, dev-desktop, prod-phone, prod-desktop, prod-tablet) use full network speed. Reports in docs/qa/ from before the decision stay as they are.
 
@@ -28,17 +28,28 @@ Environment: git 2.54.0, Docker 29.10.1, Node 22.16.0, npm 11.7.0, gitleaks 8.30
 ## Features passing after 1A (19)
 SAFE-002, 003, 005, 006, 007; MEM-001, 002, 003, 009, 010; SEC-001, 002, 003, 004, 005, 007, 010; OPS-001, 002.
 
-Still false in phase 1, and why:
-- SAFE-001: the banner is proven on every public, auth and member page; staff pages don't exist yet (1B).
-- SAFE-004: the number and its DEMO label are proven in config, but the about page has the number typed in (`src/resources/about.ts`) instead of reading config.
-- AUD-001: auth events are audited; staff events come with 1B.
-- SEC-012: sign-in is proven; reset and lock come with 1B.
-- MEM-004 to MEM-008, SEC-008, SEC-011, STAFF-001: built in 1B.
+## Done in 1B (committed and pushed)
+- Server: lockout (`lockout`), two-factor (`mfa`, sealed secrets, hashed recovery codes), pending sign-ins (`pending-sign-in`), password reset and session list in `auth` and `session`, known devices (`device`), security alerts (`notification`), staff sign-in with roles and permissions (`staff`), page guards in `src/proxy.ts`. Rules: architecture.md §5, §6 and D26-D32.
+- Pages: /forgot-password, /reset-password, /mfa, /security, /staff/sign-in, /staff/mfa, /staff/setup-mfa, /staff. `useHttp` keeps member and staff sessions apart.
+- A test lists every route file and fails on one that is neither public by name nor guarded (`tests/api/routes/route-guards.test.ts`): add new routes there.
+- SAFE-004: the about page reads the routing number from config; a test refuses the number anywhere else in `src`.
+- Seed: run twice on the dev database on 2026-12-15. 3 staff accounts created, then left unchanged; two-factor is not set up on them yet.
+- Walkthrough: `npm run walkthrough` runs the 1A and 1B specs in every run, with staff accounts made for that run. While working: `-- --run prod-phone --spec 1b`; `WALKTHROUGH_SCREENSHOTS=1` saves masked pictures under test-results/.
+- Walkthrough history: `2026-12-15T10-22-17-491Z-phase-1b` not clean (dev-phone: 1 failed, 6 not run): the two-factor status chip's label was unreadable while it faded, and the suite's wait missed requests sent after the page load; both fixed. A second set was stopped on purpose after 3 minutes, for the speed test decision, and not kept. **Final: `2026-12-15T11-13-10-760Z-phase-1b` on commit 3d632ab: 0 failed, 0 not run, 0 console errors, 0 CSP violations.** No page-load wait failed. Money snapshot unchanged.
 
-## Next step: Phase 1B (in progress)
-Optional TOTP for members, account lockout, password reset, session list and sign-out of other devices, new-device alerts, staff sign-in with forced TOTP, staff seed, role checks on staff routes (architecture.md §11). Also settle SAFE-004's typed-in number.
+## Features passing after 1B (30)
+The 19 above and SAFE-001, SAFE-004, MEM-004 to MEM-008, STAFF-001, SEC-008, SEC-011, SEC-012.
+
+Still false in phase 1: AUD-001. Every sign-in and security event of members and staff is audited, but the staff actions themselves come in Phase 6.
+
+## Open for the owner
+- D27-D32 wait for review; D29 adds a row to the §6 permission table.
+- The demo inbox and the about page still say the inbox shows only messages for sign-ups started in this browser, and MEM-010 says the same. Since D26 it also shows reset codes and security emails to known browsers. Not changed: 1B was not to touch demo wording.
+
+## Next step: Phase 2 (accounts and ledger)
+Wait for the owner's review of 1B and the reviewed Phase 2 prompt. Scope: architecture.md §11.
 
 The dev database holds a third member, created 2026-12-15 04:24 UTC. The owner made it by hand: leave it alone.
 
 ## Decisions
-Approved: D1–D20 (architecture.md §12), C1–C11 (CONVENTIONS.md §17). New in 1A: D21 Phase 1 split, D22 light theme only until Phase 7, D23 CSP style attributes, D24 Cache Components off, D25 demo inbox scope (all in architecture.md §12; D23–D25 approved by the owner 2026-12-15); walkthroughs at full network speed (2026-12-15).
+Approved: D1–D20 (architecture.md §12), C1–C11 (CONVENTIONS.md §17). New in 1A: D21 Phase 1 split, D22 light theme only until Phase 7, D23 CSP style attributes, D24 Cache Components off, D25 demo inbox scope (all in architecture.md §12; D23–D25 approved by the owner 2026-12-15); walkthroughs at full network speed (2026-12-15). New in 1B: D26 (owner decision), D27-D32 (waiting for review), speed test dropped (owner, 2026-12-15).
