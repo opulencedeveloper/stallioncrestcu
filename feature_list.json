@@ -5,7 +5,7 @@
   { "id": "SAFE-004", "phase": 1, "description": "One fixed fake routing number from config (prefix outside valid ABA ranges, fails ABA checksum)", "passes": true },
   { "id": "SAFE-005", "phase": 1, "description": "Public pages are noindex (metadata robots, X-Robots-Tag header, robots.txt disallow)", "passes": true },
   { "id": "SAFE-006", "phase": 1, "description": "Identity data is fake only: generated Member number instead of an SSN; sign-up asks for made-up details only; no real document uploads", "passes": true },
-  { "id": "SAFE-007", "phase": 1, "description": "Deployed demo never emails real addresses: email is log-only (outbox) unless the owner decides otherwise", "passes": true },
+  { "id": "SAFE-007", "phase": 1, "description": "The app never emails real addresses: email is log-only (outbox) unless the owner decides otherwise", "passes": true },
   { "id": "SAFE-008", "phase": 2, "description": "No route, service or screen lets anyone set or type a balance; money changes only through ledger journals with an audit trail", "passes": true },
   { "id": "SAFE-009", "phase": 2, "description": "Seeded starting funds are posted as journals labeled \"Opening deposit\"", "passes": true },
 
@@ -22,7 +22,7 @@
 
   { "id": "ACC-001", "phase": 2, "description": "Checking and savings account types", "passes": true },
   { "id": "ACC-002", "phase": 5, "description": "Share certificate (CD) account type", "passes": false },
-  { "id": "ACC-003", "phase": 2, "description": "Account numbers generated in a demo format and masked in the UI", "passes": true },
+  { "id": "ACC-003", "phase": 2, "description": "Account numbers generated in this project's own format and masked in the UI", "passes": true },
   { "id": "ACC-004", "phase": 2, "description": "Ledger balance vs available balance (holds for pending items)", "passes": true },
   { "id": "ACC-005", "phase": 2, "description": "Transaction history with search, filters and running balance", "passes": true },
   { "id": "ACC-006", "phase": 2, "description": "Monthly statements (printable or PDF)", "passes": true },
@@ -38,7 +38,7 @@
   { "id": "LED-008", "phase": 3, "description": "Concurrency: two transfers draining the same account at once never overdraw it", "passes": false },
 
   { "id": "MOV-001", "phase": 3, "description": "Transfers between own accounts (instant)", "passes": false },
-  { "id": "MOV-002", "phase": 3, "description": "Transfers to another member by email/username (internal, Zelle-style) with recipient confirmation and limits", "passes": false },
+  { "id": "MOV-002", "phase": 3, "description": "Transfers to another member by email or Member number (internal), with recipient confirmation and limits", "passes": false },
   { "id": "MOV-003", "phase": 3, "description": "Daily and per-transaction limits", "passes": false },
   { "id": "MOV-004", "phase": 3, "description": "Insufficient-funds rules", "passes": false },
   { "id": "MOV-005", "phase": 3, "description": "Optional overdraft protection from savings", "passes": false },
@@ -49,13 +49,13 @@
   { "id": "MOV-010", "phase": 4, "description": "Simulated returns of external transfers and bill payments", "passes": false },
   { "id": "MOV-011", "phase": 4, "description": "Scheduled (future-dated) transfers", "passes": false },
   { "id": "MOV-012", "phase": 4, "description": "Recurring transfers", "passes": false },
-  { "id": "MOV-013", "phase": 5, "description": "Mobile check deposit: upload images of a downloadable DEMO CHECK; hold, staff review, release; image type/size limits and metadata stripped", "passes": false },
+  { "id": "MOV-013", "phase": 5, "description": "Mobile check deposit: upload images of a downloadable sample check; hold, staff review, release; image type/size limits and metadata stripped", "passes": false },
   { "id": "MOV-014", "phase": 5, "description": "Interest accrual on savings: daily accrual and monthly posting as a scheduled job", "passes": false },
   { "id": "MOV-015", "phase": 5, "description": "Simple fees as a scheduled job", "passes": false },
 
-  { "id": "CARD-001", "phase": 5, "description": "Virtual debit card per checking account, masked demo number only (never a full or Luhn-valid number)", "passes": false },
+  { "id": "CARD-001", "phase": 5, "description": "Virtual debit card per checking account, masked fake number only (never a full or Luhn-valid number)", "passes": false },
   { "id": "CARD-002", "phase": 5, "description": "Freeze and unfreeze a card", "passes": false },
-  { "id": "CARD-003", "phase": 5, "description": "Change PIN flow (demo)", "passes": false },
+  { "id": "CARD-003", "phase": 5, "description": "Change PIN flow", "passes": false },
   { "id": "CARD-004", "phase": 5, "description": "Report a card lost", "passes": false },
 
   { "id": "STAFF-001", "phase": 1, "description": "Staff console separate sign-in with roles teller, support, compliance/admin (MFA required)", "passes": true },
@@ -91,7 +91,7 @@
   { "id": "SEC-013", "phase": 0, "description": "No secrets in the repo: gitleaks before each commit; secrets only in env", "passes": false },
 
   { "id": "OPS-001", "phase": 1, "description": "init.sh starts the local MongoDB 8 replica set in Docker and the app with one command, checks free disk, prints how to run tests, prints no secrets", "passes": true },
-  { "id": "OPS-002", "phase": 1, "description": "Separate databases for development, tests and walkthroughs; tests never change seeded demo money (snapshot before and after)", "passes": true },
+  { "id": "OPS-002", "phase": 1, "description": "Separate databases for development, tests and walkthroughs; tests never change seeded money (snapshot before and after)", "passes": true },
   { "id": "OPS-003", "phase": 7, "description": "Switch to MongoDB Atlas by env only, with least-privilege database users and network access limited to the server", "passes": false },
   { "id": "OPS-004", "phase": 7, "description": "Speed: phone first visit under 2.5 s to main content on the production build (profile recorded); API reads p95 under 300 ms locally", "passes": false, "dropped": "owner-approved 2026-12-15" },
   { "id": "OPS-005", "phase": 7, "description": "Accessibility pass: axe 0 violations, 48 px targets, no clipped amounts, nothing under the FAB on phone, tablet and desktop", "passes": false }

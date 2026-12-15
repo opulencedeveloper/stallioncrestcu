@@ -1,7 +1,9 @@
 # PROGRESS
 
 ## Current state (2026-12-15)
-**Phase 2 (accounts and ledger) is built, tested and pushed, and waits for the owner's review.** 821 unit and API tests; 5 walkthrough runs, each 31 of 31 (1A), 17 of 17 (1B) and 18 of 18 (2) steps, 0 console errors, 0 CSP violations; ledger:verify OK on the test, walkthrough and dev databases; 45 features passing.
+**Phase 3 (internal money movement) is in progress.**
+
+**Phase 2 (accounts and ledger) was reviewed and approved by the owner on 2026-12-15** (commit 6458d72), with the changes in Phase 3 task 1. D33 to D38 are approved. 821 unit and API tests; 5 walkthrough runs, each 31 of 31 (1A), 17 of 17 (1B) and 18 of 18 (2) steps, 0 console errors, 0 CSP violations; ledger:verify OK on the test, walkthrough and dev databases; 45 features passing.
 
 **Phase 1B (rest of sign-in security, staff sign-in) was reviewed and approved by the owner on 2026-12-15** (commit 5353127), with the changes in Phase 2 task 1. 502 unit and API tests; 5 walkthrough runs, each 31 of 31 (1A) and 17 of 17 (1B) steps; 30 features passing. Phase 1A was reviewed and approved by the owner on 2026-12-15 (commit b42822c): 282 tests, 5 walkthrough runs of 31 steps with 0 failed, 19 features passing. The owner approved the Phase 0 docs (commit 3667906) on 2026-12-15 with changes: Phase 1 is split into 1A and 1B (PROJECT_SPEC.md dated change, architecture.md §11, D21); owner answers to Q1–Q20 are written into architecture.md §13; light theme only (D22); one sign-in failure message for every case (architecture.md §5.4); check holds follow Regulation CC's $275 next-day amount (E5, §7); MEM-010 (demo inbox) added to feature_list.json.
 
@@ -60,9 +62,7 @@ Still false in phase 1: AUD-001. Every sign-in and security event of members and
 The 30 above and SAFE-008, SAFE-009, ACC-001, ACC-003 to ACC-007, LED-001 to LED-006, SEC-009. LED-007 and LED-008 belong to Phase 3.
 
 ## Open for the owner
-- D33-D36 as detailed in architecture.md §12, and D37 (statements are built, not stored) and D38 (random account ids in addresses), are for review.
-- These feature descriptions still say "demo" and were left as they are, because they were outside the approved wording change: SAFE-007, ACC-003, CARD-001, CARD-003, MOV-013, OPS-002.
-- One seeded member's stored last name still says "Demo": existing records were not to be edited. New databases get other names.
+Settled by the owner with the Phase 3 prompt (2026-12-15): D33 to D38 approved; the six feature descriptions that still said "demo" reworded (SAFE-007, ACC-003, CARD-001, CARD-003, MOV-013, OPS-002), and MOV-002 (no usernames, D42); the seed corrects the last name "Demo" of a seeded member.
 
 ## Next step: Phase 3
 Wait for the owner's reviewed Phase 3 prompt. It brings the first money route, and with it the HTTP Idempotency-Key layer (LED-007).
@@ -70,4 +70,4 @@ Wait for the owner's reviewed Phase 3 prompt. It brings the first money route, a
 The dev database holds a third member, created 2026-12-15 04:24 UTC. The owner made it by hand: leave it alone.
 
 ## Decisions
-Approved: D1–D20 (architecture.md §12), C1–C11 (CONVENTIONS.md §17). New in 1A: D21 Phase 1 split, D22 light theme only until Phase 7, D23 CSP style attributes, D24 Cache Components off, D25 demo inbox scope (all in architecture.md §12; D23–D25 approved by the owner 2026-12-15); walkthroughs at full network speed (2026-12-15). New in 1B: D26 (owner decision), D27-D32 (approved 2026-12-15), speed test dropped (owner, 2026-12-15). New in 2: the footer line instead of the banner (owner, 2026-12-15), D33-D36 (set by the owner's prompt, details for review), D37-D38 (for review).
+Approved: D1–D20 (architecture.md §12), C1–C11 (CONVENTIONS.md §17). New in 1A: D21 Phase 1 split, D22 light theme only until Phase 7, D23 CSP style attributes, D24 Cache Components off, D25 demo inbox scope (all in architecture.md §12; D23–D25 approved by the owner 2026-12-15); walkthroughs at full network speed (2026-12-15). New in 1B: D26 (owner decision), D27-D32 (approved 2026-12-15), speed test dropped (owner, 2026-12-15). New in 2: the footer line instead of the banner (owner, 2026-12-15), D33-D38 (approved by the owner 2026-12-15).
