@@ -1,7 +1,7 @@
 "use client";
 
 import { isAxiosError } from "axios";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
 import { AUTH_API, AUTH_QUERY_KEYS, CSRF } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
@@ -10,6 +10,7 @@ import { readCsrfToken } from "@/utils/csrf";
 import { ApiBody, HttpRequestConfig, HttpRequestConfigProps } from "@/types/http";
 
 const API_PREFIX = "/api/v1";
+const REFRESH_LOCK = "sc-refresh";
 const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
 
 // One refresh at a time for the whole tab: parallel requests that all get
@@ -17,13 +18,23 @@ const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
 // (which would look like reuse).
 let refreshInFlight: Promise<boolean> | null = null;
 
+// Tabs share the refresh cookie too. If two tabs refresh at the same moment,
+// the server rotates the token for one and answers the other with a 401
+// (grace window: nothing is revoked), and that tab would lose its page. A
+// browser-wide lock makes the second tab wait, then refresh with the new
+// cookie. Web Locks need HTTPS or localhost, as our cookies do.
+async function oneTabAtATime(task: () => Promise<unknown>): Promise<void> {
+  await (navigator.locks ? navigator.locks.request(REFRESH_LOCK, task) : task());
+}
+
 function refreshSession(): Promise<boolean> {
-  refreshInFlight ??= axios
-    .request({
+  refreshInFlight ??= oneTabAtATime(() =>
+    axios.request({
       url: `${API_PREFIX}${AUTH_API.REFRESH}`,
       method: "POST",
       headers: { [CSRF.HEADER]: readCsrfToken() ?? "", "Content-Type": "application/json" },
-    })
+    }),
+  )
     .then(() => true)
     .catch(() => false)
     .finally(() => {
@@ -50,7 +61,6 @@ const isAuthEndpoint = (url: string) => url.startsWith("/auth/");
 export const useHttp = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
   const pathname = usePathname();
 
   const sendHttpRequest = useCallback(
@@ -82,7 +92,9 @@ export const useHttp = () => {
 
         if (failure?.response?.status === 401 && !isAuthEndpoint(requestConfig.url)) {
           const signIn = new URLSearchParams({ [AUTH_QUERY_KEYS.REDIRECT_TO]: pathname ?? ROUTES.DASHBOARD });
-          router.replace(`${ROUTES.SIGN_IN}?${signIn}`);
+          // The session is over: a full page load, so nothing this tab kept
+          // in memory for the signed-in member is reused.
+          window.location.replace(`${ROUTES.SIGN_IN}?${signIn}`);
           return;
         }
         setError(message);
@@ -90,7 +102,7 @@ export const useHttp = () => {
         setIsLoading(false);
       }
     },
-    [router, pathname],
+    [pathname],
   );
 
   return { isLoading, error, setError, sendHttpRequest };
