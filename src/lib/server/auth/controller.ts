@@ -182,7 +182,10 @@ class AuthController {
   // Rotates the refresh token (architecture.md §5.1).
   public async refresh(req: NextRequest) {
     const presented = req.cookies.get(cookies.name(CookieName.MemberRefresh))?.value;
-    if (!presented || presented.length > 128) return this.refreshRefused(false);
+    // Nothing to refresh with. Any access cookie left over is cleared too:
+    // if its session is over, the proxy (which checks only the signature)
+    // would keep sending the visitor from sign-in back to member home.
+    if (!presented || presented.length > 128) return this.refreshRefused();
 
     const result = await sessionService.rotate(presented);
     switch (result.outcome) {
@@ -191,7 +194,7 @@ class AuthController {
         const member = await memberService.findById(String(session.subjectId));
         if (!member || member.status !== MemberStatus.Active) {
           await sessionService.revoke(session.id, SessionRevokedReason.SignOut);
-          return this.refreshRefused(true);
+          return this.refreshRefused();
         }
         await this.audit(AuditAction.RefreshSuccess, AuditOutcome.Success, {
           actorId: member.id,
@@ -213,23 +216,23 @@ class AuthController {
           targetId: String(result.session.subjectId),
           sessionId: result.session.id,
         });
-        return this.refreshRefused(true);
+        return this.refreshRefused();
       case RefreshOutcome.Expired:
         await this.audit(AuditAction.SessionExpired, AuditOutcome.Failure, {
           actorId: String(result.session.subjectId),
           targetId: String(result.session.subjectId),
           sessionId: result.session.id,
         });
-        return this.refreshRefused(true);
+        return this.refreshRefused();
       default:
         await this.audit(AuditAction.RefreshFailure, AuditOutcome.Failure, { reason: "unknown_token" });
-        return this.refreshRefused(true);
+        return this.refreshRefused();
     }
   }
 
-  private refreshRefused(clear: boolean) {
+  private refreshRefused() {
     const response = this.error(401, "Please sign in to continue.");
-    if (clear) auth.clearMemberSessionCookies(response);
+    auth.clearMemberSessionCookies(response);
     return response;
   }
 

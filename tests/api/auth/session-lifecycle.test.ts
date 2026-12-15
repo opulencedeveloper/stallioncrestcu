@@ -114,6 +114,17 @@ describe("POST /auth/refresh (SEC-003)", () => {
     expect((await call(refresh, REFRESH, { method: "POST" })).status).toBe(401);
   });
 
+  it("without a refresh cookie, clears a leftover access cookie (it would bounce between sign-in and member home)", async () => {
+    const { jar } = await createVerifiedMember();
+    const other = new CookieJar();
+    other.set("sc_at", jar.get("sc_at")!);
+    other.set("sc_signed_in", "1");
+    const { status } = await call(refresh, "/api/v1/auth/refresh", { method: "POST", jar: other });
+    expect(status).toBe(401);
+    expect(other.get("sc_at")).toBeUndefined();
+    expect(other.get("sc_signed_in")).toBeUndefined();
+  });
+
   it("ends an idle session (30 min)", async () => {
     const { jar } = await createVerifiedMember();
     await Session.collection.updateMany({}, { $set: { lastUsedAt: new Date(Date.now() - config.session.member.idleTimeoutMs - 1000) } });
