@@ -1,17 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
+  // D24: Cache Components stay off. A nonce CSP makes every page render per
+  // request, so prerendering and partial prefetching give nothing here.
+  poweredByHeader: false,
+  // argon2 is a native module: loaded from node_modules at run time.
+  serverExternalPackages: ["@node-rs/argon2"],
 };
 
 export default nextConfig;
