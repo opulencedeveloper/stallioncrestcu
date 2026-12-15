@@ -143,6 +143,19 @@ const config = {
     // Prefix of the stored form, so the format can change later.
     version: "v1",
   },
+  // Seed script only (npm run seed). Values are set by the owner in
+  // .env.local and are never printed or logged.
+  seed: {
+    get members() {
+      return [1, 2].map((n) => ({
+        email: requireEnv(`SEED_MEMBER_${n}_EMAIL`),
+        password: requireEnv(`SEED_MEMBER_${n}_PASSWORD`),
+      }));
+    },
+    // The seed refuses databases whose names end like these: tests and the
+    // walkthrough build their own data.
+    refusedDbNamePattern: /_(test|walkthrough)$/,
+  },
   audit: {
     // Retries when two writers race for the next sequence number.
     appendRetries: 10,

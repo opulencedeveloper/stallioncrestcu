@@ -1,6 +1,6 @@
+import crypto from "node:crypto";
 import { ClientSession } from "mongoose";
 import config from "../config";
-import { utils } from "../utils";
 import { requestContext } from "../utils/request-context";
 import AuditLog from "./entity";
 import { IAuditLog, IAuditRecordInput } from "./interface";
@@ -62,7 +62,9 @@ class AuditService {
   }
 
   private hashOf(body: Omit<IAuditLog, "hash">) {
-    return utils.sha256(this.canonical(body));
+    // node:crypto directly, so scripts (seed, ledger:verify) can load this
+    // service without the Next.js runtime that utils/index.ts imports.
+    return crypto.createHash("sha256").update(this.canonical(body)).digest("hex");
   }
 
   // JSON with sorted keys and ISO dates, so the same record always hashes

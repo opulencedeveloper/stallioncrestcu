@@ -87,6 +87,18 @@ class MemberService {
     );
   }
 
+  // Seed script only: a member whose email is already verified (fake data).
+  async createVerified(input: Omit<INewMember, "emailVerification">): Promise<MemberDocument> {
+    const now = new Date();
+    return Member.create({
+      ...input,
+      demoId: this.generateDemoId(),
+      status: MemberStatus.Active,
+      termsAcceptedAt: now,
+      emailVerifiedAt: now,
+    });
+  }
+
   async recordSignIn(memberId: string) {
     await Member.updateOne({ _id: memberId }, { $set: { lastSignInAt: new Date() } });
   }
