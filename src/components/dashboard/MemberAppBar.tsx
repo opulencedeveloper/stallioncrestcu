@@ -1,12 +1,15 @@
+import ShieldRounded from "@mui/icons-material/ShieldRounded";
 import AppBar from "@mui/material/AppBar";
-import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Link from "@mui/material/Link";
 import Container from "@mui/material/Container";
+import Stack from "@mui/material/Stack";
 import Toolbar from "@mui/material/Toolbar";
 import SignOutButton from "@/components/dashboard/SignOutButton";
 import Logo from "@/components/shared/Logo";
 import { ROUTES } from "@/constants/routes";
-import { demoBannerHeightVar } from "@/theme/tokens";
+import { dashboardContent as t } from "@/resources/dashboard";
+import { demoBannerHeightVar, hideIconOnPhones } from "@/theme/tokens";
 
 // Phase 1A's signed-in top bar. The full MD3 navigation (bottom bar, rail,
 // sidebar and the FAB) arrives with the accounts in Phase 2.
@@ -19,7 +22,7 @@ export default function MemberAppBar() {
       sx={{ top: `var(${demoBannerHeightVar}, 40px)`, bgcolor: "background.paper", borderBottom: 1, borderColor: "outlineVariant" }}
     >
       <Container maxWidth="lg">
-        <Toolbar disableGutters sx={{ minHeight: 64, gap: 2 }}>
+        <Toolbar disableGutters sx={{ minHeight: 64, gap: { xs: 1, sm: 2 } }}>
           <Link underline="none" href={ROUTES.DASHBOARD}
             aria-label="Stallion Crest home"
             sx={{ display: "inline-flex", alignItems: "center", minHeight: 48, textDecoration: "none", borderRadius: 1,
@@ -27,9 +30,12 @@ export default function MemberAppBar() {
           >
             <Logo size="small" />
           </Link>
-          <Box sx={{ ml: "auto" }}>
+          <Stack direction="row" spacing={{ xs: 0.5, sm: 1 }} sx={{ ml: "auto" }}>
+            <Button href={ROUTES.SECURITY} variant="text" startIcon={<ShieldRounded />} sx={{ px: { xs: 1, sm: 2 }, ...hideIconOnPhones }}>
+              {t.security}
+            </Button>
             <SignOutButton />
-          </Box>
+          </Stack>
         </Toolbar>
       </Container>
     </AppBar>

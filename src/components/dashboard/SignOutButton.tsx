@@ -9,6 +9,7 @@ import { useHttp } from "@/hooks/useHttp";
 import { dashboardContent as t } from "@/resources/dashboard";
 import { AppDispatch } from "@/store/redux";
 import { memberActions } from "@/store/redux/member-slice";
+import { hideIconOnPhones } from "@/theme/tokens";
 
 export default function SignOutButton() {
   const dispatch = useDispatch<AppDispatch>();
@@ -28,7 +29,7 @@ export default function SignOutButton() {
   };
 
   return (
-    <Button variant="outlined" startIcon={<LogoutRounded />} onClick={signOut} disabled={isLoading}>
+    <Button variant="outlined" startIcon={<LogoutRounded />} onClick={signOut} disabled={isLoading} sx={{ px: { xs: 1.5, sm: 3 }, ...hideIconOnPhones }}>
       {isLoading ? t.signingOut : t.signOut}
     </Button>
   );
