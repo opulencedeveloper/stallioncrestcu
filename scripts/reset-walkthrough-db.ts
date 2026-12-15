@@ -17,9 +17,13 @@ async function main() {
   await import("../src/lib/server/audit/entity");
   await import("../src/lib/server/demo-inbox/entity");
   await import("../src/lib/server/device/entity");
+  await import("../src/lib/server/lockout/entity");
   await import("../src/lib/server/member/entity");
+  await import("../src/lib/server/notification/entity");
+  await import("../src/lib/server/pending-sign-in/entity");
   await import("../src/lib/server/rate-limit/entity");
   await import("../src/lib/server/session/entity");
+  await import("../src/lib/server/staff/entity");
 
   await connectDB();
   try {

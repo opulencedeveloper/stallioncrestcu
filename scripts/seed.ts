@@ -1,14 +1,17 @@
 // npm run seed
 //
-// Seeds the development database with two verified demo members: fake
-// names, fake addresses, 555-01xx phone numbers, generated Demo IDs. No
-// money, no accounts, no staff (Phase 1A). Emails and passwords come from
-// SEED_MEMBER_{1,2}_{EMAIL,PASSWORD} in .env.local and are never printed.
-// Running it again leaves existing members as they are.
+// Seeds the development database with two verified demo members (fake names
+// and addresses, 555-01xx phone numbers, generated Demo IDs) and three staff
+// accounts (admin, teller, support; fake names, two-factor not set up yet).
+// No money and no accounts. Emails and passwords come from SEED_* in
+// .env.local and are never printed. Running it again leaves existing members
+// and staff as they are.
 import config from "../src/lib/server/config";
 import { connectDB, disconnectDB } from "../src/lib/server/utils/db";
 import { password as passwords } from "../src/lib/server/utils/password";
 import { memberService } from "../src/lib/server/member/service";
+import { StaffRole } from "../src/lib/server/staff/enum";
+import { staffService } from "../src/lib/server/staff/service";
 import { auditService } from "../src/lib/server/audit/service";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../src/lib/server/audit/enum";
 
@@ -31,10 +34,16 @@ const PROFILES = [
   },
 ];
 
-function checkPassword(value: string, n: number) {
+const STAFF_NAMES: Record<StaffRole, string> = {
+  [StaffRole.ComplianceAdmin]: "Morgan Sample",
+  [StaffRole.Teller]: "Casey Placeholder",
+  [StaffRole.Support]: "Taylor Mockup",
+};
+
+function checkPassword(value: string, variable: string) {
   const { minLength, maxLength, commonPasswords } = config.password;
   if (value.length < minLength || value.length > maxLength || commonPasswords.includes(value.toLowerCase())) {
-    throw new Error(`SEED_MEMBER_${n}_PASSWORD must be ${minLength}-${maxLength} characters and not a common password`);
+    throw new Error(`${variable} must be ${minLength}-${maxLength} characters and not a common password`);
   }
 }
 
@@ -44,7 +53,7 @@ async function main() {
     throw new Error(`Refusing to seed "${database}": test and walkthrough databases build their own data`);
   }
   const credentials = config.seed.members;
-  credentials.forEach((c, i) => checkPassword(c.password, i + 1));
+  credentials.forEach((c, i) => checkPassword(c.password, `SEED_MEMBER_${i + 1}_PASSWORD`));
 
   await connectDB();
   try {
@@ -67,7 +76,25 @@ async function main() {
       });
       console.log(`Demo member ${i + 1}: created (${profile.firstName} ${profile.lastName}, ${member.demoId})`);
     }
-    console.log(`Seeded database: ${database}. No accounts or money in Phase 1A.`);
+    // Read after the members, so a missing staff variable doesn't stop them.
+    const staffCredentials = config.seed.staff;
+    staffCredentials.forEach((c) => checkPassword(c.password, `${c.prefix}_PASSWORD`));
+    for (const { role, email, password } of staffCredentials) {
+      if (await staffService.findByEmail(email)) {
+        console.log(`Staff ${role}: already present, left unchanged`);
+        continue;
+      }
+      const staff = await staffService.create({ name: STAFF_NAMES[role], email, role, passwordHash: await passwords.hash(password) });
+      await auditService.record({
+        actor: { type: AuditActorType.System },
+        action: AuditAction.SeedStaffCreated,
+        outcome: AuditOutcome.Success,
+        target: { type: AuditTargetType.Staff, id: staff.id },
+        details: { role },
+      });
+      console.log(`Staff ${role}: created (${STAFF_NAMES[role]}), two-factor not set up yet`);
+    }
+    console.log(`Seeded database: ${database}. No accounts or money yet (Phase 2).`);
   } finally {
     await disconnectDB();
   }
