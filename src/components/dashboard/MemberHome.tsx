@@ -62,7 +62,7 @@ export default function MemberHome() {
             </Stack>
           ) : (
             !error && (
-              <Stack spacing={1} aria-label={t.loading}>
+              <Stack spacing={1} role="status" aria-label={t.loading}>
                 <Skeleton variant="text" sx={{ fontSize: "2rem", maxWidth: 360 }} />
                 <Skeleton variant="text" sx={{ maxWidth: 280 }} />
                 <Skeleton variant="text" sx={{ maxWidth: 220 }} />

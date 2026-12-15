@@ -61,7 +61,7 @@ export default function DemoInbox() {
           )}
           <Box aria-live="polite" aria-busy={messages === null && !error}>
             {messages === null && !error && (
-              <Stack spacing={2} aria-label={t.loading}>
+              <Stack spacing={2} role="status" aria-label={t.loading}>
                 <Skeleton variant="rounded" height={120} />
                 <Skeleton variant="rounded" height={120} />
               </Stack>
