@@ -48,6 +48,8 @@ export interface CallOptions {
   csrf?: "valid" | "missing" | "wrong";
   origin?: string | null;
   headers?: Record<string, string>;
+  // Dynamic route segments, e.g. { id: "…" }.
+  params?: Record<string, string>;
 }
 
 let csrfCounter = 0;
@@ -73,7 +75,8 @@ type RouteHandler = (req: NextRequest, context: never) => Promise<Response>;
 
 // Calls a route handler and absorbs the cookies it sets into the jar.
 export async function call(handler: RouteHandler, path: string, options: CallOptions = {}) {
-  const res = await handler(makeRequest(path, options), undefined as never);
+  const context = options.params && { params: Promise.resolve(options.params) };
+  const res = await handler(makeRequest(path, options), context as never);
   options.jar?.absorb(res);
   const json = (await res.json().catch(() => null)) as { message: string; description: string; data: unknown } | null;
   return { res, status: res.status, body: json! };
