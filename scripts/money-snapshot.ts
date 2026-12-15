@@ -25,6 +25,15 @@ export interface MoneySnapshot {
 
 const HASHED = ["journals", "ledger_entries", "holds", "transfers", "transfer_usage", "p2p_recipients"];
 
+export async function hashMoney(db: mongoose.mongo.Db) {
+  const hash = crypto.createHash("sha256");
+  for (const name of HASHED) {
+    hash.update(`${name}\n`);
+    for await (const doc of db.collection(name).find().sort({ _id: 1 })) hash.update(`${mongoose.mongo.BSON.EJSON.stringify(doc, { relaxed: false })}\n`);
+  }
+  return hash.digest("hex");
+}
+
 export async function takeMoneySnapshot(): Promise<MoneySnapshot> {
   const database = config.db.name;
   if (/_test$|_walkthrough$/.test(database)) {
@@ -44,12 +53,6 @@ export async function takeMoneySnapshot(): Promise<MoneySnapshot> {
           .sort({ _id: 1 })
           .toArray()
       : [];
-    const hash = crypto.createHash("sha256");
-    for (const name of HASHED) {
-      hash.update(`${name}\n`);
-      if (!names.has(name)) continue;
-      for await (const doc of db.collection(name).find().sort({ _id: 1 })) hash.update(`${mongoose.mongo.BSON.EJSON.stringify(doc, { relaxed: false })}\n`);
-    }
     const latest = names.has("journals")
       ? await db.collection("journals").find({}, { projection: { _id: 1 } }).sort({ _id: -1 }).limit(1).next()
       : null;
@@ -63,7 +66,7 @@ export async function takeMoneySnapshot(): Promise<MoneySnapshot> {
       takenAt: new Date().toISOString(),
       database,
       counts: { journals: await count("journals"), ledgerEntries: await count("ledger_entries"), accounts: rows.length, holds: await count("holds"), transfers: await count("transfers"), transferUsage: await count("transfer_usage") },
-      contentHash: hash.digest("hex"),
+      contentHash: await hashMoney(db),
       totalBalanceCents: rows.reduce((sum, row) => sum + row.balanceCents, 0),
       latestJournalId: latest ? String(latest._id) : null,
       accounts: rows,
