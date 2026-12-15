@@ -68,7 +68,7 @@ Where each kind of thing lives:
 | Text / copy | `src/resources/<area>.ts` | `src/resources/auth.ts` |
 | Redux | `src/store/redux/<name>-slice/index.ts` | `src/store/redux/request-errors-slice/index.ts` |
 
-Bank modules **(proposed)** in `src/lib/server/`: `auth`, `member` (conversion-tool's `user`), `staff`, `session`, `account`, `ledger`, `hold`, `idempotency`, `transfer`, `payee`, `schedule`, `check-deposit`, `card`, `interest`, `fee`, `notification`, `dispute`, `reversal`, `audit`, `job`, `statement`, `calendar` (business days).
+Bank modules **(proposed)** in `src/lib/server/`: `auth`, `member` (conversion-tool's `user`), `staff`, `session`, `device`, `lockout`, `pending-sign-in`, `mfa`, `account`, `ledger`, `hold`, `idempotency`, `transfer`, `payee`, `schedule`, `check-deposit`, `card`, `interest`, `fee`, `notification`, `dispute`, `reversal`, `audit`, `job`, `statement`, `calendar` (business days).
 
 ## 2. Server layering (from conversion-tool)
 
