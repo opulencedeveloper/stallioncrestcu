@@ -6,39 +6,20 @@
 // The members get checking and savings with $5,000.00 and $10,000.00 posted
 // as "Opening deposit" journals, also when they were seeded before accounts
 // existed or signed in first (architecture.md D34). Emails and passwords
-// come from SEED_* in .env.local and are never printed. Running it again
-// changes nothing.
+// come from SEED_* in .env.local and are never printed. A seeded member from
+// before 2026-12-15 may still have the last name "Demo": it gets the one in
+// its profile (owner, 2026-12-15). Running it again changes nothing.
 import config from "../src/lib/server/config";
 import { formatCents } from "../src/utils/money";
 import { connectDB, disconnectDB } from "../src/lib/server/utils/db";
 import { password as passwords } from "../src/lib/server/utils/password";
 import { memberService } from "../src/lib/server/member/service";
-import { MemberStatus } from "../src/lib/server/member/enum";
 import { StaffRole } from "../src/lib/server/staff/enum";
 import { staffService } from "../src/lib/server/staff/service";
 import { accountService } from "../src/lib/server/account/service";
-import { ledgerService } from "../src/lib/server/ledger/service";
 import { auditService } from "../src/lib/server/audit/service";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../src/lib/server/audit/enum";
-
-// Fictional people (PROJECT_SPEC.md safeguards). Phones are in the 555-0100
-// to 555-0199 range reserved for fiction.
-const PROFILES = [
-  {
-    firstName: "Jordan",
-    lastName: "Sample",
-    dateOfBirth: "1988-06-21",
-    address: { line1: "12 Sample Lane", city: "Springfield", state: "IL", zip: "62701" },
-    phone: "217-555-0101",
-  },
-  {
-    firstName: "Riley",
-    lastName: "Example",
-    dateOfBirth: "1994-11-03",
-    address: { line1: "48 Placeholder Avenue", city: "Riverton", state: "WY", zip: "82501" },
-    phone: "307-555-0102",
-  },
-];
+import { PROFILES, seedMember } from "./seed-members";
 
 const STAFF_NAMES: Record<StaffRole, string> = {
   [StaffRole.ComplianceAdmin]: "Morgan Sample",
@@ -72,28 +53,9 @@ async function main() {
     for (const [i, profile] of PROFILES.entries()) {
       const { email, password } = credentials[i];
       const passwordHash = await passwords.hash(password);
-      const isNew = await ledgerService.transaction(async (session) => {
-        const existing = await memberService.findByEmail(email);
-        // An application someone started with a seed email is not ours.
-        if (existing && existing.status !== MemberStatus.Active) return null;
-        const member = existing ?? (await memberService.createVerified({ ...profile, email, passwordHash }, session));
-        await accountService.openSeeded(member.id, session);
-        if (!existing) {
-          await auditService.record(
-            {
-              actor: { type: AuditActorType.System },
-              action: AuditAction.SeedMemberCreated,
-              outcome: AuditOutcome.Success,
-              target: { type: AuditTargetType.Member, id: member.id },
-            },
-            session,
-          );
-        }
-        return !existing;
-      });
+      const result = await seedMember(profile, { email, passwordHash });
       const balances = await balancesOf(email);
-      const what = isNew === null ? "not active, left unchanged" : isNew ? "created" : "already present, profile left unchanged";
-      console.log(`Member ${i + 1}: ${what}; ${balances}`);
+      console.log(`Member ${i + 1}: ${result}; ${balances}`);
     }
     // Read after the members, so a missing staff variable doesn't stop them.
     const staffCredentials = config.seed.staff;

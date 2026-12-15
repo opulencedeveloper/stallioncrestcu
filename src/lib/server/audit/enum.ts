@@ -59,6 +59,7 @@ export enum AuditAction {
   StaffPermissionDenied = "staff.permission.denied",
   SeedStaffCreated = "seed.staff.created",
   SeedMemberCreated = "seed.member.created",
+  SeedMemberLastNameCorrected = "seed.member.last_name_corrected",
   // Phase 2. Written in the same transaction as the money (D33).
   AccountsOpened = "account.opened",
   JournalPosted = "ledger.journal.posted",

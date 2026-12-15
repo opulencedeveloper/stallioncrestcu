@@ -145,6 +145,13 @@ class MemberService {
     return member;
   }
 
+  // Seed script only: one field of a seeded member, and only while it still
+  // holds the old value. False when there was nothing to change.
+  async replaceLastName(memberId: string, from: string, to: string, session: ClientSession): Promise<boolean> {
+    const result = await Member.updateOne({ _id: memberId, lastName: from }, { $set: { lastName: to } }, { session, timestamps: false });
+    return result.modifiedCount === 1;
+  }
+
   async recordSignIn(memberId: string) {
     await Member.updateOne({ _id: memberId }, { $set: { lastSignInAt: new Date() } });
   }
