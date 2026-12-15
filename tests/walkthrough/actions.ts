@@ -153,6 +153,18 @@ export async function expectHome(page: Page, person: Person) {
   await expect(page.getByTestId("member-number")).toHaveText(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
 }
 
+// The member's navigation: at the bottom, a rail or a sidebar, by width.
+export const memberNav = (page: Page) => page.getByRole("navigation", { name: "Main", exact: true });
+
+// Available and current balance on the account cards (nothing on hold).
+export async function expectBalances(page: Page, balances: Record<"checking" | "savings", string>) {
+  for (const [type, amount] of Object.entries(balances)) {
+    const card = page.getByTestId(`account-${type}`);
+    await expect(card.getByTestId("available")).toHaveText(amount);
+    await expect(card.getByTestId("current")).toHaveText(amount);
+  }
+}
+
 // Split-screen auth layout (MEM-009, design.md §8): brand panel beside the
 // form from 1200 px, a compact strip above it from 600 px, and on phones
 // the form only, with the logo.

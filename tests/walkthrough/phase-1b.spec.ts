@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { WalkthroughStaff } from "../support/walkthrough-staff";
 import {
-  codeIn, cookieNames, expectAuthLayout, expectHome, focusStop, pathOf, PASSWORD, readInbox, ready, requestsDuring, signOut, submitSignIn, visit,
+  codeIn, cookieNames, expectAuthLayout, expectHome, focusStop, memberNav, pathOf, PASSWORD, readInbox, ready, requestsDuring, signOut, submitSignIn, visit,
   type FocusStop, type Person,
 } from "./actions";
 import {
@@ -51,7 +51,7 @@ const ROLE_LABELS = { teller: "Teller", support: "Support", compliance_admin: "C
 const SIGN_IN_401 = { path: "/api/v1/auth/sign-in", status: 401 };
 const MFA_400 = { path: "/api/v1/auth/mfa", status: 400 };
 // A session ended elsewhere: the next requests and the silent refresh fail.
-const SESSION_OVER = ["/members/me", "/mfa", "/sessions", "/notifications", "/auth/refresh"].map((path) => ({ path: `/api/v1${path}`, status: 401 }));
+const SESSION_OVER = ["/members/me", "/accounts", "/mfa", "/sessions", "/notifications", "/auth/refresh"].map((path) => ({ path: `/api/v1${path}`, status: 401 }));
 
 test("phase 1B walkthrough", async ({ browser }, info) => {
   const viewport = info.project.use.viewport!;
@@ -64,7 +64,7 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
 
   const w = new Walkthrough(browser, info, { phase: "1B", mode: process.env.WALKTHROUGH_MODE ?? "dev", network: "no throttling", viewport }, Object.values(S));
   const openSecurity = async (page: Page) => {
-    await page.locator("header").getByRole("link", { name: "Security" }).click();
+    await memberNav(page).getByRole("link", { name: "Security" }).click();
     await expect(page).toHaveURL(/\/security$/);
     await expect(page.getByTestId("mfa-status")).toBeVisible();
   };
@@ -173,7 +173,6 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
     const drew = person("Drew");
     const context = await w.openBrowser(nextAddress());
     const page = await w.openTab(context);
-    const header = page.locator("header");
     let app!: Authenticator;
     let codes: string[] = [];
 
@@ -370,7 +369,7 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
     await w.step(
       S.mfaOff,
       async () => {
-        await expect(header.getByRole("link", { name: "Security" })).toBeVisible();
+        await expect(memberNav(page).getByRole("link", { name: "Security" })).toBeVisible();
         await page.getByRole("button", { name: "New recovery codes" }).click();
         await page.locator("#mfa-settings-password").fill(NEW_PASSWORD);
         await page.locator("#mfa-settings-code").fill(codes[1]);
@@ -441,7 +440,7 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
         await first.getByRole("button", { name: "Sign out other devices" }).click();
         await expect(first.getByTestId("sessions-notice")).toHaveText("Your other devices were signed out.");
         await expect(first.getByTestId("session-item")).toHaveCount(1);
-        await second.locator("header").getByRole("link", { name: "Security" }).click();
+        await memberNav(second).getByRole("link", { name: "Security" }).click();
         await expectSignedOut(second);
         await first.reload();
         await expect(first.getByTestId("session-item")).toHaveCount(1);
@@ -629,7 +628,7 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
       await expectStaffHome(staffTab, name, "Teller");
       await visit(memberTab, "/dashboard");
       await expectSignedOut(memberTab);
-    }, { expect: [{ path: "/api/v1/members/me", status: 401 }, { path: "/api/v1/staff/me", status: 401 }] });
+    }, { expect: [{ path: "/api/v1/members/me", status: 401 }, { path: "/api/v1/accounts", status: 401 }, { path: "/api/v1/staff/me", status: 401 }] });
   });
 
   w.finish();

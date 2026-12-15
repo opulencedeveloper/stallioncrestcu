@@ -1,4 +1,4 @@
-// npm run walkthrough [-- --phase 1b] [-- --run dev-desktop] [-- --spec 1b]
+// npm run walkthrough [-- --phase 2] [-- --run dev-desktop] [-- --spec 2]
 //
 // The phase walkthrough in Chromium (architecture.md §10): a dev server and
 // a production build, each on a phone (390×844) and a desktop
@@ -8,7 +8,8 @@
 // specs of this phase and of every earlier one (regression). Results go to
 // docs/qa/<timestamp>-phase-<phase>/: one results file per run and spec
 // (steps, timings, counts; never cookies, tokens, codes or emails) and a
-// summary.
+// summary. Each run ends with ledger:verify on the walkthrough database, and
+// a problem there fails the run.
 // Failed steps are counted from those files, not from the console. A single
 // run or spec (--run, --spec) is for working on the suite: it writes under test-results/,
 // which git ignores, never to docs/qa/.
@@ -16,6 +17,7 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { assertTestDatabase } from "../tests/support/db-guard";
+import { createWalkthroughHistory } from "../tests/support/walkthrough-history";
 import { createWalkthroughStaff } from "../tests/support/walkthrough-staff";
 
 const args = process.argv.slice(2);
@@ -23,8 +25,8 @@ const option = (name: string) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const ALL_SPECS = ["1a", "1b"];
-const phase = (option("phase") ?? "1b").toLowerCase();
+const ALL_SPECS = ["1a", "1b", "2"];
+const phase = (option("phase") ?? "2").toLowerCase();
 if (!ALL_SPECS.includes(phase)) throw new Error(`Unknown phase "${phase}". One of: ${ALL_SPECS.join(", ")}`);
 const only = option("run");
 const onlySpec = option("spec")?.toLowerCase();
@@ -86,6 +88,16 @@ function stop(server: ChildProcess) {
   }
 }
 
+// ledger:verify after the run's last spec; its answer goes to a file.
+const verifyFile = (name: string) => path.join(outDir, `${name}.ledger-verify.json`);
+function verifyLedger(name: string) {
+  const startedAt = new Date().toISOString();
+  const result = spawnSync("npm", ["run", "--silent", "ledger:verify", "--", "--database", "walkthrough"], { encoding: "utf8", env: process.env });
+  const output = `${result.stdout}${result.stderr}`.trim().split("\n").filter((line) => /ledger:verify|✗/.test(line));
+  console.log(output.join("\n"));
+  fs.writeFileSync(verifyFile(name), `${JSON.stringify({ startedAt, ok: result.status === 0, output }, null, 2)}\n`);
+}
+
 async function main() {
   console.log(`Walkthrough phase ${phase.toUpperCase()} → ${outDir}`);
   for (const mode of ["dev", "prod"] as const) {
@@ -104,6 +116,7 @@ async function main() {
         console.log(`\n── ${name} ──`);
         if (run("npm", ["run", "--silent", "db:reset-walkthrough"]) !== 0) throw new Error("walkthrough database reset failed");
         const staff = createWalkthroughStaff();
+        const history = createWalkthroughHistory();
         for (const spec of SPECS) {
           run("npx", ["playwright", "test", `tests/walkthrough/phase-${spec}.spec.ts`, `--project=${r.project}`], {
             ...process.env,
@@ -112,9 +125,11 @@ async function main() {
             WALKTHROUGH_PORT: String(port),
             WALKTHROUGH_MODE: r.mode === "dev" ? "dev server" : "production build",
             WALKTHROUGH_STAFF: staff,
+            WALKTHROUGH_HISTORY: history,
             WALKTHROUGH_RESULTS_FILE: resultsFile(name, spec),
           });
         }
+        verifyLedger(name);
       }
     } finally {
       stop(server);
@@ -144,6 +159,7 @@ interface Step {
   error: string | null;
   design: Design[];
   expectedHttpErrors: string[];
+  expectedConsoleErrors: string[];
 }
 interface RunResult {
   mode: string;
@@ -185,6 +201,13 @@ function summarize() {
       `| ${name} | ${data.mode} | ${data.network} | ${data.viewport.width}×${data.viewport.height} | ${data.startedAt} | ${data.endedAt} | ${c.planned} | ${c.run} | ${c.passed} | ${c.failed} | ${c.notRun} | ${c.consoleErrors} | ${c.cspViolations} | ${c.documentsChecked} |`,
     );
   }
+  lines.push("", "## ledger:verify after each run", "");
+  for (const run of RUNS.map((r) => `${r.mode}-${r.project}`)) {
+    const file = verifyFile(run);
+    const check = fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as { ok: boolean; output: string[] }) : null;
+    if (!check?.ok) failed += 1;
+    lines.push(`- ${run}: ${check ? check.output.join("; ") : "did not run"}`);
+  }
   for (const spec of SPECS) {
     const columns = present.filter((row) => row.spec === spec);
     lines.push("", `## Steps of phase ${spec.toUpperCase()}`, "", `| Step | ${columns.map((row) => row.run).join(" | ")} |`, `|---|${columns.map(() => "---").join("|")}|`);
@@ -214,12 +237,14 @@ function summarize() {
       lines.push(`- ${name}: ${step.name}: ${[...tally].map(([key, n]) => `${key} ×${n}`).join(", ")}`);
     }
   }
+  const broken = present.flatMap(({ name, data }) => data.steps.filter((s) => s.expectedConsoleErrors?.length).map((s) => `- ${name}: ${s.name}: ${s.expectedConsoleErrors.length}`));
+  if (broken.length) lines.push("", "## Console errors of a page broken on purpose", "", "One step sends a page data it can't draw, to see the error page. Listed here and not counted above.", "", ...broken);
   const failures = present.flatMap(({ name, data }) => [
     ...data.steps.filter((s) => s.status === "failed").map((s) => `- ${name}: ${s.name}: ${s.error}`),
     ...data.runErrors.map((error) => `- ${name}: ${error}`),
   ]);
   if (failures.length) lines.push("", "## Failed steps", "", ...failures);
-  lines.push("", `Runs: ${RUNS.length}, each with ${SPECS.length} results file(s); failed or not-run steps: ${failed}.`);
+  lines.push("", `Runs: ${RUNS.length}, each with ${SPECS.length} results file(s); failed or not-run steps and failed ledger checks: ${failed}.`);
   fs.writeFileSync(path.join(outDir, "README.md"), `${lines.join("\n")}\n`);
   console.log(`\n${lines.join("\n")}`);
   return failed === 0 ? 0 : 1;

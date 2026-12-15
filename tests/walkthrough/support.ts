@@ -46,6 +46,7 @@ export interface StepResult {
   // responses the step itself expects (a wrong password's 401, an expired
   // access token's 401 before the silent refresh). Listed, not hidden.
   expectedHttpErrors: string[];
+  expectedConsoleErrors: string[];
   // Page (document) responses whose security headers were checked.
   documentsChecked: number;
   headerProblems: string[];
@@ -61,6 +62,8 @@ interface Expected {
 
 interface StepOptions {
   expect?: Expected[];
+  // Only for a step that breaks a page on purpose to see the error page.
+  expectConsole?: RegExp;
 }
 
 class StepFailed extends Error {}
@@ -123,7 +126,7 @@ export class Walkthrough {
     plannedSteps: readonly string[],
   ) {
     for (const name of plannedSteps) {
-      this.steps.push({ name, status: "not run", startedAt: null, durationMs: null, consoleErrors: [], cspViolations: [], expectedHttpErrors: [], documentsChecked: 0, headerProblems: [], design: [], error: null });
+      this.steps.push({ name, status: "not run", startedAt: null, durationMs: null, consoleErrors: [], cspViolations: [], expectedHttpErrors: [], expectedConsoleErrors: [], documentsChecked: 0, headerProblems: [], design: [], error: null });
     }
     // On disk before the first step: a run that dies still lists every step.
     this.write();
@@ -219,7 +222,9 @@ export class Walkthrough {
       const expected = options.expect?.some((e) => pathname === e.path && error.text.includes(typeof e.status === "number" ? `status of ${e.status}` : e.status));
       (expected ? result.expectedHttpErrors : unexpectedHttp).push(`${pathname} ${error.text}`);
     }
-    result.consoleErrors = [...this.consoleErrors, ...unexpectedHttp];
+    const isExpected = (text: string) => Boolean(options.expectConsole?.test(text));
+    result.expectedConsoleErrors = this.consoleErrors.filter(isExpected);
+    result.consoleErrors = [...this.consoleErrors.filter((text) => !isExpected(text)), ...unexpectedHttp];
     result.cspViolations = [...this.cspViolations];
     result.headerProblems = [...this.headerProblems];
     result.documentsChecked = this.documentsChecked;
@@ -244,7 +249,7 @@ export class Walkthrough {
   // more than one state (form errors, open menu).
   async design(page: Page, state = "default") {
     if (!this.current) throw new Error("design() is only for use inside a step");
-    const key = `${new URL(page.url()).pathname} ${state}`;
+    const key = `${designName(page)} ${state}`;
     if (this.designed.has(key)) return;
     this.designed.add(key);
     // While loading, the network is busy on purpose (see designWhileLoading).
@@ -448,7 +453,9 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
     const noticeCovered: string[] = [];
     const behindBottomNav: string[] = [];
     const notice = document.querySelector("[data-testid=site-notice]");
-    const bottomNav = document.querySelector("[data-bottom-nav]");
+    // A bar at the bottom on phones only; beside the page otherwise.
+    const memberNav = document.querySelector("[data-member-nav]");
+    const bottomNav = memberNav && memberNav.getBoundingClientRect().top > 0 ? memberNav : null;
     const probe = (where: string) => {
       if (!notice) return noticeCovered.push(`${where}: footer line missing`);
       const b = notice.getBoundingClientRect();
@@ -494,7 +501,7 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
     };
   }, MIN_TARGET_PX);
   return {
-    page: new URL(page.url()).pathname,
+    page: designName(page),
     state,
     safeguardProblems: await safeguardProblems(page),
     axeViolations: axe.violations.map((v) => ({ id: v.id, impact: v.impact ?? null, nodes: v.nodes.length, where: v.nodes.slice(0, 3).map((n) => scrub(n.target.join(" "))) })),
@@ -516,9 +523,13 @@ function designProblems(d: DesignResult) {
   return problems.length ? `${d.page} (${d.state}): ${problems.join("; ")}` : null;
 }
 
+// Account ids are random: named, not shown, in the results.
+const withoutIds = (pathname: string) => pathname.replace(/\/accounts\/[^/]+/, "/accounts/[id]").replace(/\/\d{4}-\d{2}$/, "/[period]");
+const designName = (page: Page) => withoutIds(new URL(page.url()).pathname);
+
 function safePath(url: string) {
   try {
-    return new URL(url).pathname;
+    return withoutIds(new URL(url).pathname);
   } catch {
     return url;
   }

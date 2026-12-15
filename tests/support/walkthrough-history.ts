@@ -1,0 +1,57 @@
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { calendarDate } from "@/lib/server/utils/calendar-date";
+import type { PastMember, PastTransfer } from "./history";
+
+export interface WalkthroughHistory {
+  // Five finished months, one of them with no activity, several pages of
+  // rows, a hold on savings, and awkward text.
+  robin: PastMember & { savingsHoldCents: number };
+  // The largest amounts the screens are made for.
+  max: PastMember;
+}
+
+const monthsAgo = (count: number) => {
+  const [year, month] = calendarDate.today().split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1 - count, 1)).toISOString().slice(0, 7);
+};
+const day = (period: string, date: number) => `${period}-${String(date).padStart(2, "0")}`;
+
+const AWKWARD = ["=1+1", "+15 dollars back", "-5 correction", "@home supplies", 'Book "Ledgers, explained"', "Café Niño, lunch", "100% (a.b*c) [x]"];
+const PLAIN = ["Groceries", "Holiday fund", "Car repair", "Rent share", "Emergency fund"];
+
+function robinTransfers(): PastTransfer[] {
+  // Rows per month, oldest month first; none in the third one.
+  const perMonth = [12, 44, 0, 9, 7];
+  const transfers = perMonth.flatMap((rows, index) =>
+    Array.from({ length: rows }, (_, row) => {
+      const period = monthsAgo(perMonth.length - index);
+      return { period, row, rows };
+    }),
+  );
+  return transfers.map(({ period, row, rows }, index) => ({
+    date: day(period, 11 + Math.floor((row * 17) / rows)),
+    amountCents: 1_05 + ((index * 7919) % 90_00),
+    memo: AWKWARD[index] ?? `${PLAIN[index % PLAIN.length]} ${index + 1}`,
+    toChecking: index % 3 === 0,
+  }));
+}
+
+// The walkthrough's members with a past, created right after the reset:
+// before anyone signs up, because dates never go back (D36). Returned as
+// JSON for WALKTHROUGH_HISTORY, which phase-2.spec.ts compares pages with.
+export function createWalkthroughHistory(): string {
+  const person = (firstName: string) => ({ firstName, lastName: "Walkthrough", email: `${firstName.toLowerCase()}.history@example.com`, password: randomUUID() });
+  const history: WalkthroughHistory = {
+    robin: { ...person("Robin"), openedOn: day(monthsAgo(5), 10), transfers: robinTransfers(), savingsHoldCents: 125_50 },
+    max: {
+      ...person("Maxine"),
+      openedOn: day(monthsAgo(1), 28),
+      deposits: { checking: 99_999_999_99, savings: 99_999_999_99 },
+      transfers: [],
+    },
+  };
+  const json = JSON.stringify(history);
+  execFileSync("npm", ["run", "--silent", "db:walkthrough-history"], { stdio: "inherit", env: { ...process.env, WALKTHROUGH_HISTORY: json } });
+  return json;
+}

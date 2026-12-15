@@ -1,0 +1,37 @@
+// npm run db:walkthrough-history
+//
+// Creates the walkthrough's members with a past in the walkthrough
+// database, from WALKTHROUGH_HISTORY (tests/support/walkthrough-history.ts).
+// Every entry goes through ledgerService and every hold through
+// holdService, never through a direct write. Nothing secret is printed.
+import { assertTestDatabase } from "../tests/support/db-guard";
+import type { WalkthroughHistory } from "../tests/support/walkthrough-history";
+
+process.env.MONGODB_DB_NAME = process.env.MONGODB_WALKTHROUGH_DB_NAME;
+assertTestDatabase(process.env.MONGODB_DB_NAME, "_walkthrough");
+
+async function main() {
+  const { robin, max } = JSON.parse(process.env.WALKTHROUGH_HISTORY ?? "null") as WalkthroughHistory;
+  const { connectDB, disconnectDB } = await import("../src/lib/server/utils/db");
+  const { createPastMember } = await import("../tests/support/history");
+  const { holdService } = await import("../src/lib/server/hold/service");
+  const { HoldReason } = await import("../src/lib/server/hold/enum");
+  const { AuditActorType } = await import("../src/lib/server/audit/enum");
+  const { ledgerService } = await import("../src/lib/server/ledger/service");
+  await connectDB();
+  try {
+    const { savings } = await createPastMember(robin);
+    await createPastMember(max);
+    await ledgerService.transaction((session) =>
+      holdService.place({ accountId: savings.id, amountCents: robin.savingsHoldCents, reason: HoldReason.Staff, placedBy: { type: AuditActorType.System } }, session),
+    );
+    console.log(`Walkthrough history created: ${robin.transfers.length} transfers over five finished months, one hold`);
+  } finally {
+    await disconnectDB();
+  }
+}
+
+main().catch((error) => {
+  console.error(`Walkthrough history failed: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+});

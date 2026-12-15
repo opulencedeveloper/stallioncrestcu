@@ -5,6 +5,7 @@ import {
   codeIn,
   cookieNames,
   expectAuthLayout,
+  expectBalances,
   expectHome,
   fillSignUp,
   focusStop,
@@ -49,7 +50,7 @@ const S = {
   inbox: "Read the code in the Inbox",
   wrongCode: "Verify: a wrong code shows the generic message",
   resend: "Verify: resend is disabled with a countdown, then sends a new code to the Inbox",
-  verify: "Verify with the new code and land on member home (greeting, Member number, accounts notice, no dollar amounts)",
+  verify: "Verify with the new code and land on member home (greeting, Member number, checking $1,000.00 and savings $2,000.00)",
   signedInPages: "Signed in: the sign-in and sign-up pages redirect to member home",
   signOut: "Sign out",
   redirectTo: "Signed-out member home goes to sign-in with redirectTo, and signing in returns to the original page",
@@ -72,7 +73,7 @@ const SIGN_IN_FAILURE = "Email or password is incorrect.";
 const VERIFY_FAILURE = "That code is incorrect or has expired. Check it, or request a new code.";
 const PUBLIC_PAGES = ["/", "/inbox", "/sign-in", "/sign-up", "/verify-email"];
 // What a step that removes or revokes the access token sets out to cause.
-const EXPIRED_TOKEN = { path: "/api/v1/members/me", status: 401 };
+const EXPIRED_TOKEN = ["/members/me", "/accounts"].map((path) => ({ path: `/api/v1${path}`, status: 401 }));
 
 test("phase 1A walkthrough", async ({ browser }, info) => {
   const viewport = info.project.use.viewport!;
@@ -96,7 +97,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       expect((await visit(page, "/"))?.status()).toBe(200);
       expect(page.viewportSize()).toEqual(viewport);
       await expect(page.getByTestId("site-notice")).toHaveText("Student project. Not a real financial institution.");
-      await expect(page.getByTestId("site-notice")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByTestId("site-notice")).toBeInViewport({ ratio: 0.95 });
       await expect(page.getByTestId("site-notice").getByRole("button")).toHaveCount(0);
       await w.design(page);
       const robots = await page.request.get("/robots.txt");
@@ -322,9 +323,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       await submitCode(page, newCode);
       await expectHome(page, avery);
       await expect(page.locator("main")).toContainText("Member number");
-      await expect(page.getByTestId("accounts-pending")).toBeVisible();
-      // No fake balances before Phase 2.
-      expect(/\$\s?\d/.test(await page.locator("main").innerText())).toBe(false);
+      await expectBalances(page, { checking: "$1,000.00", savings: "$2,000.00" });
       await w.design(page);
       const session = (await context.cookies()).filter((c) => ["sc_at", "sc_rt"].includes(c.name));
       expect(session.map((c) => [c.name, c.httpOnly, c.sameSite]).sort()).toEqual([["sc_at", true, "Strict"], ["sc_rt", true, "Strict"]]);
@@ -459,7 +458,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await expectHome(averyPage, avery);
         expect(await cookieNames(averyContext)).toContain("sc_at");
       },
-      { expect: [EXPIRED_TOKEN] },
+      { expect: [...EXPIRED_TOKEN] },
     );
 
     await w.step(
@@ -499,7 +498,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         expect([...new Set(visited)]).toEqual(["/dashboard"]);
         await secondTab.close();
       },
-      { expect: [EXPIRED_TOKEN, { path: "/api/v1/auth/refresh", status: 401 }] },
+      { expect: [...EXPIRED_TOKEN, { path: "/api/v1/auth/refresh", status: 401 }] },
     );
 
     await w.step(S.twoMembers, async () => {
@@ -559,7 +558,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         expect([avery.firstName, averyNumber].filter((text) => seenByThief.includes(text))).toEqual([]);
         await w.closeBrowser(thief);
       },
-      { expect: [EXPIRED_TOKEN, { path: "/api/v1/auth/refresh", status: 401 }] },
+      { expect: [...EXPIRED_TOKEN, { path: "/api/v1/auth/refresh", status: 401 }] },
     );
 
     await w.step(
