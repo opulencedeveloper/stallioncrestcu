@@ -1,0 +1,66 @@
+import mongoose, { Schema } from "mongoose";
+import { MemberStatus } from "./enum";
+import { IEmailVerification, IMember, IMemberAddress } from "./interface";
+
+const addressSchema = new Schema<IMemberAddress>(
+  {
+    line1: { type: String, required: true, trim: true },
+    city: { type: String, required: true, trim: true },
+    state: { type: String, required: true, trim: true },
+    zip: { type: String, required: true, trim: true },
+  },
+  { _id: false },
+);
+
+const emailVerificationSchema = new Schema<IEmailVerification>(
+  {
+    codeHash: { type: String, required: true },
+    expiresAt: { type: Date, required: true },
+    sentAt: { type: Date, required: true },
+    attempts: { type: Number, required: true, default: 0 },
+    inboxTokenHash: { type: String, default: null },
+  },
+  { _id: false },
+);
+
+const memberSchema = new Schema<IMember>(
+  {
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    passwordHash: { type: String, required: true, select: false },
+    firstName: { type: String, required: true, trim: true },
+    lastName: { type: String, required: true, trim: true },
+    // Generated, labeled "Demo ID (not a real identifier)" (D1).
+    demoId: { type: String, required: true, unique: true },
+    dateOfBirth: { type: String, required: true },
+    address: { type: addressSchema, required: true },
+    phone: { type: String, required: true },
+    status: {
+      type: String,
+      enum: Object.values(MemberStatus),
+      required: true,
+      default: MemberStatus.PendingVerification,
+    },
+    emailVerifiedAt: { type: Date, default: null },
+    // Present only while a sign-up waits for its code.
+    emailVerification: { type: emailVerificationSchema, select: false, default: null },
+    termsAcceptedAt: { type: Date, required: true },
+    lastSignInAt: { type: Date, default: null },
+  },
+  {
+    timestamps: true,
+    toJSON: {
+      versionKey: false,
+      transform: (_doc, ret) => {
+        const out = ret as Record<string, unknown>;
+        delete out.passwordHash;
+        delete out.emailVerification;
+        return out;
+      },
+    },
+  },
+);
+
+const Member =
+  (mongoose.models.Member as mongoose.Model<IMember>) || mongoose.model<IMember>("Member", memberSchema);
+
+export default Member;

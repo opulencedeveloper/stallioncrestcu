@@ -1,0 +1,64 @@
+import { HydratedDocument } from "mongoose";
+import { MemberStatus } from "./enum";
+
+// Fake data only (PROJECT_SPEC.md safeguards): every field is labeled demo
+// data in the UI, and there is no SSN field at all (D1).
+export interface IMemberAddress {
+  line1: string;
+  city: string;
+  state: string;
+  zip: string;
+}
+
+export interface IEmailVerification {
+  codeHash: string;
+  expiresAt: Date;
+  sentAt: Date;
+  attempts: number;
+  // The demo inbox of the browser that started the sign-up: codes for this
+  // sign-up are only ever shown there.
+  inboxTokenHash: string | null;
+}
+
+export interface IMember {
+  email: string;
+  passwordHash: string;
+  firstName: string;
+  lastName: string;
+  demoId: string;
+  // "YYYY-MM-DD", demo data.
+  dateOfBirth: string;
+  address: IMemberAddress;
+  // "XXX-555-01XX", a fictional number.
+  phone: string;
+  status: MemberStatus;
+  emailVerifiedAt?: Date | null;
+  emailVerification?: IEmailVerification | null;
+  termsAcceptedAt: Date;
+  lastSignInAt?: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type MemberDocument = HydratedDocument<IMember>;
+
+export interface INewMember {
+  email: string;
+  passwordHash: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  address: IMemberAddress;
+  phone: string;
+  emailVerification: IEmailVerification;
+}
+
+// What the API sends about the signed-in member.
+export interface IMemberProfileDto {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  demoId: string;
+  memberSince: string;
+}

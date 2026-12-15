@@ -1,0 +1,111 @@
+import mongoose from "mongoose";
+import config from "../config";
+import { utils } from "../utils";
+import Session from "./entity";
+import { RefreshOutcome, SessionRevokedReason, SessionSubjectType } from "./enum";
+import { INewSession, RefreshResult, SessionDocument } from "./interface";
+
+// trusted(): our own operators, kept by sanitizeFilter (see db.ts).
+const gt = (value: Date) => mongoose.trusted({ $gt: value });
+
+class SessionService {
+  private idleTimeoutMs(subjectType: SessionSubjectType) {
+    // Staff sessions arrive in Phase 1B with their own lifetimes.
+    void subjectType;
+    return config.session.member.idleTimeoutMs;
+  }
+
+  // A new sign-in: a new family with its first refresh token. Returns the
+  // token once; only its hash is stored.
+  async create(input: INewSession): Promise<{ session: SessionDocument; refreshToken: string }> {
+    const refreshToken = utils.randomToken(config.session.refreshTokenBytes);
+    const now = new Date();
+    const session = await Session.create({
+      subjectType: input.subjectType,
+      subjectId: input.subjectId,
+      familyId: utils.randomToken(16),
+      refreshTokenHash: utils.sha256(refreshToken),
+      deviceIdHash: input.deviceIdHash,
+      userAgent: input.userAgent,
+      ipPrefix: utils.ipPrefix(input.ip),
+      label: utils.deviceLabel(input.userAgent),
+      lastUsedAt: now,
+      expiresAt: new Date(now.getTime() + input.absoluteLifetimeMs),
+    });
+    return { session, refreshToken };
+  }
+
+  // The session an access token names, if it is still live: not revoked,
+  // not past its absolute end, and used within the idle timeout.
+  async findLive(sessionId: string, subjectType: SessionSubjectType, subjectId: string) {
+    if (!mongoose.isValidObjectId(sessionId)) return null;
+    const now = Date.now();
+    return Session.findOne({
+      _id: sessionId,
+      subjectType,
+      subjectId,
+      revokedAt: null,
+      expiresAt: gt(new Date(now)),
+      lastUsedAt: gt(new Date(now - this.idleTimeoutMs(subjectType))),
+    });
+  }
+
+  // Activity keeps a session alive; written at most once a minute.
+  async touch(session: SessionDocument) {
+    const now = Date.now();
+    if (now - session.lastUsedAt.getTime() < config.session.touchIntervalMs) return;
+    await Session.updateOne({ _id: session._id }, { $set: { lastUsedAt: new Date(now) } });
+  }
+
+  // Refresh-token rotation with reuse detection (architecture.md §5.1).
+  async rotate(refreshToken: string): Promise<RefreshResult> {
+    const hash = utils.sha256(refreshToken);
+    const now = new Date();
+    const next = utils.randomToken(config.session.refreshTokenBytes);
+
+    // The current token of a live session: swapped for a new one in one
+    // atomic update, so two requests can't both rotate it.
+    const rotated = await Session.findOneAndUpdate(
+      {
+        refreshTokenHash: hash,
+        revokedAt: null,
+        expiresAt: gt(now),
+        lastUsedAt: gt(new Date(now.getTime() - config.session.member.idleTimeoutMs)),
+      },
+      {
+        $set: { refreshTokenHash: utils.sha256(next), previousTokenHash: hash, rotatedAt: now, lastUsedAt: now },
+        $push: { retiredTokenHashes: { $each: [hash], $slice: -config.session.retiredTokenHashesKept } },
+      },
+      { returnDocument: "after" },
+    );
+    if (rotated) return { outcome: RefreshOutcome.Rotated, session: rotated, refreshToken: next };
+
+    // The current token, but the session is over (idle, absolute or revoked).
+    const current = await Session.findOne({ refreshTokenHash: hash });
+    if (current) return { outcome: RefreshOutcome.Expired, session: current };
+
+    // A token this session already rotated away from.
+    const retired = await Session.findOne({ retiredTokenHashes: hash });
+    if (!retired) return { outcome: RefreshOutcome.Invalid };
+    if (retired.revokedAt) return { outcome: RefreshOutcome.Expired, session: retired };
+
+    const isJustRotated =
+      retired.previousTokenHash === hash &&
+      retired.rotatedAt !== null &&
+      now.getTime() - retired.rotatedAt.getTime() <= config.session.refreshReuseGraceMs;
+    if (isJustRotated) return { outcome: RefreshOutcome.Grace };
+
+    await this.revokeFamily(retired.familyId, SessionRevokedReason.RefreshReuse);
+    return { outcome: RefreshOutcome.Reused, session: retired };
+  }
+
+  async revoke(sessionId: string, reason: SessionRevokedReason) {
+    await Session.updateOne({ _id: sessionId, revokedAt: null }, { $set: { revokedAt: new Date(), revokedReason: reason } });
+  }
+
+  async revokeFamily(familyId: string, reason: SessionRevokedReason) {
+    await Session.updateMany({ familyId, revokedAt: null }, { $set: { revokedAt: new Date(), revokedReason: reason } });
+  }
+}
+
+export const sessionService = new SessionService();

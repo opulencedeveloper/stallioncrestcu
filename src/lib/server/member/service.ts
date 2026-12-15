@@ -1,0 +1,105 @@
+import crypto from "node:crypto";
+import mongoose from "mongoose";
+import config from "../config";
+import { logger } from "../utils/logger";
+import Member from "./entity";
+import { MemberStatus } from "./enum";
+import { IEmailVerification, INewMember, MemberDocument } from "./interface";
+
+const DUPLICATE_KEY = 11000;
+
+class MemberService {
+  async findById(memberId: string): Promise<MemberDocument | null> {
+    return Member.findById(memberId);
+  }
+
+  async findByEmail(email: string): Promise<MemberDocument | null> {
+    return Member.findOne({ email: email.toLowerCase() });
+  }
+
+  async findByEmailWithVerification(email: string): Promise<MemberDocument | null> {
+    return Member.findOne({ email: email.toLowerCase() }).select("+emailVerification");
+  }
+
+  async findByEmailForSignIn(email: string): Promise<MemberDocument | null> {
+    return Member.findOne({ email: email.toLowerCase() }).select("+passwordHash +emailVerification");
+  }
+
+  // A new membership application, waiting for its email code. A Demo ID
+  // collision (1 in ~10^12) just draws another one.
+  async createPending(input: INewMember): Promise<MemberDocument> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const member = await Member.create({
+          ...input,
+          demoId: this.generateDemoId(),
+          status: MemberStatus.PendingVerification,
+          termsAcceptedAt: new Date(),
+        });
+        logger.info("Member application created", { memberId: member.id });
+        return member;
+      } catch (error) {
+        const duplicate = (error as { code?: number; keyPattern?: Record<string, number> });
+        if (duplicate.code === DUPLICATE_KEY && duplicate.keyPattern?.demoId && attempt < 3) continue;
+        throw error;
+      }
+    }
+  }
+
+  // Lets someone restart an abandoned sign-up instead of the email staying
+  // tied to an application nobody can verify. Only while still pending.
+  async restartPending(memberId: string, input: INewMember): Promise<MemberDocument | null> {
+    return Member.findOneAndUpdate(
+      { _id: memberId, status: MemberStatus.PendingVerification },
+      { $set: { ...input, termsAcceptedAt: new Date() } },
+      { returnDocument: "after" },
+    );
+  }
+
+  async setEmailVerification(memberId: string, emailVerification: IEmailVerification) {
+    return Member.findOneAndUpdate(
+      { _id: memberId, status: MemberStatus.PendingVerification },
+      { $set: { emailVerification } },
+      { returnDocument: "after" },
+    );
+  }
+
+  // Atomically uses one attempt; false once the limit is reached, so
+  // parallel guesses can't exceed it.
+  async consumeVerificationAttempt(memberId: string): Promise<boolean> {
+    const result = await Member.updateOne(
+      {
+        _id: memberId,
+        status: MemberStatus.PendingVerification,
+        // trusted(): our own operator, kept by sanitizeFilter (see db.ts).
+        "emailVerification.attempts": mongoose.trusted({ $lt: config.otp.maxAttempts }),
+      },
+      { $inc: { "emailVerification.attempts": 1 } },
+    );
+    return result.modifiedCount === 1;
+  }
+
+  async markVerified(memberId: string): Promise<MemberDocument | null> {
+    return Member.findOneAndUpdate(
+      { _id: memberId, status: MemberStatus.PendingVerification },
+      { $set: { status: MemberStatus.Active, emailVerifiedAt: new Date(), emailVerification: null } },
+      { returnDocument: "after" },
+    );
+  }
+
+  async recordSignIn(memberId: string) {
+    await Member.updateOne({ _id: memberId }, { $set: { lastSignInAt: new Date() } });
+  }
+
+  // "DEMO-K7QF-2MXP": letters and digits from an alphabet without 0/O/1/I,
+  // never a 9-digit number, so it can't be mistaken for an SSN or ITIN (D1).
+  generateDemoId() {
+    const { demoIdPrefix, demoIdAlphabet, demoIdGroupLength, demoIdGroups } = config.demo;
+    const groups = Array.from({ length: demoIdGroups }, () =>
+      Array.from({ length: demoIdGroupLength }, () => demoIdAlphabet[crypto.randomInt(demoIdAlphabet.length)]).join(""),
+    );
+    return [demoIdPrefix, ...groups].join("-");
+  }
+}
+
+export const memberService = new MemberService();
