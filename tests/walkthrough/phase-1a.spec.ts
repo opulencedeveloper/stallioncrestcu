@@ -114,6 +114,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await w.design(page);
       }
       expect(nonces.size).toBe(PUBLIC_PAGES.length + 1);
+      await w.designWhileLoading(page, "/demo-inbox", "/api/v1/demo-inbox", "Loading messages");
     });
 
     await w.step(S.header, async () => {
@@ -334,6 +335,8 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await visit(page, path);
         await expectHome(page, avery);
       }
+      await w.designWhileLoading(page, "/dashboard", "/api/v1/members/me", "Loading your profile");
+      await expectHome(page, avery);
     });
 
     await w.step(S.signOut, async () => {

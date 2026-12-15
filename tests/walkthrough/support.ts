@@ -24,7 +24,7 @@ export const SLOW_3G = {
 export interface DesignResult {
   page: string;
   state: string;
-  axeViolations: { id: string; impact: string | null; nodes: number }[];
+  axeViolations: { id: string; impact: string | null; nodes: number; where: string[] }[];
   smallTargets: { what: string; width: number; height: number }[];
   targetsChecked: number;
   amountsChecked: number;
@@ -215,8 +215,40 @@ export class Walkthrough {
     const key = `${new URL(page.url()).pathname} ${state}`;
     if (this.designed.has(key)) return;
     this.designed.add(key);
-    await page.waitForLoadState("networkidle").catch(() => undefined);
+    // While loading, the network is busy on purpose (see designWhileLoading).
+    if (state !== "loading") await page.waitForLoadState("networkidle").catch(() => undefined);
+    // Colours are measured once transitions are over (a button fading from
+    // disabled to enabled takes 250 ms). Endless ones, like a skeleton's
+    // pulse, have no end to wait for.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
+          .map((a) => a.finished.catch(() => undefined)),
+      ).then(() => undefined),
+    );
     this.current.design.push(await designCheck(page, state));
+  }
+
+  // Opens a page with its data held back, checks what a visitor sees while
+  // waiting, then lets the data through.
+  async designWhileLoading(page: Page, path: string, api: string, loadingLabel: string) {
+    let release = () => undefined as void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`**${api}`, async (route) => {
+      await held;
+      await route.continue();
+    });
+    try {
+      await page.goto(path);
+      await page.getByLabel(loadingLabel).waitFor();
+      await this.design(page, "loading");
+    } finally {
+      release();
+      await page.getByLabel(loadingLabel).waitFor({ state: "hidden" });
+      await page.unroute(`**${api}`);
+    }
   }
 
   finish() {
@@ -403,14 +435,14 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
     page: new URL(page.url()).pathname,
     state,
     safeguardProblems: await safeguardProblems(page),
-    axeViolations: axe.violations.map((v) => ({ id: v.id, impact: v.impact ?? null, nodes: v.nodes.length })),
+    axeViolations: axe.violations.map((v) => ({ id: v.id, impact: v.impact ?? null, nodes: v.nodes.length, where: v.nodes.slice(0, 3).map((n) => scrub(n.target.join(" "))) })),
     ...layout,
   };
 }
 
 function designProblems(d: DesignResult) {
   const problems = [
-    d.axeViolations.length && `axe: ${d.axeViolations.map((v) => `${v.id} (${v.nodes})`).join(", ")}`,
+    d.axeViolations.length && `axe: ${d.axeViolations.map((v) => `${v.id} (${v.nodes}: ${v.where.join(" | ")})`).join(", ")}`,
     d.smallTargets.length && `targets under ${MIN_TARGET_PX} px: ${d.smallTargets.map((t) => `${t.what} ${t.width}x${t.height}`).join(", ")}`,
     d.clippedAmounts.length && `clipped amounts: ${d.clippedAmounts.join(", ")}`,
     d.underFab.length && `under the FAB: ${d.underFab.join(", ")}`,
