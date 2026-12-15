@@ -76,7 +76,7 @@ Members and accounts:
 - Transaction history with search, filters, running balance; monthly statements (PDF or printable); CSV export.
 Money movement (all simulated, all through the ledger):
 - Transfers between own accounts (instant).
-- Transfers to another member by email/username (Zelle-style, internal), with recipient confirmation and limits.
+- Transfers to another member by email/username (Zelle-style, internal), with recipient confirmation and limits. CHANGE (owner-approved 2026-12-15, Phase 3): by email or Member number; there are no usernames.
 - External transfers and bill pay to fake payees (ACH-style states, cut-off times, business days, returns).
 - Scheduled and recurring transfers.
 - Mobile check deposit (upload images of a demo check; hold, staff review, release).

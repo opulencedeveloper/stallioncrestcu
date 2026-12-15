@@ -154,11 +154,15 @@ MUI breakpoints customised to MD3 window classes: `xs` 0, `sm` 600, `md` 840, `l
 
 | Window | Width | Member/staff navigation | Main action |
 |---|---|---|---|
-| Compact (phone) | < 600 | `BottomNavigation` (80 px), 4 destinations + "More": **Home, Accounts, Move money, Cards, More**; top `AppBar` with title, notifications, account menu | `Fab` "Move money" bottom-right, 16 px above the bottom nav (bottom: 80 + 16) |
-| Medium (tablet) | 600–1199 | **Navigation rail** (80 px) on the left with icons + labels; FAB in the rail's top slot | FAB in rail |
-| Expanded (desktop) | ≥ 1200 | Permanent **sidebar** `Drawer` 280 px: logo, member block (name, masked email), nav list, sign-out at the bottom (reference layout) | Extended FAB "Move money" at the top of the sidebar |
+| Compact (phone) | < 600 | `BottomNavigation` (80 px), 4 destinations + "More": **Home, Accounts, Move money, Cards, More**; top `AppBar` with title, notifications, account menu | Extended `Fab` "Move money" beside or below the page heading |
+| Medium (tablet) | 600–1199 | **Navigation rail** (80 px) on the left with icons + labels | same |
+| Expanded (desktop) | ≥ 1200 | Permanent **sidebar** `Drawer` 280 px: logo, member block (name, masked email), nav list, sign-out at the bottom (reference layout) | same |
 
-**Built so far (Phase 2):** Home, Accounts and Security, nothing else, and no "Move money" button until Phase 3. One component (`MemberNav`, marked `data-member-nav`) is laid out three ways by width; the page keeps room for it through `--bottom-nav-height` and `--side-nav-width` in the theme. Phones and tablets also have a top bar with the logo and "Sign out"; on desktop both are in the sidebar.
+**Built so far (Phase 3):** Home, Accounts, Move money and Security, nothing else.
+
+**Floating button (D44):** an extended `Fab` in the heading row of Home, /accounts and /accounts/[id], never in the transfer flow, on statements or on Security. It is part of the page, not fixed to the window, so it never covers the footer line, the bottom navigation, an amount or a button.
+
+**Layout:** One component (`MemberNav`, marked `data-member-nav`) is laid out three ways by width; the page keeps room for it through `--bottom-nav-height` and `--side-nav-width` in the theme. Phones and tablets also have a top bar with the logo and "Sign out"; on desktop both are in the sidebar.
 
 Public pages: sticky top `AppBar`; under `md` the links move into a `Drawer`. Auth pages: see §8.
 
@@ -209,6 +213,14 @@ No trust claims like "Bank-Level Security" (reference login); nothing that impli
 - **Empty states:** icon, one sentence, one action.
 - **Focus:** visible 3 px `secondary` outline with 2 px offset on every interactive element.
 - **Motion:** 150–250 ms, standard easing; respects `prefers-reduced-motion`; no hover scaling (reference scales every link/button on hover; dropped).
+
+### Move money (Phase 3)
+- One address, `/move-money`: choose "Between my accounts" or "To another member", then **details → review → done**. Each step has its own history entry, so the browser's Back works; what was typed stays in memory only (never in the address or in browser storage). Opened directly or reloaded on review or done, it starts again at the details, empty.
+- Each step moves focus to its heading. One main button per step, 48 px, disabled while sending.
+- Review lists From, To, Amount, Note, Date and, when it applies, "From savings (overdraft protection)" as a description list. Done shows the reference, and links to the account and to a new transfer.
+- Errors sit under the field they are about; a limit message names the limit and what is left today. A lost answer is a warning, not an error: "We don't know yet whether this went through", with "Try again".
+- Overdraft protection: a labelled `Switch` with a plain explanation on the checking account page.
+- Transaction types: "Transfer", "Transfer to a member", "Transfer from a member", "Overdraft protection".
 
 ## 12. Conflicts between the reference and our rules
 
