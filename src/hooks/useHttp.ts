@@ -3,34 +3,36 @@
 import { isAxiosError } from "axios";
 import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
-import { AUTH_API, AUTH_QUERY_KEYS, CSRF } from "@/constants/auth";
+import { AUTH_QUERY_KEYS, AUTH_REALMS, CSRF } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
 import axios from "@/lib/axios";
 import { readCsrfToken } from "@/utils/csrf";
 import { ApiBody, HttpRequestConfig, HttpRequestConfigProps } from "@/types/http";
+import { AuthRealm } from "@/utils/enum";
 
 const API_PREFIX = "/api/v1";
-const REFRESH_LOCK = "sc-refresh";
 const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
 
 // One refresh at a time for the whole tab: parallel requests that all get
 // a 401 wait for the same refresh instead of each rotating the token
-// (which would look like reuse).
-let refreshInFlight: Promise<boolean> | null = null;
+// (which would look like reuse). Members and staff have separate sessions,
+// so each has its own.
+const refreshInFlight: Partial<Record<AuthRealm, Promise<boolean>>> = {};
 
 // Tabs share the refresh cookie too. If two tabs refresh at the same moment,
 // the server rotates the token for one and answers the other with a 401
 // (grace window: nothing is revoked), and that tab would lose its page. A
 // browser-wide lock makes the second tab wait, then refresh with the new
 // cookie. Web Locks need HTTPS or localhost, as our cookies do.
-async function oneTabAtATime(task: () => Promise<unknown>): Promise<void> {
-  await (navigator.locks ? navigator.locks.request(REFRESH_LOCK, task) : task());
+async function oneTabAtATime(lock: string, task: () => Promise<unknown>): Promise<void> {
+  await (navigator.locks ? navigator.locks.request(lock, task) : task());
 }
 
-function refreshSession(): Promise<boolean> {
-  refreshInFlight ??= oneTabAtATime(() =>
+function refreshSession(realm: AuthRealm): Promise<boolean> {
+  const { REFRESH_LOCK, REFRESH_URL } = AUTH_REALMS[realm];
+  refreshInFlight[realm] ??= oneTabAtATime(REFRESH_LOCK, () =>
     axios.request({
-      url: `${API_PREFIX}${AUTH_API.REFRESH}`,
+      url: `${API_PREFIX}${REFRESH_URL}`,
       method: "POST",
       headers: { [CSRF.HEADER]: readCsrfToken() ?? "", "Content-Type": "application/json" },
     }),
@@ -38,9 +40,9 @@ function refreshSession(): Promise<boolean> {
     .then(() => true)
     .catch(() => false)
     .finally(() => {
-      refreshInFlight = null;
+      delete refreshInFlight[realm];
     });
-  return refreshInFlight;
+  return refreshInFlight[realm];
 }
 
 function send({ url, method, params, body }: HttpRequestConfig) {
@@ -56,7 +58,8 @@ function send({ url, method, params, body }: HttpRequestConfig) {
   });
 }
 
-const isAuthEndpoint = (url: string) => url.startsWith("/auth/");
+const realmOf = (url: string) => (url.startsWith("/staff/") ? AuthRealm.Staff : AuthRealm.Member);
+const isAuthEndpoint = (url: string) => url.startsWith(AUTH_REALMS[realmOf(url)].AUTH_PREFIX);
 
 export const useHttp = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -75,7 +78,7 @@ export const useHttp = () => {
           // An expired access token: one silent refresh, then the request
           // once more. Auth endpoints answer 401 for their own reasons.
           const status = isAxiosError(caught) ? caught.response?.status : undefined;
-          if (status !== 401 || isAuthEndpoint(requestConfig.url) || !(await refreshSession())) throw caught;
+          if (status !== 401 || isAuthEndpoint(requestConfig.url) || !(await refreshSession(realmOf(requestConfig.url)))) throw caught;
           res = await send(requestConfig);
         }
         successRes(res);
@@ -91,10 +94,12 @@ export const useHttp = () => {
         }
 
         if (failure?.response?.status === 401 && !isAuthEndpoint(requestConfig.url)) {
-          const signIn = new URLSearchParams({ [AUTH_QUERY_KEYS.REDIRECT_TO]: pathname ?? ROUTES.DASHBOARD });
+          const realm = realmOf(requestConfig.url);
+          // Staff have one page, so only members are brought back to theirs.
+          const back = realm === AuthRealm.Member ? `?${new URLSearchParams({ [AUTH_QUERY_KEYS.REDIRECT_TO]: pathname ?? ROUTES.DASHBOARD })}` : "";
           // The session is over: a full page load, so nothing this tab kept
-          // in memory for the signed-in member is reused.
-          window.location.replace(`${ROUTES.SIGN_IN}?${signIn}`);
+          // in memory for the signed-in person is reused.
+          window.location.replace(`${AUTH_REALMS[realm].SIGN_IN_PATH}${back}`);
           return;
         }
         setError(message);

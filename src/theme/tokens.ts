@@ -63,3 +63,7 @@ export const minTargetPx = 48;
 // tooltip 1500, so nothing ever covers the demo banner (design.md §9).
 export const demoBannerZIndex = 1600;
 export const demoBannerHeightVar = "--demo-banner-height";
+
+// App bar buttons keep their label on one line on phones: the icon goes,
+// not the word.
+export const hideIconOnPhones = { "& .MuiButton-startIcon": { display: { xs: "none", sm: "inherit" } } } as const;
