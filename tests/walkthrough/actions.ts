@@ -1,6 +1,6 @@
 import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { demoBannerHeightVar } from "@/theme/tokens";
-import type { Walkthrough } from "./support";
+import { settle, type Walkthrough } from "./support";
 
 // What a real visitor does, shared by the walkthrough steps: opening pages,
 // following links, filling in the forms, reading the demo inbox.
@@ -39,7 +39,7 @@ export async function ready(page: Page) {
     demoBannerHeightVar,
     { timeout: 300_000 },
   );
-  await page.waitForLoadState("networkidle");
+  await settle(page);
 }
 
 // A link's destination is a real page: the address the link promised, a

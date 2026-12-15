@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import type { Browser, BrowserContext, Page, TestInfo } from "@playwright/test";
+import type { Browser, BrowserContext, Page, Request, TestInfo } from "@playwright/test";
 
 // Shared by every phase walkthrough: a step recorder that writes the results
 // file the report counts from, console and CSP capture, network throttling,
@@ -68,6 +68,32 @@ interface StepOptions {
 
 class StepFailed extends Error {}
 
+const QUIET_TIMEOUT_MS = 120_000;
+const openRequests = new WeakMap<Page, Map<Request, number>>();
+
+function trackRequests(page: Page) {
+  const open = new Map<Request, number>();
+  openRequests.set(page, open);
+  page.on("request", (request) => void open.set(request, Date.now()));
+  page.on("requestfinished", (request) => void open.delete(request));
+  page.on("requestfailed", (request) => void open.delete(request));
+}
+
+// Waits until the page has stopped loading. A request that never ends fails
+// the step and is named (path only), so a hang can be told from a slow page.
+export async function settle(page: Page) {
+  try {
+    await page.waitForLoadState("networkidle", { timeout: QUIET_TIMEOUT_MS });
+  } catch (error) {
+    if (page.isClosed()) return;
+    const now = Date.now();
+    const open = [...(openRequests.get(page) ?? [])].map(
+      ([request, since]) => `${request.method()} ${request.resourceType()} ${safePath(request.url())} (${Math.round((now - since) / 1000)} s)`,
+    );
+    throw new Error(`${safePath(page.url())} still loading: ${open.join(", ") || "no open request"}`, { cause: error });
+  }
+}
+
 // Records one walkthrough run. It watches every page opened through it, in
 // any number of browser contexts ("browsers"), so a step that uses two
 // members or two tabs is held to the same zero-error rule as any other.
@@ -118,6 +144,7 @@ export class Walkthrough {
   // A tab in that browser, throttled and watched.
   async openTab(context: BrowserContext): Promise<Page> {
     const page = await context.newPage();
+    trackRequests(page);
     await throttle(page, this.network);
     this.pages.add(page);
     page.on("close", () => this.pages.delete(page));
@@ -175,7 +202,7 @@ export class Walkthrough {
     let bodyError: string | null = null;
     try {
       await body();
-      for (const page of this.pages) await page.waitForLoadState("networkidle").catch(() => undefined);
+      for (const page of this.pages) await settle(page);
     } catch (error) {
       bodyError = clean(error);
       await this.screenshots(name);
@@ -216,7 +243,7 @@ export class Walkthrough {
     if (this.designed.has(key)) return;
     this.designed.add(key);
     // While loading, the network is busy on purpose (see designWhileLoading).
-    if (state !== "loading") await page.waitForLoadState("networkidle").catch(() => undefined);
+    if (state !== "loading") await settle(page);
     // Colours are measured once transitions are over (a button fading from
     // disabled to enabled takes 250 ms). Endless ones, like a skeleton's
     // pulse, have no end to wait for.

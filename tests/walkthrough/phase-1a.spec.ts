@@ -21,7 +21,7 @@ import {
   type FocusStop,
   type Person,
 } from "./actions";
-import { SLOW_3G, Walkthrough } from "./support";
+import { settle, SLOW_3G, Walkthrough } from "./support";
 
 // Phase 1A browser regression (PROJECT_SPEC.md, architecture.md §10): uses
 // everything built in 1A like a real visitor, from the landing page to the
@@ -240,7 +240,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await submit.click();
         await expect(page.locator("#sign-up-accept-error")).toHaveText(/Confirm that this is a demo/);
         await expect(page.locator('form [aria-invalid="true"]')).toHaveCount(0);
-        await page.waitForLoadState("networkidle");
+        await settle(page);
       });
       expect(sent).toEqual([]);
       await expect(page).toHaveURL(/\/sign-up$/);
@@ -328,7 +328,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       for (const path of ["/sign-in", "/sign-up"]) {
         await page.locator(`footer a[href="${path}"]`).click();
         await page.waitForTimeout(1000);
-        await page.waitForLoadState("networkidle");
+        await settle(page);
         await expectHome(page, avery);
       }
       for (const path of ["/sign-in", "/sign-up"]) {
@@ -483,7 +483,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
           }
           await Promise.all(tabs.map((tab) => tab.reload()));
           await Promise.all(tabs.map((tab) => expectHome(tab, avery)));
-          await Promise.all(tabs.map((tab) => tab.waitForLoadState("networkidle")));
+          await Promise.all(tabs.map((tab) => settle(tab)));
           await Promise.all(tabs.map((tab) => expectHome(tab, avery)));
           await Promise.all(tabs.map((tab) => tab.unroute("**/api/v1/members/me")));
         }
