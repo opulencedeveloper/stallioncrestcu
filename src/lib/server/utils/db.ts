@@ -1,5 +1,6 @@
 import mongoose, { ClientSession } from "mongoose";
 import config from "../config";
+import { prepareDatabase } from "./database-setup";
 import { logger } from "./logger";
 
 interface MongooseCache {
@@ -22,18 +23,31 @@ mongoose.set("strictQuery", true);
 // one connection pool instead of opening a new one per request.
 const cached: MongooseCache = (global.mongooseCache ??= { conn: null, promise: null });
 
-export async function connectDB() {
+// `prepare: false` is for read-only scripts (ledger:verify): it leaves out
+// creating missing collections and indexes.
+export async function connectDB({ prepare = true }: { prepare?: boolean } = {}) {
   if (cached.conn) return cached.conn;
 
   cached.promise ??= mongoose
     .connect(config.db.uri, {
       dbName: config.db.name,
       bufferCommands: false,
+      // Built once below, before anything is read or written, instead of in
+      // the background: a transaction must never meet a missing collection.
+      autoCreate: false,
+      autoIndex: false,
       serverSelectionTimeoutMS: config.db.serverSelectionTimeoutMs,
     })
-    .then((instance) => {
+    .then(async (instance) => {
       instance.connection.on("error", (error) => logger.error("MongoDB connection error", error));
       instance.connection.on("disconnected", () => logger.warn("MongoDB disconnected"));
+      try {
+        if (prepare) await prepareDatabase();
+      } catch (error) {
+        // No half-ready connection: the next call starts over.
+        await instance.disconnect();
+        throw error;
+      }
       return instance;
     });
 
@@ -57,8 +71,10 @@ export async function disconnectDB() {
 interface WithTransactionOptions {
   // Errors that mean "someone else wrote first; try again from the start",
   // such as a ledger version conflict. Retried with jitter up to
-  // config.db.transactionRetries times; anything else is thrown at once.
+  // `retries` times; anything else is thrown at once.
   isRetryable?: (error: unknown) => boolean;
+  retries?: number;
+  maxDelayMs?: number;
 }
 
 // Runs fn in one MongoDB transaction (snapshot reads, majority writes):
@@ -67,7 +83,7 @@ interface WithTransactionOptions {
 // application-level conflicts (CONVENTIONS.md §8, C10).
 export async function withTransaction<T>(
   fn: (session: ClientSession) => Promise<T>,
-  { isRetryable }: WithTransactionOptions = {},
+  { isRetryable, retries = config.db.transactionRetries, maxDelayMs = Infinity }: WithTransactionOptions = {},
 ): Promise<T> {
   await connectDB();
   for (let attempt = 0; ; attempt++) {
@@ -82,8 +98,8 @@ export async function withTransaction<T>(
       );
       return result as T;
     } catch (error) {
-      if (!isRetryable?.(error) || attempt >= config.db.transactionRetries) throw error;
-      const delay = config.db.transactionRetryBaseMs * 2 ** attempt * (0.5 + Math.random());
+      if (!isRetryable?.(error) || attempt >= retries) throw error;
+      const delay = Math.min(config.db.transactionRetryBaseMs * 2 ** attempt, maxDelayMs) * (0.5 + Math.random());
       await new Promise((resolve) => setTimeout(resolve, delay));
     } finally {
       await session.endSession();

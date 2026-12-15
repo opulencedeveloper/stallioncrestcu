@@ -3,6 +3,7 @@ import { ClientSession } from "mongoose";
 import config from "../config";
 import { requestContext } from "../utils/request-context";
 import AuditLog from "./entity";
+import { AuditChainConflict } from "./error";
 import { IAuditLog, IAuditRecordInput } from "./interface";
 
 const GENESIS_HASH = "0".repeat(64);
@@ -12,6 +13,10 @@ const DUPLICATE_KEY = 11000;
 // Append-only and hash-chained: each record's hash covers its content and
 // the previous record's hash, so any edit or removal breaks the chain.
 class AuditService {
+  // Inside a transaction (pass its session) the record commits with the
+  // money or not at all, and a lost race for the end of the chain throws
+  // AuditChainConflict: the whole transaction must run again (D33). Use
+  // ledgerService.transaction, which does that, and record last.
   public async record(input: IAuditRecordInput, session?: ClientSession) {
     const context = requestContext.get();
     for (let attempt = 0; attempt <= config.audit.appendRetries; attempt++) {
@@ -40,6 +45,9 @@ class AuditService {
         // Another writer took this sequence number: read the new end of the
         // chain and try again, so the chain stays one line.
         if ((error as { code?: number }).code !== DUPLICATE_KEY) throw error;
+        // The duplicate has already aborted the transaction, and its snapshot
+        // would never show the new end of the chain.
+        if (session) throw new AuditChainConflict();
         await new Promise((resolve) => setTimeout(resolve, Math.random() * 10 * (attempt + 1)));
       }
     }
@@ -48,10 +56,10 @@ class AuditService {
 
   // Recomputes every hash in order. Returns the first broken sequence
   // number, or null when the chain is intact.
-  public async verifyChain(): Promise<number | null> {
+  public async verifyChain(session?: ClientSession): Promise<number | null> {
     let prevHash = GENESIS_HASH;
     let expectedSeq = 1;
-    for await (const doc of AuditLog.find().sort({ seq: 1 }).lean().cursor()) {
+    for await (const doc of AuditLog.find({}, null, { session }).sort({ seq: 1 }).lean().cursor()) {
       const { _id, hash, ...body } = doc as IAuditLog & { _id: unknown };
       void _id;
       if (body.seq !== expectedSeq || body.prevHash !== prevHash || this.hashOf(body) !== hash) return body.seq;

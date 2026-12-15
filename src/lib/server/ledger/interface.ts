@@ -1,0 +1,72 @@
+import { HydratedDocument, Types } from "mongoose";
+import { AuditActorType } from "../audit/enum";
+import { Currency, EntrySide, JournalType } from "./enum";
+
+export interface IInitiator {
+  type: AuditActorType;
+  id?: string | null;
+}
+
+// One balanced posting. Append-only.
+export interface IJournal {
+  // Short, random and public; members see it.
+  reference: string;
+  type: JournalType;
+  memo: string;
+  currency: Currency;
+  postedAt: Date;
+  // "YYYY-MM-DD" in New York (D36).
+  effectiveDate: string;
+  initiator: { type: AuditActorType; id: string | null };
+  idempotencyKey: string;
+  // What the key was first used for (D35).
+  contentHash: string;
+  entryCount: number;
+  reversesJournalId?: Types.ObjectId;
+  requestId: string | null;
+}
+
+// One side of a journal on one account. Append-only.
+export interface ILedgerEntry {
+  journalId: Types.ObjectId;
+  accountId: Types.ObjectId;
+  side: EntrySide;
+  amountCents: number;
+  // The account's version and balance right after this entry.
+  accountVersion: number;
+  balanceAfterCents: number;
+  effectiveDate: string;
+  createdAt: Date;
+}
+
+export type JournalDocument = HydratedDocument<IJournal>;
+
+export interface IPostEntry {
+  accountId: string;
+  side: EntrySide;
+  amountCents: number;
+}
+
+export interface IPostRequest {
+  type: JournalType;
+  memo: string;
+  entries: IPostEntry[];
+  initiator: IInitiator;
+  idempotencyKey: string;
+  currency?: Currency;
+  // Today in New York when left out.
+  effectiveDate?: string;
+}
+
+export interface IReverseRequest {
+  journalId: string;
+  initiator: IInitiator;
+  idempotencyKey: string;
+  memo?: string;
+}
+
+export interface IPostResult {
+  journal: JournalDocument;
+  // The key was used before for the same posting: nothing moved now.
+  replayed: boolean;
+}

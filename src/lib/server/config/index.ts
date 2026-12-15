@@ -1,4 +1,5 @@
 import "server-only";
+import { AccountType } from "../account/enum";
 import { Permission, StaffRole } from "../staff/enum";
 
 // The only place environment variables are read (CONVENTIONS.md §7).
@@ -31,7 +32,7 @@ const config = {
     signInPath: "/sign-in",
     redirectToParam: "redirectTo",
     // Pages only signed-in members can open (see src/proxy.ts).
-    memberPaths: ["/dashboard", "/security"],
+    memberPaths: ["/dashboard", "/accounts", "/security"],
     // The code step of a member's sign-in: opens only with a pending one.
     mfaPath: "/mfa",
     // The staff console. Everything under /staff needs a staff session,
@@ -77,6 +78,39 @@ const config = {
     phonePattern: /^\(?([2-9]\d{2})\)?[\s.-]?555[\s.-]?(01\d{2})$/,
     minAgeYears: 18,
     maxAgeYears: 120,
+  },
+  ledger: {
+    // Dates on entries and statements are calendar dates here (D36).
+    timeZone: "America/New_York",
+    maxMemoLength: 140,
+    // A money transaction that loses a race (an account version, the next
+    // audit number) runs again from the start (D33). Many sign-ups fund from
+    // one account at once, so it may lose often.
+    transactionRetries: 40,
+    transactionMaxDelayMs: 250,
+    // Public journal references: no look-alikes, and no letter O.
+    referenceAlphabet: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+    referenceLength: 12,
+  },
+  accounts: {
+    // "SC" + 9 random digits + a Luhn check digit (D4).
+    numberPrefix: "SC",
+    numberDigits: 10,
+    publicIdAlphabet: "abcdefghjkmnpqrstuvwxyz23456789",
+    publicIdLength: 20,
+    // Shown as the interest rate. No interest is calculated yet.
+    savingsInterestRateBps: 200,
+    openingDeposits: {
+      member: { [AccountType.Checking]: 1_000_00, [AccountType.Savings]: 2_000_00 },
+      seed: { [AccountType.Checking]: 5_000_00, [AccountType.Savings]: 10_000_00 },
+    },
+  },
+  transactions: {
+    pageSize: 25,
+    maxPageSize: 50,
+    maxSearchLength: 100,
+    // Above this the export is refused with a message, never cut short.
+    maxExportRows: 5_000,
   },
   jwt: {
     get secret() {
@@ -285,6 +319,10 @@ const config = {
       mfaSettings: { limit: 60, windowMs: 15 * MINUTE_MS },
       sessions: { limit: 300, windowMs: 15 * MINUTE_MS },
       notifications: { limit: 300, windowMs: 15 * MINUTE_MS },
+      accounts: { limit: 600, windowMs: 15 * MINUTE_MS },
+      transactions: { limit: 600, windowMs: 15 * MINUTE_MS },
+      statements: { limit: 300, windowMs: 15 * MINUTE_MS },
+      transactionsExport: { limit: 20, windowMs: 15 * MINUTE_MS },
       staffSignIn: { limit: 20, windowMs: 15 * MINUTE_MS },
       staffSignInAccount: { limit: 10, windowMs: 15 * MINUTE_MS },
       staffMfa: { limit: 20, windowMs: 15 * MINUTE_MS },

@@ -1,26 +1,17 @@
 import mongoose from "mongoose";
-import { afterAll, beforeAll, beforeEach } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect } from "vitest";
+import Account from "@/lib/server/account/entity";
+import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import { connectDB, disconnectDB } from "@/lib/server/utils/db";
 import { assertTestDatabase } from "./db-guard";
+import { ledgerCheck } from "./ledger";
 
 assertTestDatabase(process.env.MONGODB_DB_NAME, "_test");
 
-// Every model, so its indexes exist before the tests (unique keys, TTL).
-import "@/lib/server/audit/entity";
-import "@/lib/server/demo-inbox/entity";
-import "@/lib/server/device/entity";
-import "@/lib/server/lockout/entity";
-import "@/lib/server/member/entity";
-import "@/lib/server/notification/entity";
-import "@/lib/server/pending-sign-in/entity";
-import "@/lib/server/rate-limit/entity";
-import "@/lib/server/session/entity";
-import "@/lib/server/staff/entity";
-
 beforeAll(async () => {
+  // Creates every collection and index, as the app does.
   await connectDB();
   assertTestDatabase(mongoose.connection.db?.databaseName, "_test");
-  await Promise.all(Object.values(mongoose.models).map((model) => model.createIndexes()));
 });
 
 // A clean slate per test. Native deleteMany (not Mongoose's) because the
@@ -30,6 +21,20 @@ beforeEach(async () => {
   assertTestDatabase(db.databaseName, "_test");
   const collections = await db.collections();
   await Promise.all(collections.map((collection) => collection.deleteMany({})));
+});
+
+// After every test that moved money: the ledger must still add up. Tests
+// that plant a mistake on purpose say so (tests/support/ledger.ts).
+afterEach(async () => {
+  if (ledgerCheck.skipNext) {
+    ledgerCheck.skipNext = false;
+    // Nothing broken stays behind for ledger:verify after the suite.
+    const collections = await mongoose.connection.db!.collections();
+    await Promise.all(collections.map((collection) => collection.deleteMany({})));
+    return;
+  }
+  if (!(await Account.exists({}))) return;
+  expect((await ledgerVerifier.run()).problems).toEqual([]);
 });
 
 afterAll(async () => {

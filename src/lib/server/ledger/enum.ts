@@ -1,0 +1,29 @@
+export enum EntrySide {
+  Debit = "debit",
+  Credit = "credit",
+}
+
+export enum Currency {
+  Usd = "USD",
+}
+
+// Later phases add the kinds of journal they post.
+export enum JournalType {
+  OpeningDeposit = "opening_deposit",
+  InternalTransfer = "internal_transfer",
+  Reversal = "reversal",
+}
+
+export enum LedgerErrorCode {
+  // A posting that can never be right: not balanced, not whole cents...
+  InvalidJournal = "invalid_journal",
+  InvalidDate = "invalid_date",
+  AccountNotFound = "account_not_found",
+  AccountNotOpen = "account_not_open",
+  InsufficientFunds = "insufficient_funds",
+  IdempotencyMismatch = "idempotency_mismatch",
+  JournalNotFound = "journal_not_found",
+  AlreadyReversed = "already_reversed",
+  // Someone else wrote first. ledgerService.transaction tries again.
+  VersionConflict = "version_conflict",
+}

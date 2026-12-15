@@ -1,8 +1,11 @@
+import { ClientSession } from "mongoose";
 import { NextRequest } from "next/server";
+import { accountService } from "../account/service";
 import config from "../config";
 import { AuditAction, AuditOutcome } from "../audit/enum";
 import { deviceService } from "../device/service";
 import { SignInAttempt } from "../lockout/interface";
+import { ledgerService } from "../ledger/service";
 import { lockoutService } from "../lockout/service";
 import { MemberStatus } from "../member/enum";
 import { IEmailVerification, MemberDocument } from "../member/interface";
@@ -125,9 +128,16 @@ class AuthController {
       return this.error(400, VERIFY_FAILURE_MESSAGE);
     }
 
-    const verified = await memberService.markVerified(member.id);
+    // Verified, both accounts and their opening deposits: all or nothing,
+    // and once, however often the code is sent at the same moment (D34).
+    const verified = await ledgerService.transaction(async (session) => {
+      const active = await memberService.markVerified(member.id, session);
+      if (!active) return null;
+      await accountService.open(active.id, config.accounts.openingDeposits.member, session);
+      await this.audit(AuditAction.VerifyEmailSuccess, AuditOutcome.Success, { targetId: active.id }, session);
+      return active;
+    });
     if (!verified) return this.error(400, VERIFY_FAILURE_MESSAGE);
-    await this.audit(AuditAction.VerifyEmailSuccess, AuditOutcome.Success, { targetId: member.id });
     return this.completeSignIn(verified, req, {
       redirectTo,
       description: "Email verified. Welcome to Stallion Crest.",
@@ -491,6 +501,8 @@ class AuthController {
       await authService.forgetDevice(member.id, deviceIdHash);
       return this.error(401, SIGN_IN_FAILURE_MESSAGE);
     }
+    // Members verified before accounts existed get them now (D34).
+    if (!options.isEmailVerification) await accountService.openIfMissing(member.id);
     return response;
   }
 
@@ -532,8 +544,8 @@ class AuthController {
     return utils.customResponse({ status, message: MessageResponse.Error, description, data: null });
   }
 
-  private audit(action: AuditAction, outcome: AuditOutcome, opts: Parameters<typeof authService.audit>[3] = {}) {
-    return authService.audit(MEMBER, action, outcome, opts);
+  private audit(action: AuditAction, outcome: AuditOutcome, opts: Parameters<typeof authService.audit>[3] = {}, session?: ClientSession) {
+    return authService.audit(MEMBER, action, outcome, opts, session);
   }
 }
 

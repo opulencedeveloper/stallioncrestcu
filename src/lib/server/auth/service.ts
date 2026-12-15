@@ -1,3 +1,4 @@
+import { ClientSession } from "mongoose";
 import { NextRequest } from "next/server";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../audit/enum";
 import { IAuditActor } from "../audit/interface";
@@ -25,7 +26,7 @@ interface AuditOptions {
 // Shared by every sign-in and security flow of members and staff: audit
 // records, security alerts, and what happens when a failed try locks.
 class AuthService {
-  public audit(subjectType: SessionSubjectType, action: AuditAction, outcome: AuditOutcome, opts: AuditOptions = {}) {
+  public audit(subjectType: SessionSubjectType, action: AuditAction, outcome: AuditOutcome, opts: AuditOptions = {}, session?: ClientSession) {
     const isStaff = subjectType === SessionSubjectType.Staff;
     const actor: IAuditActor = opts.actorId
       ? {
@@ -34,7 +35,7 @@ class AuthService {
           role: isStaff ? (opts.role ?? null) : MEMBER_ROLE,
         }
       : { type: AuditActorType.Anonymous };
-    return auditService.record({
+    const record = {
       actor,
       action,
       outcome,
@@ -42,7 +43,8 @@ class AuthService {
       sessionId: opts.sessionId ?? null,
       reason: opts.reason ?? null,
       details: opts.details ?? null,
-    });
+    };
+    return auditService.record(record, session);
   }
 
   // Enough of a hash to link records about one unknown email, never the

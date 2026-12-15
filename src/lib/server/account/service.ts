@@ -1,0 +1,163 @@
+import { ClientSession } from "mongoose";
+import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../audit/enum";
+import { auditService } from "../audit/service";
+import config from "../config";
+import { LedgerEntry } from "../ledger/entity";
+import { EntrySide, JournalType, LedgerErrorCode } from "../ledger/enum";
+import { LedgerError } from "../ledger/error";
+import { ledgerService } from "../ledger/service";
+import { calendarDate } from "../utils/calendar-date";
+import { randomCode } from "../utils/random-code";
+import Account from "./entity";
+import { AccountKind, AccountType, GlCode, NormalSide } from "./enum";
+import { AccountDocument, MemberAccountType, OpeningDeposits } from "./interface";
+
+const DUPLICATE_KEY = 11000;
+const MASK = "••••";
+const OPENING_MEMO = "Opening deposit";
+const MEMBER_TYPES: MemberAccountType[] = [AccountType.Checking, AccountType.Savings];
+const SYSTEM = { type: AuditActorType.System };
+
+class AccountService {
+  // Checking, savings and both opening deposits, once per member (D34).
+  // False when the member already has accounts: then nothing changes.
+  // `openedOn` is for test history only; everyone else opens today.
+  public async open(memberId: string, deposits: OpeningDeposits, session: ClientSession, openedOn?: string): Promise<boolean> {
+    if (await Account.exists({ memberId }).session(session)) return false;
+    const accounts: AccountDocument[] = [];
+    for (const type of MEMBER_TYPES) accounts.push(await this.create(memberId, type, openedOn ?? calendarDate.today(), session));
+    await auditService.record(
+      {
+        actor: SYSTEM,
+        action: AuditAction.AccountsOpened,
+        outcome: AuditOutcome.Success,
+        target: { type: AuditTargetType.Member, id: memberId },
+        details: { accountIds: accounts.map((account) => account.id) },
+      },
+      session,
+    );
+    for (const account of accounts) {
+      const type = account.type as MemberAccountType;
+      await this.deposit(account.id, deposits[type], `opening:${memberId}:${type}`, session, openedOn);
+    }
+    return true;
+  }
+
+  // At a completed sign-in: members verified before accounts existed. The
+  // first look costs one indexed read and is right for almost everyone.
+  public async openIfMissing(memberId: string): Promise<boolean> {
+    if (await Account.exists({ memberId })) return false;
+    return ledgerService.transaction((session) => this.open(memberId, config.accounts.openingDeposits.member, session));
+  }
+
+  // Seed only: a seeded member ends with the seeded opening deposits,
+  // whether the seed or a sign-in opened the accounts. A difference is one
+  // more "Opening deposit", so nothing posted is ever changed (D34).
+  public async openSeeded(memberId: string, session: ClientSession): Promise<void> {
+    const deposits = config.accounts.openingDeposits.seed;
+    if (await this.open(memberId, deposits, session)) return;
+    for (const account of await this.listForMember(memberId, session)) {
+      const type = account.type as MemberAccountType;
+      const missingCents = deposits[type] - (await this.openingDepositedCents(account, session));
+      if (missingCents > 0) await this.deposit(account.id, missingCents, `opening-seed:${memberId}:${type}`, session);
+    }
+  }
+
+  public async listForMember(memberId: string, session?: ClientSession): Promise<AccountDocument[]> {
+    return Account.find({ memberId, kind: AccountKind.Member }, null, { session }).select("+accountNumber").sort({ type: 1 });
+  }
+
+  // Scoped to the member: anyone else's account, an internal one and one
+  // that doesn't exist are all simply not found (SEC-009).
+  public async findForMember(memberId: string, publicId: string): Promise<AccountDocument | null> {
+    return Account.findOne({ publicId, memberId, kind: AccountKind.Member }).select("+accountNumber");
+  }
+
+  public lastFour(account: { accountNumber?: string }) {
+    if (!account.accountNumber) throw new Error("The account number was not loaded");
+    return account.accountNumber.slice(-4);
+  }
+
+  public maskedNumber(account: { accountNumber?: string }) {
+    return `${MASK}${this.lastFour(account)}`;
+  }
+
+  // "SC" + 9 random digits + a Luhn check digit (D4).
+  public generateNumber() {
+    const digits = randomCode("0123456789", config.accounts.numberDigits - 1);
+    return `${config.accounts.numberPrefix}${digits}${this.checkDigit(digits)}`;
+  }
+
+  public isValidNumber(accountNumber: string) {
+    const digits = new RegExp(`^${config.accounts.numberPrefix}(\\d{${config.accounts.numberDigits}})$`).exec(accountNumber)?.[1];
+    return digits !== undefined && this.checkDigit(digits.slice(0, -1)) === digits.slice(-1);
+  }
+
+  private checkDigit(digits: string) {
+    const sum = [...digits].reverse().reduce((total, digit, index) => {
+      const value = Number(digit) * (index % 2 === 0 ? 2 : 1);
+      return total + (value > 9 ? value - 9 : value);
+    }, 0);
+    return String((10 - (sum % 10)) % 10);
+  }
+
+  private async create(memberId: string, type: MemberAccountType, openedOn: string, session: ClientSession) {
+    try {
+      const [account] = await Account.create(
+        [
+          {
+            kind: AccountKind.Member,
+            type,
+            normalSide: NormalSide.Credit,
+            memberId,
+            accountNumber: this.generateNumber(),
+            publicId: randomCode(config.accounts.publicIdAlphabet, config.accounts.publicIdLength),
+            openedOn,
+            ...(type === AccountType.Savings && { interestRateBps: config.accounts.savingsInterestRateBps }),
+          },
+        ],
+        { session },
+      );
+      return account;
+    } catch (error) {
+      // A number that exists already, or the member's accounts were opened
+      // a moment ago. Either way the transaction runs again: with a new
+      // number, or finding the accounts.
+      if ((error as { code?: number }).code === DUPLICATE_KEY) {
+        throw new LedgerError(LedgerErrorCode.VersionConflict, "An account with this number or type was created first");
+      }
+      throw error;
+    }
+  }
+
+  private async deposit(accountId: string, amountCents: number, idempotencyKey: string, session: ClientSession, effectiveDate?: string) {
+    const funding = await Account.findOne({ glCode: GlCode.DemoFunding }, { _id: 1 }, { session }).lean();
+    if (!funding) throw new LedgerError(LedgerErrorCode.AccountNotFound, "The funding account doesn't exist");
+    await ledgerService.post(
+      {
+        type: JournalType.OpeningDeposit,
+        memo: OPENING_MEMO,
+        initiator: SYSTEM,
+        idempotencyKey,
+        effectiveDate,
+        entries: [
+          { accountId: String(funding._id), side: EntrySide.Debit, amountCents },
+          { accountId, side: EntrySide.Credit, amountCents },
+        ],
+      },
+      session,
+    );
+  }
+
+  private async openingDepositedCents(account: AccountDocument, session: ClientSession) {
+    const [sum] = await LedgerEntry.aggregate<{ cents: number }>([
+      { $match: { accountId: account._id, side: EntrySide.Credit } },
+      { $lookup: { from: "journals", localField: "journalId", foreignField: "_id", as: "journal" } },
+      { $match: { "journal.type": JournalType.OpeningDeposit } },
+      { $group: { _id: null, cents: { $sum: "$amountCents" } } },
+    ]).session(session);
+    return sum?.cents ?? 0;
+  }
+}
+
+export const accountService = new AccountService();

@@ -1,6 +1,7 @@
 import mongoose, { Schema } from "mongoose";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "./enum";
 import { IAuditLog } from "./interface";
+import { makeAppendOnly } from "../utils/append-only";
 
 const auditLogSchema = new Schema<IAuditLog>(
   {
@@ -45,37 +46,7 @@ auditLogSchema.index({ "actor.type": 1, "actor.id": 1, at: -1 });
 auditLogSchema.index({ "target.type": 1, "target.id": 1, at: -1 });
 auditLogSchema.index({ action: 1, at: -1 });
 
-// Append-only (architecture.md §4 rule 4): every update and delete through
-// Mongoose throws. Phase 7 adds a database role without update/remove on
-// this collection, which also covers writes that bypass Mongoose.
-const APPEND_ONLY_ERROR = "audit_logs is append-only: records can't be updated or deleted";
-const blockedQueryOps = [
-  "updateOne",
-  "updateMany",
-  "findOneAndUpdate",
-  "replaceOne",
-  "findOneAndReplace",
-  "deleteOne",
-  "deleteMany",
-  "findOneAndDelete",
-] as const;
-for (const op of blockedQueryOps) {
-  auditLogSchema.pre(op, function () {
-    throw new Error(APPEND_ONLY_ERROR);
-  });
-}
-auditLogSchema.pre("save", function () {
-  if (!this.isNew) throw new Error(APPEND_ONLY_ERROR);
-});
-auditLogSchema.pre("deleteOne", { document: true, query: false }, function () {
-  throw new Error(APPEND_ONLY_ERROR);
-});
-auditLogSchema.pre("updateOne", { document: true, query: false }, function () {
-  throw new Error(APPEND_ONLY_ERROR);
-});
-auditLogSchema.pre("bulkWrite", function () {
-  throw new Error(APPEND_ONLY_ERROR);
-});
+makeAppendOnly(auditLogSchema, "audit_logs");
 
 const AuditLog =
   (mongoose.models.AuditLog as mongoose.Model<IAuditLog>) ||

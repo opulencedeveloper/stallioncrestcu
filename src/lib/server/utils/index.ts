@@ -17,6 +17,12 @@ class Utils {
     );
   }
 
+  // One answer for "doesn't exist", "isn't yours" and "malformed id", so an
+  // id never shows whether something exists (SEC-009).
+  public notFound() {
+    return this.customResponse({ status: 404, message: MessageResponse.Error, description: "We couldn't find that.", data: null });
+  }
+
   // Wraps every route: runs it inside the request context (id, address,
   // user agent for logs and audit), turns unexpected errors into a plain
   // 500 or 503, and never sends a stack or detail to the client.

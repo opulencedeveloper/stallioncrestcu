@@ -12,6 +12,10 @@ export enum AuditTargetType {
   Member = "member",
   Session = "session",
   Staff = "staff",
+  // Phase 2. By database id, never an account number.
+  Account = "account",
+  Journal = "journal",
+  Hold = "hold",
 }
 
 export enum AuditOutcome {
@@ -55,4 +59,10 @@ export enum AuditAction {
   StaffPermissionDenied = "staff.permission.denied",
   SeedStaffCreated = "seed.staff.created",
   SeedMemberCreated = "seed.member.created",
+  // Phase 2. Written in the same transaction as the money (D33).
+  AccountsOpened = "account.opened",
+  JournalPosted = "ledger.journal.posted",
+  HoldPlaced = "hold.placed",
+  HoldReleased = "hold.released",
+  TransactionsExported = "account.transactions.exported",
 }

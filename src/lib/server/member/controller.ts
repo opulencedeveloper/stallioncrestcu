@@ -4,8 +4,7 @@ import { IMemberProfileDto, MemberDocument } from "./interface";
 import { memberService } from "./service";
 
 class MemberController {
-  // The signed-in member's own profile. Accounts and balances arrive in
-  // Phase 2; nothing here is money.
+  // The signed-in member's own profile. Nothing here is money.
   public async me(memberId: string) {
     const member = await memberService.findById(memberId);
     if (!member) {

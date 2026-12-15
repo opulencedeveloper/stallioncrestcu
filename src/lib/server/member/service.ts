@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import mongoose from "mongoose";
+import mongoose, { ClientSession } from "mongoose";
 import config from "../config";
 import { logger } from "../utils/logger";
 import Member from "./entity";
@@ -129,24 +129,20 @@ class MemberService {
     return result.modifiedCount === 1;
   }
 
-  async markVerified(memberId: string): Promise<MemberDocument | null> {
+  async markVerified(memberId: string, session: ClientSession): Promise<MemberDocument | null> {
     return Member.findOneAndUpdate(
       { _id: memberId, status: MemberStatus.PendingVerification },
       { $set: { status: MemberStatus.Active, emailVerifiedAt: new Date(), emailVerification: null } },
-      { returnDocument: "after" },
+      { returnDocument: "after", session },
     );
   }
 
   // Seed script only: a member whose email is already verified (fake data).
-  async createVerified(input: Omit<INewMember, "emailVerification">): Promise<MemberDocument> {
+  async createVerified(input: Omit<INewMember, "emailVerification">, session: ClientSession): Promise<MemberDocument> {
     const now = new Date();
-    return Member.create({
-      ...input,
-      demoId: await this.newMemberNumber(),
-      status: MemberStatus.Active,
-      termsAcceptedAt: now,
-      emailVerifiedAt: now,
-    });
+    const details = { ...input, demoId: await this.newMemberNumber(), status: MemberStatus.Active, termsAcceptedAt: now, emailVerifiedAt: now };
+    const [member] = await Member.create([details], { session });
+    return member;
   }
 
   async recordSignIn(memberId: string) {
