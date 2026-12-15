@@ -1,6 +1,6 @@
 import Link from "@mui/material/Link";
 
-// First focusable element on every page: jumps past the banner and header.
+// First focusable element on every page: jumps past the header and navigation.
 // A plain <a>, not next/link: only the browser's own anchor navigation moves
 // keyboard focus to the target; the router just scrolls.
 export default function SkipLink() {

@@ -8,6 +8,7 @@ import ClientProvider from "@/components/shared/ClientProvider";
 import SkipLink from "@/components/shared/SkipLink";
 import ThemeRegistry from "@/components/shared/ThemeRegistry";
 import { describePage, siteContent } from "@/resources/layout";
+import { sideNavWidthVar } from "@/theme/tokens";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"], display: "swap" });
 
@@ -41,7 +42,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeRegistry nonce={nonce}>
           <ClientProvider>
             <SkipLink />
-            <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100dvh", "@media print": { minHeight: 0 } }}>
+            <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100dvh", pl: `var(${sideNavWidthVar})`, "@media print": { minHeight: 0 } }}>
               {children}
               <SiteFooter />
               <SiteNotice />

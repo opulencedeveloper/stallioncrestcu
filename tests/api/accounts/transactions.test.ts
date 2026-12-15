@@ -8,6 +8,7 @@ import type { IAccountDto } from "@/lib/server/account/interface";
 import config from "@/lib/server/config";
 import type { ITransactionDto, ITransactionPageDto } from "@/lib/server/transaction/interface";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
+import { parseCsv } from "../../support/csv";
 import { call, CookieJar, makeRequest } from "../../support/http";
 import { transfer } from "../../support/ledger";
 import { createPastMember, type PastTransfer } from "../../support/history";
@@ -130,20 +131,6 @@ describe("history (ACC-005)", () => {
   });
 });
 
-// A reader as strict as the format: RFC 4180.
-function parseCsv(text: string) {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  for (const [, quoted, plain, end] of text.matchAll(/(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n)/g)) {
-    row.push(quoted !== undefined ? quoted.replace(/""/g, '"') : plain);
-    if (end !== ",") {
-      rows.push(row);
-      row = [];
-    }
-  }
-  return rows;
-}
-
 describe("CSV export (ACC-007)", () => {
   it("has the rows of the page, as UTF-8 with plain decimals, ISO dates and safe text", async () => {
     const { res, bytes } = await download();
@@ -194,5 +181,36 @@ describe("CSV export (ACC-007)", () => {
     const records = await AuditLog.find({ action: AuditAction.TransactionsExported }).lean();
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({ actor: { type: "member" }, target: { type: "account" }, details: { rows: 16 } });
+  });
+});
+
+// An address bar or a plain link, not our own code (fetch metadata).
+describe("the CSV address opened as a page", () => {
+  const open = async (accountId: string, options: { jar?: CookieJar; query?: string } = {}) => {
+    const req = makeRequest(`/api/v1/accounts/${accountId}/transactions/export${options.query ?? ""}`, { jar: options.jar, headers: { "Sec-Fetch-Dest": "document", "Sec-Fetch-Mode": "navigate" } });
+    const res = await exportCsv(req, { params: Promise.resolve({ id: accountId }) } as never);
+    const to = res.headers.get("location");
+    return { status: res.status, to: to && `${new URL(to).pathname}${new URL(to).search}`, origin: to && new URL(to).origin, text: await res.text() };
+  };
+
+  it("still downloads for the member", async () => {
+    expect((await open(id, { jar })).status).toBe(200);
+  });
+
+  it("signed out, or somebody else's: on to the account page, which asks for sign-in or says not found, with the filters kept", async () => {
+    expect(await open(id, { query: "?direction=credit" })).toMatchObject({ status: 303, to: `/accounts/${id}?direction=credit`, origin: new URL(config.app.url).origin, text: "" });
+    expect(await open("a".repeat(20), { jar })).toMatchObject({ status: 303, to: `/accounts/${"a".repeat(20)}` });
+    // Never to another site, whatever the id is.
+    expect((await open("../../evil", { jar })).to).toBe("/accounts/..%2F..%2Fevil");
+  });
+
+  it("refused for any other reason: the account page says the file could not be made", async () => {
+    const real = config.transactions.maxExportRows;
+    config.transactions.maxExportRows = 10;
+    try {
+      expect(await open(id, { jar, query: "?direction=debit" })).toMatchObject({ status: 303, to: `/accounts/${id}?direction=debit&exportFailed=1` });
+    } finally {
+      config.transactions.maxExportRows = real;
+    }
   });
 });

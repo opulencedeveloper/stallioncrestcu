@@ -21,3 +21,6 @@ export function isAtLeastYearsOld(isoDate: string, years: number, now = new Date
   latest.setUTCFullYear(latest.getUTCFullYear() - years);
   return isoDate <= latest.toISOString().slice(0, 10);
 }
+
+// "jordan@example.com" → "j•••@example.com"
+export const maskEmail = (email: string) => email.replace(/^(.).*(?=@)/, "$1•••");

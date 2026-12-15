@@ -1,0 +1,133 @@
+import { ReactNode } from "react";
+import { AccountStatus, AccountType, TransactionDirection, TransactionType } from "@/utils/enum";
+
+// Mirrors IAccountDto in src/lib/server/account/interface.ts.
+export interface Account {
+  id: string;
+  type: AccountType;
+  maskedNumber: string;
+  status: AccountStatus;
+  balanceCents: number;
+  holdsCents: number;
+  availableCents: number;
+  interestRateBps: number | null;
+  openedOn: string;
+}
+
+// Mirrors ITransactionDto in src/lib/server/transaction/interface.ts.
+export interface Transaction {
+  reference: string;
+  type: TransactionType;
+  memo: string;
+  direction: TransactionDirection;
+  amountCents: number;
+  balanceAfterCents: number;
+  effectiveDate: string;
+  postedAt: string;
+}
+
+// Mirrors ITransactionPageDto.
+export interface TransactionPage {
+  transactions: Transaction[];
+  nextCursor: number | null;
+  matchCount: number;
+  exportLimit: number;
+  types: TransactionType[];
+}
+
+// Mirrors IStatementSummaryDto in src/lib/server/statement/interface.ts.
+export interface StatementSummary {
+  period: string;
+  startDate: string;
+  endDate: string;
+  openingBalanceCents: number;
+  creditsCents: number;
+  debitsCents: number;
+  closingBalanceCents: number;
+}
+
+// Mirrors IStatementDto.
+export interface Statement extends StatementSummary {
+  account: Pick<Account, "id" | "type" | "maskedNumber">;
+  memberName: string;
+  transactions: Transaction[];
+}
+
+// A transaction on member home, which shows more than one account.
+export interface RecentTransaction extends Transaction {
+  accountName: string;
+}
+
+export interface AccountsState {
+  accounts: Account[] | null;
+  // This tab only, never stored: a reload shows balances again.
+  balancesHidden: boolean;
+}
+
+// The filters as the form holds them: text, with amounts in dollars.
+export interface TransactionFilterForm {
+  search: string;
+  type: string;
+  direction: string;
+  from: string;
+  to: string;
+  min: string;
+  max: string;
+}
+
+export interface AmountProps {
+  cents: number;
+  // "+" or "−" in front, and "Credit" or "Debit" for screen readers.
+  direction?: TransactionDirection;
+  hidden?: boolean;
+}
+
+export interface AccountCardProps {
+  account: Account;
+  balancesHidden: boolean;
+}
+
+export interface TransactionRowsProps {
+  transactions: (Transaction | RecentTransaction)[];
+  // What the rows are, for screen readers.
+  label: string;
+  hidden?: boolean;
+  // Always a list, at every width (member home).
+  listOnly?: boolean;
+  // A statement: the table in print, with room for the footer line under it.
+  printable?: boolean;
+}
+
+export interface TransactionFiltersProps {
+  // The address's query: the filters in use.
+  query: string;
+  types: TransactionType[];
+  onApply: (query: string) => void;
+}
+
+export interface ExportLinkProps {
+  accountId: string;
+  query: string;
+  matchCount: number;
+  exportLimit: number;
+}
+
+export interface AccountIdProps {
+  accountId: string;
+}
+
+export interface StatementPageProps extends AccountIdProps {
+  period: string;
+}
+
+export interface LoadErrorProps {
+  message: string;
+  onRetry: () => void;
+}
+
+export interface EmptyStateProps {
+  icon: ReactNode;
+  text: string;
+  action?: ReactNode;
+  testId: string;
+}

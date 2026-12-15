@@ -6,6 +6,10 @@ export const ROUTES = {
   INBOX: "/inbox",
   // Where members land after signing in. Matches config.app.afterSignInPath.
   DASHBOARD: "/dashboard",
+  ACCOUNTS: "/accounts",
+  ACCOUNT: (id: string) => `/accounts/${encodeURIComponent(id)}`,
+  STATEMENTS: (id: string) => `/accounts/${encodeURIComponent(id)}/statements`,
+  STATEMENT: (id: string, period: string) => `/accounts/${encodeURIComponent(id)}/statements/${encodeURIComponent(period)}`,
   FORGOT_PASSWORD: "/forgot-password",
   RESET_PASSWORD: "/reset-password",
   MFA: "/mfa",

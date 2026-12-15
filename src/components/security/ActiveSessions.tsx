@@ -8,20 +8,17 @@ import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
 import SecuritySection from "@/components/security/SecuritySection";
 import { SECURITY_API } from "@/constants/auth";
-import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
+import { useSessionEnd } from "@/hooks/useSessionEnd";
 import { securityContent as t } from "@/resources/security";
-import { AppDispatch } from "@/store/redux";
-import { memberActions } from "@/store/redux/member-slice";
 import { ActiveSession } from "@/types/security";
 
 const timeFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
 
 export default function ActiveSessions() {
-  const dispatch = useDispatch<AppDispatch>();
+  const leave = useSessionEnd();
   const loader = useHttp();
   const { isLoading, error, sendHttpRequest } = useHttp();
   const { sendHttpRequest: load } = loader;
@@ -47,10 +44,7 @@ export default function ActiveSessions() {
       requestConfig: { url: `${SECURITY_API.SESSIONS}/${session.id}`, method: "DELETE" },
       successRes: () => {
         if (session.isCurrent) {
-          // The same as the Sign out button: a full page load drops
-          // everything this tab kept in memory.
-          dispatch(memberActions.clear());
-          window.location.replace(ROUTES.SIGN_IN);
+          leave();
           return;
         }
         setNotice(t.signedOutOne);
@@ -105,10 +99,10 @@ export default function ActiveSessions() {
                   <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{session.label}</Typography>
                   {session.isCurrent && <Chip size="small" color="primary" label={t.thisDevice} />}
                 </Stack>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   {t.network} {session.ipPrefix}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   {t.lastUsed} {timeFormat.format(new Date(session.lastUsedAt))}
                 </Typography>
               </Box>

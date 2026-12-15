@@ -1,6 +1,6 @@
 "use client";
 
-import { isAxiosError } from "axios";
+import { isAxiosError, isCancel } from "axios";
 import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
 import { AUTH_QUERY_KEYS, AUTH_REALMS, CSRF } from "@/constants/auth";
@@ -45,12 +45,21 @@ function refreshSession(realm: AuthRealm): Promise<boolean> {
   return refreshInFlight[realm];
 }
 
+// Reads still on their way when a session ends would come back as 401 and
+// send the tab to sign-in "to return here". They are dropped instead.
+let reads = new AbortController();
+export function abandonReads() {
+  reads.abort();
+  reads = new AbortController();
+}
+
 function send({ url, method, params, body }: HttpRequestConfig) {
   return axios.request<ApiBody>({
     url: `${API_PREFIX}${url}`,
     method,
     params,
     data: body,
+    signal: WRITE_METHODS.includes(method) ? undefined : reads.signal,
     headers: {
       "Content-Type": "application/json",
       ...(WRITE_METHODS.includes(method) && { [CSRF.HEADER]: readCsrfToken() ?? "" }),
@@ -83,6 +92,7 @@ export const useHttp = () => {
         }
         successRes(res);
       } catch (caught) {
+        if (isCancel(caught)) return;
         const failure = isAxiosError<ApiBody>(caught) ? caught : null;
         if (errorRes && failure?.response && errorRes(failure.response) === false) return;
 
@@ -96,7 +106,7 @@ export const useHttp = () => {
         if (failure?.response?.status === 401 && !isAuthEndpoint(requestConfig.url)) {
           const realm = realmOf(requestConfig.url);
           // Staff have one page, so only members are brought back to theirs.
-          const back = realm === AuthRealm.Member ? `?${new URLSearchParams({ [AUTH_QUERY_KEYS.REDIRECT_TO]: pathname ?? ROUTES.DASHBOARD })}` : "";
+          const back = realm === AuthRealm.Member ? `?${new URLSearchParams({ [AUTH_QUERY_KEYS.REDIRECT_TO]: `${pathname ?? ROUTES.DASHBOARD}${window.location.search}` })}` : "";
           // The session is over: a full page load, so nothing this tab kept
           // in memory for the signed-in person is reused.
           window.location.replace(`${AUTH_REALMS[realm].SIGN_IN_PATH}${back}`);

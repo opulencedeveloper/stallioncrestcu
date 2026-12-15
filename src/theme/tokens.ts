@@ -64,6 +64,9 @@ export const siteNoticeHeightPx = 48;
 // 0 except on phones with a bottom navigation (see MuiCssBaseline).
 export const bottomNavHeightVar = "--bottom-nav-height";
 export const bottomNavHeightPx = 80;
+// The same for the rail (tablet) and the sidebar (desktop) beside the page.
+export const sideNavWidthVar = "--side-nav-width";
+export const sideNavWidthPx = { rail: 80, sidebar: 280 } as const;
 
 // App bar buttons keep their label on one line on phones: the icon goes,
 // not the word.

@@ -41,3 +41,29 @@ export enum MfaStep {
   TurnOff = "turn-off",
   NewCodes = "new-codes",
 }
+
+// Mirrors the two member kinds of AccountType in src/lib/server/account/enum.ts.
+export enum AccountType {
+  Checking = "checking",
+  Savings = "savings",
+}
+
+// Mirrors AccountStatus in src/lib/server/account/enum.ts.
+export enum AccountStatus {
+  Open = "open",
+  Frozen = "frozen",
+  Closed = "closed",
+}
+
+// Mirrors TransactionDirection in src/lib/server/transaction/enum.ts.
+export enum TransactionDirection {
+  Credit = "credit",
+  Debit = "debit",
+}
+
+// Mirrors JournalType in src/lib/server/ledger/enum.ts.
+export enum TransactionType {
+  OpeningDeposit = "opening_deposit",
+  InternalTransfer = "internal_transfer",
+  Reversal = "reversal",
+}

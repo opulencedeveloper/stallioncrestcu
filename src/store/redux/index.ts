@@ -1,10 +1,12 @@
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
+import accountsSlice from "./accounts-slice";
 import memberSlice from "./member-slice";
 import requestErrorsSlice from "./request-errors-slice";
 
 // Nothing is persisted: every slice is loaded fresh from the API, and no
 // token ever lives in the store (CONVENTIONS.md C11).
 const rootReducer = combineReducers({
+  accounts: accountsSlice.reducer,
   member: memberSlice.reducer,
   requestErrors: requestErrorsSlice.reducer,
 });

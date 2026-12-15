@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { AccountType, GlCode } from "@/lib/server/account/enum";
+import { GlCode } from "@/lib/server/account/enum";
 import Account from "@/lib/server/account/entity";
 import type { OpeningDeposits } from "@/lib/server/account/interface";
 import { accountService } from "@/lib/server/account/service";
@@ -8,12 +8,14 @@ import { LedgerEntry } from "@/lib/server/ledger/entity";
 import { EntrySide, JournalType } from "@/lib/server/ledger/enum";
 import type { IPostRequest } from "@/lib/server/ledger/interface";
 import { ledgerService } from "@/lib/server/ledger/service";
+import { DEPOSITS } from "./ledger-deposits";
+
+export { DEPOSITS };
 
 // Set to true in a test that breaks the ledger on purpose, so the check
 // after it (vitest.setup.ts) is left out once.
 export const ledgerCheck = { skipNext: false };
 
-export const DEPOSITS: OpeningDeposits = { [AccountType.Checking]: 5_000_00, [AccountType.Savings]: 10_000_00 };
 const SYSTEM = { type: AuditActorType.System };
 let keys = 0;
 

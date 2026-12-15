@@ -1,0 +1,92 @@
+"use client";
+
+import DescriptionRounded from "@mui/icons-material/DescriptionRounded";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Chip from "@mui/material/Chip";
+import Skeleton from "@mui/material/Skeleton";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import HoldAmount from "@/components/accounts/HoldAmount";
+import Transactions from "@/components/accounts/Transactions";
+import MemberPage from "@/components/dashboard/MemberPage";
+import NotFoundMessage from "@/components/layout/NotFoundMessage";
+import Amount from "@/components/shared/Amount";
+import BackLink from "@/components/shared/BackLink";
+import LoadError from "@/components/shared/LoadError";
+import { ACCOUNT_API } from "@/constants/account";
+import { ROUTES } from "@/constants/routes";
+import { useAccountData } from "@/hooks/useAccountData";
+import { accountNames, accountsContent as t, statusNames } from "@/resources/accounts";
+import { Account, AccountIdProps } from "@/types/account";
+import { formatDate } from "@/utils/date";
+import { AccountStatus } from "@/utils/enum";
+import { formatRate } from "@/utils/money";
+
+export default function AccountPage({ accountId }: AccountIdProps) {
+  const { data: account, isMissing, error, load } = useAccountData<Account>(ACCOUNT_API.DETAIL(accountId));
+  if (isMissing) return <NotFoundMessage />;
+
+  return (
+    <MemberPage>
+      <Stack spacing={1}>
+        <BackLink href={ROUTES.ACCOUNTS} label={t.allAccounts} />
+        {error && <LoadError message={error} onRetry={load} />}
+        {account && (
+          <Stack direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+            <Typography variant="h1">
+              {accountNames[account.type]} <span className="tabular">{account.maskedNumber}</span>
+            </Typography>
+            {account.status !== AccountStatus.Open && <Chip label={statusNames[account.status]} />}
+          </Stack>
+        )}
+      </Stack>
+      {!account && !error && (
+        <Stack spacing={2} role="status" aria-label={t.loading} aria-busy="true">
+          <Skeleton variant="text" sx={{ fontSize: "2rem", maxWidth: 280 }} />
+          <Skeleton variant="rounded" height={200} />
+          <Skeleton variant="rounded" height={320} />
+        </Stack>
+      )}
+      {account && (
+        <>
+          <Card>
+            <CardContent sx={{ p: { xs: 2, sm: 3 }, "&:last-child": { pb: { xs: 2, sm: 3 } } }}>
+              <Stack direction={{ xs: "column", md: "row" }} spacing={3} sx={{ justifyContent: "space-between", alignItems: { md: "flex-end" } }}>
+                <Stack spacing={2} sx={{ minWidth: 0 }}>
+                  <div>
+                    <Typography color="textSecondary">{t.available}</Typography>
+                    <Typography component="div" data-testid="available" sx={{ fontSize: "clamp(1.5rem, 8vw, 2.25rem)", lineHeight: 1.25, fontWeight: 600 }}>
+                      <Amount cents={account.availableCents} />
+                    </Typography>
+                  </div>
+                  <div>
+                    <Typography variant="body2" color="textSecondary">{t.current}</Typography>
+                    <Typography component="div" data-testid="current" sx={{ fontWeight: 600 }}>
+                      <Amount cents={account.balanceCents} />
+                    </Typography>
+                  </div>
+                  {account.holdsCents > 0 && (
+                    <div>
+                      <HoldAmount cents={account.holdsCents} />
+                      <Typography variant="body2" color="textSecondary" data-testid="hold-note">{t.holdNote}</Typography>
+                    </div>
+                  )}
+                  <Typography variant="body2" color="textSecondary">
+                    {account.interestRateBps !== null && `${t.interestRate(formatRate(account.interestRateBps))} · `}
+                    {t.opened(formatDate(account.openedOn))}
+                  </Typography>
+                </Stack>
+                <Button href={ROUTES.STATEMENTS(accountId)} variant="outlined" startIcon={<DescriptionRounded />} sx={{ flex: "none" }}>
+                  {t.statements}
+                </Button>
+              </Stack>
+            </CardContent>
+          </Card>
+          <Transactions accountId={accountId} />
+        </>
+      )}
+    </MemberPage>
+  );
+}

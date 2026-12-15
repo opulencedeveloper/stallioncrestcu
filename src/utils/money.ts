@@ -32,3 +32,15 @@ export function parseDollarsToCents(input: string): number | null {
   const cents = Number(digits);
   return Number.isSafeInteger(cents) ? cents : null;
 }
+
+// 123450 → "1234.50", as a person would type it.
+export function centsToInput(cents: number): string {
+  return formatCents(cents, { sign: "never" }).replace(/[$,]/g, "");
+}
+
+// Basis points: 200 → "2.00%".
+export function formatRate(bps: number): string {
+  if (!Number.isSafeInteger(bps) || bps < 0) throw new RangeError("formatRate expects whole basis points");
+  const digits = String(bps).padStart(3, "0");
+  return `${digits.slice(0, -2)}.${digits.slice(-2)}%`;
+}

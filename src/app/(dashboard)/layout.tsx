@@ -1,9 +1,9 @@
-import MemberAppBar from "@/components/dashboard/MemberAppBar";
+import MemberNav from "@/components/dashboard/MemberNav";
 
 export default function DashboardLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <MemberAppBar />
+      <MemberNav />
       {children}
     </>
   );

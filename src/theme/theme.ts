@@ -2,7 +2,7 @@
 
 import { createTheme } from "@mui/material/styles";
 import NextLink from "next/link";
-import { breakpointTokens, colorTokens as c, bottomNavHeightPx, bottomNavHeightVar, minTargetPx, shapeTokens, siteNoticeHeightPx, spacingUnit } from "./tokens";
+import { breakpointTokens, colorTokens as c, bottomNavHeightPx, bottomNavHeightVar, minTargetPx, shapeTokens, sideNavWidthPx, sideNavWidthVar, siteNoticeHeightPx, spacingUnit } from "./tokens";
 
 declare module "@mui/material/styles" {
   interface Palette {
@@ -78,13 +78,28 @@ export const theme = createTheme({
         // the footer line and bottom navigation instead of under them.
         html: {
           [bottomNavHeightVar]: "0px",
+          [sideNavWidthVar]: "0px",
           scrollPaddingTop: 72,
           scrollPaddingBottom: `calc(var(${bottomNavHeightVar}) + ${siteNoticeHeightPx + 8}px)`,
         },
         [`@media (max-width: ${breakpointTokens.sm - 0.05}px)`]: {
-          "html:has([data-bottom-nav])": { [bottomNavHeightVar]: `${bottomNavHeightPx}px` },
+          "html:has([data-member-nav])": { [bottomNavHeightVar]: `${bottomNavHeightPx}px` },
         },
-        "@media print": { "[data-screen-only]": { display: "none !important" } },
+        [`@media screen and (min-width: ${breakpointTokens.sm}px)`]: {
+          "html:has([data-member-nav])": { [sideNavWidthVar]: `${sideNavWidthPx.rail}px` },
+        },
+        [`@media screen and (min-width: ${breakpointTokens.lg}px)`]: {
+          "html:has([data-member-nav])": { [sideNavWidthVar]: `${sideNavWidthPx.sidebar}px` },
+        },
+        "@media print": {
+          html: { [bottomNavHeightVar]: "0px !important" },
+          "[data-screen-only]": { display: "none !important" },
+          "tr, li": { breakInside: "avoid" },
+          // On a statement the footer line is at the end of every page.
+          // Its table ends each page with an empty row that high.
+          "html:has([data-printable]) [data-testid=site-notice]": { position: "fixed !important", bottom: 0, left: 0, right: 0 },
+        },
+        "@page": { margin: "14mm 12mm" },
         // Money and other figures line up in columns.
         "[data-amount], .tabular": { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
         "@media (prefers-reduced-motion: reduce)": {

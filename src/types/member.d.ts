@@ -10,6 +10,7 @@ export interface MemberProfile {
 
 export interface MemberState {
   profile: MemberProfile | null;
+  error: string | null;
 }
 
 export interface DemoInboxMessage {

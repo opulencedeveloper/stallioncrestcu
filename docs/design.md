@@ -158,6 +158,8 @@ MUI breakpoints customised to MD3 window classes: `xs` 0, `sm` 600, `md` 840, `l
 | Medium (tablet) | 600–1199 | **Navigation rail** (80 px) on the left with icons + labels; FAB in the rail's top slot | FAB in rail |
 | Expanded (desktop) | ≥ 1200 | Permanent **sidebar** `Drawer` 280 px: logo, member block (name, masked email), nav list, sign-out at the bottom (reference layout) | Extended FAB "Move money" at the top of the sidebar |
 
+**Built so far (Phase 2):** Home, Accounts and Security, nothing else, and no "Move money" button until Phase 3. One component (`MemberNav`, marked `data-member-nav`) is laid out three ways by width; the page keeps room for it through `--bottom-nav-height` and `--side-nav-width` in the theme. Phones and tablets also have a top bar with the logo and "Sign out"; on desktop both are in the sidebar.
+
 Public pages: sticky top `AppBar`; under `md` the links move into a `Drawer`. Auth pages: see §8.
 
 Staff console uses the same shell with staff destinations (Members, Check reviews, Reversals, Disputes, Audit log) and a "STAFF" chip in the app bar; it has no FAB.
@@ -180,7 +182,7 @@ No trust claims like "Bank-Level Security" (reference login); nothing that impli
 - Rendered by the **root layout** (`SiteNotice`), last in `<body>` and outside every route group: public, auth, member, staff, inbox, error and not-found pages all have it. `global-error.tsx` replaces the root layout, so it renders the line itself.
 - Small and quiet: `caption` (12 px) text in `onSurfaceVariant` on `surfaceContainer` (6.44:1), about 28 px high, centred, with a thin `outlineVariant` line above it.
 - `position: sticky; bottom: 0`, so it is in view at every scroll position and never lies over the end of the page. On phones with the bottom navigation it sits directly above it (`bottom: var(--bottom-nav-height)`). `z-index: 1600`, above MUI's app bar 1100, drawer 1200, modal 1300, snackbar 1400 and tooltip 1500, so nothing covers it. Drawers leave room for it at the bottom; keyboard focus scrolls clear of it (`scroll-padding-bottom`).
-- In print it is an ordinary last line of the document.
+- In print it is the last line of the document. On a statement it is at the foot of **every** printed page: the transaction table ends each page with an empty row of that height, so nothing prints under it. Navigation, links and buttons carry `data-screen-only` and are left out.
 - No full-screen dialogs: phone flows that need a full screen are routes.
 - The word "demo" appears in no visible text, title, label, message or file name. The walkthrough checks that, and the line, on every page.
 
