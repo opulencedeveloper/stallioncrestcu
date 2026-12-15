@@ -4,15 +4,17 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
+import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState } from "react";
 import PasswordField from "@/components/auth/PasswordField";
-import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, PENDING_EMAIL_KEY } from "@/constants/auth";
+import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, PENDING_EMAIL_KEY, RESET_DONE_KEY } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
+import { useStoredValue } from "@/hooks/useStoredValue";
 import { signInContent as t } from "@/resources/auth";
 import { MessageResponse } from "@/utils/enum";
 
@@ -20,6 +22,7 @@ export default function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isLoading, error, sendHttpRequest } = useHttp();
+  const resetDone = useStoredValue(RESET_DONE_KEY);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
@@ -45,7 +48,14 @@ export default function SignInForm() {
           router.push(ROUTES.VERIFY_EMAIL);
           return;
         }
+        sessionStorage.removeItem(RESET_DONE_KEY);
         const data = res.data.data as { redirectTo?: string };
+        if (res.data.message === MessageResponse.MfaRequired) {
+          // Already checked by the server, which checks it again after the code.
+          const next = new URLSearchParams({ [AUTH_QUERY_KEYS.REDIRECT_TO]: data.redirectTo ?? ROUTES.DASHBOARD });
+          router.push(`${ROUTES.MFA}?${next}`);
+          return;
+        }
         router.replace(data.redirectTo ?? ROUTES.DASHBOARD);
       },
     });
@@ -60,6 +70,11 @@ export default function SignInForm() {
         <Typography color="text.secondary">{t.subtitle}</Typography>
       </Stack>
 
+      {resetDone && !error && (
+        <Alert severity="success" role="status" data-testid="reset-done" sx={{ mb: 3 }}>
+          {t.resetDone}
+        </Alert>
+      )}
       {error && (
         <Alert severity="error" role="alert" data-testid="sign-in-error" sx={{ mb: 3 }}>
           {error}
@@ -78,17 +93,22 @@ export default function SignInForm() {
           helperText={fieldErrors.email}
           required
         />
-        <PasswordField
-          id="sign-in-password"
-          label={t.password}
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          error={Boolean(fieldErrors.password)}
-          helperText={fieldErrors.password ?? t.forgotLater}
-          required
-          fullWidth
-        />
+        <Box>
+          <PasswordField
+            id="sign-in-password"
+            label={t.password}
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            error={Boolean(fieldErrors.password)}
+            helperText={fieldErrors.password}
+            required
+            fullWidth
+          />
+          <Link href={ROUTES.FORGOT_PASSWORD} sx={{ display: "inline-flex", alignItems: "center", minHeight: 48, px: 0.5 }}>
+            {t.forgot}
+          </Link>
+        </Box>
         <Button type="submit" variant="contained" size="large" fullWidth disabled={isLoading}>
           {t.submit}
         </Button>

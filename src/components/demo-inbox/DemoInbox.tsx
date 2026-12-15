@@ -12,9 +12,10 @@ import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useState } from "react";
-import { DEMO_INBOX_API } from "@/constants/auth";
+import { DEMO_INBOX_API, RESET_EMAIL_KEY } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
+import { useStoredValue } from "@/hooks/useStoredValue";
 import { demoInboxContent as t } from "@/resources/dashboard";
 import { DemoInboxMessage } from "@/types/member";
 
@@ -23,6 +24,7 @@ const timeFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeS
 // MEM-010: only the messages for sign-ups started in this browser.
 export default function DemoInbox() {
   const { isLoading, error, sendHttpRequest } = useHttp();
+  const isResetting = useStoredValue(RESET_EMAIL_KEY) !== null;
   const [messages, setMessages] = useState<DemoInboxMessage[] | null>(null);
 
   const load = useCallback(
@@ -50,6 +52,11 @@ export default function DemoInbox() {
             <Button variant="contained" startIcon={<RefreshRounded />} onClick={load} disabled={isLoading}>
               {t.refresh}
             </Button>
+            {isResetting && (
+              <Button href={ROUTES.RESET_PASSWORD} variant="outlined">
+                {t.backToReset}
+              </Button>
+            )}
             <Button href={ROUTES.VERIFY_EMAIL} variant="outlined">
               {t.backToVerify}
             </Button>

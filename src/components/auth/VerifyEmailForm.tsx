@@ -8,14 +8,12 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, useEffect, useState, useSyncExternalStore } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, PENDING_EMAIL_KEY } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
+import { useStoredValue } from "@/hooks/useStoredValue";
 import { verifyEmailContent as t } from "@/resources/auth";
-
-// sessionStorage has no change events within a tab worth following here.
-const subscribeNothing = () => () => {};
 
 export default function VerifyEmailForm() {
   const router = useRouter();
@@ -23,12 +21,7 @@ export default function VerifyEmailForm() {
   const verify = useHttp();
   const resend = useHttp();
   // The email the code was sent to, kept in this tab by sign-up or sign-in.
-  // Read after hydration (null on the server), so the markup always matches.
-  const knownEmail = useSyncExternalStore(
-    subscribeNothing,
-    () => sessionStorage.getItem(PENDING_EMAIL_KEY),
-    () => null,
-  );
+  const knownEmail = useStoredValue(PENDING_EMAIL_KEY);
   const [typedEmail, setTypedEmail] = useState("");
   const email = knownEmail ?? typedEmail;
   const [code, setCode] = useState("");
