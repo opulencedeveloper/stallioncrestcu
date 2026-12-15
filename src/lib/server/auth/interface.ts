@@ -1,4 +1,5 @@
 import { IMemberAddress } from "../member/interface";
+import { IMfaCodeInput } from "../mfa/interface";
 
 export interface ISignUpInput {
   firstName: string;
@@ -25,6 +26,21 @@ export interface ISignInInput {
   email: string;
   password: string;
   redirectTo?: string;
+}
+
+export interface IMfaSignInInput extends IMfaCodeInput {
+  redirectTo?: string;
+}
+
+export interface IForgotPasswordInput {
+  email: string;
+}
+
+export interface IResetPasswordInput {
+  email: string;
+  code: string;
+  // The new one.
+  password: string;
 }
 
 // Sign-out and refresh take no fields.

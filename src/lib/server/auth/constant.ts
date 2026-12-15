@@ -17,3 +17,18 @@ export const SIGN_UP_SENT_MESSAGE = "Check the demo inbox for your 6-digit code.
 
 export const RESEND_MESSAGE =
   "If a membership application is waiting for this email, a new code is in the demo inbox of the browser that started it.";
+
+// The same for a wrong code, a used one and a locked sign-in, so the last
+// sentence is always there.
+export const MFA_FAILURE_MESSAGE =
+  "That code didn't work. Wait for a new one and try again. After several wrong codes, sign-in is blocked for 15 minutes.";
+
+// Word for word the owner's text (D26). Mirrored in src/resources/auth.ts.
+export const FORGOT_PASSWORD_MESSAGE =
+  "If this email belongs to a member, we sent a code. In this demo, the code appears in the demo inbox only in a browser that has signed in to that account before.";
+
+export const RESET_FAILURE_MESSAGE = "That code is incorrect or has expired. Check it, or request a new code.";
+
+// Turning two-factor on or off and replacing recovery codes.
+export const CONFIRM_FAILURE_MESSAGE =
+  "That didn't match. Check your password and code and try again. After several wrong tries, wait 15 minutes.";

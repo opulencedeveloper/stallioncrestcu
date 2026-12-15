@@ -2,7 +2,16 @@ import Joi from "joi";
 import config from "../config";
 import { BaseValidator } from "../utils/validator";
 import { US_STATE_CODES } from "./constant";
-import { IEmptyInput, IResendCodeInput, ISignInInput, ISignUpInput, IVerifyEmailInput } from "./interface";
+import {
+  IEmptyInput,
+  IForgotPasswordInput,
+  IMfaSignInInput,
+  IResendCodeInput,
+  IResetPasswordInput,
+  ISignInInput,
+  ISignUpInput,
+  IVerifyEmailInput,
+} from "./interface";
 
 // Today minus `years`, as "YYYY-MM-DD" (UTC is close enough for an age check
 // on demo data).
@@ -154,6 +163,17 @@ class AuthValidator extends BaseValidator {
     redirectTo: this.redirectToField,
   });
 
+  private mfaSchema = Joi.object<IMfaSignInInput>({ code: this.mfaCodeField, redirectTo: this.redirectToField });
+
+  private forgotPasswordSchema = Joi.object<IForgotPasswordInput>({ email: this.emailField });
+
+  // The same password rules as sign-up.
+  private resetPasswordSchema = Joi.object<IResetPasswordInput>({
+    email: this.emailField,
+    code: this.codeField,
+    password: this.newPasswordField,
+  });
+
   private emptySchema = Joi.object<IEmptyInput>({});
 
   validateSignUp(data: unknown) {
@@ -170,6 +190,18 @@ class AuthValidator extends BaseValidator {
 
   validateSignIn(data: unknown) {
     return this.validate(this.signInSchema, data);
+  }
+
+  validateMfa(data: unknown) {
+    return this.validate(this.mfaSchema, data);
+  }
+
+  validateForgotPassword(data: unknown) {
+    return this.validate(this.forgotPasswordSchema, data);
+  }
+
+  validateResetPassword(data: unknown) {
+    return this.validate(this.resetPasswordSchema, data);
   }
 
   validateEmpty(data: unknown) {

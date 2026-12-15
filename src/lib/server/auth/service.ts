@@ -1,0 +1,93 @@
+import { NextRequest } from "next/server";
+import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../audit/enum";
+import { IAuditActor } from "../audit/interface";
+import { auditService } from "../audit/service";
+import { SignInAttempt } from "../lockout/interface";
+import { NotificationKind } from "../notification/enum";
+import { AlertDetails } from "../notification/interface";
+import { notificationService } from "../notification/service";
+import { SessionSubjectType } from "../session/enum";
+import { utils } from "../utils";
+import { auth, MEMBER_ROLE } from "../utils/auth";
+
+interface AuditOptions {
+  // Signed in as this person; otherwise the actor is anonymous.
+  actorId?: string | null;
+  role?: string;
+  targetId?: string | null;
+  sessionId?: string | null;
+  reason?: string;
+  details?: Record<string, unknown>;
+}
+
+// Shared by every sign-in and security flow of members and staff: audit
+// records, security alerts, and what happens when a failed try locks.
+class AuthService {
+  public audit(subjectType: SessionSubjectType, action: AuditAction, outcome: AuditOutcome, opts: AuditOptions = {}) {
+    const isStaff = subjectType === SessionSubjectType.Staff;
+    const actor: IAuditActor = opts.actorId
+      ? {
+          type: isStaff ? AuditActorType.Staff : AuditActorType.Member,
+          id: opts.actorId,
+          role: isStaff ? (opts.role ?? null) : MEMBER_ROLE,
+        }
+      : { type: AuditActorType.Anonymous };
+    return auditService.record({
+      actor,
+      action,
+      outcome,
+      target: opts.targetId ? { type: isStaff ? AuditTargetType.Staff : AuditTargetType.Member, id: opts.targetId } : null,
+      sessionId: opts.sessionId ?? null,
+      reason: opts.reason ?? null,
+      details: opts.details ?? null,
+    });
+  }
+
+  // Enough of a hash to link records about one unknown email, never the
+  // address itself.
+  public emailDetails(email: string) {
+    return { emailHash: utils.sha256(email).slice(0, 16) };
+  }
+
+  public async alertMember(
+    member: { id: string; email: string },
+    kind: NotificationKind,
+    req: NextRequest,
+    extra: Partial<AlertDetails> = {},
+  ) {
+    const details = { ...this.whereFrom(req), ...extra };
+    await notificationService.alertMember(member, kind, details, await auth.knownInboxHash(req, member.id));
+  }
+
+  // Called after every failed try. If it is the one that locks: one audit
+  // record for any email, and for a real account one alert. The alert waits
+  // until the answer is sent, so a known email isn't slower (D30).
+  public async attemptFailed(
+    subjectType: SessionSubjectType,
+    attempt: SignInAttempt,
+    email: string,
+    subject: { id: string; email: string } | null,
+    req: NextRequest,
+  ) {
+    if (!attempt.locks) return;
+    await this.audit(subjectType, AuditAction.SignInLocked, AuditOutcome.Failure, {
+      targetId: subject?.id ?? null,
+      details: this.emailDetails(email),
+    });
+    if (!subject) return;
+    await utils.afterResponse(async () => {
+      if (subjectType === SessionSubjectType.Member) await this.alertMember(subject, NotificationKind.SignInLocked, req);
+      else await notificationService.alertStaff(subject, NotificationKind.SignInLocked, this.whereFrom(req));
+    });
+  }
+
+  // A browser label and the network prefix, never the full address.
+  private whereFrom(req: NextRequest): AlertDetails {
+    return {
+      deviceLabel: utils.deviceLabel(req.headers.get("user-agent") ?? ""),
+      ipPrefix: utils.ipPrefix(utils.clientAddress(req)),
+    };
+  }
+}
+
+export const authService = new AuthService();
