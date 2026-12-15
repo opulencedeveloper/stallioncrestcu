@@ -1,0 +1,55 @@
+export enum MessageResponse {
+  Error = "error",
+  Success = "success",
+  // Sign-in with the right password, but the email isn't verified yet.
+  VerifyEmail = "verify_email",
+}
+
+export enum LogLevel {
+  Info = "info",
+  Warn = "warn",
+  Error = "error",
+  Debug = "debug",
+}
+
+// Every JWT is signed with the same secret, so each kind carries its own
+// audience: a member token can never be used as a staff token (D6).
+export enum TokenAudience {
+  MemberAccess = "member-access",
+  StaffAccess = "staff-access",
+}
+
+// Cookie names without their prefix (see auth.cookieName and
+// architecture.md §5.1). Mirrored in src/constants/auth.ts for the CSRF
+// cookie, which the client reads.
+export enum CookieName {
+  MemberAccess = "sc_at",
+  MemberRefresh = "sc_rt",
+  Csrf = "sc_csrf",
+  Device = "sc_dev",
+  // "1" while a member session may exist; lets the page guard hand off to
+  // the client's silent refresh. Grants nothing by itself.
+  SignedIn = "sc_signed_in",
+  DemoInbox = "sc_inbox",
+}
+
+// Where each cookie is sent. "__Host-" needs Path=/; the refresh cookie
+// is "__Secure-" because it is scoped to the refresh route.
+export enum CookiePrefix {
+  Host = "__Host-",
+  Secure = "__Secure-",
+}
+
+// Request limits (see config.security.rateLimits), one per action.
+export enum RateLimitBucket {
+  SignUp = "signUp",
+  VerifyEmail = "verifyEmail",
+  VerifyEmailAccount = "verifyEmailAccount",
+  ResendCode = "resendCode",
+  ResendCodeAccount = "resendCodeAccount",
+  SignIn = "signIn",
+  SignInAccount = "signInAccount",
+  Refresh = "refresh",
+  DemoInbox = "demoInbox",
+  Me = "me",
+}
