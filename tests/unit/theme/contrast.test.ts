@@ -20,7 +20,7 @@ describe("design tokens meet WCAG 2.1 AA (design.md §2)", () => {
 
   it("matches the documented ratios", () => {
     expect(contrast(colorTokens.onSurface, colorTokens.surface)).toBeCloseTo(17.06, 1);
-    expect(contrast(colorTokens.onDemoBanner, colorTokens.demoBanner)).toBeCloseTo(10.24, 1);
+    expect(contrast(colorTokens.onSurfaceVariant, colorTokens.surfaceContainer)).toBeCloseTo(6.44, 1);
     expect(contrast(colorTokens.outline, colorTokens.surface)).toBeCloseTo(4.3, 1);
   });
 });

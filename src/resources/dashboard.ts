@@ -1,11 +1,11 @@
 export const dashboardContent = {
   title: "Home",
   greeting: (name: string) => `Welcome, ${name}`,
-  demoIdLabel: "Demo ID (not a real identifier)",
+  memberNumberLabel: "Member number",
   memberSince: "Member since",
   accountsTitle: "Your accounts",
   accountsPending:
-    "Checking and savings accounts open in Phase 2 of this demo, with a labeled demo opening deposit. There are no balances to show yet.",
+    "Checking and savings accounts are not open yet, so there are no balances to show.",
   security: "Security",
   signOut: "Sign out",
   signingOut: "Signing out…",
@@ -13,10 +13,10 @@ export const dashboardContent = {
 };
 
 export const demoInboxContent = {
-  title: "Demo inbox",
+  title: "Inbox",
   intro:
-    "No real email is ever sent. Messages for sign-ups started in this browser appear here for one hour. Nobody else can see them, and you can't see anyone else's.",
-  empty: "No messages yet. Start a sign-up in this browser and your code will appear here.",
+    "This page shows messages for sign-ups started in this browser, plus reset codes and security emails for accounts this browser has signed in to. Each one stays for one hour. No real email is sent.",
+  empty: "No messages yet. Codes and security emails for this browser will appear here.",
   refresh: "Refresh",
   to: "To",
   sent: "Sent",

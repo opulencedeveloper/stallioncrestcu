@@ -54,7 +54,7 @@ export default function MemberHome() {
                 {t.greeting(profile.firstName)}
               </Typography>
               <Typography color="text.secondary">
-                {t.demoIdLabel}: <Box component="span" className="tabular" data-testid="member-demo-id" sx={{ fontWeight: 600, color: "text.primary" }}>{profile.demoId}</Box>
+                {t.memberNumberLabel}: <Box component="span" className="tabular" data-testid="member-number" sx={{ fontWeight: 600, color: "text.primary" }}>{profile.memberNumber}</Box>
               </Typography>
               <Typography color="text.secondary">
                 {t.memberSince} {dateFormat.format(new Date(profile.memberSince))}

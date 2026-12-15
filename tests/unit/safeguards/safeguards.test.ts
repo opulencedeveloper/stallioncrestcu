@@ -1,11 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import config from "@/lib/server/config";
 import { EmailTransport } from "@/lib/server/demo-inbox/enum";
 import { memberService } from "@/lib/server/member/service";
-import { aboutContent } from "@/resources/about";
-import { demoNoticeContent, siteContent } from "@/resources/layout";
+import { describePage, siteNotice } from "@/resources/layout";
+import GlobalError from "@/app/global-error";
 
 // ABA routing checksum: 3·(d1+d4+d7) + 7·(d2+d5+d8) + (d3+d6+d9) ≡ 0 (mod 10).
 function abaChecksumOk(routing: string) {
@@ -28,7 +31,7 @@ function filesUnder(dir: string): string[] {
   });
 }
 
-describe("SAFE-004: demo routing number", () => {
+describe("SAFE-004: the routing number", () => {
   const routing = config.demo.routingNumber;
   it("is 9 digits with a prefix outside every valid ABA range", () => {
     expect(routing).toMatch(/^\d{9}$/);
@@ -38,22 +41,11 @@ describe("SAFE-004: demo routing number", () => {
     expect(abaChecksumOk(routing)).toBe(false);
     expect(abaChecksumOk("011000015")).toBe(true); // a known-valid number checks the formula
   });
-  it("is labeled DEMO", () => {
-    expect(config.demo.routingLabel).toBe("DEMO");
-  });
   it("is typed in one place only, config: no other file in src holds it", () => {
     const holders = filesUnder(path.resolve("src"))
       .filter((file) => fs.readFileSync(file, "latin1").replace(/[\s_.-]/g, "").includes(routing))
       .map((file) => path.relative(process.cwd(), file));
     expect(holders).toEqual(["src/lib/server/config/index.ts"]);
-  });
-  it("the about page shows the number and its DEMO label from config", () => {
-    const shown = aboutContent({ routingNumber: "111", routingLabel: "LABEL" }).sections.flatMap((section) => section.items);
-    expect(shown.filter((item) => item.includes("routing number"))).toEqual([
-      "The routing number 111 is a fixed demo number that no real bank can have. It is always labeled LABEL.",
-    ]);
-    const page = fs.readFileSync(path.resolve("src/app/(landing)/about-this-demo/page.tsx"), "utf8");
-    expect(page).toContain("config.demo");
   });
 });
 
@@ -77,22 +69,69 @@ describe("interest wording (owner answer Q15)", () => {
   });
 });
 
-describe("SAFE-001/002: demo notice wording", () => {
-  it("is exactly the safeguard sentence, in the banner, footer and metadata", () => {
-    expect(demoNoticeContent.banner).toBe("Demo project. Not a real bank. No real money.");
-    expect(demoNoticeContent.footer).toContain("Not a real bank. No real money.");
-    expect(siteContent.description.startsWith("Demo project.")).toBe(true);
-    expect(siteContent.titleSuffix).toBe(" · Demo");
+describe("SAFE-001/002: the footer line", () => {
+  it("is exactly the safeguard sentence, the same in the page descriptions and emails", () => {
+    expect(siteNotice).toBe("Student project. Not a real financial institution.");
+    expect(describePage("X")).toBe(`${siteNotice} X`);
+    expect(config.app.notice).toBe(siteNotice);
+  });
+  it("is near the top of README.md", () => {
+    const top = fs.readFileSync(path.resolve("README.md"), "utf8").split("\n").slice(0, 5).join("\n");
+    expect(top).toContain(siteNotice);
+  });
+  it("is in the root layout, last, and on the page that replaces a failed root layout", () => {
+    expect(fs.readFileSync(path.resolve("src/app/layout.tsx"), "utf8")).toMatch(/<SiteFooter \/>\s*<SiteNotice \/>\s*<\/Box>/);
+    const html = renderToStaticMarkup(createElement(GlobalError, { error: new Error("secret detail"), retry: () => undefined }));
+    expect(html).toContain(`${siteNotice}</p></body>`);
+    expect(html).toContain('content="noindex, nofollow"');
+    expect(html).not.toContain("secret detail");
+    expect(html).not.toContain("<style");
+  });
+  it("every page describes itself starting with the sentence", () => {
+    const pages = filesUnder(path.resolve("src/app")).filter((file) => /\/(page|layout)\.tsx$/.test(file));
+    const bad = pages.filter((file) => {
+      const text = fs.readFileSync(file, "utf8");
+      return /description:/.test(text) && !/description: describePage\(/.test(text);
+    });
+    expect(pages.length).toBeGreaterThan(10);
+    expect(bad).toEqual([]);
   });
 });
 
-describe("SAFE-006: Demo ID instead of an SSN (D1)", () => {
-  it("is DEMO-XXXX-XXXX from an alphabet without look-alikes, never a 9-digit number", () => {
+describe('the word "demo" is gone from everything users see (owner, 2026-12-15)', () => {
+  // Every string literal, template and JSX text in the app, without the
+  // names users never see: imports, code names, test ids and API paths.
+  const hidden = /^(DEMO-|DEMO_FUNDING|demo|demoId|demoInbox|demo-inbox(-list|-message|-text)?|\/demo-inbox)$/;
+  it("no text in src, public or a page address says it", () => {
+    const found: string[] = [];
+    for (const file of filesUnder(path.resolve("src")).filter((name) => /\.tsx?$/.test(name))) {
+      const kind = file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+      const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, kind);
+      const walk = (node: ts.Node) => {
+        if (ts.isImportDeclaration(node)) return;
+        const text = ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node) ? node.text : "";
+        if (/demo/i.test(text) && !hidden.test(text.trim())) found.push(`${path.relative(process.cwd(), file)}: ${text.trim()}`);
+        ts.forEachChild(node, walk);
+      };
+      walk(source);
+    }
+    expect(found).toEqual([]);
+    expect(filesUnder(path.resolve("public")).filter((file) => /demo/i.test(file) || /demo/i.test(fs.readFileSync(file, "latin1")))).toEqual([]);
+    expect(filesUnder(path.resolve("src/app")).map((file) => path.relative("src/app", file)).filter((file) => /demo/i.test(file) && !file.startsWith("api/"))).toEqual([]);
+  });
+});
+
+describe("SAFE-006: Member number instead of an SSN (D1)", () => {
+  it("is XXXX-XXXX from an alphabet without look-alikes, never a 9-digit number", () => {
     for (let i = 0; i < 500; i++) {
-      const id = memberService.generateDemoId();
-      expect(id).toMatch(/^DEMO-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+      const id = memberService.generateMemberNumber();
+      expect(id).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
       expect(id.replace(/\D/g, "")).not.toMatch(/^\d{9}$/);
     }
+  });
+  it("an older record's prefix is stored but never shown", () => {
+    expect(memberService.memberNumber({ demoId: "DEMO-K7QF-2MXP" })).toBe("K7QF-2MXP");
+    expect(memberService.memberNumber({ demoId: "K7QF-2MXP" })).toBe("K7QF-2MXP");
   });
   it("accepts only fictional 555-0100…555-0199 phone numbers", () => {
     const pattern = config.demo.phonePattern;

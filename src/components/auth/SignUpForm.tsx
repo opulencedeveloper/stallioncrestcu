@@ -18,7 +18,7 @@ import { AUTH_API, AUTH_RULES, PENDING_EMAIL_KEY } from "@/constants/auth";
 import { US_STATE_CODES } from "@/constants/member";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
-import { demoFieldHelp, signUpContent as t } from "@/resources/auth";
+import { signUpContent as t } from "@/resources/auth";
 import { fieldErrorsFrom, isAtLeastYearsOld } from "@/utils/form";
 
 const empty = {
@@ -43,16 +43,16 @@ function validate(values: typeof empty, acceptTerms: boolean) {
   if (!AUTH_RULES.EMAIL_PATTERN.test(values.email.trim())) errors.email = "Enter a valid email address";
   if (values.password.length < AUTH_RULES.PASSWORD_MIN_LENGTH)
     errors.password = `Password must be at least ${AUTH_RULES.PASSWORD_MIN_LENGTH} characters`;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(values.dateOfBirth)) errors.dateOfBirth = "Enter your (demo) date of birth";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(values.dateOfBirth)) errors.dateOfBirth = "Enter your date of birth";
   else if (!isAtLeastYearsOld(values.dateOfBirth, AUTH_RULES.MIN_AGE_YEARS))
-    errors.dateOfBirth = `You must be at least ${AUTH_RULES.MIN_AGE_YEARS} (demo data)`;
+    errors.dateOfBirth = `You must be at least ${AUTH_RULES.MIN_AGE_YEARS}`;
   if (!AUTH_RULES.PHONE_PATTERN.test(values.phone.trim()))
     errors.phone = "Use a fictional number from 555-0100 to 555-0199, e.g. 212-555-0142";
   if (!values["address.line1"].trim()) errors["address.line1"] = "Street address is required";
   if (!values["address.city"].trim()) errors["address.city"] = "City is required";
   if (!values["address.state"]) errors["address.state"] = "Choose a US state";
   if (!AUTH_RULES.ZIP_PATTERN.test(values["address.zip"].trim())) errors["address.zip"] = "ZIP code must be 5 digits";
-  if (!acceptTerms) errors.acceptTerms = "Confirm that this is a demo and every detail is fake";
+  if (!acceptTerms) errors.acceptTerms = "Confirm that this is a student project and every detail is made up";
   return errors;
 }
 
@@ -142,10 +142,10 @@ export default function SignUpForm() {
           </Typography>
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <TextField {...fieldProps("firstName", t.firstName, demoFieldHelp)} autoComplete="off" />
+              <TextField {...fieldProps("firstName", t.firstName)} autoComplete="off" />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <TextField {...fieldProps("lastName", t.lastName, demoFieldHelp)} autoComplete="off" />
+              <TextField {...fieldProps("lastName", t.lastName)} autoComplete="off" />
             </Grid>
             <Grid size={12}>
               <TextField
@@ -169,7 +169,7 @@ export default function SignUpForm() {
               <TextField {...fieldProps("phone", t.phone, t.phoneHelp)} type="tel" autoComplete="off" inputMode="tel" />
             </Grid>
             <Grid size={12}>
-              <TextField {...fieldProps("address.line1", t.addressLine1, demoFieldHelp)} autoComplete="off" />
+              <TextField {...fieldProps("address.line1", t.addressLine1)} autoComplete="off" />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <TextField {...fieldProps("address.city", t.city)} autoComplete="off" />

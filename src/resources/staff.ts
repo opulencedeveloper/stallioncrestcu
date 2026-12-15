@@ -3,7 +3,7 @@ import { StaffRole } from "@/utils/enum";
 export const staffSignInContent = {
   chip: "STAFF",
   title: "Staff sign-in",
-  subtitle: "For the demo's staff accounts only.",
+  subtitle: "For staff accounts only.",
   email: "Work email",
   password: "Password",
   submit: "Sign in",
@@ -24,7 +24,7 @@ export const staffHomeContent = {
   role: "Role",
   loading: "Loading your staff profile",
   toolsTitle: "Staff tools",
-  toolsNote: "Member lookup, holds, check deposits and the other staff tools arrive in later phases of this demo.",
+  toolsNote: "Member lookup, holds, check deposits and the other staff tools come later.",
   tryAgain: "Try again",
   signOut: "Sign out",
   signingOut: "Signing out…",

@@ -25,7 +25,7 @@ class MemberController {
       email: member.email,
       firstName: member.firstName,
       lastName: member.lastName,
-      demoId: member.demoId,
+      memberNumber: memberService.memberNumber(member),
       memberSince: member.createdAt.toISOString(),
     };
   }

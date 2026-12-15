@@ -3,35 +3,34 @@ export const authBrandContent = {
   points: [
     "Simulated money, real banking flows",
     "Database-backed sessions with rotating tokens",
-    "Built as a portfolio demo",
+    "Built as a student project",
   ],
+  note: "No real money, no real bank connections.",
 };
 
-export const demoFieldHelp = "Demo data only, do not enter real information.";
-
 export const signUpContent = {
-  title: "Open a demo membership",
-  subtitle: "Use fake details only. You'll get a Demo ID instead of a Social Security number.",
+  title: "Open a membership",
+  subtitle: "Use made-up details only, never your own. You'll get a Member number instead of giving a Social Security number.",
   firstName: "First name",
   lastName: "Last name",
   email: "Email",
-  emailHelp: "Used to sign in. Nothing is sent to it: your code appears in the demo inbox.",
+  emailHelp: "Used to sign in. Nothing is sent to it: your code appears in the Inbox.",
   password: "Password",
   passwordHelp: "At least 12 characters. A passphrase works well.",
   dateOfBirth: "Date of birth",
-  dateOfBirthHelp: "Demo data only. Format YYYY-MM-DD; you must be at least 18.",
+  dateOfBirthHelp: "Format YYYY-MM-DD; you must be at least 18.",
   phone: "Phone",
   phoneHelp: "A fictional number from 555-0100 to 555-0199, e.g. 212-555-0142.",
   addressLine1: "Street address",
   city: "City",
   state: "State",
   zip: "ZIP code",
-  acceptTerms: "I understand this is a demo, every detail I enter is fake, and no real money is involved.",
+  acceptTerms: "I understand this is a student project, every detail I enter is made up, and no real money is involved.",
   submit: "Continue",
   haveAccount: "Already a member?",
   signIn: "Sign in",
-  sectionDetails: "Your details (demo data)",
-  sectionContact: "Contact (demo data)",
+  sectionDetails: "Your details",
+  sectionContact: "Contact",
   sectionPassword: "Password",
   showPassword: "Show password",
   hidePassword: "Hide password",
@@ -39,27 +38,27 @@ export const signUpContent = {
 
 export const verifyEmailContent = {
   title: "Verify your email",
-  subtitle: (email: string) => `We put a 6-digit code for ${email} in the demo inbox.`,
-  subtitleNoEmail: "Enter your email and the 6-digit code from the demo inbox.",
-  openInbox: "Open the demo inbox",
+  subtitle: (email: string) => `We put a 6-digit code for ${email} in the Inbox.`,
+  subtitleNoEmail: "Enter your email and the 6-digit code from the Inbox.",
+  openInbox: "Open the Inbox",
   email: "Email",
   code: "6-digit code",
   codeHelp: "The code expires in 10 minutes.",
   submit: "Verify and continue",
   resend: "Send a new code",
   resendIn: (seconds: number) => `Send a new code in ${seconds} s`,
-  resent: "If an application is waiting for this email, a new code is in the demo inbox.",
+  resent: "If an application is waiting for this email, a new code is in the Inbox.",
   backToSignIn: "Back to sign in",
 };
 
 export const signInContent = {
   title: "Sign in",
-  subtitle: "Welcome back to Stallion Crest (demo).",
+  subtitle: "Welcome back to Stallion Crest.",
   email: "Email",
   password: "Password",
   submit: "Sign in",
   newHere: "New to Stallion Crest?",
-  openAccount: "Open a demo account",
+  openAccount: "Open an account",
   forgot: "Forgot your password?",
   resetDone: "Your password was changed. Sign in with the new one.",
 };
@@ -71,9 +70,9 @@ export const forgotPasswordContent = {
   submit: "Send a code",
   resendIn: (seconds: number) => `Send a new code in ${seconds} s`,
   // Word for word the API's answer, the same for every email (D26).
-  sent: "If this email belongs to a member, we sent a code. In this demo, the code appears in the demo inbox only in a browser that has signed in to that account before.",
+  sent: "If this email belongs to a member, we sent a code. No real email is sent: the code appears in the Inbox only in a browser that has signed in to that account before.",
   enterCode: "Enter the code",
-  openInbox: "Open the demo inbox",
+  openInbox: "Open the Inbox",
   backToSignIn: "Back to sign in",
 };
 
@@ -89,13 +88,13 @@ export const resetPasswordContent = {
   note: "Every device is signed out. If two-factor sign-in is on, it stays on.",
   submit: "Change password",
   newCode: "Get a new code",
-  openInbox: "Open the demo inbox",
+  openInbox: "Open the Inbox",
   backToSignIn: "Back to sign in",
 };
 
 export const mfaContent = {
   title: "Enter your code",
-  subtitle: "Open your authenticator app and enter the 6-digit code for Stallion Crest (demo).",
+  subtitle: "Open your authenticator app and enter the 6-digit code for Stallion Crest.",
   recoveryTitle: "Use a recovery code",
   recoverySubtitle: "Enter one of the recovery codes you saved. Each one works once.",
   code: "6-digit code",

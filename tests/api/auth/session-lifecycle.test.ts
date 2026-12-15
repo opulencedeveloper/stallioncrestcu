@@ -21,7 +21,7 @@ describe("GET /members/me", () => {
     const { jar, input } = await createVerifiedMember();
     const { status, body } = await call(me, ME, { jar });
     expect(status).toBe(200);
-    expect(body.data).toMatchObject({ email: input.email, firstName: "Avery", demoId: expect.stringMatching(/^DEMO-/) });
+    expect(body.data).toMatchObject({ email: input.email, firstName: "Avery", memberNumber: expect.stringMatching(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/) });
     expect(body.data).not.toHaveProperty("passwordHash");
     expect(JSON.stringify(body.data)).not.toMatch(/balance/i);
   });

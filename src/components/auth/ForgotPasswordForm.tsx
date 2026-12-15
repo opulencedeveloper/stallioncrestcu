@@ -81,7 +81,7 @@ export default function ForgotPasswordForm() {
             <Button href={ROUTES.RESET_PASSWORD} variant="contained" size="large" fullWidth>
               {t.enterCode}
             </Button>
-            <Button href={ROUTES.DEMO_INBOX} variant="outlined" fullWidth>
+            <Button href={ROUTES.INBOX} variant="outlined" fullWidth>
               {t.openInbox}
             </Button>
           </>

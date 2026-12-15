@@ -1,7 +1,7 @@
 // npm run seed
 //
-// Seeds the development database with two verified demo members (fake names
-// and addresses, 555-01xx phone numbers, generated Demo IDs) and three staff
+// Seeds the development database with two verified members (fake names
+// and addresses, 555-01xx phone numbers, generated Member numbers) and three staff
 // accounts (admin, teller, support; fake names, two-factor not set up yet).
 // No money and no accounts. Emails and passwords come from SEED_* in
 // .env.local and are never printed. Running it again leaves existing members
@@ -20,7 +20,7 @@ import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../s
 const PROFILES = [
   {
     firstName: "Jordan",
-    lastName: "Demo",
+    lastName: "Sample",
     dateOfBirth: "1988-06-21",
     address: { line1: "12 Sample Lane", city: "Springfield", state: "IL", zip: "62701" },
     phone: "217-555-0101",
@@ -60,7 +60,7 @@ async function main() {
     for (const [i, profile] of PROFILES.entries()) {
       const { email, password } = credentials[i];
       if (await memberService.findByEmail(email)) {
-        console.log(`Demo member ${i + 1}: already present, left unchanged`);
+        console.log(`Member ${i + 1}: already present, left unchanged`);
         continue;
       }
       const member = await memberService.createVerified({
@@ -74,7 +74,7 @@ async function main() {
         outcome: AuditOutcome.Success,
         target: { type: AuditTargetType.Member, id: member.id },
       });
-      console.log(`Demo member ${i + 1}: created (${profile.firstName} ${profile.lastName}, ${member.demoId})`);
+      console.log(`Member ${i + 1}: created (${profile.firstName} ${profile.lastName}, ${memberService.memberNumber(member)})`);
     }
     // Read after the members, so a missing staff variable doesn't stop them.
     const staffCredentials = config.seed.staff;

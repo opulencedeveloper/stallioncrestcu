@@ -40,7 +40,7 @@ const memberSchema = new Schema<IMember>(
     passwordHash: { type: String, required: true, select: false },
     firstName: { type: String, required: true, trim: true },
     lastName: { type: String, required: true, trim: true },
-    // Generated, labeled "Demo ID (not a real identifier)" (D1).
+    // The generated Member number (D1). Older records: "DEMO-XXXX-XXXX".
     demoId: { type: String, required: true, unique: true },
     dateOfBirth: { type: String, required: true },
     address: { type: addressSchema, required: true },

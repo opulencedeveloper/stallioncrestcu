@@ -35,31 +35,31 @@ import { settle, Walkthrough } from "./support";
 // API and unit tests.
 
 const S = {
-  landing: "Landing page: banner, footer notice, no regulator terms, noindex",
-  everyPage: "Every page: noindex, security headers, a fresh CSP nonce per load, banner on top, no regulator terms",
+  landing: "Landing page: footer line, no \"demo\", no regulator terms, noindex",
+  everyPage: "Every page: noindex, security headers, a fresh CSP nonce per load, footer line in view and uncovered, no \"demo\", no regulator terms",
   header: "Header links open real pages and Back returns",
   menu: "Mobile menu links open real pages and Back returns (desktop: no menu button, every link is in the header)",
   footer: "Footer links open real pages and Back returns",
-  buttons: "Landing page buttons, banner link and questions work",
+  buttons: "Landing page buttons and questions work, and the footer line has nothing to dismiss or follow",
   authLinks: "Links between the sign-in and sign-up pages and the logo work",
-  notFound: "Unknown URL shows the styled not-found page",
+  notFound: "Unknown URLs and the removed about and inbox addresses show the styled not-found page",
   emptyForm: "Sign-up: the empty form shows an error on every required field and sends nothing",
   badFields: "Sign-up: bad email, non-fictional phone, under-18 date, short password and unchecked terms each show their own error and send nothing",
   signUp: "Sign up with valid fake data",
-  inbox: "Read the code in the demo inbox",
+  inbox: "Read the code in the Inbox",
   wrongCode: "Verify: a wrong code shows the generic message",
-  resend: "Verify: resend is disabled with a countdown, then sends a new code to the demo inbox",
-  verify: "Verify with the new code and land on member home (greeting, Demo ID, accounts notice, no dollar amounts)",
+  resend: "Verify: resend is disabled with a countdown, then sends a new code to the Inbox",
+  verify: "Verify with the new code and land on member home (greeting, Member number, accounts notice, no dollar amounts)",
   signedInPages: "Signed in: the sign-in and sign-up pages redirect to member home",
   signOut: "Sign out",
   redirectTo: "Signed-out member home goes to sign-in with redirectTo, and signing in returns to the original page",
   openRedirect: "A redirectTo of //evil.example or https://evil.example lands on member home",
   sameMessage: "A wrong password and an unknown email show exactly the same message",
-  existingEmail: "Sign up again with a verified email: same success screen, and the demo inbox shows a notice with no code",
-  unverified: "An unverified member who signs in is sent to verify, with a new code in this browser's demo inbox",
+  existingEmail: "Sign up again with a verified email: same success screen, and the Inbox shows a notice with no code",
+  unverified: "An unverified member who signs in is sent to verify, with a new code in this browser's Inbox",
   refresh: "Access token gone, page reloaded: the silent refresh keeps the session",
   twoTabs: "Two tabs reloading at once without an access token both stay signed in",
-  twoMembers: "Two members in two browsers: neither sees the other's messages, name or Demo ID",
+  twoMembers: "Two members in two browsers: neither sees the other's messages, name or Member number",
   copiedCookie: "A member's copied access cookie shows nothing of theirs after they sign out",
   csrfHeader: "CSRF: a write without the CSRF header is refused (403) with the friendly message",
   otherOrigin: "CSRF: writes from another origin (a second local port) are refused and change nothing",
@@ -70,7 +70,7 @@ const S = {
 
 const SIGN_IN_FAILURE = "Email or password is incorrect.";
 const VERIFY_FAILURE = "That code is incorrect or has expired. Check it, or request a new code.";
-const PUBLIC_PAGES = ["/", "/about-this-demo", "/demo-inbox", "/sign-in", "/sign-up", "/verify-email"];
+const PUBLIC_PAGES = ["/", "/inbox", "/sign-in", "/sign-up", "/verify-email"];
 // What a step that removes or revokes the access token sets out to cause.
 const EXPIRED_TOKEN = { path: "/api/v1/members/me", status: 401 };
 
@@ -95,8 +95,9 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
     await w.step(S.landing, async () => {
       expect((await visit(page, "/"))?.status()).toBe(200);
       expect(page.viewportSize()).toEqual(viewport);
-      await expect(page.getByRole("region", { name: "Demo notice" })).toBeVisible();
-      await expect(page.getByRole("region", { name: "Demo notice" }).getByRole("button")).toHaveCount(0);
+      await expect(page.getByTestId("site-notice")).toHaveText("Student project. Not a real financial institution.");
+      await expect(page.getByTestId("site-notice")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByTestId("site-notice").getByRole("button")).toHaveCount(0);
       await w.design(page);
       const robots = await page.request.get("/robots.txt");
       expect(await robots.text()).toMatch(/Disallow: \/\s*$/m);
@@ -111,13 +112,13 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await w.design(page);
       }
       expect(nonces.size).toBe(PUBLIC_PAGES.length + 1);
-      await w.designWhileLoading(page, "/demo-inbox", "/api/v1/demo-inbox", "Loading messages");
+      await w.designWhileLoading(page, "/inbox", "/api/v1/demo-inbox", "Loading messages");
     });
 
     await w.step(S.header, async () => {
       await visit(page, "/");
       const followed = await followEach(w, page, page.locator("header a:visible"));
-      if (isDesktop) expect(followed).toEqual(["/", "/#products", "/#how-it-works", "/#faq", "/about-this-demo", "/sign-in", "/sign-up"]);
+      if (isDesktop) expect(followed).toEqual(["/", "/#products", "/#how-it-works", "/#faq", "/sign-in", "/sign-up"]);
     });
 
     await w.step(S.menu, async () => {
@@ -136,19 +137,19 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await openMenu.click();
         await expect(page.getByRole("navigation", { name: "Menu" })).toBeVisible();
       });
-      expect(followed).toEqual(["/#products", "/#how-it-works", "/#faq", "/about-this-demo", "/sign-in", "/sign-up"]);
+      expect(followed).toEqual(["/#products", "/#how-it-works", "/#faq", "/sign-in", "/sign-up"]);
     });
 
     await w.step(S.footer, async () => {
       await visit(page, "/");
       const followed = await followEach(w, page, page.locator("footer a"));
-      expect(followed).toEqual(["/about-this-demo", "/demo-inbox", "/sign-in", "/sign-up"]);
+      expect(followed).toEqual(["/inbox", "/sign-in", "/sign-up"]);
     });
 
     await w.step(S.buttons, async () => {
       await visit(page, "/");
       expect(await followEach(w, page, page.locator("main a"))).toEqual(["/sign-up", "/sign-in", "/sign-up"]);
-      expect(await followEach(w, page, page.getByRole("region", { name: "Demo notice" }).getByRole("link"))).toEqual(["/about-this-demo"]);
+      await expect(page.getByTestId("site-notice").locator("a, button")).toHaveCount(0);
       const questions = page.locator("#faq").getByRole("button");
       for (let i = 0; i < (await questions.count()); i++) {
         await questions.nth(i).click();
@@ -163,8 +164,8 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await expectAuthLayout(page, viewport);
       }
       await visit(page, "/sign-in");
-      await page.locator("main").getByRole("link", { name: "Open a demo account" }).click();
-      await expect(page.getByRole("heading", { name: "Open a demo membership" })).toBeVisible();
+      await page.locator("main").getByRole("link", { name: "Open an account" }).click();
+      await expect(page.getByRole("heading", { name: "Open a membership" })).toBeVisible();
       await page.locator("main").getByRole("link", { name: "Sign in" }).click();
       await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
       await page.locator('a[aria-label="Stallion Crest home"]:visible').click();
@@ -174,15 +175,17 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
     await w.step(
       S.notFound,
       async () => {
-        expect((await visit(page, "/no-such-page"))?.status()).toBe(404);
-        await expect(page.getByTestId("not-found")).toBeVisible();
+        for (const gone of ["/about-this-demo", "/demo-inbox", "/no-such-page"]) {
+          expect((await visit(page, gone))?.status(), gone).toBe(404);
+          await expect(page.getByTestId("not-found")).toBeVisible();
+        }
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
         await w.design(page);
         await page.getByTestId("not-found").getByRole("link").first().click();
         await expect.poll(() => pathOf(page)).toBe("/");
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       },
-      { expect: [{ path: "/no-such-page", status: 404 }] },
+      { expect: ["/about-this-demo", "/demo-inbox", "/no-such-page"].map((path) => ({ path, status: 404 })) },
     );
   });
 
@@ -194,14 +197,11 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
 
     await w.step(S.emptyForm, async () => {
       await visit(page, "/sign-up");
-      // No SSN field anywhere; the Demo ID replaces it.
+      // No SSN field anywhere; the Member number replaces it.
       expect(await page.locator("form input, form select").evaluateAll((els) => els.map((el) => el.getAttribute("name") ?? "").filter((n) => /ssn|social|tax/i.test(n)))).toEqual([]);
-      // Every identity field sits in a group labeled demo data (SAFE-006),
-      // and there is nowhere to upload a document.
-      const unlabeled = await page.locator('form input:not([type="checkbox"]):not([name="password"]), form select').evaluateAll((els) =>
-        els.filter((el) => !/demo data/i.test(el.closest("fieldset")?.querySelector("legend")?.textContent ?? "")).map((el) => el.getAttribute("name")),
-      );
-      expect(unlabeled).toEqual([]);
+      // The page asks for made-up details only (SAFE-006), and there is
+      // nowhere to upload a document.
+      await expect(page.locator("main")).toContainText("Use made-up details only, never your own.");
       await expect(page.locator('input[type="file"]')).toHaveCount(0);
       // A submit before the page's scripts are ready must never put the
       // password in the address bar.
@@ -210,7 +210,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await submit.click();
         await expect(helper("firstName")).toHaveText("First name is required");
         await expect(helper("lastName")).toHaveText("Last name is required");
-        await expect(helper("dateOfBirth")).toHaveText("Enter your (demo) date of birth");
+        await expect(helper("dateOfBirth")).toHaveText("Enter your date of birth");
         await expect(helper("email")).toHaveText("Enter a valid email address");
         await expect(helper("phone")).toHaveText(/Use a fictional number from 555-0100 to 555-0199/);
         await expect(helper("address-line1")).toHaveText("Street address is required");
@@ -218,7 +218,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await expect(helper("address-state")).toHaveText("Choose a US state");
         await expect(helper("address-zip")).toHaveText("ZIP code must be 5 digits");
         await expect(helper("password")).toHaveText("Password must be at least 12 characters");
-        await expect(page.locator("#sign-up-accept-error")).toHaveText(/Confirm that this is a demo/);
+        await expect(page.locator("#sign-up-accept-error")).toHaveText(/Confirm that this is a student project/);
         await expect(page.locator('form [aria-invalid="true"]')).toHaveCount(10);
       });
       expect(sent).toEqual([]);
@@ -232,7 +232,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       const cases = [
         { field: "email", bad: { email: "not-an-email" }, message: "Enter a valid email address" },
         { field: "phone", bad: { phone: "212-867-5309" }, message: /Use a fictional number from 555-0100 to 555-0199/ },
-        { field: "dateOfBirth", bad: { dateOfBirth: under18 }, message: "You must be at least 18 (demo data)" },
+        { field: "dateOfBirth", bad: { dateOfBirth: under18 }, message: "You must be at least 18" },
         { field: "password", bad: { password: "short" }, message: "Password must be at least 12 characters" },
       ];
       const sent = await requestsDuring(page, /\/api\/v1\/auth\/sign-up/, async () => {
@@ -244,9 +244,9 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
           await expect(page.locator("#sign-up-accept-error")).toHaveCount(0);
         }
         await fillSignUp(page, avery);
-        await page.getByLabel(/I understand this is a demo/).uncheck();
+        await page.getByLabel(/I understand this is a student project/).uncheck();
         await submit.click();
-        await expect(page.locator("#sign-up-accept-error")).toHaveText(/Confirm that this is a demo/);
+        await expect(page.locator("#sign-up-accept-error")).toHaveText(/Confirm that this is a student project/);
         await expect(page.locator('form [aria-invalid="true"]')).toHaveCount(0);
         await settle(page);
       });
@@ -271,7 +271,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
     });
 
     await w.step(S.inbox, async () => {
-      await page.getByRole("link", { name: "Open the demo inbox" }).click();
+      await page.getByRole("link", { name: "Open the Inbox" }).click();
       const messages = await readInbox(page);
       expect(messages).toHaveLength(1);
       firstCode = codeIn(messages[0]);
@@ -302,12 +302,12 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         const resend = page.getByRole("button", { name: "Send a new code", exact: true });
         await expect(resend).toBeEnabled({ timeout: 90_000 });
         await resend.click();
-        await expect(page.locator("main").getByRole("status")).toContainText("a new code is in the demo inbox");
+        await expect(page.locator("main").getByRole("status")).toContainText("a new code is in the Inbox");
         await expect(waiting).toBeDisabled();
         // The old code stopped working the moment the new one was made.
         await submitCode(page, firstCode);
         await expect(page.locator("main").getByRole("alert")).toHaveText(VERIFY_FAILURE);
-        await page.getByRole("link", { name: "Open the demo inbox" }).click();
+        await page.getByRole("link", { name: "Open the Inbox" }).click();
         await readInbox(page);
         await expect(page.getByTestId("demo-inbox-message")).toHaveCount(2);
         newCode = codeIn((await readInbox(page))[0]);
@@ -321,7 +321,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       await expect(page).toHaveURL(/\/verify-email$/);
       await submitCode(page, newCode);
       await expectHome(page, avery);
-      await expect(page.locator("main")).toContainText("Demo ID (not a real identifier)");
+      await expect(page.locator("main")).toContainText("Member number");
       await expect(page.getByTestId("accounts-pending")).toBeVisible();
       // No fake balances before Phase 2.
       expect(/\$\s?\d/.test(await page.locator("main").innerText())).toBe(false);
@@ -396,13 +396,13 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
   });
 
   await w.group([S.verify], async () => {
-    // Another browser, so its demo inbox holds only this attempt.
+    // Another browser, so its Inbox holds only this attempt.
     const page = await w.openTab(await w.openBrowser());
     await w.step(S.existingEmail, async () => {
       await visit(page, "/sign-up");
       await fillSignUp(page, avery);
       expect(await submitSignUp(page, avery)).toBe(successScreen);
-      await page.getByRole("link", { name: "Open the demo inbox" }).click();
+      await page.getByRole("link", { name: "Open the Inbox" }).click();
       const messages = await readInbox(page);
       expect(messages).toHaveLength(1);
       expect(messages[0]).toContain("already has a membership");
@@ -424,7 +424,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       await visit(firstTry, "/sign-up");
       await fillSignUp(firstTry, blake);
       await submitSignUp(firstTry, blake);
-      await firstTry.getByRole("link", { name: "Open the demo inbox" }).click();
+      await firstTry.getByRole("link", { name: "Open the Inbox" }).click();
       const oldCode = codeIn((await readInbox(firstTry))[0]);
       await w.closeBrowser(elsewhere);
 
@@ -433,7 +433,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       await blakePage.waitForTimeout(61_000);
       await submitSignIn(blakePage, blake.email, PASSWORD);
       await expect(blakePage).toHaveURL(/\/verify-email$/);
-      await blakePage.getByRole("link", { name: "Open the demo inbox" }).click();
+      await blakePage.getByRole("link", { name: "Open the Inbox" }).click();
       const messages = await readInbox(blakePage);
       expect(messages).toHaveLength(1);
       const code = codeIn(messages[0]);
@@ -504,15 +504,15 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
 
     await w.step(S.twoMembers, async () => {
       const people = [
-        { person: avery, page: averyPage, seen: "", demoId: "" },
-        { person: blake, page: blakePage, seen: "", demoId: "" },
+        { person: avery, page: averyPage, seen: "", memberNumber: "" },
+        { person: blake, page: blakePage, seen: "", memberNumber: "" },
       ];
       for (const entry of people) {
         await visit(entry.page, "/dashboard");
         await expectHome(entry.page, entry.person);
-        entry.demoId = await entry.page.getByTestId("member-demo-id").innerText();
+        entry.memberNumber = await entry.page.getByTestId("member-number").innerText();
         entry.seen = await entry.page.locator("body").innerText();
-        await visit(entry.page, "/demo-inbox");
+        await visit(entry.page, "/inbox");
         await expect(entry.page.locator("main [aria-busy=false]")).toBeVisible();
         entry.seen += await entry.page.locator("body").innerText();
         // What the browser was sent, not only what it drew.
@@ -522,10 +522,10 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         });
       }
       const [a, b] = people;
-      expect(a.demoId === b.demoId).toBe(false);
+      expect(a.memberNumber === b.memberNumber).toBe(false);
       for (const [mine, other] of [[a, b], [b, a]]) {
         expect(mine.seen.includes(mine.person.firstName)).toBe(true);
-        for (const secret of [other.person.email, other.person.firstName, other.person.lastName, other.demoId]) {
+        for (const secret of [other.person.email, other.person.firstName, other.person.lastName, other.memberNumber]) {
           expect(mine.seen.includes(secret), `${mine.person.firstName}'s browser shows the other member`).toBe(false);
         }
       }
@@ -536,7 +536,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       async () => {
         await visit(averyPage, "/dashboard");
         await expectHome(averyPage, avery);
-        const averyDemoId = await averyPage.getByTestId("member-demo-id").innerText();
+        const averyNumber = await averyPage.getByTestId("member-number").innerText();
         const stolen = (await averyContext.cookies()).find((cookie) => cookie.name === "sc_at")!;
         await signOut(averyPage);
 
@@ -545,7 +545,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await visit(blakePage, "/dashboard");
         await expectHome(blakePage, blake);
         const seenByBlake = await blakePage.locator("body").innerText();
-        expect([avery.firstName, averyDemoId].filter((text) => seenByBlake.includes(text))).toEqual([]);
+        expect([avery.firstName, averyNumber].filter((text) => seenByBlake.includes(text))).toEqual([]);
 
         // And alone, in a browser that has nothing else.
         const thief = await w.openBrowser();
@@ -556,7 +556,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await ready(thiefPage);
         await expect(thiefPage).toHaveURL(/\/sign-in/);
         const seenByThief = await thiefPage.locator("body").innerText();
-        expect([avery.firstName, averyDemoId].filter((text) => seenByThief.includes(text))).toEqual([]);
+        expect([avery.firstName, averyNumber].filter((text) => seenByThief.includes(text))).toEqual([]);
         await w.closeBrowser(thief);
       },
       { expect: [EXPIRED_TOKEN, { path: "/api/v1/auth/refresh", status: 401 }] },
@@ -653,7 +653,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       await tabTo(() => true, stops);
       expect(stops[0].what).toBe('a "Skip to main content"');
       await page.keyboard.press("Enter");
-      // Past the banner and the brand panel, straight into the page.
+      // Past the header and the brand panel, straight into the page.
       await tabTo(() => true, stops);
       expect(stops[1].insideMain, `after the skip link: ${stops[1].what}`).toBe(true);
       if (stops[1].id !== "sign-in-email") await tabTo((stop) => stop.id === "sign-in-email", stops);

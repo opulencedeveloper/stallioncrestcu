@@ -9,7 +9,7 @@ import SignOutButton from "@/components/dashboard/SignOutButton";
 import Logo from "@/components/shared/Logo";
 import { ROUTES } from "@/constants/routes";
 import { dashboardContent as t } from "@/resources/dashboard";
-import { demoBannerHeightVar, hideIconOnPhones } from "@/theme/tokens";
+import { hideIconOnPhones } from "@/theme/tokens";
 
 // Phase 1A's signed-in top bar. The full MD3 navigation (bottom bar, rail,
 // sidebar and the FAB) arrives with the accounts in Phase 2.
@@ -19,7 +19,7 @@ export default function MemberAppBar() {
       position="sticky"
       color="inherit"
       elevation={0}
-      sx={{ top: `var(${demoBannerHeightVar}, 40px)`, bgcolor: "background.paper", borderBottom: 1, borderColor: "outlineVariant" }}
+      sx={{ top: 0, bgcolor: "background.paper", borderBottom: 1, borderColor: "outlineVariant" }}
     >
       <Container maxWidth="lg">
         <Toolbar disableGutters sx={{ minHeight: 64, gap: { xs: 1, sm: 2 } }}>

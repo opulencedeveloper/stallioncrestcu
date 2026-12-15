@@ -19,6 +19,9 @@ const config = {
   app: {
     name: "Stallion Crest Credit Union",
     shortName: "Stallion Crest",
+    // The safeguard sentence, at the end of every email. Mirrors siteNotice
+    // in src/resources/layout.ts (a test compares them).
+    notice: "Student project. Not a real financial institution.",
     get url() {
       return requireEnv("APP_URL");
     },
@@ -57,16 +60,16 @@ const config = {
     transactionRetries: 5,
     transactionRetryBaseMs: 20,
   },
-  // Demo safeguards (PROJECT_SPEC.md). Never weaken these.
+  // Safeguards (PROJECT_SPEC.md). Never weaken these. Nothing a user sees
+  // says "demo" (owner, 2026-12-15); code names may.
   demo: {
-    bannerText: "Demo project. Not a real bank. No real money.",
     // Prefix 99 is outside every valid ABA range and the number fails the
     // ABA checksum, so it can never be a real bank's (architecture.md D3).
     routingNumber: "990000001",
-    routingLabel: "DEMO",
-    // "DEMO-XXXX-XXXX": letters and digits, never a 9-digit SSN-shaped
-    // number (architecture.md D1).
-    demoIdPrefix: "DEMO",
+    // The Member number, "XXXX-XXXX": letters and digits, never a 9-digit
+    // SSN-shaped number (architecture.md D1). Members from before
+    // 2026-12-15 are stored with this prefix and shown without it.
+    oldDemoIdPrefix: "DEMO-",
     demoIdAlphabet: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
     demoIdGroupLength: 4,
     demoIdGroups: 2,
@@ -145,7 +148,7 @@ const config = {
   // Two-factor sign-in (TOTP, RFC 6238).
   mfa: {
     // Shown in the authenticator app next to the account.
-    issuer: "Stallion Crest (demo)",
+    issuer: "Stallion Crest",
     digits: 6,
     periodSeconds: 30,
     // Codes one step early or late are accepted (clocks differ).

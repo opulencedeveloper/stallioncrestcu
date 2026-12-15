@@ -1,9 +1,8 @@
 import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { demoBannerHeightVar } from "@/theme/tokens";
 import { settle, type Walkthrough } from "./support";
 
 // What a real visitor does, shared by the walkthrough steps: opening pages,
-// following links, filling in the forms, reading the demo inbox.
+// following links, filling in the forms, reading the Inbox.
 
 export const PASSWORD = "violet harbor lantern 42";
 const CODE = /code is (\d{6})/;
@@ -29,14 +28,12 @@ export async function visit(page: Page, path: string) {
 
 export async function ready(page: Page) {
   await page.waitForFunction(
-    (heightVar) => {
-      const hydrated = (el: Element) => Object.keys(el).some((key) => key.startsWith("__reactProps"));
-      return (
-        document.documentElement.style.getPropertyValue(heightVar) !== "" &&
-        [...document.querySelectorAll("form, main button")].every(hydrated)
-      );
+    () => {
+      const hydrated = (el: Element | null) => Boolean(el) && Object.keys(el!).some((key) => key.startsWith("__reactProps"));
+      // The footer line is the last thing in the page, so React has reached it last.
+      return hydrated(document.querySelector("[data-testid=site-notice]")) && [...document.querySelectorAll("form, main button, header button")].every(hydrated);
     },
-    demoBannerHeightVar,
+    undefined,
     { timeout: 60_000 },
   );
   await settle(page);
@@ -110,12 +107,12 @@ export async function fillSignUp(page: Page, person: Person, overrides: Partial<
   await page.getByLabel("Date of birth").fill(overrides.dateOfBirth ?? "1990-04-12");
   await page.getByLabel("Email").fill(overrides.email ?? person.email);
   await page.getByLabel("Phone").fill(overrides.phone ?? "212-555-0142");
-  await page.getByLabel("Street address").fill("100 Demo Street");
+  await page.getByLabel("Street address").fill("100 Example Street");
   await page.getByLabel("City").fill("Springfield");
   await page.getByLabel("State").selectOption("IL");
   await page.getByLabel("ZIP code").fill("62701");
   await page.getByLabel(/^Password/).fill(overrides.password ?? PASSWORD);
-  await page.getByLabel(/I understand this is a demo/).check();
+  await page.getByLabel(/I understand this is a student project/).check();
 }
 
 // Submits the filled-in application and returns what the visitor then sees,
@@ -129,9 +126,9 @@ export async function submitSignUp(page: Page, person: Person) {
   return text.replaceAll(person.email, "[email]").replace(/in \d+ s/, "in N s");
 }
 
-// The demo inbox of this browser, newest message first.
+// The Inbox of this browser, newest message first.
 export async function readInbox(page: Page) {
-  await expect(page).toHaveURL(/\/demo-inbox$/);
+  await expect(page).toHaveURL(/\/inbox$/);
   await expect(page.getByTestId("demo-inbox-text").first()).toBeVisible();
   return page.getByTestId("demo-inbox-text").allInnerTexts();
 }
@@ -153,7 +150,7 @@ export async function submitCode(page: Page, code: string) {
 export async function expectHome(page: Page, person: Person) {
   await expect(page).toHaveURL(/\/dashboard(\?|$)/);
   await expect(page.getByTestId("member-greeting")).toHaveText(`Welcome, ${person.firstName}`);
-  await expect(page.getByTestId("member-demo-id")).toHaveText(/^DEMO-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  await expect(page.getByTestId("member-number")).toHaveText(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
 }
 
 // Split-screen auth layout (MEM-009, design.md §8): brand panel beside the

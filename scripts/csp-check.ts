@@ -1,5 +1,5 @@
 // Loads pages in Chromium and counts CSP violations and console errors.
-//   tsx scripts/csp-check.ts http://localhost:3100 / /about-this-demo /sign-in
+//   tsx scripts/csp-check.ts http://localhost:3100 / /inbox /sign-in
 import { chromium } from "@playwright/test";
 
 async function main() {
@@ -20,9 +20,9 @@ async function main() {
     const before = consoleErrors.length;
     await page.goto(`${base}${path}`, { waitUntil: "networkidle" });
     const violations = await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
-    const banner = await page.getByRole("region", { name: "Demo notice" }).isVisible();
-    const styled = await page.evaluate(() => getComputedStyle(document.querySelector("[data-testid=demo-banner]")!).position);
-    console.log(`${path}: ${violations.length} CSP violations, ${consoleErrors.length - before} console errors, banner visible=${banner}, banner position=${styled}`);
+    const line = await page.getByTestId("site-notice").isVisible();
+    const styled = await page.evaluate(() => getComputedStyle(document.querySelector("[data-testid=site-notice]")!).position);
+    console.log(`${path}: ${violations.length} CSP violations, ${consoleErrors.length - before} console errors, footer line visible=${line}, position=${styled}`);
     for (const v of violations) console.log(`   CSP: ${v}`);
     for (const e of consoleErrors.slice(before)) console.log(`   console: ${e.slice(0, 300)}`);
     total += violations.length + consoleErrors.length - before;

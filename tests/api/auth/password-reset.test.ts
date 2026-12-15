@@ -22,7 +22,7 @@ const inboxText = async (jar: CookieJar) => JSON.stringify((await call(demoInbox
 const resetEmails = () => EmailOutbox.countDocuments({ template: EmailTemplate.PasswordResetCode });
 const otherCode = (code: string) => (code === "000000" ? "111111" : "000000");
 const PAGE_SENTENCE =
-  "If this email belongs to a member, we sent a code. In this demo, the code appears in the demo inbox only in a browser that has signed in to that account before.";
+  "If this email belongs to a member, we sent a code. No real email is sent: the code appears in the Inbox only in a browser that has signed in to that account before.";
 
 describe("asking for a reset code (MEM-005, SEC-012)", () => {
   afterEach(() => void vi.useRealTimers());

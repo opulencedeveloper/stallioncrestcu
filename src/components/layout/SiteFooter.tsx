@@ -4,21 +4,20 @@ import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Logo from "@/components/shared/Logo";
-import { demoNoticeContent, footerContent } from "@/resources/layout";
+import { footerContent } from "@/resources/layout";
 
-// On every page (root layout), with the demo notice (safeguard SAFE-002).
+// Links at the end of every page (root layout). The safeguard line below it
+// is SiteNotice.
 export default function SiteFooter() {
   return (
     <Box
       component="footer"
+      data-screen-only=""
       sx={{ mt: "auto", bgcolor: "surfaceContainer", borderTop: 1, borderColor: "outlineVariant", py: { xs: 4, md: 5 } }}
     >
       <Container maxWidth="lg">
         <Stack spacing={3}>
           <Logo size="small" />
-          <Typography variant="body2" data-testid="footer-demo-notice" sx={{ fontWeight: 600, color: "text.primary" }}>
-            {demoNoticeContent.footer}
-          </Typography>
           <Box component="nav" aria-label={footerContent.linksLabel}>
             <Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", columnGap: 1 }}>
               {footerContent.links.map((link) => (

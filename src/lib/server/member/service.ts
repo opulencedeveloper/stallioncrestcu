@@ -75,14 +75,14 @@ class MemberService {
     return member ? member.securityVersion : null;
   }
 
-  // A new membership application, waiting for its email code. A Demo ID
-  // collision (1 in ~10^12) just draws another one.
+  // A new membership application, waiting for its email code. A Member
+  // number collision (1 in ~10^12) just draws another one.
   async createPending(input: INewMember): Promise<MemberDocument> {
     for (let attempt = 0; ; attempt++) {
       try {
         const member = await Member.create({
           ...input,
-          demoId: this.generateDemoId(),
+          demoId: await this.newMemberNumber(),
           status: MemberStatus.PendingVerification,
           termsAcceptedAt: new Date(),
         });
@@ -142,7 +142,7 @@ class MemberService {
     const now = new Date();
     return Member.create({
       ...input,
-      demoId: this.generateDemoId(),
+      demoId: await this.newMemberNumber(),
       status: MemberStatus.Active,
       termsAcceptedAt: now,
       emailVerifiedAt: now,
@@ -153,14 +153,29 @@ class MemberService {
     await Member.updateOne({ _id: memberId }, { $set: { lastSignInAt: new Date() } });
   }
 
-  // "DEMO-K7QF-2MXP": letters and digits from an alphabet without 0/O/1/I,
+  // As members see it: older records carry a prefix that is no longer shown.
+  memberNumber(member: { demoId: string }) {
+    const { oldDemoIdPrefix } = config.demo;
+    return member.demoId.startsWith(oldDemoIdPrefix) ? member.demoId.slice(oldDemoIdPrefix.length) : member.demoId;
+  }
+
+  // Not one an older record already shows either. The unique index decides
+  // when two sign-ups draw the same number at once.
+  private async newMemberNumber() {
+    for (;;) {
+      const number = this.generateMemberNumber();
+      if (!(await Member.exists({ demoId: `${config.demo.oldDemoIdPrefix}${number}` }))) return number;
+    }
+  }
+
+  // "K7QF-2MXP": letters and digits from an alphabet without 0/O/1/I,
   // never a 9-digit number, so it can't be mistaken for an SSN or ITIN (D1).
-  generateDemoId() {
-    const { demoIdPrefix, demoIdAlphabet, demoIdGroupLength, demoIdGroups } = config.demo;
+  generateMemberNumber() {
+    const { demoIdAlphabet, demoIdGroupLength, demoIdGroups } = config.demo;
     const groups = Array.from({ length: demoIdGroups }, () =>
       Array.from({ length: demoIdGroupLength }, () => demoIdAlphabet[crypto.randomInt(demoIdAlphabet.length)]).join(""),
     );
-    return [demoIdPrefix, ...groups].join("-");
+    return groups.join("-");
   }
 }
 

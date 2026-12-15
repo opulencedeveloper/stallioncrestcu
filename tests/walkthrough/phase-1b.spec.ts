@@ -21,8 +21,8 @@ import { settle, Walkthrough } from "./support";
 // covered by the API tests.
 
 const S = {
-  reset: "Forgot password from sign-in in a known browser: code in the demo inbox, reset, the old password fails, the new one works",
-  unknownBrowser: "The same reset request from a second, unknown browser shows the same page and nothing in its demo inbox",
+  reset: "Forgot password from sign-in in a known browser: code in the Inbox, reset, the old password fails, the new one works",
+  unknownBrowser: "The same reset request from a second, unknown browser shows the same page and nothing in its Inbox",
   wrongReset: "A wrong reset code shows the generic message",
   mfaOn: "Turn two-factor on with the key from the page, save the recovery codes, sign out",
   mfaCode: "Sign in with a code: a wrong code shows an error, pasting a code works",
@@ -43,7 +43,7 @@ const S = {
 const SIGN_IN_FAILURE = "Email or password is incorrect.";
 const RESET_FAILURE = "That code is incorrect or has expired. Check it, or request a new code.";
 const RESET_SENTENCE =
-  "If this email belongs to a member, we sent a code. In this demo, the code appears in the demo inbox only in a browser that has signed in to that account before.";
+  "If this email belongs to a member, we sent a code. No real email is sent: the code appears in the Inbox only in a browser that has signed in to that account before.";
 const NEW_PASSWORD = "quiet orchard compass 58";
 const WRONG_PASSWORD = "not the right password";
 const ROLE_LABELS = { teller: "Teller", support: "Support", compliance_admin: "Compliance admin" };
@@ -100,7 +100,7 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
         knownPage = await requestReset(known, casey.email);
         await expect(known.getByTestId("forgot-sent")).toHaveText(RESET_SENTENCE);
         await w.design(known, "request sent");
-        await known.locator("main").getByRole("link", { name: "Open the demo inbox" }).click();
+        await known.locator("main").getByRole("link", { name: "Open the Inbox" }).click();
         const code = codeIn((await readInbox(known))[0]);
         await w.design(known, "with a reset code");
         await known.getByRole("link", { name: "Back to password reset" }).click();
@@ -127,13 +127,13 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
     );
 
     await w.step(S.unknownBrowser, async () => {
-      await visit(known, "/demo-inbox");
+      await visit(known, "/inbox");
       const before = await readInbox(known);
       // Past the cooldown, so this request really does send a code.
       await known.waitForTimeout(Math.max(0, requestedAt + 61_000 - Date.now()));
       await visit(unknown, "/forgot-password");
       expect(await requestReset(unknown, casey.email)).toBe(knownPage);
-      await unknown.locator("main").getByRole("link", { name: "Open the demo inbox" }).click();
+      await unknown.locator("main").getByRole("link", { name: "Open the Inbox" }).click();
       await expect(unknown.locator("main [aria-busy=false]")).toBeVisible();
       await expect(unknown.getByTestId("demo-inbox-message")).toHaveCount(0);
       await expect(unknown.locator("main")).toContainText("No messages yet.");
@@ -431,8 +431,8 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
         await w.design(first, "two sessions, one alert");
         await first.getByRole("button", { name: "Mark all as read" }).click();
         await expect(alert).toHaveAttribute("data-read", "true");
-        // The new browser isn't told about itself in its demo inbox.
-        await visit(second, "/demo-inbox");
+        // The new browser isn't told about itself in its Inbox.
+        await visit(second, "/inbox");
         await expect(second.locator("main [aria-busy=false]")).toBeVisible();
         await expect(second.getByTestId("demo-inbox-message")).toHaveCount(0);
         await visit(second, "/dashboard");

@@ -130,7 +130,7 @@ class AuthController {
     await this.audit(AuditAction.VerifyEmailSuccess, AuditOutcome.Success, { targetId: member.id });
     return this.completeSignIn(verified, req, {
       redirectTo,
-      description: "Email verified. Welcome to Stallion Crest (demo).",
+      description: "Email verified. Welcome to Stallion Crest.",
       securityVersion: verified.securityVersion,
       isEmailVerification: true,
     });
@@ -188,7 +188,7 @@ class AuthController {
       const response = utils.customResponse({
         status: 200,
         message: MessageResponse.VerifyEmail,
-        description: "Verify your email to continue. Your code is in the demo inbox.",
+        description: "Verify your email to continue. Your code is in the Inbox.",
         data: { email: member.email, resendAvailableInSeconds },
       });
       auth.setInboxCookie(response, inbox.value);

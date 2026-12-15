@@ -45,7 +45,7 @@ export async function joinAs(page: Page, person: Person) {
   await visit(page, "/sign-up");
   await fillSignUp(page, person);
   await submitSignUp(page, person);
-  await page.getByRole("link", { name: "Open the demo inbox" }).click();
+  await page.getByRole("link", { name: "Open the Inbox" }).click();
   const code = codeIn((await readInbox(page))[0]);
   await page.getByRole("link", { name: "Back to email verification" }).click();
   await expect(page).toHaveURL(/\/verify-email$/);
@@ -104,7 +104,7 @@ export async function submitReset(page: Page, code: string, password: string) {
 export async function resetPassword(page: Page, email: string, password: string) {
   await visit(page, "/forgot-password");
   await requestReset(page, email);
-  await page.locator("main").getByRole("link", { name: "Open the demo inbox" }).click();
+  await page.locator("main").getByRole("link", { name: "Open the Inbox" }).click();
   const code = codeIn((await readInbox(page))[0]);
   await page.getByRole("link", { name: "Back to password reset" }).click();
   expect((await submitReset(page, code, password)).status()).toBe(200);

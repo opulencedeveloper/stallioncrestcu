@@ -22,8 +22,6 @@ export const colorTokens = {
   onError: "#FFFFFF",
   success: "#1E6B3A",
   warning: "#8A5300",
-  demoBanner: "#FFE08A",
-  onDemoBanner: "#3D2E00",
 } as const;
 
 // Pairs that must meet WCAG 2.1 AA: 4.5:1 for text, 3:1 for UI parts.
@@ -45,7 +43,6 @@ export const contrastPairs: { fg: keyof typeof colorTokens; bg: keyof typeof col
   { fg: "warning", bg: "surface", min: 4.5 },
   { fg: "outline", bg: "surface", min: 3 },
   { fg: "outline", bg: "surfaceContainer", min: 3 },
-  { fg: "onDemoBanner", bg: "demoBanner", min: 4.5 },
 ];
 
 // 8 px grid: theme.spacing(n) = 8n px.
@@ -60,9 +57,13 @@ export const breakpointTokens = { xs: 0, sm: 600, md: 840, lg: 1200, xl: 1600 } 
 export const minTargetPx = 48;
 
 // Above MUI's app bar 1100, drawer 1200, modal 1300, snackbar 1400 and
-// tooltip 1500, so nothing ever covers the demo banner (design.md §9).
-export const demoBannerZIndex = 1600;
-export const demoBannerHeightVar = "--demo-banner-height";
+// tooltip 1500, so nothing ever covers the footer line (design.md §9).
+export const siteNoticeZIndex = 1600;
+// Two lines of it, for a narrow phone or large text.
+export const siteNoticeHeightPx = 48;
+// 0 except on phones with a bottom navigation (see MuiCssBaseline).
+export const bottomNavHeightVar = "--bottom-nav-height";
+export const bottomNavHeightPx = 80;
 
 // App bar buttons keep their label on one line on phones: the icon goes,
 // not the word.

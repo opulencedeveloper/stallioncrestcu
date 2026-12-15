@@ -35,12 +35,12 @@ class Email {
     return this.send({
       to,
       template: EmailTemplate.VerificationCode,
-      subject: `Your ${config.app.shortName} (demo) verification code`,
+      subject: `Your ${config.app.shortName} verification code`,
       text: [
         `Your verification code is ${code}.`,
         `It expires in ${minutes} minutes. Don't share it with anyone.`,
         "If you didn't start a membership application, you can ignore this message.",
-        `${config.app.shortName} is a demo project. Not a real bank. No real money.`,
+        config.app.notice,
       ].join("\n\n"),
       inboxTokenHash,
     });
@@ -54,12 +54,12 @@ class Email {
     return this.send({
       to,
       template: EmailTemplate.PasswordResetCode,
-      subject: `Your ${config.app.shortName} (demo) password reset code`,
+      subject: `Your ${config.app.shortName} password reset code`,
       text: [
         `Your password reset code is ${code}.`,
         `It expires in ${minutes} minutes. Don't share it with anyone.`,
         "If you didn't ask to reset your password, you can ignore this message. Your password hasn't changed.",
-        `${config.app.shortName} is a demo project. Not a real bank. No real money.`,
+        config.app.notice,
       ].join("\n\n"),
       inboxTokenHash,
     });
@@ -69,8 +69,8 @@ class Email {
     return this.send({
       to,
       template: EmailTemplate.SecurityAlert,
-      subject: `${title} · ${config.app.shortName} (demo)`,
-      text: [body, `${config.app.shortName} is a demo project. Not a real bank. No real money.`].join("\n\n"),
+      subject: `${title} · ${config.app.shortName}`,
+      text: [body, config.app.notice].join("\n\n"),
       inboxTokenHash,
     });
   }
@@ -81,11 +81,11 @@ class Email {
     return this.send({
       to,
       template: EmailTemplate.ExistingMembership,
-      subject: `About your ${config.app.shortName} (demo) membership`,
+      subject: `About your ${config.app.shortName} membership`,
       text: [
         "Someone started a membership application with this email address, which already has a membership.",
         "If it was you, sign in instead. If it wasn't, you don't need to do anything.",
-        `${config.app.shortName} is a demo project. Not a real bank. No real money.`,
+        config.app.notice,
       ].join("\n\n"),
       inboxTokenHash,
     });

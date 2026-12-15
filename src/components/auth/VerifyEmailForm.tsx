@@ -95,7 +95,7 @@ export default function VerifyEmailForm() {
       )}
 
       <Stack spacing={3}>
-        <Button href={ROUTES.DEMO_INBOX} variant="outlined" fullWidth>
+        <Button href={ROUTES.INBOX} variant="outlined" fullWidth>
           {t.openInbox}
         </Button>
         {!knownEmail && (

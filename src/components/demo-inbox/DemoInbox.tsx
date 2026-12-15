@@ -21,7 +21,8 @@ import { DemoInboxMessage } from "@/types/member";
 
 const timeFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
 
-// MEM-010: only the messages for sign-ups started in this browser.
+// MEM-010: messages for sign-ups started in this browser, plus security
+// emails for accounts it has signed in to (D26).
 export default function DemoInbox() {
   const { isLoading, error, sendHttpRequest } = useHttp();
   const isResetting = useStoredValue(RESET_EMAIL_KEY) !== null;

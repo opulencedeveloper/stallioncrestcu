@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import VerifyEmailForm from "@/components/auth/VerifyEmailForm";
+import { describePage } from "@/resources/layout";
 
-export const metadata: Metadata = { title: "Verify your email", description: "Demo project. Enter the code from the demo inbox." };
+export const metadata: Metadata = { title: "Verify your email", description: describePage("Enter the code from the Inbox.") };
 
 export default function VerifyEmailPage() {
   return (

@@ -2,24 +2,24 @@ import Box from "@mui/material/Box";
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { headers } from "next/headers";
-import DemoBanner from "@/components/layout/DemoBanner";
 import SiteFooter from "@/components/layout/SiteFooter";
+import SiteNotice from "@/components/layout/SiteNotice";
 import ClientProvider from "@/components/shared/ClientProvider";
 import SkipLink from "@/components/shared/SkipLink";
 import ThemeRegistry from "@/components/shared/ThemeRegistry";
-import { siteContent } from "@/resources/layout";
+import { describePage, siteContent } from "@/resources/layout";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"], display: "swap" });
 
-// Safeguards: the demo notice is in every title and description, and no
+// Safeguards: the footer line's sentence starts every description, and no
 // page is indexed (SAFE-002, SAFE-005).
 export const metadata: Metadata = {
   title: {
-    default: `${siteContent.fullName}${siteContent.titleSuffix}`,
-    template: `%s · ${siteContent.name}${siteContent.titleSuffix}`,
+    default: siteContent.fullName,
+    template: `%s · ${siteContent.name}`,
   },
-  description: siteContent.description,
-  applicationName: `${siteContent.name} (demo)`,
+  description: describePage("Online banking with simulated accounts and no real money."),
+  applicationName: siteContent.name,
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
   formatDetection: { email: false, address: false, telephone: false },
 };
@@ -41,10 +41,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeRegistry nonce={nonce}>
           <ClientProvider>
             <SkipLink />
-            <DemoBanner />
-            <Box sx={{ display: "flex", flexDirection: "column", minHeight: "calc(100dvh - 40px)" }}>
+            <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100dvh", "@media print": { minHeight: 0 } }}>
               {children}
               <SiteFooter />
+              <SiteNotice />
             </Box>
           </ClientProvider>
         </ThemeRegistry>

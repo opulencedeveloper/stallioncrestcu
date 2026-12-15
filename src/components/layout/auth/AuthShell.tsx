@@ -47,7 +47,7 @@ export default function AuthShell({ children }: ChildrenProps) {
           </Stack>
         </Stack>
         <Typography variant="body2" sx={{ color: "#E8EDF8" }}>
-          Demo project. Not a real bank. No real money.
+          {authBrandContent.note}
         </Typography>
       </Box>
 

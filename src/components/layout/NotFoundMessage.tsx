@@ -17,9 +17,6 @@ export default function NotFoundMessage() {
             <Button href={ROUTES.HOME} variant="contained">
               {t.home}
             </Button>
-            <Button href={ROUTES.ABOUT_DEMO} variant="outlined">
-              {t.about}
-            </Button>
           </Stack>
         </Stack>
       </Container>

@@ -4,7 +4,7 @@ export interface MemberProfile {
   email: string;
   firstName: string;
   lastName: string;
-  demoId: string;
+  memberNumber: string;
   memberSince: string;
 }
 

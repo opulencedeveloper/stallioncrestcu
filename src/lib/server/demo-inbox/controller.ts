@@ -13,7 +13,7 @@ class DemoInboxController {
     return utils.customResponse({
       status: 200,
       message: MessageResponse.Success,
-      description: messages.length ? "Demo inbox messages." : "The demo inbox is empty.",
+      description: messages.length ? "Inbox messages." : "The Inbox is empty.",
       data: { messages },
     });
   }

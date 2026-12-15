@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import type { Browser, BrowserContext, Page, Request, TestInfo } from "@playwright/test";
+import { siteNotice } from "@/resources/layout";
 
 // Shared by every phase walkthrough: a step recorder that writes the results
 // file the report counts from, console and CSP capture,
@@ -23,10 +24,14 @@ export interface DesignResult {
   clippedAmounts: string[];
   fabsChecked: number;
   underFab: string[];
-  bannerCovered: string[];
+  // The footer line, at the top of the page and after scrolling.
+  noticeCovered: string[];
+  // What the phone's bottom navigation would hide at the end of the page.
+  behindBottomNav: string[];
   horizontalOverflowPx: number;
-  // Demo safeguards on the same page: banner wording, footer notice, page
-  // title and noindex meta, and no regulator terms in the visible text.
+  // Safeguards on the same page: the footer line present and visible, the
+  // same sentence in the description, noindex, and neither "demo" nor a
+  // regulator term in the text, title, description or accessible names.
   safeguardProblems: string[];
 }
 
@@ -124,7 +129,7 @@ export class Walkthrough {
     this.write();
   }
 
-  // A separate browser profile: its own cookies, storage and demo inbox.
+  // A separate browser profile: its own cookies, storage and Inbox.
   // `address` is the client address it comes from (D32): different people
   // have different ones, and limits count per address. Documentation range.
   async openBrowser(address?: string): Promise<BrowserContext> {
@@ -341,25 +346,42 @@ function headerProblems(pathname: string, headers: Record<string, string>): stri
   return checks.filter(([, ok]) => !ok).map(([name]) => `${pathname}: ${name} missing`);
 }
 
-const DEMO_BANNER = "Demo project. Not a real bank. No real money.";
 const REGULATOR_TERMS = /\b(FDIC|NCUA)\b|Equal Housing|federally insured|insured by|NCUSIF/i;
 
-async function safeguardProblems(page: Page) {
-  const seen = await page.evaluate(() => ({
-    banner: document.querySelector<HTMLElement>("[data-testid=demo-banner]")?.innerText ?? "",
-    footer: document.querySelector<HTMLElement>("[data-testid=footer-demo-notice]")?.innerText ?? "",
-    robots: [...document.querySelectorAll('meta[name="robots"]')].map((m) => m.getAttribute("content") ?? ""),
-    description: document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "",
-    title: document.title,
-    text: document.body.innerText,
-  }));
-  const term = REGULATOR_TERMS.exec(seen.text)?.[0];
+// Also for pages outside the design checks (printed ones).
+export async function safeguardProblems(page: Page) {
+  const seen = await page.evaluate(() => {
+    const line = document.querySelector<HTMLElement>("[data-testid=site-notice]");
+    const style = line && getComputedStyle(line);
+    const names = [...document.querySelectorAll("*")].flatMap((el) =>
+      ["aria-label", "aria-description", "aria-roledescription", "alt", "title", "placeholder"].map((name) => el.getAttribute(name) ?? ""),
+    );
+    return {
+      line: line?.innerText ?? "",
+      lineVisible: Boolean(line?.checkVisibility({ opacityProperty: true, visibilityProperty: true })),
+      linePx: style ? parseFloat(style.fontSize) : 0,
+      lineButtons: line?.querySelectorAll("button").length ?? 0,
+      robots: [...document.querySelectorAll('meta[name="robots"]')].map((m) => m.getAttribute("content") ?? ""),
+      description: document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "",
+      title: document.title,
+      // textContent too: visually hidden text is read out.
+      text: `${document.body.innerText}\n${[...document.querySelectorAll("main, header, footer, nav, [role=dialog], [role=status], [role=alert]")].map((el) => el.textContent).join("\n")}`,
+      names: names.filter(Boolean),
+    };
+  });
+  const words = [seen.text, seen.title, seen.description, ...seen.names];
+  const found = (pattern: RegExp) => words.map((text) => pattern.exec(text)?.[0]).find(Boolean);
+  const term = found(REGULATOR_TERMS);
+  const demo = words.map((text) => /.{0,20}demo.{0,20}/i.exec(text)?.[0]).find(Boolean);
   return [
-    !seen.banner.includes(DEMO_BANNER) && "banner wording",
-    !(seen.footer.includes("Not a real bank") && seen.footer.includes("No real money")) && "footer notice",
+    seen.line.trim() !== siteNotice && `footer line wording "${seen.line}"`,
+    !seen.lineVisible && "footer line not visible",
+    seen.linePx < 12 && `footer line ${seen.linePx} px`,
+    seen.lineButtons > 0 && "footer line has a button",
     !(seen.robots.length && seen.robots.every((r) => r.includes("noindex"))) && "noindex meta",
-    !seen.title.endsWith("· Demo") && `title "${seen.title}"`,
-    !seen.description.startsWith("Demo project.") && "meta description",
+    !seen.title.includes("Stallion Crest") && `title "${seen.title}"`,
+    !seen.description.startsWith(siteNotice) && "meta description",
+    demo && `the word "demo": "${demo}"`,
     term && `regulator term "${term}"`,
   ].filter((p): p is string => Boolean(p));
 }
@@ -421,17 +443,23 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
       }
     }
 
-    // The demo banner must be on top wherever it is drawn, at the top of
-    // the page and after scrolling.
-    const bannerCovered: string[] = [];
-    const banner = document.querySelector("[data-testid=demo-banner]");
+    // The footer line must be in view and on top, at the top of the page
+    // and after scrolling, also above the phone's bottom navigation.
+    const noticeCovered: string[] = [];
+    const behindBottomNav: string[] = [];
+    const notice = document.querySelector("[data-testid=site-notice]");
+    const bottomNav = document.querySelector("[data-bottom-nav]");
     const probe = (where: string) => {
-      if (!banner) return bannerCovered.push(`${where}: banner missing`);
-      const b = banner.getBoundingClientRect();
-      if (b.top < -0.5 || b.height < 1) return bannerCovered.push(`${where}: banner not in view`);
-      for (const x of [b.left + 4, b.left + b.width / 2, b.right - 4]) {
+      if (!notice) return noticeCovered.push(`${where}: footer line missing`);
+      const b = notice.getBoundingClientRect();
+      if (b.height < 1 || b.top < -0.5 || b.bottom > window.innerHeight + 0.5) return noticeCovered.push(`${where}: footer line not in view`);
+      const range = document.createRange();
+      range.selectNodeContents(notice);
+      const text = range.getBoundingClientRect();
+      if (text.left < 0 || text.right > window.innerWidth) noticeCovered.push(`${where}: footer line cut off`);
+      for (const x of [text.left + 2, text.left + text.width / 2, text.right - 2]) {
         const hit = document.elementFromPoint(x, b.top + b.height / 2);
-        if (!hit || !banner.contains(hit)) bannerCovered.push(`${where}: covered by ${hit ? describe(hit) : "nothing"} at x=${Math.round(x)}`);
+        if (!hit || !notice.contains(hit)) noticeCovered.push(`${where}: covered by ${hit ? describe(hit) : "nothing"} at x=${Math.round(x)}`);
       }
     };
     const scrollY = window.scrollY;
@@ -439,6 +467,18 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
     probe("top");
     window.scrollTo(0, document.documentElement.scrollHeight);
     probe("scrolled");
+    if (bottomNav && visible(bottomNav) && notice) {
+      // Scrolled to the end, the last of the page ends above the footer
+      // line, and the line above the navigation.
+      const nav = bottomNav.getBoundingClientRect();
+      const line = notice.getBoundingClientRect();
+      if (line.bottom > nav.top + 0.5) behindBottomNav.push("footer line");
+      for (const el of [...checked, ...amounts]) {
+        if (bottomNav.contains(el) || el.closest('[role="dialog"]')) continue;
+        const r = el.getBoundingClientRect();
+        if (r.bottom > line.top + 0.5 && r.top < window.innerHeight) behindBottomNav.push(describe(el));
+      }
+    }
     window.scrollTo(0, scrollY);
 
     return {
@@ -448,7 +488,8 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
       clippedAmounts,
       fabsChecked: fabs.length,
       underFab,
-      bannerCovered,
+      noticeCovered,
+      behindBottomNav,
       horizontalOverflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
     };
   }, MIN_TARGET_PX);
@@ -467,7 +508,8 @@ function designProblems(d: DesignResult) {
     d.smallTargets.length && `targets under ${MIN_TARGET_PX} px: ${d.smallTargets.map((t) => `${t.what} ${t.width}x${t.height}`).join(", ")}`,
     d.clippedAmounts.length && `clipped amounts: ${d.clippedAmounts.join(", ")}`,
     d.underFab.length && `under the FAB: ${d.underFab.join(", ")}`,
-    d.bannerCovered.length && `banner: ${d.bannerCovered.join(", ")}`,
+    d.noticeCovered.length && `footer line: ${d.noticeCovered.join(", ")}`,
+    d.behindBottomNav.length && `behind the bottom navigation: ${d.behindBottomNav.join(", ")}`,
     d.safeguardProblems.length && `safeguards: ${d.safeguardProblems.join(", ")}`,
     d.horizontalOverflowPx > 0 && `page scrolls sideways by ${d.horizontalOverflowPx} px`,
   ].filter(Boolean);

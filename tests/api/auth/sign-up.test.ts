@@ -12,17 +12,17 @@ import { EmailTemplate } from "@/lib/server/demo-inbox/enum";
 const PATH = "/api/v1/auth/sign-up";
 
 describe("POST /auth/sign-up (MEM-001, SAFE-006)", () => {
-  it("creates a pending application with a Demo ID and puts a code in this browser's demo inbox", async () => {
+  it("creates a pending application with a Member number and puts a code in this browser's demo inbox", async () => {
     const jar = new CookieJar();
     const input = application();
     const { status, body, res } = await call(signUp, PATH, { method: "POST", body: input, jar });
     expect(status).toBe(201);
-    expect(body.description).toBe("Check the demo inbox for your 6-digit code.");
+    expect(body.description).toBe("Check the Inbox for your 6-digit code.");
     expect(body.data).toEqual({ email: input.email, resendAvailableInSeconds: 60 });
 
     const member = await Member.findOne({ email: input.email }).select("+passwordHash +emailVerification").lean();
     expect(member!.status).toBe("pending_verification");
-    expect(member!.demoId).toMatch(/^DEMO-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    expect(member!.demoId).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
     expect(member!.passwordHash).toMatch(/^\$argon2id\$/);
     expect(JSON.stringify(member)).not.toContain(input.password);
     expect(member).not.toHaveProperty("ssn");

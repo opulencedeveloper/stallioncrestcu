@@ -133,7 +133,8 @@ interface Design {
   clippedAmounts: unknown[];
   fabsChecked: number;
   underFab: unknown[];
-  bannerCovered: unknown[];
+  noticeCovered: unknown[];
+  behindBottomNav: unknown[];
   safeguardProblems: unknown[];
   horizontalOverflowPx: number;
 }
@@ -192,12 +193,12 @@ function summarize() {
     }
   }
   lines.push("", "## Design and safeguard checks per page", "");
-  lines.push("| Run | Page | State | axe violations | Targets checked | Under 48 px | Amounts checked | Clipped | FABs checked | Under FAB | Banner covered | Safeguard problems | Sideways scroll |");
-  lines.push("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+  lines.push("| Run | Page | State | axe violations | Targets checked | Under 48 px | Amounts checked | Clipped | FABs checked | Under FAB | Footer line covered | Behind bottom navigation | Safeguard problems | Sideways scroll |");
+  lines.push("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const { name, data } of present) {
     for (const d of data.steps.flatMap((step) => step.design)) {
       lines.push(
-        `| ${name} | ${d.page} | ${d.state} | ${d.axeViolations.length} | ${d.targetsChecked} | ${d.smallTargets.length} | ${d.amountsChecked} | ${d.clippedAmounts.length} | ${d.fabsChecked} | ${d.underFab.length} | ${d.bannerCovered.length} | ${d.safeguardProblems.length} | ${d.horizontalOverflowPx} px |`,
+        `| ${name} | ${d.page} | ${d.state} | ${d.axeViolations.length} | ${d.targetsChecked} | ${d.smallTargets.length} | ${d.amountsChecked} | ${d.clippedAmounts.length} | ${d.fabsChecked} | ${d.underFab.length} | ${d.noticeCovered.length} | ${d.behindBottomNav.length} | ${d.safeguardProblems.length} | ${d.horizontalOverflowPx} px |`,
       );
     }
   }

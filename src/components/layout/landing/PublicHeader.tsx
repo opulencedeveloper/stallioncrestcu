@@ -19,9 +19,9 @@ import { useState } from "react";
 import Logo from "@/components/shared/Logo";
 import { ROUTES } from "@/constants/routes";
 import { headerContent } from "@/resources/layout";
-import { demoBannerHeightVar } from "@/theme/tokens";
+import { siteNoticeHeightPx } from "@/theme/tokens";
 
-// Sticky public top bar, below the demo banner (design.md §1, §7). Under
+// Sticky public top bar (design.md §1, §7). Under
 // `md` the links move into a drawer.
 export default function PublicHeader() {
   const [open, setOpen] = useState(false);
@@ -31,7 +31,7 @@ export default function PublicHeader() {
       position="sticky"
       color="inherit"
       elevation={0}
-      sx={{ top: `var(${demoBannerHeightVar}, 40px)`, bgcolor: "background.paper", borderBottom: 1, borderColor: "outlineVariant" }}
+      sx={{ top: 0, bgcolor: "background.paper", borderBottom: 1, borderColor: "outlineVariant" }}
     >
       <Container maxWidth="lg">
         <Toolbar disableGutters sx={{ minHeight: 64, gap: 2 }}>
@@ -73,7 +73,7 @@ export default function PublicHeader() {
         anchor="right"
         open={open}
         onClose={() => setOpen(false)}
-        slotProps={{ paper: { sx: { width: 300, pt: `var(${demoBannerHeightVar}, 40px)` } } }}
+        slotProps={{ paper: { sx: { width: 300, pb: `${siteNoticeHeightPx}px` } } }}
       >
         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", px: 2, py: 1 }}>
           <Typography variant="h5" component="h2">

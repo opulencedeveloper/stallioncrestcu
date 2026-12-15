@@ -2,19 +2,17 @@
 
 import { createTheme } from "@mui/material/styles";
 import NextLink from "next/link";
-import { breakpointTokens, colorTokens as c, demoBannerHeightVar, minTargetPx, shapeTokens, spacingUnit } from "./tokens";
+import { breakpointTokens, colorTokens as c, bottomNavHeightPx, bottomNavHeightVar, minTargetPx, shapeTokens, siteNoticeHeightPx, spacingUnit } from "./tokens";
 
 declare module "@mui/material/styles" {
   interface Palette {
     tertiary: Palette["primary"];
-    demoBanner: { main: string; contrastText: string };
     surfaceContainer: string;
     outline: string;
     outlineVariant: string;
   }
   interface PaletteOptions {
     tertiary?: PaletteOptions["primary"];
-    demoBanner?: { main: string; contrastText: string };
     surfaceContainer?: string;
     outline?: string;
     outlineVariant?: string;
@@ -50,7 +48,6 @@ export const theme = createTheme({
     background: { default: c.surface, paper: c.surface },
     text: { primary: c.onSurface, secondary: c.onSurfaceVariant },
     divider: c.outlineVariant,
-    demoBanner: { main: c.demoBanner, contrastText: c.onDemoBanner },
     surfaceContainer: c.surfaceContainer,
     outline: c.outline,
     outlineVariant: c.outlineVariant,
@@ -77,9 +74,17 @@ export const theme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: {
-        // Anchors and keyboard focus stop below the sticky demo banner and
-        // app bar instead of under them.
-        html: { scrollPaddingTop: `calc(var(${demoBannerHeightVar}, 40px) + 72px)` },
+        // Anchors and keyboard focus stop below the sticky app bar and above
+        // the footer line and bottom navigation instead of under them.
+        html: {
+          [bottomNavHeightVar]: "0px",
+          scrollPaddingTop: 72,
+          scrollPaddingBottom: `calc(var(${bottomNavHeightVar}) + ${siteNoticeHeightPx + 8}px)`,
+        },
+        [`@media (max-width: ${breakpointTokens.sm - 0.05}px)`]: {
+          "html:has([data-bottom-nav])": { [bottomNavHeightVar]: `${bottomNavHeightPx}px` },
+        },
+        "@media print": { "[data-screen-only]": { display: "none !important" } },
         // Money and other figures line up in columns.
         "[data-amount], .tabular": { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
         "@media (prefers-reduced-motion: reduce)": {

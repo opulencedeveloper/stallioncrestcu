@@ -11,11 +11,11 @@ export function application(overrides: Record<string, unknown> = {}) {
   counter += 1;
   return {
     firstName: "Avery",
-    lastName: "Demo",
+    lastName: "Sample",
     email: `member${counter}.${Date.now()}@example.com`,
     password: "correct horse battery staple",
     dateOfBirth: "1990-04-12",
-    address: { line1: "100 Demo Street", city: "Springfield", state: "IL", zip: "62701" },
+    address: { line1: "100 Example Street", city: "Springfield", state: "IL", zip: "62701" },
     phone: "212-555-0142",
     acceptTerms: true,
     ...overrides,

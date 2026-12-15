@@ -12,7 +12,6 @@ import { STAFF_API } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
 import { staffHomeContent as t } from "@/resources/staff";
-import { demoBannerHeightVar } from "@/theme/tokens";
 
 // The staff console's top bar. Its menu arrives with the first tools.
 export default function StaffAppBar() {
@@ -29,7 +28,7 @@ export default function StaffAppBar() {
       position="sticky"
       color="inherit"
       elevation={0}
-      sx={{ top: `var(${demoBannerHeightVar}, 40px)`, bgcolor: "background.paper", borderBottom: 1, borderColor: "outlineVariant" }}
+      sx={{ top: 0, bgcolor: "background.paper", borderBottom: 1, borderColor: "outlineVariant" }}
     >
       <Container maxWidth="lg">
         <Toolbar disableGutters sx={{ minHeight: 64, gap: { xs: 1, sm: 2 } }}>

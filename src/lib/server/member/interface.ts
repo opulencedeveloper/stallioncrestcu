@@ -2,8 +2,8 @@ import { HydratedDocument } from "mongoose";
 import { IMfa } from "../mfa/interface";
 import { MemberStatus } from "./enum";
 
-// Fake data only (PROJECT_SPEC.md safeguards): every field is labeled demo
-// data in the UI, and there is no SSN field at all (D1).
+// Fake data only (PROJECT_SPEC.md safeguards): the sign-up page asks
+// for made-up details, and there is no SSN field at all (D1).
 export interface IMemberAddress {
   line1: string;
   city: string;
@@ -34,7 +34,7 @@ export interface IMember {
   firstName: string;
   lastName: string;
   demoId: string;
-  // "YYYY-MM-DD", demo data.
+  // "YYYY-MM-DD", made up.
   dateOfBirth: string;
   address: IMemberAddress;
   // "XXX-555-01XX", a fictional number.
@@ -70,6 +70,6 @@ export interface IMemberProfileDto {
   email: string;
   firstName: string;
   lastName: string;
-  demoId: string;
+  memberNumber: string;
   memberSince: string;
 }

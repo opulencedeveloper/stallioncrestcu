@@ -11,7 +11,7 @@ export const securityContent = {
   mfaLoading: "Loading two-factor settings",
   mfaOn: "On",
   mfaOff: "Off",
-  mfaOffBody: "Add a code from an authenticator app to your sign-in. It is optional in this demo.",
+  mfaOffBody: "Add a code from an authenticator app to your sign-in. It is optional.",
   mfaOnBody: (left: number) => `Signing in asks for a code from your app. ${left} recovery ${left === 1 ? "code" : "codes"} left.`,
   turnOn: "Turn on two-factor",
   turnOff: "Turn off two-factor",

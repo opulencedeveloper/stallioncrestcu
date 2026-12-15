@@ -14,7 +14,7 @@ import {
 } from "./interface";
 
 // Today minus `years`, as "YYYY-MM-DD" (UTC is close enough for an age check
-// on demo data).
+// on made-up data).
 function isoDateYearsAgo(years: number) {
   const date = new Date();
   date.setUTCFullYear(date.getUTCFullYear() - years);
@@ -56,7 +56,7 @@ class AuthValidator extends BaseValidator {
       "any.required": "Password is required",
     });
 
-  // Demo data only; members must be adults.
+  // Made-up data only; members must be adults.
   private dateOfBirthField = Joi.string()
     .pattern(/^\d{4}-\d{2}-\d{2}$/)
     .custom((value: string, helpers) => {
@@ -73,7 +73,7 @@ class AuthValidator extends BaseValidator {
       "string.empty": "Date of birth is required",
       "string.pattern.base": "Enter the date as YYYY-MM-DD",
       "date.invalid": "Enter a real date",
-      "date.tooYoung": `You must be at least ${config.demo.minAgeYears} (demo data)`,
+      "date.tooYoung": `You must be at least ${config.demo.minAgeYears}`,
       "date.tooOld": "Enter a date within the last 120 years",
       "any.required": "Date of birth is required",
     });
@@ -139,8 +139,8 @@ class AuthValidator extends BaseValidator {
     address: this.addressSchema,
     phone: this.phoneField,
     acceptTerms: Joi.boolean().valid(true).required().messages({
-      "any.only": "Confirm that this is a demo and every detail is fake",
-      "any.required": "Confirm that this is a demo and every detail is fake",
+      "any.only": "Confirm that this is a student project and every detail is made up",
+      "any.required": "Confirm that this is a student project and every detail is made up",
     }),
   });
 
