@@ -437,8 +437,8 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
         await visit(second, "/dashboard");
         await expectHome(second, ellis);
 
-        await first.getByRole("button", { name: "Sign out other devices" }).click();
-        await expect(first.getByTestId("sessions-notice")).toHaveText("Your other devices were signed out.");
+        await first.getByRole("button", { name: "Sign out and forget other browsers" }).click();
+        await expect(first.getByTestId("sessions-notice")).toHaveText("Other browsers were signed out and forgotten. The next time one signs in, it counts as new.");
         await expect(first.getByTestId("session-item")).toHaveCount(1);
         await memberNav(second).getByRole("link", { name: "Security" }).click();
         await expectSignedOut(second);

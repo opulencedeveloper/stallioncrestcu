@@ -53,7 +53,7 @@ class SessionController {
     return utils.customResponse({
       status: 200,
       message: MessageResponse.Success,
-      description: "Your other devices were signed out.",
+      description: "Other browsers were signed out and forgotten. The next time one signs in, it counts as new.",
       data: { sessionsEnded },
     });
   }

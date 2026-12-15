@@ -39,9 +39,10 @@ export const securityContent = {
   lastUsed: "Last used",
   signOutThis: "Sign out",
   signOutOne: (label: string) => `Sign out ${label}`,
-  signOutOthers: "Sign out other devices",
+  signOutOthers: "Sign out and forget other browsers",
+  signOutOthersHint: "Every other browser is signed out and forgotten, also one that already signed out. The next time one signs in, it counts as new.",
   signedOutOne: "That device was signed out.",
-  signedOutOthers: "Your other devices were signed out.",
+  signedOutOthers: "Other browsers were signed out and forgotten. The next time one signs in, it counts as new.",
 
   alertsTitle: "Security alerts",
   alertsIntro: "New devices, locks, and changes to your password or two-factor sign-in.",

@@ -647,7 +647,7 @@ test("phase 2 walkthrough", async ({ browser }, info) => {
         expect(waiting).toMatch(/^\d{6}$/);
         await visit(member, "/security");
         await expect(member.getByTestId("alerts-list")).toContainText("New sign-in from");
-        await member.getByRole("button", { name: "Sign out other devices" }).click();
+        await member.getByRole("button", { name: "Sign out and forget other browsers" }).click();
         await expect(member.getByTestId("sessions-notice")).toBeVisible();
 
         await refused(thief, waiting);

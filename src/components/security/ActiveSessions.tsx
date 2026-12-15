@@ -113,11 +113,15 @@ export default function ActiveSessions() {
           ))}
         </Box>
       )}
-      {sessions && sessions.length > 1 && (
-        <Button variant="contained" onClick={endOthers} disabled={isLoading} sx={{ alignSelf: { sm: "flex-start" } }}>
+      {/* Always here: a browser that signed out is not in the list, but stays known until it is forgotten (D26). */}
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 1, alignItems: { sm: "flex-start" } }}>
+        <Typography variant="body2" color="textSecondary">
+          {t.signOutOthersHint}
+        </Typography>
+        <Button variant="contained" onClick={endOthers} disabled={isLoading}>
           {t.signOutOthers}
         </Button>
-      )}
+      </Box>
     </SecuritySection>
   );
 }

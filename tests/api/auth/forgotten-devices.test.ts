@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as refresh } from "@/app/api/v1/auth/refresh/route";
+import { POST as signOut } from "@/app/api/v1/auth/sign-out/route";
 import { GET as demoInbox } from "@/app/api/v1/demo-inbox/route";
 import { GET as me } from "@/app/api/v1/members/me/route";
 import { DELETE as revoke } from "@/app/api/v1/sessions/[id]/route";
@@ -76,6 +77,20 @@ describe("a browser stops being known when the member locks it out (D26, MEM-005
     await tryToTakeItBack(thief, email);
     expect((await signInWith(email, password, owner)).status).toBe(200);
     expect(await newDeviceAlerts()).toBe(1); // the member's own browser stayed known
+  });
+
+  it("a browser that already signed out is forgotten too, with no other session in the list", async () => {
+    const { owner, thief, email, password } = await stolenPassword();
+    expect((await call(signOut, "/api/v1/auth/sign-out", { method: "POST", jar: thief })).status).toBe(200);
+    expect(await sessionsOf(owner)).toHaveLength(1);
+    expect(await Device.countDocuments()).toBe(2); // signing out alone leaves it known
+    const answer = await signOutOthers(owner);
+    expect([answer.status, answer.body.description]).toEqual([200, "Other browsers were signed out and forgotten. The next time one signs in, it counts as new."]);
+    expect(answer.body.data).toEqual({ sessionsEnded: 0 });
+    expect(await Device.countDocuments()).toBe(1);
+    await tryToTakeItBack(thief, email);
+    await signInWith(email, password, thief);
+    expect(await newDeviceAlerts()).toBe(2);
   });
 
   it("the browser doing the reset stays known, and an unknown one doesn't become known by it", async () => {
