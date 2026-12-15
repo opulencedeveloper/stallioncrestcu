@@ -14,7 +14,7 @@ Environment: git 2.54.0, Docker 29.10.1, Node 22.16.0, npm 11.7.0, gitleaks 8.30
 - Task 11: `scripts/seed.ts` written (2 verified demo members, refuses `_test`/`_walkthrough`, never prints credentials). Guard checked; not yet run (see below).
 - Task 12: 268 Vitest unit + API tests pass; money snapshot before/after matches (dev DB: 0 journals, 0 accounts).
 - Tasks 13–15 harness written: `scripts/reset-walkthrough-db.ts`, `playwright.config.ts`, `tests/walkthrough/{support,phase-1a.spec,global-setup}.ts`, `scripts/walkthrough.ts` (dev + prod × phone slow 3G + desktop, plus a tablet design pass), `scripts/speed.ts`.
-- Speed (first measurement, production, phone first visit, Lighthouse 12.8.2 default mobile profile): applied throttling LCP 1404 ms (/) and 1373 ms (/sign-in), met; Lighthouse's simulated estimate 2926 ms and 3090 ms, missed (its model counts all script chunks started before LCP; observed unthrottled LCP = FCP = 158 ms). API p95 still to be re-measured (one run got 429s from the 600/15 min limit; the script now refuses such runs).
+- Speed (docs/qa/2026-12-15T01-06-59Z-phase-1a-speed/, production, phone 390×844 first visit, Lighthouse 12.8.2 default mobile profile: slow 4G, 4× CPU): applied throttling LCP 1397 ms (/) and 1357 ms (/sign-in), target met; Lighthouse's simulated estimate 2919 ms and 3071 ms, missed (its model counts every script chunk started before LCP; observed unthrottled LCP = FCP = 158 ms). API GET /api/v1/members/me: 400 requests, 0 non-2xx, p50 26.9 ms, p95 38 ms, p99 46 ms.
 
 ## Waiting on the owner
 1. Approve running `npm run db:reset-walkthrough` (empties only the `_walkthrough` database; the auto-mode classifier stopped it). Every walkthrough run needs it.
@@ -23,7 +23,7 @@ Environment: git 2.54.0, Docker 29.10.1, Node 22.16.0, npm 11.7.0, gitleaks 8.30
 ## Continue from here
 1. `npm run seed` (dev database) once the seed variables exist.
 2. `npm run walkthrough`; fix any failed step (failing test first), rerun until 0 failed steps in all 4 required runs; check every file in the new `docs/qa/<timestamp>-phase-1a/` for secrets before staging.
-3. `npm run speed -- --out docs/qa/<timestamp>-phase-1a-speed` (at least 15 min after the last speed run).
+3. Speed is measured; re-run `npm run speed` only if pages change (at least 15 min after the last run).
 4. feature_list.json: set `passes: true` only for entries whose tests and walkthrough steps all pass.
 5. Final Phase 1A report (versions, init.sh output, test counts, walkthrough table, design checks per size, speed with profile, money snapshots, console/CSP counts, passing feature ids, anything partial), commit, push, STOP. Phase 1B starts only after the owner reviews 1A.
 

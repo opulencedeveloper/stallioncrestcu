@@ -1,0 +1,106 @@
+{
+  "startedAt": "2026-12-15T01:07:01.499Z",
+  "endedAt": "2026-12-15T01:10:30.730Z",
+  "build": "production (next build + next start)",
+  "machine": "darwin arm64, Node v22.16.0",
+  "pages": {
+    "profile": {
+      "name": "Lighthouse default mobile profile (slow 4G, 4× CPU slowdown)",
+      "lighthouseVersion": "12.8.2",
+      "throttling": {
+        "rttMs": 150,
+        "throughputKbps": 1638.4,
+        "requestLatencyMs": 562.5,
+        "downloadThroughputKbps": 1474.5600000000002,
+        "uploadThroughputKbps": 675,
+        "cpuSlowdownMultiplier": 4
+      },
+      "screen": "390×844 at 3×",
+      "userAgent": "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36"
+    },
+    "results": [
+      {
+        "method": "simulate",
+        "page": "/",
+        "runs": 3,
+        "lcpMs": 2919,
+        "fcpMs": 914,
+        "tbtMs": 5,
+        "cls": 0,
+        "ttfbMs": 30,
+        "transferKb": 289,
+        "performanceScore": 95,
+        "lcpRunsMs": [
+          2840,
+          2919,
+          2923
+        ],
+        "meetsTarget": false
+      },
+      {
+        "method": "simulate",
+        "page": "/sign-in",
+        "runs": 3,
+        "lcpMs": 3071,
+        "fcpMs": 913,
+        "tbtMs": 4,
+        "cls": 0,
+        "ttfbMs": 17,
+        "transferKb": 323,
+        "performanceScore": 94,
+        "lcpRunsMs": [
+          3072,
+          3071,
+          3069
+        ],
+        "meetsTarget": false
+      },
+      {
+        "method": "devtools",
+        "page": "/",
+        "runs": 3,
+        "lcpMs": 1397,
+        "fcpMs": 1397,
+        "tbtMs": 0,
+        "cls": 0,
+        "ttfbMs": 563,
+        "transferKb": 289,
+        "performanceScore": 100,
+        "lcpRunsMs": [
+          1397,
+          1387,
+          1411
+        ],
+        "meetsTarget": true
+      },
+      {
+        "method": "devtools",
+        "page": "/sign-in",
+        "runs": 3,
+        "lcpMs": 1357,
+        "fcpMs": 1357,
+        "tbtMs": 0,
+        "cls": 0,
+        "ttfbMs": 563,
+        "transferKb": 323,
+        "performanceScore": 100,
+        "lcpRunsMs": [
+          1359,
+          1357,
+          1342
+        ],
+        "meetsTarget": true
+      }
+    ]
+  },
+  "api": {
+    "endpoint": "GET /api/v1/members/me (signed in: JWT check + session lookup + member read)",
+    "requests": 400,
+    "non2xx": 0,
+    "connections": 10,
+    "p50Ms": 26.9,
+    "p95Ms": 38,
+    "p99Ms": 46,
+    "maxMs": 58.6
+  }
+}
