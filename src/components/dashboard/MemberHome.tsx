@@ -11,6 +11,7 @@ import HideBalancesButton from "@/components/accounts/HideBalancesButton";
 import MemberPage from "@/components/dashboard/MemberPage";
 import RecentTransactions from "@/components/dashboard/RecentTransactions";
 import LoadError from "@/components/shared/LoadError";
+import MoveMoneyButton from "@/components/shared/MoveMoneyButton";
 import { useAccounts } from "@/hooks/useAccounts";
 import { useMemberProfile } from "@/hooks/useMemberProfile";
 import { dashboardContent as t } from "@/resources/dashboard";
@@ -24,8 +25,9 @@ export default function MemberHome() {
   return (
     <MemberPage>
       {profileError && <LoadError message={profileError} onRetry={loadProfile} />}
-      {profile ? (
-        <Stack spacing={1}>
+      <Stack direction="row" useFlexGap sx={{ justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 2 }}>
+        {profile ? (
+        <Stack spacing={1} sx={{ minWidth: 0 }}>
           <Typography variant="h1" data-testid="member-greeting" sx={{ overflowWrap: "anywhere" }}>
             {t.greeting(profile.firstName)}
           </Typography>
@@ -38,13 +40,15 @@ export default function MemberHome() {
         </Stack>
       ) : (
         !profileError && (
-          <Stack spacing={1} role="status" aria-label={t.loading} aria-busy="true">
+          <Stack spacing={1} role="status" aria-label={t.loading} aria-busy="true" sx={{ flex: "1 1 280px" }}>
             <Skeleton variant="text" sx={{ fontSize: "2rem", maxWidth: 360 }} />
             <Skeleton variant="text" sx={{ maxWidth: 280 }} />
             <Skeleton variant="text" sx={{ maxWidth: 220 }} />
           </Stack>
         )
       )}
+        <MoveMoneyButton />
+      </Stack>
 
       <Stack component="section" spacing={2} aria-labelledby="accounts-title">
         <Stack direction="row" useFlexGap sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>

@@ -5,6 +5,7 @@ export const ACCOUNT_API = {
   TRANSACTIONS: (id: string) => `/accounts/${encodeURIComponent(id)}/transactions`,
   STATEMENTS: (id: string) => `/accounts/${encodeURIComponent(id)}/statements`,
   STATEMENT: (id: string, period: string) => `/accounts/${encodeURIComponent(id)}/statements/${encodeURIComponent(period)}`,
+  OVERDRAFT_PROTECTION: (id: string) => `/accounts/${encodeURIComponent(id)}/overdraft-protection`,
 } as const;
 
 // A plain link, not useHttp (CONVENTIONS.md §11): the full address.

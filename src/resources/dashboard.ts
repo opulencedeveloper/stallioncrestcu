@@ -14,13 +14,14 @@ export const dashboardContent = {
   retry: "Try again",
 };
 
-// Only what exists (PROJECT_SPEC.md): no transfers, cards or menus yet.
+// Only what exists (PROJECT_SPEC.md): no cards, bills or menus yet.
 export const memberNavContent = {
   label: "Main",
   homeLabel: "Stallion Crest home",
   items: {
     home: { label: "Home", href: ROUTES.DASHBOARD },
     accounts: { label: "Accounts", href: ROUTES.ACCOUNTS },
+    moveMoney: { label: "Move money", href: ROUTES.MOVE_MONEY },
     security: { label: "Security", href: ROUTES.SECURITY },
   },
 };

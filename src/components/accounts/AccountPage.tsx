@@ -9,12 +9,14 @@ import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import HoldAmount from "@/components/accounts/HoldAmount";
+import OverdraftProtection from "@/components/accounts/OverdraftProtection";
 import Transactions from "@/components/accounts/Transactions";
 import MemberPage from "@/components/dashboard/MemberPage";
 import NotFoundMessage from "@/components/layout/NotFoundMessage";
 import Amount from "@/components/shared/Amount";
 import BackLink from "@/components/shared/BackLink";
 import LoadError from "@/components/shared/LoadError";
+import MoveMoneyButton from "@/components/shared/MoveMoneyButton";
 import { ACCOUNT_API } from "@/constants/account";
 import { ROUTES } from "@/constants/routes";
 import { useAccountData } from "@/hooks/useAccountData";
@@ -39,6 +41,7 @@ export default function AccountPage({ accountId }: AccountIdProps) {
               {accountNames[account.type]} <span className="tabular">{account.maskedNumber}</span>
             </Typography>
             {account.status !== AccountStatus.Open && <Chip label={statusNames[account.status]} />}
+            <MoveMoneyButton />
           </Stack>
         )}
       </Stack>
@@ -84,6 +87,7 @@ export default function AccountPage({ accountId }: AccountIdProps) {
               </Stack>
             </CardContent>
           </Card>
+          {account.overdraftProtection !== null && <OverdraftProtection accountId={accountId} isOn={account.overdraftProtection} />}
           <Transactions accountId={accountId} />
         </>
       )}

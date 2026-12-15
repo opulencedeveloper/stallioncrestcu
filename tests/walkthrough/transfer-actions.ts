@@ -1,0 +1,111 @@
+import { execFileSync } from "node:child_process";
+import { expect, type Page, type Response } from "@playwright/test";
+import { formatCents } from "@/utils/money";
+import { memberNav } from "./actions";
+import { settle } from "./support";
+
+// What a member does to move money, and what they should see.
+
+export type Kind = "internal" | "p2p";
+export const TITLES: Record<Kind, string> = { internal: "Between my accounts", p2p: "To another member" };
+const SENT: Record<Kind, string> = { internal: "Money moved", p2p: "Money sent" };
+export const MONEY_POST = /\/api\/v1\/transfers\/(internal|member)$/;
+
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+export const expectTitle = (page: Page, text: string) => expect(title(page)).toHaveText(text);
+
+export async function openMoveMoney(page: Page, kind: Kind) {
+  await memberNav(page).getByRole("link", { name: "Move money" }).click();
+  await expectTitle(page, "Move money");
+  await page.getByRole("button", { name: TITLES[kind] }).click();
+  await expectTitle(page, TITLES[kind]);
+  await expect(page.locator("#transfer-amount")).toBeVisible();
+  await settle(page);
+}
+
+export interface Details {
+  from?: "Checking" | "Savings";
+  to?: "Checking" | "Savings";
+  recipient?: string;
+  amount?: string;
+  note?: string;
+}
+
+async function choose(page: Page, id: string, name: string) {
+  const option = page.locator(`#transfer-${id} option`, { hasText: name });
+  await page.locator(`#transfer-${id}`).selectOption((await option.getAttribute("value"))!);
+}
+
+export async function fillDetails(page: Page, { from, to, recipient, amount, note }: Details) {
+  if (from) await choose(page, "fromId", from);
+  if (to) await choose(page, "toId", to);
+  if (recipient !== undefined) await page.locator("#transfer-recipient").fill(recipient);
+  if (amount !== undefined) await page.locator("#transfer-amount").fill(amount);
+  if (note !== undefined) await page.locator("#transfer-note").fill(note);
+}
+
+export const pressReview = (page: Page) => page.getByRole("button", { name: "Review", exact: true }).click();
+
+export async function review(page: Page, details: Details) {
+  await fillDetails(page, details);
+  await pressReview(page);
+  await expectTitle(page, "Review your transfer");
+  await settle(page);
+}
+
+// The list on review and done: what is on screen, by its label.
+export async function summary(page: Page): Promise<Record<string, string>> {
+  return Object.fromEntries(
+    await page.getByTestId("transfer-summary").locator("> div").evaluateAll((rows) => rows.map((row) => [row.querySelector("dt")!.textContent, row.querySelector("dd")!.textContent])),
+  );
+}
+
+export async function expectDone(page: Page, kind: Kind) {
+  await expectTitle(page, SENT[kind]);
+  await expect(page.getByTestId("transfer-reference")).toHaveText(/^[A-Z0-9-]{8,}$/);
+  await settle(page);
+  return page.getByTestId("transfer-reference").innerText();
+}
+
+// Presses the button on the review step. Returns the reference.
+export async function send(page: Page, kind: Kind) {
+  await page.getByTestId("transfer-send").click();
+  return expectDone(page, kind);
+}
+
+export async function transfer(page: Page, kind: Kind, details: Details) {
+  await openMoveMoney(page, kind);
+  await review(page, details);
+  return send(page, kind);
+}
+
+export const errorAt = (page: Page, field: string) => page.locator(`#transfer-${field}-helper-text`);
+
+export async function expectAvailable(page: Page, cents: Record<"checking" | "savings", number>) {
+  await memberNav(page).getByRole("link", { name: "Home" }).click();
+  for (const [type, amount] of Object.entries(cents)) await expect(page.getByTestId(`account-${type}`).getByTestId("available")).toHaveText(formatCents(amount));
+}
+
+// Still the page that was loaded at the start: nothing reloaded it.
+export const markPage = (page: Page) => page.evaluate(() => void ((window as unknown as { marked: boolean }).marked = true));
+export const isMarked = (page: Page) => page.evaluate(() => Boolean((window as unknown as { marked?: boolean }).marked));
+
+// Through holdService in the walkthrough database; there is no route.
+export function setHold(email: string, type: "checking" | "savings", cents?: number) {
+  execFileSync("npm", ["run", "--silent", "db:walkthrough-hold"], { env: { ...process.env, WALKTHROUGH_HOLD: JSON.stringify({ email, type, cents }) } });
+}
+
+// Everything the API and the pages gave this person.
+export function listen(page: Page) {
+  const seen: string[] = [];
+  const reading: Promise<unknown>[] = [];
+  page.on("response", (response: Response) => {
+    const { pathname } = new URL(response.url());
+    const isPage = response.request().isNavigationRequest();
+    if (pathname.startsWith("/api/v1/") || isPage) reading.push(response.text().then((text) => seen.push(text), () => undefined));
+  });
+  return async () => {
+    await Promise.all(reading);
+    return seen.join("\n");
+  };
+}

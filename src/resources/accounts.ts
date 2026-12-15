@@ -51,6 +51,12 @@ export const accountsContent = {
   retry: "Try again",
   allAccounts: "All accounts",
   statements: "Statements",
+  overdraftTitle: "Overdraft protection",
+  overdraftBody:
+    "When you send money to another member from this account and it doesn't have enough, exactly the missing amount moves from your savings first. There is no fee. If your savings can't cover it, nothing moves. It doesn't apply to transfers between your own accounts.",
+  overdraftSwitch: "Use my savings when checking is short",
+  overdraftOn: "Overdraft protection is on.",
+  overdraftOff: "Overdraft protection is off.",
 };
 
 export const transactionsContent = {

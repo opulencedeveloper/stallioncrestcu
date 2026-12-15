@@ -53,7 +53,7 @@ export function abandonReads() {
   reads = new AbortController();
 }
 
-function send({ url, method, params, body }: HttpRequestConfig) {
+function send({ url, method, params, body, headers }: HttpRequestConfig) {
   return axios.request<ApiBody>({
     url: `${API_PREFIX}${url}`,
     method,
@@ -61,6 +61,7 @@ function send({ url, method, params, body }: HttpRequestConfig) {
     data: body,
     signal: WRITE_METHODS.includes(method) ? undefined : reads.signal,
     headers: {
+      ...headers,
       "Content-Type": "application/json",
       ...(WRITE_METHODS.includes(method) && { [CSRF.HEADER]: readCsrfToken() ?? "" }),
     },
@@ -76,7 +77,7 @@ export const useHttp = () => {
   const pathname = usePathname();
 
   const sendHttpRequest = useCallback(
-    async ({ requestConfig, successRes, errorRes }: HttpRequestConfigProps) => {
+    async ({ requestConfig, successRes, errorRes, noAnswer }: HttpRequestConfigProps) => {
       setError(null);
       setIsLoading(true);
       try {
@@ -95,6 +96,7 @@ export const useHttp = () => {
         if (isCancel(caught)) return;
         const failure = isAxiosError<ApiBody>(caught) ? caught : null;
         if (errorRes && failure?.response && errorRes(failure.response) === false) return;
+        if (noAnswer && failure && !failure.response && noAnswer() === false) return;
 
         let message = "Something went wrong. Please try again.";
         if (failure?.code === "ERR_NETWORK" || failure?.code === "ECONNABORTED") {

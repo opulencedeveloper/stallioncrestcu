@@ -1,4 +1,4 @@
-// npm run walkthrough [-- --phase 2] [-- --run dev-desktop] [-- --spec 2]
+// npm run walkthrough [-- --phase 3] [-- --run dev-desktop] [-- --spec 3]
 //
 // The phase walkthrough in Chromium (architecture.md §10): a dev server and
 // a production build, each on a phone (390×844) and a desktop
@@ -25,8 +25,8 @@ const option = (name: string) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const ALL_SPECS = ["1a", "1b", "2"];
-const phase = (option("phase") ?? "2").toLowerCase();
+const ALL_SPECS = ["1a", "1b", "2", "3"];
+const phase = (option("phase") ?? "3").toLowerCase();
 if (!ALL_SPECS.includes(phase)) throw new Error(`Unknown phase "${phase}". One of: ${ALL_SPECS.join(", ")}`);
 const only = option("run");
 const onlySpec = option("spec")?.toLowerCase();

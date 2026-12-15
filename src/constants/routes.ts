@@ -10,6 +10,7 @@ export const ROUTES = {
   ACCOUNT: (id: string) => `/accounts/${encodeURIComponent(id)}`,
   STATEMENTS: (id: string) => `/accounts/${encodeURIComponent(id)}/statements`,
   STATEMENT: (id: string, period: string) => `/accounts/${encodeURIComponent(id)}/statements/${encodeURIComponent(period)}`,
+  MOVE_MONEY: "/move-money",
   FORGOT_PASSWORD: "/forgot-password",
   RESET_PASSWORD: "/reset-password",
   MFA: "/mfa",

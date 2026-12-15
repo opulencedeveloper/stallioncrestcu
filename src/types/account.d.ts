@@ -11,6 +11,8 @@ export interface Account {
   holdsCents: number;
   availableCents: number;
   interestRateBps: number | null;
+  // Checking only; null on savings.
+  overdraftProtection: boolean | null;
   openedOn: string;
 }
 

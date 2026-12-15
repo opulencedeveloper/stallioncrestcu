@@ -11,7 +11,7 @@ process.env.MONGODB_DB_NAME = process.env.MONGODB_WALKTHROUGH_DB_NAME;
 assertTestDatabase(process.env.MONGODB_DB_NAME, "_walkthrough");
 
 async function main() {
-  const { robin, max } = JSON.parse(process.env.WALKTHROUGH_HISTORY ?? "null") as WalkthroughHistory;
+  const { robin, max, jordan, riley, casey, morgan } = JSON.parse(process.env.WALKTHROUGH_HISTORY ?? "null") as WalkthroughHistory;
   const { connectDB, disconnectDB } = await import("../src/lib/server/utils/db");
   const { createPastMember } = await import("../tests/support/history");
   const { holdService } = await import("../src/lib/server/hold/service");
@@ -21,7 +21,7 @@ async function main() {
   await connectDB();
   try {
     const { savings } = await createPastMember(robin);
-    await createPastMember(max);
+    for (const member of [max, jordan, riley, casey, morgan]) await createPastMember(member);
     await ledgerService.transaction((session) =>
       holdService.place({ accountId: savings.id, amountCents: robin.savingsHoldCents, reason: HoldReason.Staff, placedBy: { type: AuditActorType.System } }, session),
     );

@@ -1,0 +1,140 @@
+import fs from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import TransferReview from "@/components/transfers/TransferReview";
+import { IDEMPOTENCY_HEADER, MAX_NOTE_LENGTH, TRANSFER_LIMITS } from "@/constants/transfers";
+import config from "@/lib/server/config";
+import { JournalType } from "@/lib/server/ledger/enum";
+import { transactionController } from "@/lib/server/transaction/controller";
+import { TransactionDirection as EntryDirection } from "@/lib/server/transaction/enum";
+import { TransferKind as ServerKind } from "@/lib/server/transfer/enum";
+import { transactionTypeName, transactionTypeNames } from "@/resources/accounts";
+import { moveMoneyContent as t } from "@/resources/transfers";
+import type { Account } from "@/types/account";
+import type { Recipient, TransferRequest } from "@/types/transfer";
+import { AccountStatus, AccountType, TransactionDirection, TransactionType, TransferKind, TransferStep } from "@/utils/enum";
+import { checkForm, checkRecipientLimits, coverFor, EMPTY_FORM, hrefOf, viewOf, withDefaults } from "@/utils/transfers";
+
+const account = (type: AccountType, availableCents: number, more: Partial<Account> = {}): Account => ({
+  id: type, type, maskedNumber: "••••1234", status: AccountStatus.Open, balanceCents: availableCents, holdsCents: 0, availableCents,
+  interestRateBps: null, overdraftProtection: type === AccountType.Checking ? false : null, openedOn: "2026-01-01", ...more,
+});
+const own = (form: object) => checkForm(TransferKind.Internal, { ...EMPTY_FORM, fromId: "a", toId: "b", amount: "5", ...form });
+const member = (form: object) => checkForm(TransferKind.P2p, { ...EMPTY_FORM, fromId: "a", recipient: "x", amount: "5", ...form });
+
+describe("the client's copies match the server's", () => {
+  it("limits, note length, header and kinds", () => {
+    const { internal, p2p, maxNoteLength } = config.transfers;
+    expect(TRANSFER_LIMITS).toEqual({ internal, p2p });
+    expect(MAX_NOTE_LENGTH).toBe(maxNoteLength);
+    expect(IDEMPOTENCY_HEADER.toLowerCase()).toBe(config.idempotency.header.toLowerCase());
+    expect(Object.values(TransferKind)).toEqual(Object.values(ServerKind));
+  });
+
+  it("every transaction type has the same words on the page and in the CSV file", () => {
+    expect(Object.values(TransactionType).sort()).toEqual(Object.values(JournalType).sort());
+    for (const type of Object.values(TransactionType)) {
+      expect(transactionTypeNames[type]).toBeTruthy();
+      for (const direction of Object.values(TransactionDirection)) {
+        expect(transactionTypeName({ type, direction })).toBe(transactionController.typeLabel({ type: type as unknown as JournalType, direction: direction as unknown as EntryDirection }));
+      }
+    }
+  });
+});
+
+describe("the Move money address", () => {
+  it("holds the kind and the step, and nothing that was typed", () => {
+    for (const view of [{ kind: null, step: TransferStep.Choose }, ...Object.values(TransferKind).flatMap((kind) => [TransferStep.Details, TransferStep.Review, TransferStep.Done].map((step) => ({ kind, step })))]) {
+      expect(viewOf(hrefOf(view).split("?")[1] ?? "")).toEqual(view);
+    }
+    expect(viewOf("kind=wire&step=done")).toEqual({ kind: null, step: TransferStep.Choose });
+    expect(viewOf("kind=internal&step=everything&amount=5")).toEqual({ kind: TransferKind.Internal, step: TransferStep.Details });
+  });
+});
+
+describe("the form, before anything is sent", () => {
+  it("accepts whole cents up to the limit, to the cent", () => {
+    for (const amount of ["5", "$1,000.50", "0.01", "25,000.00"]) expect(own({ amount }), amount).toEqual({});
+    expect(own({ amount: "25000.01" })).toEqual({ amount: t.errors.ownLimit });
+    expect(member({ amount: "2500" })).toEqual({});
+    expect(member({ amount: "2500.01" })).toEqual({ amount: t.errors.memberLimit });
+  });
+
+  it("refuses nothing, zero, less than zero, parts of a cent and text", () => {
+    for (const amount of ["", " ", "0", "0.00", "-5", "1.234", "five", "1e3"]) expect(own({ amount }), amount).toEqual({ amount: t.errors.amount });
+  });
+
+  it("needs two different accounts, or someone to send to", () => {
+    expect(own({ toId: "a" })).toEqual({ toId: t.errors.sameAccount });
+    expect(own({ toId: "", fromId: "" })).toEqual({ fromId: t.errors.from, toId: t.errors.to });
+    expect(member({ recipient: "  " })).toEqual({ recipient: t.errors.recipient });
+  });
+
+  it("starts with checking to savings, and keeps a choice", () => {
+    const accounts = [account(AccountType.Checking, 5), account(AccountType.Savings, 5)];
+    expect(withDefaults(EMPTY_FORM, accounts)).toMatchObject({ fromId: "checking", toId: "savings" });
+    expect(withDefaults({ ...EMPTY_FORM, fromId: "savings", toId: "checking" }, accounts)).toMatchObject({ fromId: "savings", toId: "checking" });
+    expect(withDefaults(EMPTY_FORM, [{ ...accounts[0], status: AccountStatus.Frozen }, accounts[1]])).toMatchObject({ fromId: "savings" });
+  });
+
+  it("names the limit and what is left today", () => {
+    const someone = (isNewRecipient: boolean, leftTodayCents: number): Recipient => ({ name: "Riley E.", confirmation: "x", isNewRecipient, leftTodayCents });
+    expect(checkRecipientLimits(500_00, someone(true, 5_000_00))).toBeNull();
+    expect(checkRecipientLimits(500_01, someone(true, 5_000_00))).toBe("The first transfer to someone new can be up to $500.00. You have $5,000.00 left to send today.");
+    expect(checkRecipientLimits(500_01, someone(false, 5_000_00))).toBeNull();
+    expect(checkRecipientLimits(100_01, someone(false, 100_00))).toBe("You can send up to $5,000.00 a day to other members. You have $100.00 left to send today.");
+  });
+});
+
+describe("money from savings on the review step (E10)", () => {
+  const savings = account(AccountType.Savings, 30_00);
+  const cover = (cents: number, isOn: boolean, kind = TransferKind.P2p) => {
+    const checking = account(AccountType.Checking, 100_00, { overdraftProtection: isOn });
+    return coverFor(kind, checking, cents, [checking, savings]);
+  };
+
+  it("is exactly what is missing, and only to another member with protection on", () => {
+    expect(cover(100_00, true)).toEqual({ overdraftCents: 0, error: null });
+    expect(cover(100_01, true)).toEqual({ overdraftCents: 1, error: null });
+    expect(cover(130_00, true)).toEqual({ overdraftCents: 30_00, error: null });
+    expect(cover(130_01, true)).toEqual({ overdraftCents: 0, error: t.errors.notEnoughWithSavings(100_00) });
+    expect(cover(100_01, false)).toEqual({ overdraftCents: 0, error: t.errors.notEnough(100_00) });
+    expect(cover(100_01, true, TransferKind.Internal)).toEqual({ overdraftCents: 0, error: t.errors.notEnough(100_00) });
+  });
+
+  it("is never taken from a savings account that isn't open", () => {
+    const checking = account(AccountType.Checking, 0, { overdraftProtection: true });
+    expect(coverFor(TransferKind.P2p, checking, 1, [checking, { ...savings, status: AccountStatus.Frozen }]).error).toBeTruthy();
+  });
+});
+
+describe("the review step", () => {
+  const request: TransferRequest = {
+    kind: TransferKind.P2p, details: "", key: "the-key", body: {}, from: account(AccountType.Checking, 5), to: null, isUnknown: false,
+    recipient: { name: "Riley E.", confirmation: "the-confirmation", isNewRecipient: false, leftTodayCents: 5 },
+    amountCents: 12_50, overdraftCents: 3_00, note: '<b>Hi</b> https://example.com',
+  };
+  const render = (more: Partial<TransferRequest> = {}) =>
+    renderToStaticMarkup(createElement(TransferReview, { heading: null, request: { ...request, ...more }, isLoading: false, onSend: () => undefined, onChangeDetails: () => undefined }));
+
+  it("shows the note as plain text, and neither the key nor the confirmation", () => {
+    const html = render();
+    expect(html).toContain("&lt;b&gt;Hi&lt;/b&gt; https://example.com");
+    expect(html).not.toMatch(/<a |<b>|the-key|the-confirmation/);
+    for (const text of ["Riley E.", "$12.50", "$3.00", t.rows.fromSavings]) expect(html).toContain(text);
+  });
+
+  it("a lost answer says the result isn't known, never that it failed", () => {
+    const html = render({ isUnknown: true });
+    expect(html).toContain(t.unknownTitle.replace("'", "&#x27;"));
+    expect(html).toContain(t.tryAgain);
+    expect(html).not.toMatch(/fail|nothing (has )?moved/i);
+  });
+});
+
+it("neither the key nor anything typed goes to browser storage or the address", () => {
+  for (const file of ["src/hooks/useMoveMoney.ts", "src/hooks/useHttp.ts", "src/utils/transfers.ts", ...fs.readdirSync("src/components/transfers").map((name) => `src/components/transfers/${name}`)]) {
+    expect(fs.readFileSync(file, "utf8"), file).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie/);
+  }
+});

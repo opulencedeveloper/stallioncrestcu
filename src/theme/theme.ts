@@ -118,6 +118,7 @@ export const theme = createTheme({
         sizeLarge: { minHeight: 56 },
       },
     },
+    MuiFab: { styleOverrides: { root: focusRing } },
     MuiIconButton: {
       styleOverrides: { root: { minWidth: minTargetPx, minHeight: minTargetPx, ...focusRing } },
     },
@@ -138,6 +139,14 @@ export const theme = createTheme({
       },
     },
     MuiCheckbox: { styleOverrides: { root: { padding: 12 } } },
+    // The knob's round target is 48 px (MUI's is 38).
+    MuiSwitch: {
+      styleOverrides: {
+        root: { width: 68, height: minTargetPx, padding: "17px 14px" },
+        // Inside the round target: the switch cuts off what is around it.
+        switchBase: { padding: 14, "&.Mui-focusVisible": { outline: `3px solid ${c.secondary}`, outlineOffset: -3 } },
+      },
+    },
     MuiListItemButton: { styleOverrides: { root: { minHeight: minTargetPx } } },
     MuiMenuItem: { styleOverrides: { root: { minHeight: minTargetPx } } },
     MuiCard: {

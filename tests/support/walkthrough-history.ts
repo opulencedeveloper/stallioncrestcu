@@ -9,6 +9,12 @@ export interface WalkthroughHistory {
   robin: PastMember & { savingsHoldCents: number };
   // The largest amounts the screens are made for.
   max: PastMember;
+  // Phase 3: who sends, who gets paid, someone nobody has paid yet, and
+  // someone with little in checking.
+  jordan: PastMember;
+  riley: PastMember;
+  casey: PastMember;
+  morgan: PastMember;
 }
 
 const monthsAgo = (count: number) => {
@@ -42,14 +48,20 @@ function robinTransfers(): PastTransfer[] {
 // JSON for WALKTHROUGH_HISTORY, which phase-2.spec.ts compares pages with.
 export function createWalkthroughHistory(): string {
   const person = (firstName: string) => ({ firstName, lastName: "Walkthrough", email: `${firstName.toLowerCase()}.history@example.com`, password: randomUUID() });
+  const openedOn = day(monthsAgo(1), 28);
   const history: WalkthroughHistory = {
     robin: { ...person("Robin"), openedOn: day(monthsAgo(5), 10), transfers: robinTransfers(), savingsHoldCents: 125_50 },
     max: {
       ...person("Maxine"),
-      openedOn: day(monthsAgo(1), 28),
+      openedOn,
       deposits: { checking: 99_999_999_99, savings: 99_999_999_99 },
       transfers: [],
     },
+    // Amounts that appear nowhere else, so a leak would be seen.
+    jordan: { ...person("Jordan"), openedOn, deposits: { checking: 9_000_00, savings: 30_000_00 }, transfers: [] },
+    riley: { ...person("Riley"), openedOn, deposits: { checking: 3_217_43, savings: 4_104_07 }, transfers: [] },
+    casey: { ...person("Casey"), openedOn, deposits: { checking: 1_718_29, savings: 2_645_91 }, transfers: [] },
+    morgan: { ...person("Morgan"), openedOn, deposits: { checking: 100_00, savings: 300_00 }, transfers: [] },
   };
   const json = JSON.stringify(history);
   execFileSync("npm", ["run", "--silent", "db:walkthrough-history"], { stdio: "inherit", env: { ...process.env, WALKTHROUGH_HISTORY: json } });

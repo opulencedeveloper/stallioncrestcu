@@ -61,6 +61,20 @@ export enum TransactionDirection {
   Debit = "debit",
 }
 
+// Mirrors TransferKind in src/lib/server/transfer/enum.ts.
+export enum TransferKind {
+  Internal = "internal",
+  P2p = "p2p",
+}
+
+// The steps of the Move money page.
+export enum TransferStep {
+  Choose = "choose",
+  Details = "details",
+  Review = "review",
+  Done = "done",
+}
+
 // Mirrors JournalType in src/lib/server/ledger/enum.ts.
 export enum TransactionType {
   OpeningDeposit = "opening_deposit",

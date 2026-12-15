@@ -3,6 +3,7 @@
 import AccountBalanceWalletRounded from "@mui/icons-material/AccountBalanceWalletRounded";
 import HomeRounded from "@mui/icons-material/HomeRounded";
 import ShieldRounded from "@mui/icons-material/ShieldRounded";
+import SwapHorizRounded from "@mui/icons-material/SwapHorizRounded";
 import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -22,6 +23,7 @@ import { maskEmail } from "@/utils/form";
 const ITEMS = [
   { ...t.items.home, Icon: HomeRounded },
   { ...t.items.accounts, Icon: AccountBalanceWalletRounded },
+  { ...t.items.moveMoney, Icon: SwapHorizRounded },
   { ...t.items.security, Icon: ShieldRounded },
 ];
 

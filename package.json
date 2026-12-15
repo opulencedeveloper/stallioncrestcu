@@ -17,6 +17,7 @@
     "db:reset-walkthrough": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/reset-walkthrough-db.ts",
     "db:walkthrough-staff": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/create-walkthrough-staff.ts",
     "db:walkthrough-history": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/create-walkthrough-history.ts",
+    "db:walkthrough-hold": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/walkthrough-hold.ts",
     "money:snapshot": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/money-snapshot.ts",
     "ledger:verify": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/ledger-verify.ts"
   },

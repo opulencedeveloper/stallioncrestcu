@@ -6,6 +6,7 @@ import AccountCards from "@/components/accounts/AccountCards";
 import HideBalancesButton from "@/components/accounts/HideBalancesButton";
 import MemberPage from "@/components/dashboard/MemberPage";
 import LoadError from "@/components/shared/LoadError";
+import MoveMoneyButton from "@/components/shared/MoveMoneyButton";
 import { useAccounts } from "@/hooks/useAccounts";
 import { accountsContent as t } from "@/resources/accounts";
 
@@ -18,7 +19,10 @@ export default function AccountsPage() {
           <Typography variant="h1">{t.title}</Typography>
           <Typography color="textSecondary">{t.intro}</Typography>
         </Stack>
-        {accounts && accounts.length > 0 && <HideBalancesButton />}
+        <Stack direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+          {accounts && accounts.length > 0 && <HideBalancesButton />}
+          <MoveMoneyButton />
+        </Stack>
       </Stack>
       {error && <LoadError message={error} onRetry={load} />}
       {(accounts || !error) && <AccountCards accounts={accounts} balancesHidden={balancesHidden} />}

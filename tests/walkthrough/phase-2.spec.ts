@@ -71,8 +71,8 @@ test("phase 2 walkthrough", async ({ browser }, info) => {
       await expectBalances(page, { checking: "$1,000.00", savings: "$2,000.00" });
       await expect(page.getByTestId("account-savings")).toContainText("Interest rate 2.00%");
       // Only what exists.
-      await expect(memberNav(page).getByRole("link")).toHaveText(["Home", "Accounts", "Security"]);
-      await expect(page.getByText(/move money|transfer money|pay a bill/i)).toHaveCount(0);
+      await expect(memberNav(page).getByRole("link")).toHaveText(["Home", "Accounts", "Move money", "Security"]);
+      await expect(page.getByText(/pay a bill|deposit a check|order a card/i)).toHaveCount(0);
       await w.design(page, "new member");
     });
     await w.step(S.openingDeposits, async () => {

@@ -12,6 +12,10 @@ const accountsSlice = createSlice({
     setAccounts(state, action: PayloadAction<Account[]>) {
       state.accounts = action.payload;
     },
+    // Money moved: no page may show the old balances while it loads them.
+    forgetAccounts(state) {
+      state.accounts = null;
+    },
     toggleBalances(state) {
       state.balancesHidden = !state.balancesHidden;
     },
