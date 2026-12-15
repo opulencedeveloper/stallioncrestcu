@@ -9,7 +9,8 @@ import { token } from "@/lib/server/utils/token";
 // - security headers and noindex on every response;
 // - cross-site writes refused before they reach a route;
 // - the CSRF cookie issued to browsers that don't have one yet;
-// - signed-out visitors sent to sign in before a member page renders.
+// - signed-out visitors sent to sign in before a member or staff page
+//   renders, each to their own sign-in page.
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const isApi = pathname.startsWith("/api/");
@@ -22,7 +23,14 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!isApi) {
-    const isSignedIn = await hasValidAccessToken(request);
+    const staffRedirect = await staffPageRedirect(request);
+    if (staffRedirect) return finish(NextResponse.redirect(new URL(staffRedirect, request.url)), request, csp);
+
+    // The code step opens only after the right password.
+    if (pathname === appConfig.app.mfaPath && !(await hasPendingToken(request, TokenAudience.MemberMfa, CookieName.MemberMfa))) {
+      return finish(NextResponse.redirect(new URL(appConfig.app.signInPath, request.url)), request, csp);
+    }
+    const isSignedIn = await hasAccessToken(request, TokenAudience.MemberAccess, CookieName.MemberAccess);
     if (isMemberPage(pathname) && !isSignedIn && !request.cookies.has(cookies.name(CookieName.SignedIn))) {
       const signIn = new URL(appConfig.app.signInPath, request.url);
       signIn.searchParams.set(appConfig.app.redirectToParam, `${pathname}${search}`);
@@ -93,10 +101,32 @@ function isMemberPage(pathname: string) {
   return appConfig.app.memberPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
+// Everything under /staff needs a staff session, except its sign-in steps,
+// and each of those needs the step before it. A member's cookies count for
+// nothing here. Returns where to go instead, or null to stay.
+async function staffPageRedirect(request: NextRequest): Promise<string | null> {
+  const { homePath, signInPath, mfaPath, setupMfaPath } = appConfig.app.staff;
+  const { pathname } = request.nextUrl;
+  if (pathname !== homePath && !pathname.startsWith(`${homePath}/`)) return null;
+  if (pathname === mfaPath) {
+    return (await hasPendingToken(request, TokenAudience.StaffMfa, CookieName.StaffMfa)) ? null : signInPath;
+  }
+  if (pathname === setupMfaPath) {
+    return (await hasPendingToken(request, TokenAudience.StaffMfaSetup, CookieName.StaffMfaSetup)) ? null : signInPath;
+  }
+  const isSignedIn = await hasAccessToken(request, TokenAudience.StaffAccess, CookieName.StaffAccess);
+  if (pathname === signInPath) return isSignedIn ? homePath : null;
+  return isSignedIn || request.cookies.has(cookies.name(CookieName.StaffSignedIn)) ? null : signInPath;
+}
+
 // Signature and expiry only; the session itself is checked by the API.
-async function hasValidAccessToken(request: NextRequest) {
-  const value = request.cookies.get(cookies.name(CookieName.MemberAccess))?.value;
-  return (await token.verifyAccessToken(TokenAudience.MemberAccess, value)) !== null;
+async function hasAccessToken(request: NextRequest, audience: TokenAudience, name: CookieName) {
+  return (await token.verifyAccessToken(audience, request.cookies.get(cookies.name(name))?.value)) !== null;
+}
+
+// The same for the cookie between the password and the code.
+async function hasPendingToken(request: NextRequest, audience: TokenAudience, name: CookieName) {
+  return (await token.verifyPendingToken(audience, request.cookies.get(cookies.name(name))?.value)) !== null;
 }
 
 function finish(response: NextResponse, request: NextRequest, csp: string): NextResponse {
