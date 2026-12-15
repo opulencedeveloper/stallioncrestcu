@@ -1,17 +1,31 @@
 # PROGRESS
 
 ## Current state (2026-12-15)
-**Phase 1A (Foundation and member sign-in) is in progress.** The owner approved the Phase 0 docs (commit 3667906) on 2026-12-15 with changes: Phase 1 is split into 1A and 1B (PROJECT_SPEC.md dated change, architecture.md §11, D21); owner answers to Q1–Q20 are written into architecture.md §13; light theme only (D22); one sign-in failure message for every case (architecture.md §5.4); check holds follow Regulation CC's $275 next-day amount (E5, §7); MEM-010 (demo inbox) added to feature_list.json.
+**Phase 1A (Foundation and member sign-in) is in progress, waiting on the owner for two things (below).** The owner approved the Phase 0 docs (commit 3667906) on 2026-12-15 with changes: Phase 1 is split into 1A and 1B (PROJECT_SPEC.md dated change, architecture.md §11, D21); owner answers to Q1–Q20 are written into architecture.md §13; light theme only (D22); one sign-in failure message for every case (architecture.md §5.4); check holds follow Regulation CC's $275 next-day amount (E5, §7); MEM-010 (demo inbox) added to feature_list.json.
 
-Repo contents at the start of 1A: the create-next-app scaffold (Next 16.5.1, React 19.3.1, Tailwind v4 still installed), Phase 0 docs, feature_list.json (all `passes: false`), init.sh (not yet working end to end), .gitignore, .env.example, .claude/settings.json (attribution trailer off). The owner created `.env.local` (never opened by Claude).
+Environment: git 2.54.0, Docker 29.10.1, Node 22.16.0, npm 11.7.0, gitleaks 8.30.1. Remote `origin` = github.com/opulencedeveloper/stallioncrestcu (public). Disk: 28 GB free. The owner created `.env.local` (never opened by Claude).
 
-Environment: git 2.54.0, Docker 29.10.1, Node 22.16.0, npm 11.7.0, gitleaks 8.30.1. Remote `origin` = github.com/opulencedeveloper/stallioncrestcu (public). Disk: 31 GB free at the start of 1A.
+## Done in 1A (committed and pushed)
+- Task 3: `init.sh` end to end (docker-compose `mongo:8` single-node replica set on 127.0.0.1, named volume, healthcheck, clear failure without a primary).
+- Task 4: Tailwind/PostCSS removed; every dependency pinned exactly; versions recorded in architecture.md (top). D24: Cache Components off (tested, evidence in §12).
+- Task 5: server foundation (config, db, logger with requestId, responses, BaseValidator rejecting unknown fields, Mongo rate limiter, secret box, append-only hash-chained audit log).
+- Tasks 6–9: MUI light theme (48 px targets, Geist, tabular figures), money utils, root layout with demo banner and footer notice, noindex everywhere, landing + /about-this-demo, `proxy.ts` security headers, nonce CSP, cross-site write refusal, page guards. D23 recorded: production adds only `style-src-attr 'unsafe-inline'` (MUI style attributes); dev allows inline `<style>` for Next's dev tools. Browser check: 0 CSP violations, 0 console errors on 6 pages, dev and production.
+- Task 10: member auth API + pages (sign-up with Demo ID, email code via log transport + demo inbox, sign-in, sign-out, rotating refresh with reuse detection, CSRF, rate limits, audit). D25 recorded (demo inbox scope, existing-member notice).
+- Task 11: `scripts/seed.ts` written (2 verified demo members, refuses `_test`/`_walkthrough`, never prints credentials). Guard checked; not yet run (see below).
+- Task 12: 268 Vitest unit + API tests pass; money snapshot before/after matches (dev DB: 0 journals, 0 accounts).
+- Tasks 13–15 harness written: `scripts/reset-walkthrough-db.ts`, `playwright.config.ts`, `tests/walkthrough/{support,phase-1a.spec,global-setup}.ts`, `scripts/walkthrough.ts` (dev + prod × phone slow 3G + desktop, plus a tablet design pass), `scripts/speed.ts`.
+- Speed (first measurement, production, phone first visit, Lighthouse 12.8.2 default mobile profile): applied throttling LCP 1404 ms (/) and 1373 ms (/sign-in), met; Lighthouse's simulated estimate 2926 ms and 3090 ms, missed (its model counts all script chunks started before LCP; observed unthrottled LCP = FCP = 158 ms). API p95 still to be re-measured (one run got 429s from the 600/15 min limit; the script now refuses such runs).
+
+## Waiting on the owner
+1. Approve running `npm run db:reset-walkthrough` (empties only the `_walkthrough` database; the auto-mode classifier stopped it). Every walkthrough run needs it.
+2. Add `SEED_MEMBER_1_EMAIL`, `SEED_MEMBER_1_PASSWORD`, `SEED_MEMBER_2_EMAIL`, `SEED_MEMBER_2_PASSWORD` to `.env.local` (fake @example.com addresses; passwords of 12+ characters). Names are in `.env.example`.
+
+## Continue from here
+1. `npm run seed` (dev database) once the seed variables exist.
+2. `npm run walkthrough`; fix any failed step (failing test first), rerun until 0 failed steps in all 4 required runs; check every file in the new `docs/qa/<timestamp>-phase-1a/` for secrets before staging.
+3. `npm run speed -- --out docs/qa/<timestamp>-phase-1a-speed` (at least 15 min after the last speed run).
+4. feature_list.json: set `passes: true` only for entries whose tests and walkthrough steps all pass.
+5. Final Phase 1A report (versions, init.sh output, test counts, walkthrough table, design checks per size, speed with profile, money snapshots, console/CSP counts, passing feature ids, anything partial), commit, push, STOP. Phase 1B starts only after the owner reviews 1A.
 
 ## Decisions
-Approved: D1–D20 (architecture.md §12), C1–C11 (CONVENTIONS.md §17). New in 1A: D21 Phase 1 split, D22 light theme only until Phase 7, D23 CSP style attributes and D24 cacheComponents (both recorded after browser tests in 1A).
-
-## Phase 1A plan (tasks from the owner's prompt)
-3 init.sh end to end · 4 project setup, Tailwind removed, versions pinned, D24 · 5 server foundation · 6 MUI theme + money utils · 7 root layout, banner, noindex · 8 landing + about pages · 9 proxy.ts CSP/CSRF/guards, D23 · 10 member auth + demo inbox · 11 seed · 12 Vitest unit/API + DB guards + money snapshot · 13 walkthrough ×4 · 14 design checks · 15 speed · 16 feature_list.json
-
-## Next step
-Continue Phase 1A from the first unfinished task above. Phase 1B (TOTP, lockout, reset, sessions list, new-device alerts, staff) starts only after the owner reviews 1A.
+Approved: D1–D20 (architecture.md §12), C1–C11 (CONVENTIONS.md §17). New in 1A: D21 Phase 1 split, D22 light theme only until Phase 7, D23 CSP style attributes, D24 Cache Components off, D25 demo inbox scope (all in architecture.md §12; D23–D25 await the owner's review).
