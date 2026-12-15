@@ -1,6 +1,8 @@
 # PROGRESS
 
 ## Current state (2026-12-15)
+**Phase 2 (accounts and ledger) is built, tested and pushed, and waits for the owner's review.** 821 unit and API tests; 5 walkthrough runs, each 31 of 31 (1A), 17 of 17 (1B) and 18 of 18 (2) steps, 0 console errors, 0 CSP violations; ledger:verify OK on the test, walkthrough and dev databases; 45 features passing.
+
 **Phase 1B (rest of sign-in security, staff sign-in) was reviewed and approved by the owner on 2026-12-15** (commit 5353127), with the changes in Phase 2 task 1. 502 unit and API tests; 5 walkthrough runs, each 31 of 31 (1A) and 17 of 17 (1B) steps; 30 features passing. Phase 1A was reviewed and approved by the owner on 2026-12-15 (commit b42822c): 282 tests, 5 walkthrough runs of 31 steps with 0 failed, 19 features passing. The owner approved the Phase 0 docs (commit 3667906) on 2026-12-15 with changes: Phase 1 is split into 1A and 1B (PROJECT_SPEC.md dated change, architecture.md §11, D21); owner answers to Q1–Q20 are written into architecture.md §13; light theme only (D22); one sign-in failure message for every case (architecture.md §5.4); check holds follow Regulation CC's $275 next-day amount (E5, §7); MEM-010 (demo inbox) added to feature_list.json.
 
 **Owner decision 2026-12-15: slow 3G is removed from the walkthroughs.** All five runs (dev-phone, dev-desktop, prod-phone, prod-desktop, prod-tablet) use full network speed. Reports in docs/qa/ from before the decision stay as they are.
@@ -42,14 +44,30 @@ The 19 above and SAFE-001, SAFE-004, MEM-004 to MEM-008, STAFF-001, SEC-008, SEC
 
 Still false in phase 1: AUD-001. Every sign-in and security event of members and staff is audited, but the staff actions themselves come in Phase 6.
 
-## Open for the owner
-- D26-D32 are approved (owner, 2026-12-15).
-- The demo inbox and the about page still say the inbox shows only messages for sign-ups started in this browser, and MEM-010 says the same. Since D26 it also shows reset codes and security emails to known browsers. Not changed: 1B was not to touch demo wording.
+## Done in 2 (committed and pushed)
+- 1B fix (D26): a reset, "sign out other devices", ending a session and token reuse forget the browsers they lock out and cancel a waiting reset code (ab37cf2).
+- Wording (25128e4): one footer line on every page instead of the banner; no "demo" in anything users see; /about-this-demo removed, /inbox instead of /demo-inbox, Member number instead of Demo ID.
+- Server: `account`, `ledger`, `hold`, `transaction`, `statement` modules; audit inside money transactions (D33); `src/instrumentation.ts` and `database-setup.ts` create every collection and index before the first request. Rules: architecture.md §3, §4 and D33-D38. Holds have a service and no route.
+- Pages: member navigation (bottom bar, rail, sidebar: `MemberNav`), home, /accounts, /accounts/[id], its /statements and /statements/[YYYY-MM]. Filters live in the address. The CSV export is a plain link; opened by hand and refused, it goes on to the account page.
+- `npm run ledger:verify [-- --database test|walkthrough]`. `npm test` runs it on the test and dev databases at the end; every walkthrough run ends with it, and after every test that moved money the same check runs.
+- Tests post a past only through ledgerService: `tests/support/history.ts`, `tests/support/walkthrough-history.ts`. Create past members right after a reset, before anyone signs up: dates never go back (D36).
+- Found on the way and fixed: signing out while a page still loaded sent the tab to sign-in "to return"; "Try again" on the error page drew the same broken data again; secondary text had stayed black since 1A (MUI 9 ignores `color="text.secondary"`); Next.js's dev badge covered Sign out (now off, development only).
+- Seed: run twice on the dev database. The two seeded members have $5,000.00 and $10,000.00; the second run changed nothing. Money snapshot the same before and after all tests and walkthroughs.
+- New package: pdfjs-dist 6.5.438 (development only: reads the printed statement back).
+- Walkthrough history: a first full set (commit a56de3c) was stopped after one failed step (dev-desktop, keyboard: the dev badge) and not kept. **Final: `2026-12-15T16-35-50-140Z-phase-2` on commit 5d6dd04: 0 failed, 0 not run, 0 console errors, 0 CSP violations.** No page-load wait failed; the 1A 05:40 timeout still has no proven cause and stays open.
 
-## Next step: Phase 2 (accounts and ledger)
-In progress since 2026-12-15 (the owner sent the reviewed prompt). Scope: architecture.md §11.
+## Features passing after 2 (45)
+The 30 above and SAFE-008, SAFE-009, ACC-001, ACC-003 to ACC-007, LED-001 to LED-006, SEC-009. LED-007 and LED-008 belong to Phase 3.
+
+## Open for the owner
+- D33-D36 as detailed in architecture.md §12, and D37 (statements are built, not stored) and D38 (random account ids in addresses), are for review.
+- These feature descriptions still say "demo" and were left as they are, because they were outside the approved wording change: SAFE-007, ACC-003, CARD-001, CARD-003, MOV-013, OPS-002.
+- One seeded member's stored last name still says "Demo": existing records were not to be edited. New databases get other names.
+
+## Next step: Phase 3
+Wait for the owner's reviewed Phase 3 prompt. It brings the first money route, and with it the HTTP Idempotency-Key layer (LED-007).
 
 The dev database holds a third member, created 2026-12-15 04:24 UTC. The owner made it by hand: leave it alone.
 
 ## Decisions
-Approved: D1–D20 (architecture.md §12), C1–C11 (CONVENTIONS.md §17). New in 1A: D21 Phase 1 split, D22 light theme only until Phase 7, D23 CSP style attributes, D24 Cache Components off, D25 demo inbox scope (all in architecture.md §12; D23–D25 approved by the owner 2026-12-15); walkthroughs at full network speed (2026-12-15). New in 1B: D26 (owner decision), D27-D32 (approved 2026-12-15), speed test dropped (owner, 2026-12-15).
+Approved: D1–D20 (architecture.md §12), C1–C11 (CONVENTIONS.md §17). New in 1A: D21 Phase 1 split, D22 light theme only until Phase 7, D23 CSP style attributes, D24 Cache Components off, D25 demo inbox scope (all in architecture.md §12; D23–D25 approved by the owner 2026-12-15); walkthroughs at full network speed (2026-12-15). New in 1B: D26 (owner decision), D27-D32 (approved 2026-12-15), speed test dropped (owner, 2026-12-15). New in 2: the footer line instead of the banner (owner, 2026-12-15), D33-D36 (set by the owner's prompt, details for review), D37-D38 (for review).
