@@ -1,0 +1,741 @@
+{
+  "phase": "1B",
+  "mode": "production build",
+  "network": "no throttling",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "project": "phone",
+  "startedAt": "2026-12-15T10:43:31.442Z",
+  "endedAt": "2026-12-15T10:47:31.937Z",
+  "counts": {
+    "planned": 17,
+    "run": 17,
+    "passed": 17,
+    "failed": 0,
+    "notRun": 0,
+    "consoleErrors": 0,
+    "cspViolations": 0,
+    "documentsChecked": 87
+  },
+  "runErrors": [],
+  "steps": [
+    {
+      "name": "Forgot password from sign-in in a known browser: code in the demo inbox, reset, the old password fails, the new one works",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:43:31.625Z",
+      "durationMs": 7779,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "documentsChecked": 3,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/forgot-password",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 10,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/forgot-password",
+          "state": "form error",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 10,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/forgot-password",
+          "state": "request sent",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 11,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/demo-inbox",
+          "state": "with a reset code",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 11,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/reset-password",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 14,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/reset-password",
+          "state": "form errors",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 14,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/sign-in",
+          "state": "after a reset",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 13,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "The same reset request from a second, unknown browser shows the same page and nothing in its demo inbox",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:43:39.405Z",
+      "durationMs": 60588,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 2,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "A wrong reset code shows the generic message",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:44:39.994Z",
+      "durationMs": 2333,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/auth/reset-password Failed to load resource: the server responded with a status of 400 (Bad Request)",
+        "/api/v1/auth/reset-password Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ],
+      "documentsChecked": 2,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/reset-password",
+          "state": "wrong code",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 14,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Turn two-factor on with the key from the page, save the recovery codes, sign out",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:44:42.427Z",
+      "durationMs": 6712,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/mfa/setup Failed to load resource: the server responded with a status of 400 (Bad Request)",
+        "/api/v1/mfa/confirm Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ],
+      "documentsChecked": 3,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/security",
+          "state": "two-factor off, no alerts",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 12,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/security",
+          "state": "wrong password",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 15,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/security",
+          "state": "QR code and key",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 19,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/security",
+          "state": "setup, wrong code",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 19,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/security",
+          "state": "recovery codes",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 14,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/security",
+          "state": "two-factor on",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 14,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Sign in with a code: a wrong code shows an error, pasting a code works",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:44:49.141Z",
+      "durationMs": 3057,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/auth/mfa Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/mfa",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 15,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/mfa",
+          "state": "empty",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 15,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/mfa",
+          "state": "wrong code",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 15,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Sign in with a recovery code; the same one fails the second time",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:44:52.199Z",
+      "durationMs": 3799,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/auth/mfa Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ],
+      "documentsChecked": 3,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/mfa",
+          "state": "recovery code",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 10,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/mfa",
+          "state": "used recovery code",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 10,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "redirectTo survives the code step, and an outside address still lands on member home",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:44:55.999Z",
+      "durationMs": 35005,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 6,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "After a reset, sign-in still asks for the two-factor code",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:45:31.006Z",
+      "durationMs": 30067,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 3,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Keyboard only: through /mfa and the Security page, focus always visible",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:46:01.075Z",
+      "durationMs": 36651,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 0,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "New recovery codes replace the old ones; turn two-factor off and sign in without a code",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:46:37.728Z",
+      "durationMs": 2422,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/mfa/disable Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/security",
+          "state": "turn off, wrong code",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 17,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "A second browser signs in: the first sees the new-device alert and both sessions; sign out other devices ends the second on its next action and the first stays signed in",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:46:40.277Z",
+      "durationMs": 7608,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/mfa Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/sessions Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/notifications Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/refresh Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "documentsChecked": 8,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/security",
+          "state": "loading",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 11,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/security",
+          "state": "two sessions, one alert",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 15,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "End one session from the list; ending this device's own signs out",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:46:47.886Z",
+      "durationMs": 4221,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/sessions Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "/api/v1/members/me Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/refresh Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "documentsChecked": 7,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/security",
+          "state": "sessions can't be loaded",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 12,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "5 wrong passwords: the same message every time, the right password is refused with it too, and a reset unlocks the account",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:46:52.197Z",
+      "durationMs": 5970,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "documentsChecked": 4,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/security",
+          "state": "lock and password alerts",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 13,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Staff: first sign-in forces two-factor setup, /staff before setup is refused, then staff home shows the right role, for all three roles",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:46:58.173Z",
+      "durationMs": 13047,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 19,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/staff/sign-in",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 11,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/staff/setup-mfa",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 8,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/staff/setup-mfa",
+          "state": "QR code and key",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 14,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/staff/setup-mfa",
+          "state": "recovery codes",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 9,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/staff",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 8,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/staff",
+          "state": "loading",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 8,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "Staff sign out, then sign in with a code; a wrong password shows the generic message",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:47:11.221Z",
+      "durationMs": 2139,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/staff/auth/sign-in Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/staff/auth/mfa Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ],
+      "documentsChecked": 1,
+      "headerProblems": [],
+      "design": [
+        {
+          "page": "/staff/sign-in",
+          "state": "failed sign-in",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 11,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        },
+        {
+          "page": "/staff/mfa",
+          "state": "default",
+          "safeguardProblems": [],
+          "axeViolations": [],
+          "smallTargets": [],
+          "targetsChecked": 15,
+          "amountsChecked": 0,
+          "clippedAmounts": [],
+          "fabsChecked": 0,
+          "underFab": [],
+          "bannerCovered": [],
+          "horizontalOverflowPx": 0
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "A member opening /staff and staff opening /dashboard are sent to the right sign-in page",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:47:13.360Z",
+      "durationMs": 6466,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [],
+      "documentsChecked": 13,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    },
+    {
+      "name": "Member and staff signed in at once in one browser: signing one out leaves the other signed in",
+      "status": "passed",
+      "startedAt": "2026-12-15T10:47:19.856Z",
+      "durationMs": 12070,
+      "consoleErrors": [],
+      "cspViolations": [],
+      "expectedHttpErrors": [
+        "/api/v1/staff/me Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "/api/v1/members/me Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "documentsChecked": 11,
+      "headerProblems": [],
+      "design": [],
+      "error": null
+    }
+  ]
+}
