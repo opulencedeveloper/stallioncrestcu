@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AboutDemo from "@/components/landing/AboutDemo";
+import config from "@/lib/server/config";
 
 export const metadata: Metadata = {
   title: "About this demo",
@@ -7,5 +8,6 @@ export const metadata: Metadata = {
 };
 
 export default function AboutThisDemoPage() {
-  return <AboutDemo />;
+  const { routingNumber, routingLabel } = config.demo;
+  return <AboutDemo routingNumber={routingNumber} routingLabel={routingLabel} />;
 }

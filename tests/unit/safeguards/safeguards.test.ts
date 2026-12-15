@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import config from "@/lib/server/config";
 import { EmailTransport } from "@/lib/server/demo-inbox/enum";
 import { memberService } from "@/lib/server/member/service";
+import { aboutContent } from "@/resources/about";
 import { demoNoticeContent, siteContent } from "@/resources/layout";
 
 // ABA routing checksum: 3·(d1+d4+d7) + 7·(d2+d5+d8) + (d3+d6+d9) ≡ 0 (mod 10).
@@ -39,6 +40,20 @@ describe("SAFE-004: demo routing number", () => {
   });
   it("is labeled DEMO", () => {
     expect(config.demo.routingLabel).toBe("DEMO");
+  });
+  it("is typed in one place only, config: no other file in src holds it", () => {
+    const holders = filesUnder(path.resolve("src"))
+      .filter((file) => fs.readFileSync(file, "latin1").replace(/[\s_.-]/g, "").includes(routing))
+      .map((file) => path.relative(process.cwd(), file));
+    expect(holders).toEqual(["src/lib/server/config/index.ts"]);
+  });
+  it("the about page shows the number and its DEMO label from config", () => {
+    const shown = aboutContent({ routingNumber: "111", routingLabel: "LABEL" }).sections.flatMap((section) => section.items);
+    expect(shown.filter((item) => item.includes("routing number"))).toEqual([
+      "The routing number 111 is a fixed demo number that no real bank can have. It is always labeled LABEL.",
+    ]);
+    const page = fs.readFileSync(path.resolve("src/app/(landing)/about-this-demo/page.tsx"), "utf8");
+    expect(page).toContain("config.demo");
   });
 });
 

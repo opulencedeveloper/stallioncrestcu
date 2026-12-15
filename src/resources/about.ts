@@ -1,4 +1,8 @@
-export const aboutContent = {
+import { DemoRouting } from "@/types/shared";
+
+// The routing number and its label come from config.demo (SAFE-004), passed
+// in by the page, so the number is typed in one place only.
+export const aboutContent = ({ routingNumber, routingLabel }: DemoRouting) => ({
   title: "About this demo",
   intro:
     "Stallion Crest Credit Union is a student portfolio project. It behaves like a US credit union's online banking, but it is a demo: no real money, no real bank connections and no real customers.",
@@ -8,7 +12,7 @@ export const aboutContent = {
       items: [
         "Every account, balance and transaction is simulated. Money only moves through a double-entry ledger inside the app.",
         "Payments to other banks never leave the system. They move through realistic states (pending, processing, posted, returned) and stop there.",
-        "The routing number 990000001 is a fixed demo number that no real bank can have. It is always labeled DEMO.",
+        `The routing number ${routingNumber} is a fixed demo number that no real bank can have. It is always labeled ${routingLabel}.`,
         "Cards show a masked demo number only. No usable card number is ever created.",
       ],
     },
@@ -33,4 +37,4 @@ export const aboutContent = {
   stack:
     "Next.js (App Router) and MUI for the interface, MongoDB with a double-entry ledger for the data, and Playwright walkthroughs that test every phase on a phone and a desktop.",
   back: "Back to the home page",
-};
+});

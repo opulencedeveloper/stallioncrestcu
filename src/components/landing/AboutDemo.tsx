@@ -5,17 +5,19 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { ROUTES } from "@/constants/routes";
 import { aboutContent } from "@/resources/about";
+import { DemoRouting } from "@/types/shared";
 
-export default function AboutDemo() {
+export default function AboutDemo(routing: DemoRouting) {
+  const t = aboutContent(routing);
   return (
     <Box component="main" id="main" tabIndex={-1} sx={{ py: { xs: 4, md: 8 } }}>
       <Container maxWidth="md">
         <Stack spacing={4}>
           <Stack spacing={2}>
-            <Typography variant="h1">{aboutContent.title}</Typography>
-            <Typography sx={{ fontSize: "1.125rem" }}>{aboutContent.intro}</Typography>
+            <Typography variant="h1">{t.title}</Typography>
+            <Typography sx={{ fontSize: "1.125rem" }}>{t.intro}</Typography>
           </Stack>
-          {aboutContent.sections.map((section) => (
+          {t.sections.map((section) => (
             <Box component="section" key={section.title}>
               <Typography variant="h2" sx={{ mb: 2 }}>
                 {section.title}
@@ -31,13 +33,13 @@ export default function AboutDemo() {
           ))}
           <Box component="section">
             <Typography variant="h2" sx={{ mb: 2 }}>
-              {aboutContent.stackTitle}
+              {t.stackTitle}
             </Typography>
-            <Typography>{aboutContent.stack}</Typography>
+            <Typography>{t.stack}</Typography>
           </Box>
           <Box>
             <Button href={ROUTES.HOME} variant="outlined">
-              {aboutContent.back}
+              {t.back}
             </Button>
           </Box>
         </Stack>

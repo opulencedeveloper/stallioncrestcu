@@ -13,3 +13,9 @@ export interface RequestErrorsState {
   errors: Record<string, string>;
   retryCount: number;
 }
+
+// Mirrors config.demo (src/lib/server/config/index.ts).
+export interface DemoRouting {
+  routingNumber: string;
+  routingLabel: string;
+}
