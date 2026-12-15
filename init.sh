@@ -8,8 +8,8 @@
 #   ./init.sh --prod     start MongoDB, build, and run the production server
 #
 # Never prints secrets or connection strings, and never reads .env files: it
-# only checks that .env.local exists. Written in Phase 0; Phase 1 adds
-# docker-compose.yml and the npm scripts it calls, and makes it work end to end.
+# only checks that .env.local exists. Phase 1A added docker-compose.yml and
+# the npm scripts it names.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -58,7 +58,8 @@ fi
 
 # 4. MongoDB replica set -----------------------------------------------------
 say "Starting MongoDB 8 (single-node replica set, localhost only)"
-docker compose up -d "$MONGO_SERVICE" >/dev/null
+docker compose up -d --quiet-pull "$MONGO_SERVICE" >/dev/null 2>&1 \
+  || fail "Could not start MongoDB with Docker Compose. Run: docker compose up -d $MONGO_SERVICE (to see the error)"
 
 echo -n "Waiting for MongoDB to accept connections"
 for _ in $(seq 1 60); do
@@ -75,20 +76,24 @@ docker compose exec -T "$MONGO_SERVICE" mongosh --quiet --eval 'db.adminCommand(
 # Initiates the replica set once; later runs find it already initiated.
 rs_state=$(docker compose exec -T "$MONGO_SERVICE" mongosh --quiet --eval "
   try { rs.status().ok ? 'already initiated' : 'unknown' }
-  catch (e) { rs.initiate({ _id: '$REPLICA_SET', members: [{ _id: 0, host: 'localhost:27017' }] }).ok ? 'initiated' : 'failed' }
+  catch (e) { rs.initiate({ _id: '$REPLICA_SET', members: [{ _id: 0, host: '127.0.0.1:27017' }] }).ok ? 'initiated' : 'failed' }
 " 2>/dev/null | tail -1)
 echo "Replica set $REPLICA_SET: $rs_state"
 [ "$rs_state" = "failed" ] && fail "Replica set initiation failed. See: docker compose logs $MONGO_SERVICE"
 
 echo -n "Waiting for a primary"
+primary="false"
 for _ in $(seq 1 30); do
-  if [ "$(docker compose exec -T "$MONGO_SERVICE" mongosh --quiet --eval 'db.hello().isWritablePrimary' 2>/dev/null | tail -1)" = "true" ]; then
+  primary=$(docker compose exec -T "$MONGO_SERVICE" mongosh --quiet --eval 'db.hello().isWritablePrimary' 2>/dev/null | tail -1)
+  if [ "$primary" = "true" ]; then
     echo " ok"
     break
   fi
   echo -n "."
   sleep 1
 done
+# Transactions need a primary: without one nothing in the app can write.
+[ "$primary" = "true" ] || fail "No primary after 30 s, so MongoDB can't accept writes or transactions. See: docker compose logs $MONGO_SERVICE"
 
 # 5. Dependencies ------------------------------------------------------------
 if [ ! -d node_modules ] || [ package-lock.json -nt node_modules ]; then
@@ -102,7 +107,7 @@ cat <<'EOF'
   npm run test             unit + API tests (Vitest, test database only)
   npm run test:e2e         Playwright e2e (walkthrough database only)
   npm run walkthrough      full phase walkthrough, dev + production, phone + desktop
-  npm run ledger:verify    rebuild check: cached balances == sum of ledger entries
+  npm run ledger:verify    rebuild check (available from Phase 2)
   npm run money:snapshot   snapshot of seeded demo money in the dev database
 Reports go to docs/qa/<timestamp>-phase-N/.
 EOF

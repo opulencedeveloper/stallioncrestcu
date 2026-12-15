@@ -1,0 +1,26 @@
+# Local MongoDB 8 for development, tests and walkthroughs.
+# A single-node replica set, so multi-document transactions work the same as
+# on Atlas. Bound to 127.0.0.1 only: nothing outside this Mac can reach it,
+# which is why it runs without auth. Started (and the replica set initiated
+# once) by ./init.sh.
+name: stallioncrestcu
+
+services:
+  mongo:
+    image: mongo:8
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+    healthcheck:
+      # Healthy once mongod answers; init.sh then waits for a primary.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  mongo-data:
