@@ -112,6 +112,10 @@ PHASES (each ends with STOP for review; never start the next phase without appro
 5. Cards, check deposit, interest and fees jobs, notifications.
 6. Staff console: holds, reviews, reversals with second approval, disputes, member locks.
 7. Polish and deploy-readiness: performance, accessibility pass, security review checklist, switching to Atlas (least-privilege database users, network access limited to the server), staging notes.
+
+CHANGE (owner-approved 2026-12-15): Phase 1 is split into 1A and 1B, each its own session, review and STOP:
+1A. Foundation and member sign-in: make init.sh work; project setup per CONVENTIONS.md; remove Tailwind; MUI theme (light); demo banner; landing page; about-this-demo page; split-screen auth layout; member sign-up (Demo ID), email verification through the demo inbox, sign-in, sign-out; database-backed sessions with short access tokens and rotating refresh tokens with reuse detection; CSRF; rate limits; security headers and CSP; audit records for auth events; seed of demo members (no money); Vitest and Playwright harness with database guards, results file, money snapshot script, walkthrough.
+1B. Rest of auth: optional TOTP for members, account lockout, password reset, session list and sign-out of other devices, new-device alerts, staff sign-in with forced TOTP, staff seed, role checks on staff routes.
  
 SESSIONS (new session per phase)
 - One phase per Claude Code session. Never switch sessions in the middle of a phase.

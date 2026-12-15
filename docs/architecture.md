@@ -1,6 +1,6 @@
 # Architecture: Stallion Crest Credit Union (demo)
 
-Status: **design only, waiting for the owner's approval** (Phase 0). No app code exists yet.
+Status: **approved by the owner 2026-12-15** with the changes recorded below (§11 Phase 1 split, §12 D21–D24, §13 owner answers). Phase 1A builds the foundation.
 Scope: [PROJECT_SPEC.md](../PROJECT_SPEC.md). Code style: [CONVENTIONS.md](../CONVENTIONS.md). Look: [design.md](design.md).
 
 Recorded versions (2026-12-15): Next.js **16.5.1** (App Router, `proxy.ts`, `cacheComponents: true` already set in `next.config.ts`), React **19.3.1**, TypeScript 5, Node **22.16.0**, Docker 29.10.1, gitleaks 8.30.1. MongoDB **8** (Docker image `mongo:8`). Mongoose, MUI, Vitest and Playwright versions get pinned and recorded in Phase 1 (latest stable at install time).
@@ -115,7 +115,7 @@ C debit 25000 → balance 475000, version 2; S credit 25000 → balance 25000, v
 - Next business day settlement job: journal `ach_settlement`: ACH_CLEARING debit 10000, EXTERNAL_SETTLEMENT_SIM credit 10000; transfer `posted`.
 - Return (outcome `return_r01`, on settlement day +1): journal `ach_return`: EXTERNAL_SETTLEMENT_SIM debit 10000, C credit 10000; transfer `returned`, `returnCode: R01`; notification.
 
-**E5. Mobile check deposit $1,200.00, approved by staff:** journal `check_deposit`: CHECK_CLEARING debit 120000, C credit 120000; hold 120000 − 22500 = 97500 with `releaseAt` = 2 business days (Q18); the first $225.00 is available at once. Rejected deposits post nothing.
+**E5. Mobile check deposit $1,200.00, approved by staff:** journal `check_deposit`: CHECK_CLEARING debit 120000, C credit 120000; at approval two holds: 27500 with `releaseAt` = next business day, and 120000 − 27500 = 92500 with `releaseAt` = second business day (Q18: Regulation CC's next-day amount is $275 since 2025-07-01). Staff can release early (audited). Rejected deposits post nothing.
 
 **E6. Savings interest for December:** daily job stores `interest_accruals` (end-of-day balance × rate). Month-end posting: `interest = roundHalfEven(Σ dailyBalanceCents × rateBps / (10000 × 365))`, computed with BigInt; journal `interest`: INTEREST_EXPENSE debit, S credit. Zero interest posts nothing.
 
@@ -126,6 +126,9 @@ C debit 25000 → balance 475000, version 2; S credit 25000 → balance 25000, v
 **E9. Dispute with provisional credit $60.00:** DISPUTE_PROVISIONAL debit 6000, C credit 6000. Resolved for the member: DISPUTE_LOSS debit 6000, DISPUTE_PROVISIONAL credit 6000 (member unaffected). Resolved for the bank: C debit 6000, DISPUTE_PROVISIONAL credit 6000 (can take the member to the available balance only; a shortfall stays as a hold note for staff, never a negative balance).
 
 **E10. Overdraft protection:** paying $300.00 from C with available 10000 and protection from S: in the same transaction, journal `overdraft_protection` S debit 20000 → C credit 20000, then the payment journal. No fee by default (Q17).
+
+### Internal GL accounts are write hot spots
+Internal GL accounts (`DEMO_FUNDING`, every `*_CLEARING` account, `INTEREST_EXPENSE`, `FEE_INCOME`...) are versioned like member accounts, so **every** journal touching one serialises on its `version`. Many sign-ups funding at once (each posting a demo opening deposit from `DEMO_FUNDING`) will collide. Phase 2 must handle this with the bounded `VersionConflict` retry (jittered) and must include a concurrency test with parallel sign-ups funding at once (all succeed, versions gap-free, ledger verify passes).
 
 ### Concurrency
 Two transfers draining the same account at once: both read version v; one commits v+1; the other's conditional update matches nothing (or MongoDB raises a write conflict, retried by `withTransaction`), it re-reads, sees insufficient funds and fails with `InsufficientFunds`. Test: N parallel requests (different idempotency keys) against an account holding exactly one transfer's worth; exactly one succeeds; ledger verify passes.
@@ -152,8 +155,8 @@ argon2id (`@node-rs/argon2`), m=19 MiB, t=2, p=1 (OWASP minimum), parameters sto
 Membership application (fake data, every identity field labeled demo) → member `pending_verification` → 6-digit code by email (hashed, 10 min, 5 attempts, 60 s resend cooldown: conversion-tool's OTP pattern) → `active`, checking + savings accounts opened, demo opening deposit posted (Q20 for amounts). Same answer whether or not the email exists ("If this email can be used, we sent a code").
 
 ### 5.4 Sign-in, lockout, MFA
-- Wrong password or unknown email: one message "Email or password is incorrect." Same timing.
-- **Lockout:** 5 failures within 15 min → locked for 15 min (`failedLogin.lockedUntil`); the message stays generic ("Email or password is incorrect, or sign-in is temporarily unavailable. Try again later or reset your password."). Member gets a notification + email log. Staff locks (`lockedByStaff`) need staff unlock.
+- **One message for every failed sign-in** (owner-approved 2026-12-15): whether the password is wrong, the email is unknown or the account is locked, the answer is exactly the same message, status and shape ("Email or password is incorrect."), with the same timing (a dummy argon2 hash runs for unknown emails).
+- **Lockout (Phase 1B):** 5 failures within 15 min → locked for 15 min (`failedLogin.lockedUntil`). Failures are counted **per email, including unknown emails** (in a separate counter keyed by the normalised email hash), so locking behaves the same for an address with or without an account and reveals nothing. While locked, even the right password gets the same single message. Member gets a notification + email log. Staff locks (`lockedByStaff`) need staff unlock.
 - **TOTP (optional for members, required for staff):** RFC 6238 (`otpauth`), 30 s, 6 digits, ±1 step; secret sealed with `secretBox` (AES-256-GCM, key `TOKEN_ENCRYPTION_KEY`); last used step stored to block replay; 10 single-use recovery codes (argon2-hashed). Password OK + MFA on → short-lived (5 min) `mfa_pending` token in a cookie, then `/mfa` page. MFA attempts rate-limited and counted toward lockout.
 - **New device:** no `__Host-sc_dev` cookie or unknown device hash on a successful sign-in → notification + email log "New sign-in from Chrome on macOS".
 
@@ -197,7 +200,7 @@ Enforced by `auth.requireStaff(req, Permission.X)` on every staff route (a `Perm
 | ACH in (pull from external) | pending → processing → posted (credited with hold) / returned | mirror of E4; credit at processing, hold until posted + 1 business day | yes | per-txn, daily |
 | Bill pay | same as ACH out, with payee; "delivery by" date shown | like E4 with BILLPAY_CLEARING | at submit | daily |
 | Scheduled / recurring | schedule → on run date the job creates the transfer with idempotency key `schedule:<id>:<date>` | as above | as above | checked at run time; failure notifies, never retries into an overdraft |
-| Mobile check deposit | submitted → in_review → approved / rejected → (hold released) | E5 | partial | per-check, daily |
+| Mobile check deposit | submitted → in_review → approved / rejected → (holds released: first $275.00 next business day, rest second business day) | E5 | yes, two holds | per-check, daily |
 | Interest | daily accrual, monthly posting | E6 | | |
 | Fees | monthly | E7 | | |
 | Reversal | requested → (approved) → posted | E8 | | second approver ≥ threshold |
@@ -248,7 +251,9 @@ A guard in the test setup throws if `MONGODB_DB_NAME` doesn't end in `_test` (Vi
 Each phase ends with a report and STOP. Feature ids refer to [feature_list.json](../feature_list.json).
 
 0. **Docs** (this phase).
-1. **Foundation.** Make `init.sh` work (Docker Mongo 8 replica set, disk check). Install MUI, remove Tailwind (Q11), pin versions. `config`, `db` (+`withTransaction`), `logger`, `utils`, `BaseValidator` (reject unknown), Mongo rate limiter, `proxy.ts` (headers, CSP nonce, CSRF, noindex), MUI theme from design tokens, `DemoBanner`, landing page, split-screen auth layout; modules `auth`, `member`, `staff`, `session`, `audit`, `notification` (minimal), `email` (log); sign-up with Demo ID, verify, sign-in, lockout, reset, TOTP, sessions list/revoke, new-device alert, staff sign-in with forced MFA; seed script (staff + demo members, no money yet); Vitest + Playwright harness with DB guards, results file writer, walkthrough for Phase 1.
+1. Split into two sessions (owner-approved 2026-12-15), each with its own review and STOP:
+   - **1A. Foundation and member sign-in.** Make `init.sh` work; project setup per CONVENTIONS.md; remove Tailwind; MUI theme (light); demo banner; landing page; about-this-demo page; split-screen auth layout; member sign-up (Demo ID), email verification through the demo inbox, sign-in, sign-out; database-backed sessions with short access tokens and rotating refresh tokens with reuse detection; CSRF; rate limits; security headers and CSP; audit records for auth events; seed of demo members (no money); Vitest and Playwright harness with database guards, results file, money snapshot script, walkthrough.
+   - **1B. Rest of auth.** Optional TOTP for members, account lockout, password reset, session list and sign-out of other devices, new-device alerts, staff sign-in with forced TOTP, staff seed, role checks on staff routes.
 2. **Accounts and ledger.** `account`, `ledger`, `hold` (model only), `idempotency`, `statement`; demo opening deposits in seed; balances (ledger vs available), history with search/filters/running balance, statements (printable), CSV export; `ledger:verify`; E1, E2 tests.
 3. **Internal movement.** `transfer` (internal, p2p), limits, insufficient funds, overdraft protection, holds in use, idempotency on every money route, concurrency tests.
 4. **Simulated external.** `calendar`, `payee`, external accounts, ACH and bill pay state machines, `schedule` (scheduled/recurring), `job` runner and job routes, demo clock, returns.
@@ -280,26 +285,49 @@ Each phase ends with a report and STOP. Feature ids refer to [feature_list.json]
 | D18 | Rate limits | MongoDB collection with TTL (pending Q2) | Works on serverless and Atlas; no new service |
 | D19 | P2P recipient privacy | Lookup by exact email/username returns only a masked name; rate-limited | Prevents member enumeration |
 | D20 | Overdraft | No overdraft lines; optional protection transfer from own savings, no fee | Simple and safe for a demo |
+| D21 | Phase 1 split | Phase 1 runs as 1A (foundation, member sign-up/verify/sign-in/sign-out, sessions, CSRF, rate limits, CSP, audit, seed, test harness) and 1B (TOTP, lockout, reset, session list, new-device alerts, staff) | Owner-approved 2026-12-15; each half fits one session with a full walkthrough |
+| D22 | Light theme only until Phase 7 | Ship the light tokens only; dark tokens stay documented in design.md as "not shipped; Phase 7 option"; no theme toggle | Owner answer Q12; halves the axe/contrast surface while the app grows |
+| D23 | CSP style attributes | _Recorded in Phase 1A after the browser test (see the row's final text below)._ | |
 
 ## 13. Questions for the owner (each with my recommendation)
 
 1. **Deployment target and who runs scheduled jobs.** Next.js has no scheduler. *Recommend:* deploy on **Vercel** (or Render) and trigger the job routes with the host's cron (Vercel Cron / Render Cron Job) every 15 min; jobs are idempotent and catch up, so missed runs are harmless. Alternative: a small always-on worker container (Railway/Render/Fly) running the same `jobs:run` script. Locally: `npm run jobs:run` plus an optional Compose scheduler. I'd rather not use Workflow SDK for this (adds a platform dependency for what are short, idempotent batch jobs).
+   - **Owner answer, 2026-12-15:** Decided in Phase 4. Until then everything stays host-agnostic: no in-memory state that must be shared (rate limits, sessions, idempotency all in MongoDB), each check image uploaded in its own request, jobs runnable by a script.
 2. **Rate-limit counters.** *Recommend:* a MongoDB `rate_limits` collection with a TTL index (atomic `$inc`), because it works anywhere the app can reach the database. Alternative if traffic grows: Upstash Redis.
+   - **Owner answer, 2026-12-15:** MongoDB `rate_limits` collection with a TTL index, as proposed.
 3. **Check images.** *Recommend:* GridFS in MongoDB; JPEG/PNG only, ≤ 2 MB per side before processing, re-encoded to strip metadata, ≤ 4000 px; deleted 30 days after the deposit is decided (metadata kept). On Atlas free tier (512 MB) this is fine for a demo. Alternative: an S3-compatible bucket (R2) with private objects.
+   - **Owner answer, 2026-12-15:** GridFS; JPEG/PNG by magic bytes, max 2 MB each before processing, max 4000 px, re-encoded to strip metadata, deleted 30 days after the deposit is decided (metadata kept).
 4. **Real email from the deployed demo?** *Recommend:* **no**, log only (`email_outbox` + logs).
+   - **Owner answer, 2026-12-15:** No. Log-only transport (`email_outbox` + logger) everywhere.
 5. **Time zone and holiday calendar.** *Recommend:* America/New_York and Federal Reserve holidays (rules in §7).
+   - **Owner answer, 2026-12-15:** America/New_York and Federal Reserve holidays, as proposed.
 6. **Thresholds and limits.** *Recommend:* second approver for reversals **≥ $1,000.00**. Limits per member: own-account transfers $25,000/txn, no daily cap; P2P $2,500/txn, $5,000/day, first transfer to a new recipient ≤ $500; ACH out $5,000/txn, $10,000/day; ACH in $5,000/txn, $10,000/day; bill pay $5,000/txn, $10,000/day; mobile deposit $5,000/check, $10,000/day.
+   - **Owner answer, 2026-12-15:** Limits and the $1,000.00 second-approver threshold exactly as recommended.
 7. **Staff accounts.** *Recommend:* created by the seed script only (emails/passwords from env vars, never printed), no staff sign-up, TOTP required on first sign-in.
+   - **Owner answer, 2026-12-15:** Seed script only, no staff sign-up, TOTP required at first sign-in.
 8. **Is the GitHub repo public?** The brief (PROJECT_SPEC.md) contains local paths with your macOS username. *Recommend:* keep the repo **private** until Phase 7; if it must be public, approve a dated change to PROJECT_SPEC.md that replaces the paths with placeholders.
+   - **Owner answer, 2026-12-15:** The GitHub repo is **public** and stays public. The owner's macOS username is the same as the GitHub handle, so the local paths reveal nothing new; PROJECT_SPEC.md stays as it is. Because the repo is public: never commit test output, traces, HAR files, screenshots or reports that contain cookies, tokens, codes or session ids; check every file under `docs/qa/` before staging it.
 9. **Database names.** *Recommend three:* `stallioncrestcu_dev` (seeded demo money), `stallioncrestcu_test` (Vitest, wiped per run), `stallioncrestcu_walkthrough` (Playwright, reset per run). The deployed demo later gets its own (`stallioncrestcu_demo`) on Atlas.
+   - **Owner answer, 2026-12-15:** Three databases: `stallioncrestcu_dev`, `stallioncrestcu_test`, `stallioncrestcu_walkthrough` (`stallioncrestcu_demo` on Atlas later).
 10. **How do visitors to the deployed demo verify their email if no real email is sent?** *Recommend:* a clearly labeled **"Demo inbox"** page that shows the messages for the sign-up started in that same browser (tied to a short-lived httpOnly cookie, never browsable by others). Alternative: auto-verify on the deployed demo.
+   - **Owner answer, 2026-12-15:** Yes, as proposed. The demo inbox shows only the messages for sign-ups started in this browser, tied to a short-lived httpOnly cookie; nobody can browse other people's messages; it never lists other addresses.
 11. **Remove Tailwind?** create-next-app installed Tailwind v4; the spec requires MUI. *Recommend:* remove it in Phase 1.
+   - **Owner answer, 2026-12-15:** Remove Tailwind in Phase 1A.
 12. **Light and dark themes?** *Recommend:* ship both tokens (design.md), follow the system setting, with a toggle in settings; dark mode checked by axe too.
+   - **Owner answer, 2026-12-15:** Light theme only for now. Dark tokens stay in design.md, marked "not shipped; Phase 7 option". No theme toggle.
 13. **Seeded demo members and amounts.** *Recommend:* 2 demo members (e.g. "Avery Demo", "Jordan Demo") with $5,000.00 checking and $10,000.00 savings opening deposits each; every new sign-up gets $1,000.00 checking + $2,000.00 savings as "Demo opening deposit".
+   - **Owner answer, 2026-12-15:** As recommended (2 seeded demo members; new sign-ups get $1,000.00 checking + $2,000.00 savings as "Demo opening deposit" once accounts exist in Phase 2).
 14. **Deployed demo data reset.** *Recommend:* a weekly reset of the deployed demo database (re-seed), announced in the banner's tooltip/about page.
+   - **Owner answer, 2026-12-15:** Weekly reset of the deployed demo database (Phase 7).
 15. **Savings rate and fees.** *Recommend:* savings 2.00% APR (demo), certificate 3.50% for 12 months; checking monthly fee $5.00 waived at ≥ $500.00 average daily balance; no NSF fees (payments are declined instead).
+   - **Owner answer, 2026-12-15:** Savings 2.00%, 12-month certificate 3.50%, labeled "interest rate (demo)", never "APR"; checking fee $5.00 waived at an average daily balance of $500.00 or more; no NSF fees.
 16. **Session lifetimes.** *Recommend:* member idle 30 min / absolute 12 h; staff idle 15 min / absolute 8 h.
+   - **Owner answer, 2026-12-15:** As recommended (member idle 30 min / absolute 12 h; staff idle 15 min / absolute 8 h).
 17. **External account verification.** *Recommend:* a simulated micro-deposit step (two amounts shown in the demo inbox) is optional; skip it in Phase 4 unless you want it.
+   - **Owner answer, 2026-12-15:** Skip micro-deposit verification.
 18. **Check hold policy.** *Recommend:* first $225.00 available immediately after approval; rest after 2 business days; staff can release early (audited).
+   - **Owner answer, 2026-12-15:** The first $275.00 is available on the next business day after approval, the rest on the second business day (Regulation CC's next-day amount rose from $225 to $275 on 2025-07-01). Staff can release early, audited. E5 and §7 updated to match.
 19. **Disk space.** The Mac has about 15 GiB free (93% used). Docker MongoDB, Playwright's Chromium and test reports need roughly 3–5 GB. *Recommend:* free some space before Phase 1; `init.sh` warns under 10 GB and stops under 5 GB.
+   - **Owner answer, 2026-12-15:** The owner frees disk space before Phase 1 (31 GB free at the start of Phase 1A).
 20. **CD (share certificate) timing.** The spec says "later"; *recommend* Phase 5 with interest jobs.
+   - **Owner answer, 2026-12-15:** Certificate (CD) in Phase 5.

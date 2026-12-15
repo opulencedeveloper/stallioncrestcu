@@ -1,6 +1,6 @@
 # Design system: Stallion Crest Credit Union (demo)
 
-Status: **waiting for the owner's approval** (Phase 0).
+Status: **approved by the owner 2026-12-15.** Light theme only until Phase 7 (D22): the dark tokens below are kept for later and are **not shipped**; there is no theme toggle.
 Built with **MUI**, following **Material Design 3** principles (navigation by window size, FAB, snackbars, skeletons, 8 px grid, 48 px targets, a clear type scale, WCAG 2.1 AA), with our own brand, not the Google look.
 
 UI reference: the owner's design **american-digital-bank** (`/Users/opulencedeveloper/Desktop/opulence_works/personal/ODB/full_stack/american-digital-bank/`, read only; Next 14 + Tailwind + shadcn/ui). We reuse its look and page structure, rebuilt in MUI. Its name ("American Horizon"), logo and photos are **not** reused.
@@ -78,7 +78,10 @@ Token names are what `src/theme/tokens.ts` exports (MD3 role names). Contrast ra
 | focus ring (secondary) on surface | 6.41 | ✓ (≥ 3) |
 | onDemoBanner on demoBanner | 10.24 | ✓ |
 
-### Dark
+### Dark (not shipped; Phase 7 option)
+
+Kept for reference only. Phase 1A–6 ship the light theme alone; there is no theme toggle and no `prefers-color-scheme` switch.
+
 
 | Token | Hex |
 |---|---|
@@ -190,6 +193,7 @@ No trust claims like "Bank-Level Security" (reference login); nothing that impli
 - Input: a text field with `inputMode="decimal"`, "$" adornment, parsing by string (`parseDollarsToCents("1,234.5") → 123450`), rejects more than 2 decimals; the API gets cents.
 - Two balances on account screens: **Available** (large) and **Ledger** ("Current balance"), with a hold note when they differ.
 - Never clipped: amounts use `white-space: nowrap`, `tabular-nums`, no `text-overflow: ellipsis`; the label wraps or moves above the amount instead. Large balances step down one type size with `clamp()`; tables put amounts in right-aligned columns with `min-width: max-content`. Tested with $99,999,999.99 at 320 px wide; the walkthrough asserts `scrollWidth ≤ clientWidth` on every amount element (`data-amount`).
+- Interest wording: rates are always labeled **"interest rate (demo)"** (e.g. "2.00% interest rate (demo)"), never "APR" or "APY".
 - Masking: account "••••1234", card "DEMO •••• 4821", routing "990000001 (DEMO)". Balance hide toggle (reference) kept; hidden state shows "••••••" with an accessible label "Balance hidden".
 
 ## 11. Components and states
