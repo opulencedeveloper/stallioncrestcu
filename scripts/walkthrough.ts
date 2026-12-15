@@ -1,8 +1,9 @@
 // npm run walkthrough [-- --phase 1a] [-- --run dev-desktop]
 //
 // The phase walkthrough in Chromium (architecture.md §10): a dev server and
-// a production build, each on a phone (390×844, slow 3G) and a desktop
+// a production build, each on a phone (390×844) and a desktop
 // (1440×900), plus a tablet (820×1180) design pass on the production build.
+// All at full network speed; only scripts/speed.ts simulates a slower one.
 // Every run starts from an empty walkthrough database. Results go to
 // docs/qa/<timestamp>-phase-<phase>/: one results file per run (steps,
 // timings, counts; never cookies, tokens, codes or emails) and a summary.
@@ -29,15 +30,14 @@ assertTestDatabase(walkthroughDb, "_walkthrough");
 interface Run {
   mode: "dev" | "prod";
   project: "phone" | "desktop" | "tablet";
-  network: "slow-3g" | "none";
 }
 
 const ALL_RUNS: Run[] = [
-  { mode: "dev", project: "phone", network: "slow-3g" },
-  { mode: "dev", project: "desktop", network: "none" },
-  { mode: "prod", project: "phone", network: "slow-3g" },
-  { mode: "prod", project: "desktop", network: "none" },
-  { mode: "prod", project: "tablet", network: "none" },
+  { mode: "dev", project: "phone" },
+  { mode: "dev", project: "desktop" },
+  { mode: "prod", project: "phone" },
+  { mode: "prod", project: "desktop" },
+  { mode: "prod", project: "tablet" },
 ];
 const RUNS = ALL_RUNS.filter((r) => !only || `${r.mode}-${r.project}` === only);
 if (!RUNS.length) throw new Error(`Unknown run "${only}". One of: ${ALL_RUNS.map((r) => `${r.mode}-${r.project}`).join(", ")}`);
@@ -92,7 +92,7 @@ async function main() {
       await waitForServer(server);
       for (const r of runs) {
         const name = `${r.mode}-${r.project}`;
-        console.log(`\n── ${name} (${r.network}) ──`);
+        console.log(`\n── ${name} ──`);
         if (run("npm", ["run", "--silent", "db:reset-walkthrough"]) !== 0) throw new Error("walkthrough database reset failed");
         run("npx", ["playwright", "test", `tests/walkthrough/phase-${phase}.spec.ts`, `--project=${r.project}`], {
           ...process.env,
@@ -100,7 +100,6 @@ async function main() {
           WALKTHROUGH_SKIP_RESET: "1",
           WALKTHROUGH_PORT: String(port),
           WALKTHROUGH_MODE: r.mode === "dev" ? "dev server" : "production build",
-          WALKTHROUGH_NETWORK: r.network,
           WALKTHROUGH_RESULTS_FILE: path.join(outDir, `${name}.json`),
         });
       }

@@ -19,8 +19,8 @@ export const pathOf = (page: Page) => {
   return `${url.pathname}${url.search}${url.hash}`;
 };
 
-// Opens a page from the address bar and waits until it can be used: on slow
-// 3G the markup is there long before React has taken over the form.
+// Opens a page from the address bar and waits until it can be used: the
+// markup is there before React has taken over the form.
 export async function visit(page: Page, path: string) {
   const response = await page.goto(path);
   await ready(page);
@@ -37,7 +37,7 @@ export async function ready(page: Page) {
       );
     },
     demoBannerHeightVar,
-    { timeout: 300_000 },
+    { timeout: 60_000 },
   );
   await settle(page);
 }

@@ -21,7 +21,7 @@ import {
   type FocusStop,
   type Person,
 } from "./actions";
-import { settle, SLOW_3G, Walkthrough } from "./support";
+import { settle, Walkthrough } from "./support";
 
 // Phase 1A browser regression (PROJECT_SPEC.md, architecture.md §10): uses
 // everything built in 1A like a real visitor, from the landing page to the
@@ -70,13 +70,10 @@ const S = {
 const SIGN_IN_FAILURE = "Email or password is incorrect.";
 const VERIFY_FAILURE = "That code is incorrect or has expired. Check it, or request a new code.";
 const PUBLIC_PAGES = ["/", "/about-this-demo", "/demo-inbox", "/sign-in", "/sign-up", "/verify-email"];
-// An access token that ran out during a long slow-3G run, then refreshed.
+// What a step that removes or revokes the access token sets out to cause.
 const EXPIRED_TOKEN = { path: "/api/v1/members/me", status: 401 };
 
-const slow = process.env.WALKTHROUGH_NETWORK === "slow-3g";
-
 test("phase 1A walkthrough", async ({ browser }, info) => {
-  test.setTimeout(3 * 60 * 60_000);
   const viewport = info.project.use.viewport!;
   const isDesktop = viewport.width >= 1200;
   const run = `${info.project.name}.${Date.now()}`;
@@ -86,8 +83,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
   const w = new Walkthrough(
     browser,
     info,
-    { phase: "1A", mode: process.env.WALKTHROUGH_MODE ?? "dev", network: slow ? SLOW_3G.name : "no throttling", viewport },
-    slow ? SLOW_3G : null,
+    { phase: "1A", mode: process.env.WALKTHROUGH_MODE ?? "dev", network: "no throttling", viewport },
     Object.values(S),
   );
 
@@ -494,38 +490,34 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       { expect: [EXPIRED_TOKEN, { path: "/api/v1/auth/refresh", status: 401 }] },
     );
 
-    await w.step(
-      S.twoMembers,
-      async () => {
-        const people = [
-          { person: avery, page: averyPage, seen: "", demoId: "" },
-          { person: blake, page: blakePage, seen: "", demoId: "" },
-        ];
-        for (const entry of people) {
-          await visit(entry.page, "/dashboard");
-          await expectHome(entry.page, entry.person);
-          entry.demoId = await entry.page.getByTestId("member-demo-id").innerText();
-          entry.seen = await entry.page.locator("body").innerText();
-          await visit(entry.page, "/demo-inbox");
-          await expect(entry.page.locator("main [aria-busy=false]")).toBeVisible();
-          entry.seen += await entry.page.locator("body").innerText();
-          // What the browser was sent, not only what it drew.
-          entry.seen += await entry.page.evaluate(async () => {
-            const bodies = await Promise.all(["/api/v1/members/me", "/api/v1/demo-inbox"].map(async (url) => (await fetch(url)).text()));
-            return bodies.join("\n");
-          });
+    await w.step(S.twoMembers, async () => {
+      const people = [
+        { person: avery, page: averyPage, seen: "", demoId: "" },
+        { person: blake, page: blakePage, seen: "", demoId: "" },
+      ];
+      for (const entry of people) {
+        await visit(entry.page, "/dashboard");
+        await expectHome(entry.page, entry.person);
+        entry.demoId = await entry.page.getByTestId("member-demo-id").innerText();
+        entry.seen = await entry.page.locator("body").innerText();
+        await visit(entry.page, "/demo-inbox");
+        await expect(entry.page.locator("main [aria-busy=false]")).toBeVisible();
+        entry.seen += await entry.page.locator("body").innerText();
+        // What the browser was sent, not only what it drew.
+        entry.seen += await entry.page.evaluate(async () => {
+          const bodies = await Promise.all(["/api/v1/members/me", "/api/v1/demo-inbox"].map(async (url) => (await fetch(url)).text()));
+          return bodies.join("\n");
+        });
+      }
+      const [a, b] = people;
+      expect(a.demoId === b.demoId).toBe(false);
+      for (const [mine, other] of [[a, b], [b, a]]) {
+        expect(mine.seen.includes(mine.person.firstName)).toBe(true);
+        for (const secret of [other.person.email, other.person.firstName, other.person.lastName, other.demoId]) {
+          expect(mine.seen.includes(secret), `${mine.person.firstName}'s browser shows the other member`).toBe(false);
         }
-        const [a, b] = people;
-        expect(a.demoId === b.demoId).toBe(false);
-        for (const [mine, other] of [[a, b], [b, a]]) {
-          expect(mine.seen.includes(mine.person.firstName)).toBe(true);
-          for (const secret of [other.person.email, other.person.firstName, other.person.lastName, other.demoId]) {
-            expect(mine.seen.includes(secret), `${mine.person.firstName}'s browser shows the other member`).toBe(false);
-          }
-        }
-      },
-      { expect: [EXPIRED_TOKEN] },
-    );
+      }
+    });
 
     await w.step(
       S.copiedCookie,
@@ -624,7 +616,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await averyPage.reload();
         await expectHome(averyPage, avery);
       },
-      { expect: [{ path: "/api/v1/auth/sign-out", status: 403 }, { path: "/api/v1/auth/sign-out", status: "net::ERR_BLOCKED_BY_RESPONSE.NotSameOrigin" }, EXPIRED_TOKEN] },
+      { expect: [{ path: "/api/v1/auth/sign-out", status: 403 }, { path: "/api/v1/auth/sign-out", status: "net::ERR_BLOCKED_BY_RESPONSE.NotSameOrigin" }] },
     );
   });
 

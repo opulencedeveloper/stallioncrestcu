@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Browser, BrowserContext, Page, Request, TestInfo } from "@playwright/test";
 
 // Shared by every phase walkthrough: a step recorder that writes the results
-// file the report counts from, console and CSP capture, network throttling,
+// file the report counts from, console and CSP capture,
 // and the design checks (architecture.md §10, design.md).
 //
 // The results file holds step names, timings, counts and short messages
@@ -12,14 +12,6 @@ import type { Browser, BrowserContext, Page, Request, TestInfo } from "@playwrig
 // public, owner answer Q8).
 
 export const MIN_TARGET_PX = 48;
-
-// Chrome DevTools' classic "Slow 3G" preset.
-export const SLOW_3G = {
-  name: "Slow 3G (Chrome DevTools preset: 2000 ms latency, 400 kbit/s down, 400 kbit/s up)",
-  latency: 2000,
-  downloadThroughput: (400 * 1000) / 8,
-  uploadThroughput: (400 * 1000) / 8,
-};
 
 export interface DesignResult {
   page: string;
@@ -68,7 +60,7 @@ interface StepOptions {
 
 class StepFailed extends Error {}
 
-const QUIET_TIMEOUT_MS = 120_000;
+const QUIET_TIMEOUT_MS = 30_000;
 const openRequests = new WeakMap<Page, Map<Request, number>>();
 
 function trackRequests(page: Page) {
@@ -115,7 +107,6 @@ export class Walkthrough {
     private readonly browser: Browser,
     private readonly info: TestInfo,
     private readonly meta: Record<string, unknown>,
-    private readonly network: typeof SLOW_3G | null,
     plannedSteps: readonly string[],
   ) {
     for (const name of plannedSteps) {
@@ -141,11 +132,10 @@ export class Walkthrough {
     return context;
   }
 
-  // A tab in that browser, throttled and watched.
+  // A tab in that browser, watched.
   async openTab(context: BrowserContext): Promise<Page> {
     const page = await context.newPage();
     trackRequests(page);
-    await throttle(page, this.network);
     this.pages.add(page);
     page.on("close", () => this.pages.delete(page));
     page.on("console", (message) => {
@@ -316,18 +306,6 @@ export class Walkthrough {
     const body = { ...this.meta, project: this.info.project.name, startedAt: this.startedAt, endedAt: new Date().toISOString(), counts, runErrors: this.runErrors, steps: this.steps };
     fs.writeFileSync(file, `${JSON.stringify(body, null, 2)}\n`);
   }
-}
-
-async function throttle(page: Page, profile: typeof SLOW_3G | null) {
-  if (!profile) return;
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Network.enable");
-  await cdp.send("Network.emulateNetworkConditions", {
-    offline: false,
-    latency: profile.latency,
-    downloadThroughput: profile.downloadThroughput,
-    uploadThroughput: profile.uploadThroughput,
-  });
 }
 
 // Security headers every page must carry (SEC-010, SAFE-005).

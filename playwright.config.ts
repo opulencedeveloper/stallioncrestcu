@@ -18,16 +18,17 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  // Phone runs on slow 3G; a dev server compiles pages on first visit.
-  timeout: 30 * 60_000,
-  expect: { timeout: 60_000 },
+  // One test is a whole run (about 5 minutes). The other limits leave room
+  // for a dev server to compile a page on its first visit.
+  timeout: 20 * 60_000,
+  expect: { timeout: 30_000 },
   outputDir: "test-results/playwright",
   reporter: [["list"], ["json", { outputFile: "test-results/playwright/results.json" }]],
   use: {
     baseURL,
     browserName: "chromium",
-    actionTimeout: 120_000,
-    navigationTimeout: 300_000,
+    actionTimeout: 30_000,
+    navigationTimeout: 60_000,
     trace: "off",
     screenshot: "off",
     video: "off",
