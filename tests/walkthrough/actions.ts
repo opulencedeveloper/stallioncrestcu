@@ -178,8 +178,10 @@ export async function expectAuthLayout(page: Page, viewport: { width: number; he
   await expect(panel).toBeHidden();
   const mark = await box(logo);
   expect(mark.y + mark.height).toBeLessThanOrEqual(form.y);
-  const promise = page.getByText("Simulated money, real banking flows.", { exact: true });
-  if (viewport.width < 600) return expect(promise).toBeHidden();
+  // In the page twice (panel and strip); only what is on screen counts.
+  const promise = page.getByText("Simulated money, real banking flows.", { exact: true }).filter({ visible: true });
+  await expect(promise).toHaveCount(viewport.width < 600 ? 0 : 1);
+  if (viewport.width < 600) return;
   const strip = await box(promise);
   expect(strip.y + strip.height).toBeLessThanOrEqual(form.y);
 }
