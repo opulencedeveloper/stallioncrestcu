@@ -71,18 +71,26 @@ function trackRequests(page: Page) {
   page.on("requestfailed", (request) => void open.delete(request));
 }
 
-// Waits until the page has stopped loading. A request that never ends fails
+// Waits until the page has stopped loading. "networkidle" happens once per
+// page load, so requests sent later (a list refreshed after a change) are
+// followed here: none open for a moment, and what came back drawn. A request that never ends fails
 // the step and is named (path only), so a hang can be told from a slow page.
 export async function settle(page: Page) {
+  const deadline = Date.now() + QUIET_TIMEOUT_MS;
+  const open = () => openRequests.get(page)?.size ?? 0;
   try {
     await page.waitForLoadState("networkidle", { timeout: QUIET_TIMEOUT_MS });
+    for (let quiet = 0; quiet < 3 && !page.isClosed(); quiet = open() ? 0 : quiet + 1) {
+      if (Date.now() > deadline) throw new Error("requests still open");
+      await page.waitForTimeout(50);
+    }
   } catch (error) {
     if (page.isClosed()) return;
     const now = Date.now();
-    const open = [...(openRequests.get(page) ?? [])].map(
+    const requests = [...(openRequests.get(page) ?? [])].map(
       ([request, since]) => `${request.method()} ${request.resourceType()} ${safePath(request.url())} (${Math.round((now - since) / 1000)} s)`,
     );
-    throw new Error(`${safePath(page.url())} still loading: ${open.join(", ") || "no open request"}`, { cause: error });
+    throw new Error(`${safePath(page.url())} still loading: ${requests.join(", ") || "no open request"}`, { cause: error });
   }
 }
 

@@ -124,6 +124,8 @@ export default function TwoFactorSettings({ onChanged }: TwoFactorSettingsProps)
             color={status.enabled ? "success" : "default"}
             variant={status.enabled ? "filled" : "outlined"}
             data-testid="mfa-status"
+            // No fade: halfway, its white label would be unreadable.
+            sx={{ transition: "none" }}
           />
           <Typography sx={{ pt: 0.5 }}>{status.enabled ? t.mfaOnBody(status.recoveryCodesLeft) : t.mfaOffBody}</Typography>
         </Stack>
