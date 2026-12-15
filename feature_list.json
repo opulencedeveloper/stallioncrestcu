@@ -93,6 +93,6 @@
   { "id": "OPS-001", "phase": 1, "description": "init.sh starts the local MongoDB 8 replica set in Docker and the app with one command, checks free disk, prints how to run tests, prints no secrets", "passes": true },
   { "id": "OPS-002", "phase": 1, "description": "Separate databases for development, tests and walkthroughs; tests never change seeded demo money (snapshot before and after)", "passes": true },
   { "id": "OPS-003", "phase": 7, "description": "Switch to MongoDB Atlas by env only, with least-privilege database users and network access limited to the server", "passes": false },
-  { "id": "OPS-004", "phase": 7, "description": "Speed: phone first visit under 2.5 s to main content on the production build (profile recorded); API reads p95 under 300 ms locally", "passes": false },
+  { "id": "OPS-004", "phase": 7, "description": "Speed: phone first visit under 2.5 s to main content on the production build (profile recorded); API reads p95 under 300 ms locally", "passes": false, "dropped": "owner-approved 2026-12-15" },
   { "id": "OPS-005", "phase": 7, "description": "Accessibility pass: axe 0 violations, 48 px targets, no clipped amounts, nothing under the FAB on phone, tablet and desktop", "passes": false }
 ]

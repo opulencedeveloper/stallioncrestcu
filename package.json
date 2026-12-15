@@ -13,7 +13,6 @@
     "test:api": "vitest run tests/api",
     "test:e2e": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/run-with-money-snapshot.ts -- playwright test --project=desktop",
     "walkthrough": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/walkthrough.ts",
-    "speed": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/speed.ts",
     "seed": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed.ts",
     "db:reset-walkthrough": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/reset-walkthrough-db.ts",
     "db:walkthrough-staff": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/create-walkthrough-staff.ts",
@@ -44,15 +43,12 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.0",
-    "@types/autocannon": "7.12.7",
     "@types/node": "22.20.8",
     "@types/qrcode": "1.5.6",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "autocannon": "9.0.0",
     "eslint": "10.17.0",
     "eslint-config-next": "16.5.1",
-    "lighthouse": "12.8.2",
     "tsx": "4.23.16",
     "typescript": "5.9.3",
     "vitest": "5.1.2"

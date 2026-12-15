@@ -3,7 +3,7 @@
 // The phase walkthrough in Chromium (architecture.md §10): a dev server and
 // a production build, each on a phone (390×844) and a desktop
 // (1440×900), plus a tablet (820×1180) design pass on the production build.
-// All at full network speed; only scripts/speed.ts simulates a slower one.
+// All at full network speed.
 // Every run starts from an empty walkthrough database and goes through the
 // specs of this phase and of every earlier one (regression). Results go to
 // docs/qa/<timestamp>-phase-<phase>/: one results file per run and spec
