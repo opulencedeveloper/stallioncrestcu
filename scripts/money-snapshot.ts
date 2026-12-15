@@ -2,8 +2,8 @@
 //
 // A read-only snapshot of the seeded demo money in the development database
 // (MONEY RULES: tests never change it). Counts journals, ledger entries,
-// accounts and holds, lists every account's cached balance, holds and
-// version, and hashes every journal, entry and hold in order, so a change
+// accounts, holds, transfers and limit records, lists every account's cached
+// balance, holds and version, and hashes every one of them in order, so a change
 // to any field of any of them shows. Prints the database name, counts and
 // the hash only, never the connection string.
 import crypto from "node:crypto";
@@ -15,13 +15,15 @@ import config from "../src/lib/server/config";
 export interface MoneySnapshot {
   takenAt: string;
   database: string;
-  counts: { journals: number; ledgerEntries: number; accounts: number; holds: number };
-  // SHA-256 over every journal, then every entry, then every hold, in order.
+  counts: { journals: number; ledgerEntries: number; accounts: number; holds: number; transfers: number; transferUsage: number };
+  // SHA-256 over every document of every collection in HASHED, in order.
   contentHash: string;
   totalBalanceCents: number;
   latestJournalId: string | null;
   accounts: { id: string; balanceCents: number; holdsCents: number; version: number }[];
 }
+
+const HASHED = ["journals", "ledger_entries", "holds", "transfers", "transfer_usage", "p2p_recipients"];
 
 export async function takeMoneySnapshot(): Promise<MoneySnapshot> {
   const database = config.db.name;
@@ -43,7 +45,7 @@ export async function takeMoneySnapshot(): Promise<MoneySnapshot> {
           .toArray()
       : [];
     const hash = crypto.createHash("sha256");
-    for (const name of ["journals", "ledger_entries", "holds"]) {
+    for (const name of HASHED) {
       hash.update(`${name}\n`);
       if (!names.has(name)) continue;
       for await (const doc of db.collection(name).find().sort({ _id: 1 })) hash.update(`${mongoose.mongo.BSON.EJSON.stringify(doc, { relaxed: false })}\n`);
@@ -60,7 +62,7 @@ export async function takeMoneySnapshot(): Promise<MoneySnapshot> {
     return {
       takenAt: new Date().toISOString(),
       database,
-      counts: { journals: await count("journals"), ledgerEntries: await count("ledger_entries"), accounts: rows.length, holds: await count("holds") },
+      counts: { journals: await count("journals"), ledgerEntries: await count("ledger_entries"), accounts: rows.length, holds: await count("holds"), transfers: await count("transfers"), transferUsage: await count("transfer_usage") },
       contentHash: hash.digest("hex"),
       totalBalanceCents: rows.reduce((sum, row) => sum + row.balanceCents, 0),
       latestJournalId: latest ? String(latest._id) : null,
@@ -78,7 +80,7 @@ export function sameMoney(a: MoneySnapshot, b: MoneySnapshot) {
 }
 
 export function summary(s: MoneySnapshot) {
-  return `${s.database}: ${s.counts.journals} journals, ${s.counts.ledgerEntries} ledger entries, ${s.counts.accounts} accounts, ${s.counts.holds} holds, total ${s.totalBalanceCents} cents, latest journal ${s.latestJournalId ?? "none"}, content ${s.contentHash.slice(0, 16)}`;
+  return `${s.database}: ${s.counts.journals} journals, ${s.counts.ledgerEntries} ledger entries, ${s.counts.accounts} accounts, ${s.counts.holds} holds, ${s.counts.transfers} transfers, ${s.counts.transferUsage} limit records, total ${s.totalBalanceCents} cents, latest journal ${s.latestJournalId ?? "none"}, content ${s.contentHash.slice(0, 16)}`;
 }
 
 async function main() {

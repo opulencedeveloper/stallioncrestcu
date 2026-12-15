@@ -23,6 +23,8 @@ export interface IJournal {
   contentHash: string;
   entryCount: number;
   reversesJournalId?: Types.ObjectId;
+  // The transfer it was posted for.
+  relatedId?: Types.ObjectId;
   requestId: string | null;
 }
 
@@ -36,6 +38,9 @@ export interface ILedgerEntry {
   accountVersion: number;
   balanceAfterCents: number;
   effectiveDate: string;
+  // What the owner of this account sees, when the two sides need different
+  // text (D41). Without one they see the journal's memo.
+  description?: string;
   createdAt: Date;
 }
 
@@ -45,6 +50,7 @@ export interface IPostEntry {
   accountId: string;
   side: EntrySide;
   amountCents: number;
+  description?: string;
 }
 
 export interface IPostRequest {
@@ -56,6 +62,7 @@ export interface IPostRequest {
   currency?: Currency;
   // Today in New York when left out.
   effectiveDate?: string;
+  relatedId?: string;
 }
 
 export interface IReverseRequest {

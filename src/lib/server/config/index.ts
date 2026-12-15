@@ -32,7 +32,7 @@ const config = {
     signInPath: "/sign-in",
     redirectToParam: "redirectTo",
     // Pages only signed-in members can open (see src/proxy.ts).
-    memberPaths: ["/dashboard", "/accounts", "/security"],
+    memberPaths: ["/dashboard", "/accounts", "/move-money", "/security"],
     // The code step of a member's sign-in: opens only with a pending one.
     mfaPath: "/mfa",
     // The staff console. Everything under /staff needs a staff session,
@@ -83,6 +83,8 @@ const config = {
     // Dates on entries and statements are calendar dates here (D36).
     timeZone: "America/New_York",
     maxMemoLength: 140,
+    // "To <first name> <initial>. · <note>"
+    maxDescriptionLength: 240,
     // A money transaction that loses a race (an account version, the next
     // audit number) runs again from the start (D33). Many sign-ups fund from
     // one account at once, so it may lose often.
@@ -104,6 +106,20 @@ const config = {
       member: { [AccountType.Checking]: 1_000_00, [AccountType.Savings]: 2_000_00 },
       seed: { [AccountType.Checking]: 5_000_00, [AccountType.Savings]: 10_000_00 },
     },
+  },
+  // Mirrored in src/constants/transfers.ts (a test compares them).
+  transfers: {
+    internal: { perTransferCents: 25_000_00 },
+    // Per member, not per account (D40).
+    p2p: { perTransferCents: 2_500_00, perDayCents: 5_000_00, firstTransferCents: 500_00 },
+    maxNoteLength: 100,
+    // How long a found recipient can be paid without looking again (D43).
+    confirmationMs: 15 * MINUTE_MS,
+  },
+  idempotency: {
+    header: "idempotency-key",
+    // How long the first answer is kept (D39).
+    keepMs: 48 * 60 * MINUTE_MS,
   },
   transactions: {
     pageSize: 25,
@@ -323,6 +339,12 @@ const config = {
       transactions: { limit: 600, windowMs: 15 * MINUTE_MS },
       statements: { limit: 300, windowMs: 15 * MINUTE_MS },
       transactionsExport: { limit: 20, windowMs: 15 * MINUTE_MS },
+      transfers: { limit: 60, windowMs: 15 * MINUTE_MS },
+      transfersAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
+      recipientLookup: { limit: 40, windowMs: 60 * MINUTE_MS },
+      recipientLookupAccount: { limit: 20, windowMs: 60 * MINUTE_MS },
+      accountSettings: { limit: 60, windowMs: 15 * MINUTE_MS },
+      accountSettingsAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
       staffSignIn: { limit: 20, windowMs: 15 * MINUTE_MS },
       staffSignInAccount: { limit: 10, windowMs: 15 * MINUTE_MS },
       staffMfa: { limit: 20, windowMs: 15 * MINUTE_MS },

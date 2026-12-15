@@ -151,7 +151,8 @@ describe("CSV export (ACC-007)", () => {
       ]),
     );
     expect(cells.flat().filter((cell) => /^[=+@\t\r]/.test(cell))).toEqual([]);
-    expect(text).not.toMatch(/SC\d/);
+    // A full account number; a random reference may hold "SC" and one digit.
+    expect(text).not.toMatch(/SC\d{10}/);
   });
 
   it("is named by the masked number and the dates only", async () => {

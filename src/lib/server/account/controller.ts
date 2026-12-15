@@ -1,5 +1,6 @@
 import { utils } from "../utils";
 import { MessageResponse } from "../utils/enum";
+import { AccountType } from "./enum";
 import { AccountDocument, IAccountDto } from "./interface";
 import { accountService } from "./service";
 
@@ -20,6 +21,17 @@ class AccountController {
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Account found.", data: this.toDto(account) });
   }
 
+  public async setOverdraftProtection(memberId: string, sessionId: string, accountId: string, enabled: boolean) {
+    const account = await accountService.setOverdraftProtection(memberId, accountId, enabled, sessionId);
+    if (!account) return utils.notFound();
+    return utils.customResponse({
+      status: 200,
+      message: MessageResponse.Success,
+      description: enabled ? "Overdraft protection is on." : "Overdraft protection is off.",
+      data: this.toDto(account),
+    });
+  }
+
   public toDto(account: AccountDocument): IAccountDto {
     return {
       id: account.publicId!,
@@ -30,6 +42,7 @@ class AccountController {
       holdsCents: account.holdsCents,
       availableCents: account.balanceCents - account.holdsCents,
       interestRateBps: account.interestRateBps ?? null,
+      overdraftProtection: account.type === AccountType.Checking ? Boolean(account.overdraftProtection) : null,
       openedOn: account.openedOn,
     };
   }

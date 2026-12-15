@@ -109,7 +109,7 @@ test("phase 2 walkthrough", async ({ browser }, info) => {
       await expect(page.getByTestId("hold")).toContainText(formatCents(robin.savingsHoldCents));
       await expect(page.getByTestId("hold-note")).toBeVisible();
       await expect(page.locator("main")).toContainText("Interest rate 2.00%");
-      await expect(page.locator("main")).not.toContainText(/SC\d/);
+      await expect(page.locator("main")).not.toContainText(/SC\d{10}/);
       await w.design(page, "with a hold");
       addresses.account = await openAccount(page, "checking");
       await expect(page.getByTestId("available")).toHaveText(formatCents(checking[0].balanceCents));

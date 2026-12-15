@@ -51,8 +51,8 @@ const go = async (route: (typeof ROUTES)[number], id: string, options: { jar?: C
 describe("GET /accounts (ACC-001, ACC-003, ACC-004)", () => {
   it("lists checking and savings with a masked number and nothing internal", async () => {
     expect(accounts).toEqual([
-      { id: expect.stringMatching(/^[a-z2-9]{20}$/), type: "checking", maskedNumber: expect.stringMatching(/^••••\d{4}$/), status: "open", balanceCents: 487655, holdsCents: 0, availableCents: 487655, interestRateBps: null, openedOn: "2026-01-10" },
-      { id: expect.stringMatching(/^[a-z2-9]{20}$/), type: "savings", maskedNumber: expect.stringMatching(/^••••\d{4}$/), status: "open", balanceCents: 1012345, holdsCents: 0, availableCents: 1012345, interestRateBps: 200, openedOn: "2026-01-10" },
+      { id: expect.stringMatching(/^[a-z2-9]{20}$/), type: "checking", maskedNumber: expect.stringMatching(/^••••\d{4}$/), status: "open", balanceCents: 487655, holdsCents: 0, availableCents: 487655, interestRateBps: null, overdraftProtection: false, openedOn: "2026-01-10" },
+      { id: expect.stringMatching(/^[a-z2-9]{20}$/), type: "savings", maskedNumber: expect.stringMatching(/^••••\d{4}$/), status: "open", balanceCents: 1012345, holdsCents: 0, availableCents: 1012345, interestRateBps: 200, overdraftProtection: null, openedOn: "2026-01-10" },
     ]);
   });
 
@@ -71,13 +71,13 @@ describe.each(ROUTES.map((route) => [route.name, route] as const))("%s: every ro
     expect(headers.get("cache-control")).toBe("no-store");
     const own = await Account.find().select("+accountNumber").lean();
     const secrets = [
-      ...own.flatMap((a) => [String(a._id), a.accountNumber ?? "SC"]),
+      ...own.flatMap((a) => [String(a._id), a.accountNumber ?? "no number"]),
       ...(await Journal.find().lean()).flatMap((j) => [String(j._id), j.idempotencyKey, j.contentHash, j.initiator.id ?? "initiator"]),
       ...(await LedgerEntry.find().lean()).map((e) => String(e._id)),
       "DEMO_FUNDING", "initiator", "idempotency", "accountVersion",
     ];
     expect(secrets.filter((secret) => text.includes(secret))).toEqual([]);
-    expect(text).not.toMatch(/\b\d{10}\b/);
+    expect(text).not.toMatch(/\b\d{10}\b|SC\d{10}/);
   });
 
   it("400 for an unknown field, also one that looks like a balance or an operator", async () => {

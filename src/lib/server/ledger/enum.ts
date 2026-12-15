@@ -11,6 +11,8 @@ export enum Currency {
 export enum JournalType {
   OpeningDeposit = "opening_deposit",
   InternalTransfer = "internal_transfer",
+  P2pTransfer = "p2p_transfer",
+  OverdraftProtection = "overdraft_protection",
   Reversal = "reversal",
 }
 

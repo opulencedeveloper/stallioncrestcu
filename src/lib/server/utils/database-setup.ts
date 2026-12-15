@@ -4,6 +4,7 @@ import EmailOutbox from "../demo-inbox/entity";
 import Device from "../device/entity";
 import Hold from "../hold/entity";
 import { Journal, LedgerEntry } from "../ledger/entity";
+import IdempotencyKey from "../idempotency/entity";
 import SignInLock from "../lockout/entity";
 import Member from "../member/entity";
 import Notification from "../notification/entity";
@@ -11,10 +12,12 @@ import PendingSignIn from "../pending-sign-in/entity";
 import RateLimit from "../rate-limit/entity";
 import Session from "../session/entity";
 import Staff from "../staff/entity";
+import { P2pRecipient, RecipientConfirmation, Transfer, TransferUsage } from "../transfer/entity";
 
 const MODELS = [
-  Account, AuditLog, Device, EmailOutbox, Hold, Journal, LedgerEntry,
-  Member, Notification, PendingSignIn, RateLimit, Session, SignInLock, Staff,
+  Account, AuditLog, Device, EmailOutbox, Hold, IdempotencyKey, Journal, LedgerEntry,
+  Member, Notification, P2pRecipient, PendingSignIn, RateLimit, RecipientConfirmation, Session, SignInLock, Staff,
+  Transfer, TransferUsage,
 ];
 
 // Every collection with all its indexes, before the first read or write.

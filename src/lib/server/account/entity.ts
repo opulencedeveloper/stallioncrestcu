@@ -15,6 +15,7 @@ const accountSchema = new Schema<IAccount>(
     accountNumber: { type: String, select: false, match: /^SC\d{10}$/ },
     publicId: { type: String },
     interestRateBps: { type: Number },
+    overdraftProtection: { type: Boolean },
     openedOn: { type: String, required: true },
     lastEffectiveDate: { type: String, default: null },
     balanceCents: cents,

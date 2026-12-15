@@ -16,6 +16,7 @@ export enum AuditTargetType {
   Account = "account",
   Journal = "journal",
   Hold = "hold",
+  Transfer = "transfer",
 }
 
 export enum AuditOutcome {
@@ -66,4 +67,9 @@ export enum AuditAction {
   HoldPlaced = "hold.placed",
   HoldReleased = "hold.released",
   TransactionsExported = "account.transactions.exported",
+  // Phase 3.
+  TransferPosted = "transfer.posted",
+  TransferRefused = "transfer.refused",
+  OverdraftProtectionOn = "account.overdraft_protection.on",
+  OverdraftProtectionOff = "account.overdraft_protection.off",
 }

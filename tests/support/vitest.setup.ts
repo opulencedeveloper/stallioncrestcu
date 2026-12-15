@@ -4,7 +4,7 @@ import Account from "@/lib/server/account/entity";
 import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import { connectDB, disconnectDB } from "@/lib/server/utils/db";
 import { assertTestDatabase } from "./db-guard";
-import { ledgerCheck } from "./ledger";
+import { ledgerCheck, WITHOUT_TRANSFER } from "./ledger";
 
 assertTestDatabase(process.env.MONGODB_DB_NAME, "_test");
 
@@ -26,15 +26,15 @@ beforeEach(async () => {
 // After every test that moved money: the ledger must still add up. Tests
 // that plant a mistake on purpose say so (tests/support/ledger.ts).
 afterEach(async () => {
-  if (ledgerCheck.skipNext) {
-    ledgerCheck.skipNext = false;
-    // Nothing broken stays behind for ledger:verify after the suite.
+  const { skipNext, directPostings } = ledgerCheck;
+  Object.assign(ledgerCheck, { skipNext: false, directPostings: false });
+  const problems = skipNext || !(await Account.exists({})) ? [] : (await ledgerVerifier.run()).problems;
+  if (skipNext || directPostings) {
+    // Nothing of it stays behind for ledger:verify after the suite.
     const collections = await mongoose.connection.db!.collections();
     await Promise.all(collections.map((collection) => collection.deleteMany({})));
-    return;
   }
-  if (!(await Account.exists({}))) return;
-  expect((await ledgerVerifier.run()).problems).toEqual([]);
+  expect(problems.filter((problem) => !directPostings || !WITHOUT_TRANSFER.test(problem))).toEqual([]);
 });
 
 afterAll(async () => {

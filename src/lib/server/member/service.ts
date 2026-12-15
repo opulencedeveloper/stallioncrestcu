@@ -25,8 +25,8 @@ class MemberService {
     return Member.findOne({ email: email.toLowerCase() }).select("+passwordHash +emailVerification +mfa");
   }
 
-  async findActiveById(memberId: string): Promise<MemberDocument | null> {
-    return Member.findOne({ _id: memberId, status: MemberStatus.Active });
+  async findActiveById(memberId: string, session?: ClientSession): Promise<MemberDocument | null> {
+    return Member.findOne({ _id: memberId, status: MemberStatus.Active }, null, { session });
   }
 
   async findActiveWithPassword(memberId: string): Promise<MemberDocument | null> {
@@ -160,6 +160,26 @@ class MemberService {
   memberNumber(member: { demoId: string }) {
     const { oldDemoIdPrefix } = config.demo;
     return member.demoId.startsWith(oldDemoIdPrefix) ? member.demoId.slice(oldDemoIdPrefix.length) : member.demoId;
+  }
+
+  // Someone another member wants to pay (D42): by exact email or by Member
+  // number as it is shown, older ones included. Always the same two
+  // lookups, whatever was typed. The caller decides who may be paid.
+  async findByEmailOrNumber(text: string): Promise<MemberDocument | null> {
+    const { oldDemoIdPrefix, demoIdAlphabet, demoIdGroupLength } = config.demo;
+    const group = `([${demoIdAlphabet}]{${demoIdGroupLength}})`;
+    const [, first, second] = new RegExp(`^${group}-?${group}$`).exec(text.trim().toUpperCase()) ?? [];
+    const number = first ? `${first}-${second}` : "";
+    const found = await Member.find({ $or: [{ email: text.trim().toLowerCase() }, { demoId: mongoose.trusted({ $in: [number, `${oldDemoIdPrefix}${number}`] }) }] }).limit(2);
+    // Two people for one number can't happen (newMemberNumber); if it ever
+    // did, nobody is paid by guessing.
+    return found.length === 1 ? found[0] : null;
+  }
+
+  // "Riley E.": all another member ever sees of someone.
+  maskedName(member: { firstName: string; lastName: string }) {
+    const [initial = ""] = member.lastName.trim();
+    return `${member.firstName.trim()} ${initial.toUpperCase()}.`;
   }
 
   // Not one an older record already shows either. The unique index decides

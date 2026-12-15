@@ -1,20 +1,29 @@
+import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { GlCode } from "@/lib/server/account/enum";
 import Account from "@/lib/server/account/entity";
 import type { OpeningDeposits } from "@/lib/server/account/interface";
 import { accountService } from "@/lib/server/account/service";
-import { AuditActorType } from "@/lib/server/audit/enum";
+import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "@/lib/server/audit/enum";
+import { auditService } from "@/lib/server/audit/service";
 import { LedgerEntry } from "@/lib/server/ledger/entity";
 import { EntrySide, JournalType } from "@/lib/server/ledger/enum";
 import type { IPostRequest } from "@/lib/server/ledger/interface";
 import { ledgerService } from "@/lib/server/ledger/service";
+import { Transfer } from "@/lib/server/transfer/entity";
+import { TransferKind, TransferStatus } from "@/lib/server/transfer/enum";
 import { DEPOSITS } from "./ledger-deposits";
 
 export { DEPOSITS };
 
 // Set to true in a test that breaks the ledger on purpose, so the check
 // after it (vitest.setup.ts) is left out once.
-export const ledgerCheck = { skipNext: false };
+// `directPostings`: the test posted transfer journals straight through the
+// ledger service (transferRequest below), so they have no transfer on
+// purpose, and only that is not reported. The app's own way is
+// transferService; a past one is recordTransfer.
+export const ledgerCheck = { skipNext: false, directPostings: false };
+export const WITHOUT_TRANSFER = / without its transfer$/;
 
 const SYSTEM = { type: AuditActorType.System };
 let keys = 0;
@@ -39,6 +48,7 @@ export const entriesOf = (accountId: string) => LedgerEntry.find({ accountId }).
 
 // Own-account journals like E2.
 export function transferRequest(fromId: string, toId: string, amountCents: number, extra: Partial<IPostRequest> = {}): IPostRequest {
+  ledgerCheck.directPostings = true;
   return {
     type: JournalType.InternalTransfer,
     memo: "Between own accounts",
@@ -54,6 +64,65 @@ export function transferRequest(fromId: string, toId: string, amountCents: numbe
 
 export const post = (request: IPostRequest) => ledgerService.transaction((session) => ledgerService.post(request, session));
 export const transfer = (fromId: string, toId: string, amountCents: number, extra?: Partial<IPostRequest>) => post(transferRequest(fromId, toId, amountCents, extra));
+
+export interface RecordedTransfer {
+  memberId: string;
+  fromId: string;
+  toId: string;
+  amountCents: number;
+  memo?: string;
+  effectiveDate?: string;
+}
+
+// An own-account transfer complete with its transfer and audit records, as
+// transferService writes them, but on any date and with any memo.
+export function recordTransfer({ memberId, fromId, toId, amountCents, memo = "Between own accounts", effectiveDate }: RecordedTransfer) {
+  const transferId = new mongoose.Types.ObjectId();
+  const initiator = { type: AuditActorType.Member, id: memberId };
+  const idempotencyKey = randomUUID();
+  return ledgerService.transaction(async (session) => {
+    const { journal } = await ledgerService.post(
+      {
+        type: JournalType.InternalTransfer,
+        memo,
+        effectiveDate,
+        initiator,
+        relatedId: transferId.toString(),
+        idempotencyKey: `transfer:${memberId}:${idempotencyKey}`,
+        entries: [
+          { accountId: fromId, side: EntrySide.Debit, amountCents },
+          { accountId: toId, side: EntrySide.Credit, amountCents },
+        ],
+      },
+      session,
+    );
+    await Transfer.create(
+      [
+        {
+          _id: transferId,
+          reference: journal.reference,
+          kind: TransferKind.Internal,
+          status: TransferStatus.Posted,
+          memberId,
+          fromAccountId: fromId,
+          toAccountId: toId,
+          amountCents,
+          overdraftCents: 0,
+          effectiveDate: journal.effectiveDate,
+          journalIds: [journal._id],
+          idempotencyKey,
+          requestHash: "recorded",
+        },
+      ],
+      { session },
+    );
+    await auditService.record(
+      { actor: initiator, action: AuditAction.TransferPosted, outcome: AuditOutcome.Success, target: { type: AuditTargetType.Transfer, id: transferId.toString() } },
+      session,
+    );
+    return journal;
+  });
+}
 
 // Everything a failed posting could have left behind.
 export async function moneyState() {

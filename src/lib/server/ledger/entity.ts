@@ -20,6 +20,7 @@ const journalSchema = new Schema<IJournal>(
     contentHash: { type: String, required: true },
     entryCount: { type: Number, required: true },
     reversesJournalId: { type: Schema.Types.ObjectId, ref: "Journal" },
+    relatedId: { type: Schema.Types.ObjectId },
     requestId: { type: String, default: null },
   },
   { versionKey: false, collection: "journals" },
@@ -37,6 +38,7 @@ const ledgerEntrySchema = new Schema<ILedgerEntry>(
     accountVersion: { type: Number, required: true, min: 1, validate: Number.isSafeInteger },
     balanceAfterCents: { type: Number, required: true, validate: Number.isSafeInteger },
     effectiveDate: { type: String, required: true },
+    description: { type: String },
   },
   { versionKey: false, timestamps: { createdAt: true, updatedAt: false }, collection: "ledger_entries" },
 );

@@ -17,6 +17,8 @@ export interface IAccount {
   // The only id of an account outside the server (D38).
   publicId?: string;
   interestRateBps?: number;
+  // Checking only: cover a transfer to another member from savings (E10).
+  overdraftProtection?: boolean;
   // Calendar dates in New York (D36).
   openedOn: string;
   lastEffectiveDate: string | null;
@@ -41,5 +43,7 @@ export interface IAccountDto {
   holdsCents: number;
   availableCents: number;
   interestRateBps: number | null;
+  // Null on an account that can't have it.
+  overdraftProtection: boolean | null;
   openedOn: string;
 }

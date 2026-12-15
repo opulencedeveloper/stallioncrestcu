@@ -8,7 +8,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import Amount from "@/components/shared/Amount";
-import { transactionsContent as t, transactionTypeNames } from "@/resources/accounts";
+import { transactionsContent as t, transactionTypeName } from "@/resources/accounts";
 import { TransactionRowsProps } from "@/types/account";
 import { formatDate } from "@/utils/date";
 
@@ -38,7 +38,7 @@ export default function TransactionRows({ transactions, label, hidden = false, l
             </Stack>
             <Stack direction="row" useFlexGap sx={{ justifyContent: "space-between", flexWrap: "wrap", columnGap: 2 }}>
               <Typography variant="body2" color="textSecondary">
-                {"accountName" in row ? `${formatDate(row.effectiveDate)} · ${row.accountName}` : `${formatDate(row.effectiveDate)} · ${transactionTypeNames[row.type]}`}
+                {"accountName" in row ? `${formatDate(row.effectiveDate)} · ${row.accountName}` : `${formatDate(row.effectiveDate)} · ${transactionTypeName(row)}`}
               </Typography>
               {!listOnly && (
                 <Typography variant="body2" color="textSecondary" component="div" sx={{ ml: "auto" }}>
@@ -80,7 +80,7 @@ export default function TransactionRows({ transactions, label, hidden = false, l
                     {row.reference}
                   </Typography>
                 </TableCell>
-                <TableCell>{transactionTypeNames[row.type]}</TableCell>
+                <TableCell>{transactionTypeName(row)}</TableCell>
                 <TableCell sx={{ ...right, fontWeight: 600 }}>
                   <Amount cents={row.amountCents} direction={row.direction} hidden={hidden} />
                 </TableCell>

@@ -57,7 +57,7 @@ let csrfCounter = 0;
 export function makeRequest(path: string, { method = "GET", body, rawBody, jar, ip = "198.51.100.10", csrf = "valid", origin = APP_URL, headers = {} }: CallOptions = {}) {
   const requestHeaders = new Headers({ "user-agent": "Mozilla/5.0 (Macintosh; Mac OS X 10_15_7) Chrome/160.0 Safari/537.36", "x-forwarded-for": ip, ...headers });
   if (origin) requestHeaders.set("origin", origin);
-  requestHeaders.set("sec-fetch-site", origin && origin !== APP_URL ? "cross-site" : "same-origin");
+  if (!requestHeaders.has("sec-fetch-site")) requestHeaders.set("sec-fetch-site", origin && origin !== APP_URL ? "cross-site" : "same-origin");
   if (method !== "GET") {
     const token = jar?.get("sc_csrf") ?? `csrf-test-token-${++csrfCounter}-abcdefghijklmnop`;
     jar?.set("sc_csrf", token);

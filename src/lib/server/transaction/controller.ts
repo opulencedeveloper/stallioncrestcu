@@ -14,9 +14,13 @@ import { ITransactionDto, ITransactionFilters, ITransactionPageDto, ITransaction
 import { transactionService } from "./service";
 
 const CSV_COLUMNS = ["Date", "Description", "Type", "Reference", "Credit or debit", "Amount", "Balance"];
-const TYPE_LABELS: Record<JournalType, string> = {
+// The same words as transactionTypeName in src/resources/accounts.ts (a test
+// compares them).
+const TYPE_LABELS: Record<JournalType, string | Record<TransactionDirection, string>> = {
   [JournalType.OpeningDeposit]: "Opening deposit",
   [JournalType.InternalTransfer]: "Transfer",
+  [JournalType.P2pTransfer]: { [TransactionDirection.Debit]: "Transfer to a member", [TransactionDirection.Credit]: "Transfer from a member" },
+  [JournalType.OverdraftProtection]: "Overdraft protection",
   [JournalType.Reversal]: "Reversal",
 };
 
@@ -78,12 +82,17 @@ class TransactionController {
     return [
       row.effectiveDate,
       csv.text(row.memo),
-      csv.text(TYPE_LABELS[row.type]),
+      csv.text(this.typeLabel(row)),
       csv.text(row.reference),
       isDebit ? "Debit" : "Credit",
       csv.amount(isDebit ? -row.amountCents : row.amountCents),
       csv.amount(row.balanceAfterCents),
     ];
+  }
+
+  public typeLabel({ type, direction }: Pick<ITransactionDto, "type" | "direction">) {
+    const label = TYPE_LABELS[type];
+    return typeof label === "string" ? label : label[direction];
   }
 
   // The masked number ("xxxx1234", as bullets aren't safe in every file

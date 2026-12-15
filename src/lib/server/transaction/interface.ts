@@ -23,6 +23,7 @@ export interface ITransactionQuery extends ITransactionFilters {
 export interface ITransactionDto {
   reference: string;
   type: JournalType;
+  // This side's own text, or the journal's where it has none (D41).
   memo: string;
   direction: TransactionDirection;
   amountCents: number;

@@ -73,17 +73,18 @@ class TransactionService {
     return [
       { $lookup: { from: "journals", localField: "journalId", foreignField: "_id", as: "journal" } },
       { $unwind: "$journal" },
-      ...(type || text
-        ? [{ $match: { ...(type && { "journal.type": type }), ...(text && { $or: [{ "journal.memo": text }, { "journal.reference": text }] }) } }]
-        : []),
+      ...(type ? [{ $match: { "journal.type": type } }] : []),
+      // What this account shows, never the other side's text. A missing
+      // description matches null, so the memo counts only then (D41).
+      ...(text ? [{ $match: { $or: [{ description: text }, { description: null, "journal.memo": text }, { "journal.reference": text }] } }] : []),
     ];
   }
 
-  private toDto({ journal, side, amountCents, balanceAfterCents, effectiveDate }: Row): ITransactionDto {
+  private toDto({ journal, side, amountCents, balanceAfterCents, effectiveDate, description }: Row): ITransactionDto {
     return {
       reference: journal.reference,
       type: journal.type,
-      memo: journal.memo,
+      memo: description ?? journal.memo,
       direction: side === EntrySide.Credit ? TransactionDirection.Credit : TransactionDirection.Debit,
       amountCents,
       balanceAfterCents,

@@ -11,12 +11,21 @@ export const statusNames: Record<AccountStatus, string> = {
   [AccountStatus.Closed]: "Closed",
 };
 
-// The same words as the CSV file (src/lib/server/transaction/controller.ts).
+// For the filter: one kind of transaction, both directions.
 export const transactionTypeNames: Record<TransactionType, string> = {
   [TransactionType.OpeningDeposit]: "Opening deposit",
   [TransactionType.InternalTransfer]: "Transfer",
+  [TransactionType.P2pTransfer]: "Transfer to or from a member",
+  [TransactionType.OverdraftProtection]: "Overdraft protection",
   [TransactionType.Reversal]: "Reversal",
 };
+
+// One transaction. The same words as the CSV file
+// (src/lib/server/transaction/controller.ts; a test compares them).
+export function transactionTypeName({ type, direction }: { type: TransactionType; direction: TransactionDirection }) {
+  if (type !== TransactionType.P2pTransfer) return transactionTypeNames[type];
+  return direction === TransactionDirection.Debit ? "Transfer to a member" : "Transfer from a member";
+}
 
 export const directionNames: Record<TransactionDirection, string> = {
   [TransactionDirection.Credit]: "Credit",

@@ -96,6 +96,7 @@ class LedgerService {
         accountVersion: version,
         balanceAfterCents: balanceCents,
         effectiveDate,
+        ...(entry.description && { description: entry.description }),
       });
     }
 
@@ -115,6 +116,7 @@ class LedgerService {
             contentHash,
             entryCount: entries.length,
             ...(reverses && { reversesJournalId: reverses._id }),
+            ...(request.relatedId && { relatedId: request.relatedId }),
             requestId: requestContext.get()?.requestId ?? null,
           },
         ],
@@ -190,6 +192,7 @@ class LedgerService {
       (currency !== Currency.Usd && "only USD is supported") ||
       ((typeof memo !== "string" || !memo.trim() || memo.length > config.ledger.maxMemoLength) && "a memo is required") ||
       ((typeof idempotencyKey !== "string" || !idempotencyKey || idempotencyKey.length > 200) && "an idempotency key is required") ||
+      (entries.some(({ description }) => description !== undefined && (!description.trim() || description.length > config.ledger.maxDescriptionLength)) && "a description can't be empty or too long") ||
       (entries.length < 2 && "a journal needs at least 2 entries") ||
       (entries.some((entry) => !Number.isSafeInteger(entry.amountCents) || entry.amountCents <= 0) && "every amount must be whole cents above 0") ||
       (entries.some((entry) => !Object.values(EntrySide).includes(entry.side)) && "every entry is a debit or a credit") ||
@@ -215,11 +218,12 @@ class LedgerService {
   }
 
   // Only what the caller asked for, not today's date filled in: the same
-  // request repeated after midnight is still the same request.
+  // request repeated after midnight is still the same request. Descriptions
+  // count only where there is one, so hashes from before D41 stay the same.
   private contentHash(request: IPostRequest, reverses?: JournalDocument) {
     const entries = [...request.entries]
       .sort((a, b) => (a.accountId < b.accountId ? -1 : 1))
-      .map(({ accountId, side, amountCents }) => [accountId, side, amountCents]);
+      .map(({ accountId, side, amountCents, description }) => [accountId, side, amountCents, ...(description ? [description] : [])]);
     const content = [
       request.type,
       request.memo,

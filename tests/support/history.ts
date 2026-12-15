@@ -1,16 +1,15 @@
 import mongoose from "mongoose";
 import type { OpeningDeposits } from "@/lib/server/account/interface";
 import { accountService } from "@/lib/server/account/service";
-import { AuditActorType } from "@/lib/server/audit/enum";
-import { EntrySide, JournalType } from "@/lib/server/ledger/enum";
 import { ledgerService } from "@/lib/server/ledger/service";
 import { memberService } from "@/lib/server/member/service";
 import { connectDB } from "@/lib/server/utils/db";
 import { password as passwords } from "@/lib/server/utils/password";
-import { DEPOSITS } from "./ledger";
+import { DEPOSITS, recordTransfer } from "./ledger";
 
 // History older than today, for tests and walkthroughs only, and only
-// through ledgerService. Refuses every other database.
+// through ledgerService, with the transfer records that belong to them.
+// Refuses every other database.
 function assertPractice() {
   const name = mongoose.connection.db?.databaseName ?? "";
   if (!/_(test|walkthrough)$/.test(name)) throw new Error(`Refusing to post test history in "${name}"`);
@@ -52,24 +51,9 @@ export async function createPastMember({ transfers, openedOn, deposits = DEPOSIT
     return created;
   });
   const [checking, savings] = await accountService.listForMember(member.id);
-  for (const [index, { date, amountCents, memo, toChecking }] of transfers.entries()) {
+  for (const { date, amountCents, memo, toChecking } of transfers) {
     const [from, to] = toChecking ? [savings, checking] : [checking, savings];
-    await ledgerService.transaction((session) =>
-      ledgerService.post(
-        {
-          type: JournalType.InternalTransfer,
-          memo,
-          effectiveDate: date,
-          initiator: { type: AuditActorType.Member, id: member.id },
-          idempotencyKey: `history:${member.id}:${index}`,
-          entries: [
-            { accountId: from.id, side: EntrySide.Debit, amountCents },
-            { accountId: to.id, side: EntrySide.Credit, amountCents },
-          ],
-        },
-        session,
-      ),
-    );
+    await recordTransfer({ memberId: member.id, fromId: from.id, toId: to.id, amountCents, memo, effectiveDate: date });
   }
   return { memberId: member.id, checking, savings };
 }

@@ -9,7 +9,7 @@ import { ledgerService } from "../ledger/service";
 import { calendarDate } from "../utils/calendar-date";
 import { randomCode } from "../utils/random-code";
 import Account from "./entity";
-import { AccountKind, AccountType, GlCode, NormalSide } from "./enum";
+import { AccountKind, AccountStatus, AccountType, GlCode, NormalSide } from "./enum";
 import { AccountDocument, MemberAccountType, OpeningDeposits } from "./interface";
 
 const DUPLICATE_KEY = 11000;
@@ -71,6 +71,39 @@ class AccountService {
   // that doesn't exist are all simply not found (SEC-009).
   public async findForMember(memberId: string, publicId: string): Promise<AccountDocument | null> {
     return Account.findOne({ publicId, memberId, kind: AccountKind.Member }).select("+accountNumber");
+  }
+
+  // Where money from another member arrives: an open checking account.
+  // Asked the same way for someone who doesn't exist.
+  public async findOpenChecking(memberId: string, session?: ClientSession): Promise<AccountDocument | null> {
+    return Account.findOne({ memberId, kind: AccountKind.Member, type: AccountType.Checking, status: AccountStatus.Open }, null, { session }).select("+accountNumber");
+  }
+
+  // The member's own switch on their checking account. Null when there is
+  // no such account; setting what is already set changes nothing.
+  public async setOverdraftProtection(memberId: string, publicId: string, enabled: boolean, sessionId: string): Promise<AccountDocument | null> {
+    return ledgerService.transaction(async (session) => {
+      const before = await Account.findOneAndUpdate(
+        { publicId, memberId, kind: AccountKind.Member, type: AccountType.Checking },
+        { $set: { overdraftProtection: enabled } },
+        { session, returnDocument: "before" },
+      ).select("+accountNumber");
+      if (!before) return null;
+      if (Boolean(before.overdraftProtection) !== enabled) {
+        await auditService.record(
+          {
+            actor: { type: AuditActorType.Member, id: memberId },
+            action: enabled ? AuditAction.OverdraftProtectionOn : AuditAction.OverdraftProtectionOff,
+            outcome: AuditOutcome.Success,
+            target: { type: AuditTargetType.Account, id: before.id },
+            sessionId,
+          },
+          session,
+        );
+      }
+      before.overdraftProtection = enabled;
+      return before;
+    });
   }
 
   public lastFour(account: { accountNumber?: string }) {

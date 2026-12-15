@@ -94,10 +94,13 @@ describe("only the ledger and hold services write balances (SAFE-008)", () => {
     ]);
   });
 
-  it("no route changes money: every account route is a GET", () => {
+  it("no account route changes money: every one is a GET, but for the overdraft protection switch", () => {
     const routes = sources(path.resolve("src/app/api/v1/accounts"));
-    expect(routes).toHaveLength(6);
-    for (const file of routes) expect(fs.readFileSync(file, "utf8").match(/export const \w+/g), file).toEqual(["export const GET"]);
+    expect(routes).toHaveLength(7);
+    for (const file of routes) {
+      const method = file.endsWith("overdraft-protection/route.ts") ? "PUT" : "GET";
+      expect(fs.readFileSync(file, "utf8").match(/export const \w+/g), file).toEqual([`export const ${method}`]);
+    }
     for (const file of sources(path.resolve("src/app/api"))) expect(fs.readFileSync(file, "utf8"), file).not.toMatch(/ledgerService|holdService/);
   });
 });

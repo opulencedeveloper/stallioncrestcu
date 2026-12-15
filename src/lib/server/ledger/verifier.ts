@@ -8,14 +8,17 @@ import { auditService } from "../audit/service";
 import Hold from "../hold/entity";
 import { HoldStatus } from "../hold/enum";
 import { connectDB } from "../utils/db";
+import { transferVerifier } from "../transfer/verifier";
 import { Journal, LedgerEntry } from "./entity";
-import { EntrySide } from "./enum";
+import { EntrySide, JournalType } from "./enum";
 
 export interface LedgerReport {
   accounts: number;
   journals: number;
   entries: number;
   activeHolds: number;
+  transfers: number;
+  usageRecords: number;
   auditRecords: number;
   problems: string[];
 }
@@ -41,9 +44,18 @@ class LedgerVerifier {
       for await (const account of Account.find({}, null, { session }).select("+accountNumber").lean().cursor()) {
         accounts.set(String(account._id), { name: this.nameOf(account), account, version: 0, balanceCents: 0, lastDate: null });
       }
-      const journals = new Map<string, { reference: string; entryCount: number; entries: number; debits: bigint; credits: bigint }>();
-      for await (const journal of Journal.find({}, { reference: 1, entryCount: 1 }, { session }).lean().cursor()) {
-        journals.set(String(journal._id), { reference: journal.reference, entryCount: journal.entryCount, entries: 0, debits: BigInt(0), credits: BigInt(0) });
+      const journals = new Map<string, { reference: string; type: JournalType; effectiveDate: string; relatedId: unknown; entryCount: number; entries: number; debits: bigint; credits: bigint }>();
+      for await (const journal of Journal.find({}, { reference: 1, type: 1, effectiveDate: 1, relatedId: 1, entryCount: 1 }, { session }).lean().cursor()) {
+        journals.set(String(journal._id), {
+          reference: journal.reference,
+          type: journal.type,
+          effectiveDate: journal.effectiveDate,
+          relatedId: journal.relatedId,
+          entryCount: journal.entryCount,
+          entries: 0,
+          debits: BigInt(0),
+          credits: BigInt(0),
+        });
       }
 
       let entries = 0;
@@ -111,11 +123,15 @@ class LedgerVerifier {
         if (record.target) audited.add(record.target.id);
       }
       for (const [id, journal] of journals) if (!audited.has(id)) problems.push(`Journal ${journal.reference}: no audit record`);
+
+      const { problems: transferProblems, transfers, usageRecords } = await transferVerifier.run(accounts, journals, session);
+      problems.push(...transferProblems);
+
       const auditRecords = await AuditLog.countDocuments({}, { session });
       const brokenAt = await auditService.verifyChain(session);
       if (brokenAt !== null) problems.push(`Audit chain: broken at record ${brokenAt}`);
 
-      return { accounts: accounts.size, journals: journals.size, entries, activeHolds, auditRecords, problems };
+      return { accounts: accounts.size, journals: journals.size, entries, activeHolds, transfers, usageRecords, auditRecords, problems };
     } finally {
       await session.endSession();
     }
