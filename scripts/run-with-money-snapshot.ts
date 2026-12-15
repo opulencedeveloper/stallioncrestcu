@@ -1,5 +1,6 @@
 // Runs a test command between two money snapshots of the development
-// database and fails if they differ (MONEY RULES, OPS-002):
+// database and fails if they differ (MONEY RULES, OPS-002), then runs
+// ledger:verify on the database the command used and on the development one:
 //   scripts/run-with-money-snapshot.ts -- vitest run
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -26,7 +27,12 @@ async function main() {
 
   const same = sameMoney(before, after);
   console.log(same ? "Money snapshots match: demo money untouched." : "Money snapshots DIFFER: demo money changed!");
-  process.exit(run.status !== 0 ? (run.status ?? 1) : same ? 0 : 1);
+
+  const used = command[0] === "playwright" ? "walkthrough" : "test";
+  const verified = [["--database", used], []].map((args) =>
+    spawnSync(process.execPath, ["--conditions=react-server", "--import", "tsx", "scripts/ledger-verify.ts", ...args], { stdio: "inherit", env: process.env }).status === 0,
+  );
+  process.exit(run.status !== 0 ? (run.status ?? 1) : same && verified.every(Boolean) ? 0 : 1);
 }
 
 main().catch((error) => {

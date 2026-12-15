@@ -13,24 +13,15 @@ assertTestDatabase(process.env.MONGODB_DB_NAME, "_walkthrough");
 
 async function main() {
   const { connectDB, disconnectDB } = await import("../src/lib/server/utils/db");
-  // Every model, so unique and TTL indexes exist before the app writes.
-  await import("../src/lib/server/audit/entity");
-  await import("../src/lib/server/demo-inbox/entity");
-  await import("../src/lib/server/device/entity");
-  await import("../src/lib/server/lockout/entity");
-  await import("../src/lib/server/member/entity");
-  await import("../src/lib/server/notification/entity");
-  await import("../src/lib/server/pending-sign-in/entity");
-  await import("../src/lib/server/rate-limit/entity");
-  await import("../src/lib/server/session/entity");
-  await import("../src/lib/server/staff/entity");
+  // Every model and its indexes, the same way the app prepares them.
+  const { prepareDatabase } = await import("../src/lib/server/utils/database-setup");
 
   await connectDB();
   try {
     const db = mongoose.connection.db!;
     assertTestDatabase(db.databaseName, "_walkthrough");
     await db.dropDatabase();
-    await Promise.all(Object.values(mongoose.models).map((model) => model.createIndexes()));
+    await prepareDatabase();
     console.log(`Walkthrough database reset: ${db.databaseName} (empty, indexes created)`);
   } finally {
     await disconnectDB();

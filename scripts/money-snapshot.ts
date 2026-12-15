@@ -1,10 +1,12 @@
 // npm run money:snapshot [-- --out <file>] [-- --compare <a.json> <b.json>]
 //
 // A read-only snapshot of the seeded demo money in the development database
-// (MONEY RULES: tests never change it). Counts journals, ledger entries and
-// accounts, and lists every account's cached balance, holds and version.
-// Before Phase 2 there is no ledger yet, so every count is zero. Prints the
-// database name and counts only, never the connection string.
+// (MONEY RULES: tests never change it). Counts journals, ledger entries,
+// accounts and holds, lists every account's cached balance, holds and
+// version, and hashes every journal, entry and hold in order, so a change
+// to any field of any of them shows. Prints the database name, counts and
+// the hash only, never the connection string.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import mongoose from "mongoose";
@@ -13,7 +15,9 @@ import config from "../src/lib/server/config";
 export interface MoneySnapshot {
   takenAt: string;
   database: string;
-  counts: { journals: number; ledgerEntries: number; accounts: number };
+  counts: { journals: number; ledgerEntries: number; accounts: number; holds: number };
+  // SHA-256 over every journal, then every entry, then every hold, in order.
+  contentHash: string;
   totalBalanceCents: number;
   latestJournalId: string | null;
   accounts: { id: string; balanceCents: number; holdsCents: number; version: number }[];
@@ -38,6 +42,12 @@ export async function takeMoneySnapshot(): Promise<MoneySnapshot> {
           .sort({ _id: 1 })
           .toArray()
       : [];
+    const hash = crypto.createHash("sha256");
+    for (const name of ["journals", "ledger_entries", "holds"]) {
+      hash.update(`${name}\n`);
+      if (!names.has(name)) continue;
+      for await (const doc of db.collection(name).find().sort({ _id: 1 })) hash.update(`${mongoose.mongo.BSON.EJSON.stringify(doc, { relaxed: false })}\n`);
+    }
     const latest = names.has("journals")
       ? await db.collection("journals").find({}, { projection: { _id: 1 } }).sort({ _id: -1 }).limit(1).next()
       : null;
@@ -50,7 +60,8 @@ export async function takeMoneySnapshot(): Promise<MoneySnapshot> {
     return {
       takenAt: new Date().toISOString(),
       database,
-      counts: { journals: await count("journals"), ledgerEntries: await count("ledger_entries"), accounts: rows.length },
+      counts: { journals: await count("journals"), ledgerEntries: await count("ledger_entries"), accounts: rows.length, holds: await count("holds") },
+      contentHash: hash.digest("hex"),
       totalBalanceCents: rows.reduce((sum, row) => sum + row.balanceCents, 0),
       latestJournalId: latest ? String(latest._id) : null,
       accounts: rows,
@@ -67,7 +78,7 @@ export function sameMoney(a: MoneySnapshot, b: MoneySnapshot) {
 }
 
 export function summary(s: MoneySnapshot) {
-  return `${s.database}: ${s.counts.journals} journals, ${s.counts.ledgerEntries} ledger entries, ${s.counts.accounts} accounts, total ${s.totalBalanceCents} cents, latest journal ${s.latestJournalId ?? "none"}`;
+  return `${s.database}: ${s.counts.journals} journals, ${s.counts.ledgerEntries} ledger entries, ${s.counts.accounts} accounts, ${s.counts.holds} holds, total ${s.totalBalanceCents} cents, latest journal ${s.latestJournalId ?? "none"}, content ${s.contentHash.slice(0, 16)}`;
 }
 
 async function main() {
