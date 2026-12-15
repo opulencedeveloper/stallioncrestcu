@@ -40,3 +40,10 @@ export const footerContent = {
   linksLabel: "Footer",
   builtWith: "A portfolio project built with Next.js, MUI and MongoDB.",
 };
+
+export const notFoundContent = {
+  title: "Page not found",
+  body: "There is no page at this address. It may have moved, or the link may be mistyped.",
+  home: "Go to the home page",
+  about: "About this demo",
+};
