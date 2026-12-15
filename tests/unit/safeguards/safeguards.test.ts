@@ -112,3 +112,13 @@ describe("SAFE-007: email is log-only", () => {
     expect(senders).toEqual([]);
   });
 });
+
+describe("STAFF-001: the staff console is not linked from public or member pages", () => {
+  it("only staff code, the route list and the page guard name a staff page", () => {
+    const allowed = /^src\/(app\/staff|app\/api\/v1\/staff|components\/staff|lib\/server|constants\/(auth|routes)\.ts|proxy\.ts|hooks\/useHttp\.ts)/;
+    const files = filesUnder(path.resolve("src")).filter((file) => /\.(ts|tsx)$/.test(file)).map((file) => path.relative(process.cwd(), file));
+    const naming = files.filter((file) => /["'`]\/staff\b|ROUTES\.STAFF_/.test(fs.readFileSync(file, "utf8").replace(/^import .*$/gm, "")));
+    expect(naming.filter((file) => !allowed.test(file))).toEqual([]);
+    expect(naming).toContain("src/components/staff/StaffSignInForm.tsx");
+  });
+});
