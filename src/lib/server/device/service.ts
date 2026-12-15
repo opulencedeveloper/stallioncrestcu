@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Device from "./entity";
 
 // Browsers a member has signed in from. Written only after a completed
@@ -18,6 +19,20 @@ class DeviceService {
 
   async isKnown(memberId: string, deviceIdHash: string): Promise<boolean> {
     return (await Device.exists({ memberId, deviceIdHash })) !== null;
+  }
+
+  // Use authService.forgetDevice / forgetOtherDevices: they also cancel a
+  // reset code the forgotten browser may already have in its inbox.
+  async forget(memberId: string, deviceIdHash: string): Promise<number> {
+    return (await Device.deleteOne({ memberId, deviceIdHash })).deletedCount;
+  }
+
+  async forgetAllExcept(memberId: string, keptDeviceIdHash: string | null): Promise<number> {
+    const result = await Device.deleteMany({
+      memberId,
+      ...(keptDeviceIdHash && { deviceIdHash: mongoose.trusted({ $ne: keptDeviceIdHash }) }),
+    });
+    return result.deletedCount;
   }
 }
 

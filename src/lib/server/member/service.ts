@@ -43,6 +43,10 @@ class MemberService {
     await Member.updateOne({ _id: memberId, status: MemberStatus.Active }, { $set: { passwordReset } });
   }
 
+  async cancelPasswordReset(memberId: string) {
+    await Member.updateOne({ _id: memberId }, { $set: { passwordReset: null } });
+  }
+
   // Atomically uses one attempt at this code; false once they are used up.
   async consumeResetAttempt(memberId: string, codeHash: string): Promise<boolean> {
     const result = await Member.updateOne(

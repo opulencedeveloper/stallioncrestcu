@@ -321,15 +321,17 @@ class AuthController {
     }
 
     // Whoever knew the old password is out: every session, every
-    // half-finished sign-in. The owner is let back in: no lock, and a fresh
+    // half-finished sign-in, every known browser but this one (if it was
+    // known; a reset doesn't make it so). The owner is let back in: no lock, and a fresh
     // count of sign-in requests for this email (D27).
     const sessionsEnded = await sessionService.revokeAll(MEMBER, member.id, SessionRevokedReason.PasswordReset);
     await pendingSignInService.dropAll(member.id);
+    const devicesForgotten = await authService.forgetOtherDevices(member.id, auth.existingDeviceIdHash(req));
     await lockoutService.clear(MEMBER, member.email);
     await rateLimiter.resetAccount(RateLimitBucket.SignInAccount, member.email);
     await this.audit(AuditAction.PasswordResetDone, AuditOutcome.Success, {
       targetId: member.id,
-      details: { sessionsEnded },
+      details: { sessionsEnded, devicesForgotten },
     });
     await authService.alertMember(member, NotificationKind.PasswordChanged, req);
 
@@ -400,6 +402,7 @@ class AuthController {
           targetId: String(result.session.subjectId),
           sessionId: result.session.id,
         });
+        await authService.forgetDevice(String(result.session.subjectId), result.session.deviceIdHash);
         await this.alertSessionReuse(String(result.session.subjectId), req);
         return this.refreshRefused();
       case RefreshOutcome.Expired:
@@ -481,6 +484,13 @@ class AuthController {
       await this.audit(AuditAction.NewDevice, AuditOutcome.Success, { ...opts, details: { device: session.label } });
     }
     await deviceService.remember(member.id, deviceIdHash, session.label);
+    // The member may have locked this browser out (a reset, "sign out other
+    // devices") while its sign-in was running: sessions end before browsers
+    // are forgotten, so an ended session here means this record came too late.
+    if (!(await sessionService.findLive(session.id, MEMBER, member.id))) {
+      await authService.forgetDevice(member.id, deviceIdHash);
+      return this.error(401, SIGN_IN_FAILURE_MESSAGE);
+    }
     return response;
   }
 

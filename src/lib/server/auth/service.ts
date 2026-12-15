@@ -2,7 +2,9 @@ import { NextRequest } from "next/server";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../audit/enum";
 import { IAuditActor } from "../audit/interface";
 import { auditService } from "../audit/service";
+import { deviceService } from "../device/service";
 import { SignInAttempt } from "../lockout/interface";
+import { memberService } from "../member/service";
 import { NotificationKind } from "../notification/enum";
 import { AlertDetails } from "../notification/interface";
 import { notificationService } from "../notification/service";
@@ -57,6 +59,22 @@ class AuthService {
   ) {
     const details = { ...this.whereFrom(req), ...extra };
     await notificationService.alertMember(member, kind, details, await auth.knownInboxHash(req, member.id));
+  }
+
+  // A browser the member locked out stops being known (D26): security emails
+  // no longer reach its inbox, and it counts as new when it signs in again.
+  // A reset code it may already hold is cancelled after, not before, so a
+  // request for one that is still running ends up with a dead code too.
+  public async forgetDevice(memberId: string, deviceIdHash: string | null) {
+    const forgotten = deviceIdHash ? await deviceService.forget(memberId, deviceIdHash) : 0;
+    await memberService.cancelPasswordReset(memberId);
+    return forgotten;
+  }
+
+  public async forgetOtherDevices(memberId: string, keptDeviceIdHash: string | null) {
+    const forgotten = await deviceService.forgetAllExcept(memberId, keptDeviceIdHash);
+    await memberService.cancelPasswordReset(memberId);
+    return forgotten;
   }
 
   // Called after every failed try. If it is the one that locks: one audit

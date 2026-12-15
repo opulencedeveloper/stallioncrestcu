@@ -244,7 +244,7 @@ class Auth {
     return deviceIdHash !== null && (await deviceService.isKnown(memberId, deviceIdHash));
   }
 
-  private existingDeviceIdHash(req: NextRequest) {
+  public existingDeviceIdHash(req: NextRequest) {
     const deviceId = this.cookie(req, CookieName.Device);
     return deviceId && DEVICE_ID_PATTERN.test(deviceId) ? utils.sha256(deviceId) : null;
   }

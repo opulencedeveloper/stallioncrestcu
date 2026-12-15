@@ -1,5 +1,6 @@
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../audit/enum";
 import { auditService } from "../audit/service";
+import { authService } from "../auth/service";
 import { utils } from "../utils";
 import { auth, MEMBER_ROLE, MemberSession } from "../utils/auth";
 import { MessageResponse } from "../utils/enum";
@@ -31,7 +32,10 @@ class SessionController {
     }
     const isCurrent = session.id === current.sessionId;
     await sessionService.revoke(session.id, isCurrent ? SessionRevokedReason.SignOut : SessionRevokedReason.RevokedByMember);
-    await this.audit(isCurrent ? AuditAction.SignOut : AuditAction.SessionRevoked, current, session.id);
+    // An older session of this same browser: the browser stays known.
+    const isThisBrowser = !isCurrent && session.deviceIdHash === (await this.currentDevice(current));
+    const devicesForgotten = isCurrent ? 0 : await authService.forgetDevice(current.memberId, isThisBrowser ? null : session.deviceIdHash);
+    await this.audit(isCurrent ? AuditAction.SignOut : AuditAction.SessionRevoked, current, session.id, isCurrent ? undefined : { devicesForgotten });
     const response = utils.customResponse({
       status: 200,
       message: MessageResponse.Success,
@@ -44,13 +48,19 @@ class SessionController {
 
   public async revokeOthers(current: MemberSession) {
     const sessionsEnded = await sessionService.revokeAll(MEMBER, current.memberId, SessionRevokedReason.RevokedByMember, current.sessionId);
-    await this.audit(AuditAction.OtherSessionsRevoked, current, null, { sessionsEnded });
+    const devicesForgotten = await authService.forgetOtherDevices(current.memberId, await this.currentDevice(current));
+    await this.audit(AuditAction.OtherSessionsRevoked, current, null, { sessionsEnded, devicesForgotten });
     return utils.customResponse({
       status: 200,
       message: MessageResponse.Success,
       description: "Your other devices were signed out.",
       data: { sessionsEnded },
     });
+  }
+
+  // The browser of the caller's own session, as the server recorded it.
+  private async currentDevice(current: MemberSession) {
+    return (await sessionService.findLive(current.sessionId, MEMBER, current.memberId))?.deviceIdHash ?? null;
   }
 
   private toDto(session: SessionDocument, currentSessionId: string): ISessionDto {
