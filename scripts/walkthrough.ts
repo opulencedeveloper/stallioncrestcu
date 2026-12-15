@@ -1,27 +1,36 @@
-// npm run walkthrough [-- --phase 1a] [-- --run dev-desktop]
+// npm run walkthrough [-- --phase 1b] [-- --run dev-desktop] [-- --spec 1b]
 //
 // The phase walkthrough in Chromium (architecture.md §10): a dev server and
 // a production build, each on a phone (390×844) and a desktop
 // (1440×900), plus a tablet (820×1180) design pass on the production build.
 // All at full network speed; only scripts/speed.ts simulates a slower one.
-// Every run starts from an empty walkthrough database. Results go to
-// docs/qa/<timestamp>-phase-<phase>/: one results file per run (steps,
-// timings, counts; never cookies, tokens, codes or emails) and a summary.
+// Every run starts from an empty walkthrough database and goes through the
+// specs of this phase and of every earlier one (regression). Results go to
+// docs/qa/<timestamp>-phase-<phase>/: one results file per run and spec
+// (steps, timings, counts; never cookies, tokens, codes or emails) and a
+// summary.
 // Failed steps are counted from those files, not from the console. A single
-// run (--run) is for working on the suite: it writes under test-results/,
+// run or spec (--run, --spec) is for working on the suite: it writes under test-results/,
 // which git ignores, never to docs/qa/.
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { assertTestDatabase } from "../tests/support/db-guard";
+import { createWalkthroughStaff } from "../tests/support/walkthrough-staff";
 
 const args = process.argv.slice(2);
 const option = (name: string) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const phase = (option("phase") ?? "1a").toLowerCase();
+const ALL_SPECS = ["1a", "1b"];
+const phase = (option("phase") ?? "1b").toLowerCase();
+if (!ALL_SPECS.includes(phase)) throw new Error(`Unknown phase "${phase}". One of: ${ALL_SPECS.join(", ")}`);
 const only = option("run");
+const onlySpec = option("spec")?.toLowerCase();
+const SPECS = ALL_SPECS.slice(0, ALL_SPECS.indexOf(phase) + 1).filter((spec) => !onlySpec || spec === onlySpec);
+if (!SPECS.length) throw new Error(`Unknown spec "${onlySpec}" for phase ${phase}`);
+const resultsFile = (run: string, spec: string) => path.join(outDir, `${run}.phase-${spec}.json`);
 const port = Number(process.env.WALKTHROUGH_PORT ?? 3100);
 const baseURL = `http://localhost:${port}`;
 const walkthroughDb = process.env.MONGODB_WALKTHROUGH_DB_NAME;
@@ -43,7 +52,7 @@ const RUNS = ALL_RUNS.filter((r) => !only || `${r.mode}-${r.project}` === only);
 if (!RUNS.length) throw new Error(`Unknown run "${only}". One of: ${ALL_RUNS.map((r) => `${r.mode}-${r.project}`).join(", ")}`);
 
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-const outDir = path.join(...(only ? ["test-results", "walkthrough"] : ["docs", "qa"]), `${stamp}-phase-${phase}`);
+const outDir = path.join(...(only || onlySpec ? ["test-results", "walkthrough"] : ["docs", "qa"]), `${stamp}-phase-${phase}`);
 fs.mkdirSync(outDir, { recursive: true });
 
 const serverEnv = { ...process.env, MONGODB_DB_NAME: walkthroughDb, APP_URL: baseURL, PORT: String(port) };
@@ -94,14 +103,18 @@ async function main() {
         const name = `${r.mode}-${r.project}`;
         console.log(`\n── ${name} ──`);
         if (run("npm", ["run", "--silent", "db:reset-walkthrough"]) !== 0) throw new Error("walkthrough database reset failed");
-        run("npx", ["playwright", "test", `tests/walkthrough/phase-${phase}.spec.ts`, `--project=${r.project}`], {
-          ...process.env,
-          WALKTHROUGH_EXTERNAL_SERVER: "1",
-          WALKTHROUGH_SKIP_RESET: "1",
-          WALKTHROUGH_PORT: String(port),
-          WALKTHROUGH_MODE: r.mode === "dev" ? "dev server" : "production build",
-          WALKTHROUGH_RESULTS_FILE: path.join(outDir, `${name}.json`),
-        });
+        const staff = createWalkthroughStaff();
+        for (const spec of SPECS) {
+          run("npx", ["playwright", "test", `tests/walkthrough/phase-${spec}.spec.ts`, `--project=${r.project}`], {
+            ...process.env,
+            WALKTHROUGH_EXTERNAL_SERVER: "1",
+            WALKTHROUGH_SKIP_RESET: "1",
+            WALKTHROUGH_PORT: String(port),
+            WALKTHROUGH_MODE: r.mode === "dev" ? "dev server" : "production build",
+            WALKTHROUGH_STAFF: staff,
+            WALKTHROUGH_RESULTS_FILE: resultsFile(name, spec),
+          });
+        }
       }
     } finally {
       stop(server);
@@ -144,16 +157,16 @@ interface RunResult {
 
 // Everything in the report is read back from the results files.
 function summarize() {
-  const rows = RUNS.map((r) => {
-    const name = `${r.mode}-${r.project}`;
-    const file = path.join(outDir, `${name}.json`);
-    return { name, data: fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as RunResult) : null };
+  const rows = RUNS.flatMap((r) => SPECS.map((spec) => ({ run: `${r.mode}-${r.project}`, spec }))).map(({ run, spec }) => {
+    const name = `${run} ${spec.toUpperCase()}`;
+    const file = resultsFile(run, spec);
+    return { name, run, spec, data: fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as RunResult) : null };
   });
-  const present = rows.flatMap((row) => (row.data ? [{ name: row.name, data: row.data }] : []));
+  const present = rows.flatMap((row) => (row.data ? [{ ...row, data: row.data }] : []));
   const lines = [
     `# Phase ${phase.toUpperCase()} walkthrough, ${stamp}`,
     "",
-    "Counted from the results files in this folder (one per run). Steps that did not run count as failed. The tablet run is the design pass; it runs every step too.",
+    "Counted from the results files in this folder (one per run and spec). Steps that did not run count as failed. The tablet run is the design pass; it runs every step too.",
     "",
     "| Run | Mode | Network | Viewport | Started | Ended | Steps planned | Run | Passed | Failed | Not run | Console errors | CSP violations | Page headers checked |",
     "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
@@ -171,9 +184,12 @@ function summarize() {
       `| ${name} | ${data.mode} | ${data.network} | ${data.viewport.width}×${data.viewport.height} | ${data.startedAt} | ${data.endedAt} | ${c.planned} | ${c.run} | ${c.passed} | ${c.failed} | ${c.notRun} | ${c.consoleErrors} | ${c.cspViolations} | ${c.documentsChecked} |`,
     );
   }
-  lines.push("", "## Steps", "", `| Step | ${present.map((row) => row.name).join(" | ")} |`, `|---|${present.map(() => "---").join("|")}|`);
-  for (const step of present[0]?.data.steps ?? []) {
-    lines.push(`| ${step.name} | ${present.map((row) => row.data.steps.find((s) => s.name === step.name)?.status ?? "not planned").join(" | ")} |`);
+  for (const spec of SPECS) {
+    const columns = present.filter((row) => row.spec === spec);
+    lines.push("", `## Steps of phase ${spec.toUpperCase()}`, "", `| Step | ${columns.map((row) => row.run).join(" | ")} |`, `|---|${columns.map(() => "---").join("|")}|`);
+    for (const step of columns[0]?.data.steps ?? []) {
+      lines.push(`| ${step.name} | ${columns.map((row) => row.data.steps.find((s) => s.name === step.name)?.status ?? "not planned").join(" | ")} |`);
+    }
   }
   lines.push("", "## Design and safeguard checks per page", "");
   lines.push("| Run | Page | State | axe violations | Targets checked | Under 48 px | Amounts checked | Clipped | FABs checked | Under FAB | Banner covered | Safeguard problems | Sideways scroll |");
@@ -202,7 +218,7 @@ function summarize() {
     ...data.runErrors.map((error) => `- ${name}: ${error}`),
   ]);
   if (failures.length) lines.push("", "## Failed steps", "", ...failures);
-  lines.push("", `Runs: ${rows.length}; failed or not-run steps: ${failed}.`);
+  lines.push("", `Runs: ${RUNS.length}, each with ${SPECS.length} results file(s); failed or not-run steps: ${failed}.`);
   fs.writeFileSync(path.join(outDir, "README.md"), `${lines.join("\n")}\n`);
   console.log(`\n${lines.join("\n")}`);
   return failed === 0 ? 0 : 1;

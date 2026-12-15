@@ -197,9 +197,11 @@ export async function submitSignIn(page: Page, email: string, password: string) 
 }
 
 export async function signOut(page: Page) {
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  // Signing out is a full page load: the form can be used once React has it.
+  await ready(page);
 }
 
 export async function cookieNames(context: BrowserContext) {

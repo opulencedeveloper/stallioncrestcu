@@ -117,8 +117,10 @@ export class Walkthrough {
   }
 
   // A separate browser profile: its own cookies, storage and demo inbox.
-  async openBrowser(): Promise<BrowserContext> {
-    const context = await this.browser.newContext();
+  // `address` is the client address it comes from (D32): different people
+  // have different ones, and limits count per address. Documentation range.
+  async openBrowser(address?: string): Promise<BrowserContext> {
+    const context = await this.browser.newContext(address ? { extraHTTPHeaders: { "X-Forwarded-For": address } } : {});
     this.contexts.add(context);
     // Reported as they happen, so violations survive page navigations.
     await context.exposeBinding("__reportCsp", (_source, text: string) => void this.cspViolations.push(scrub(text)));
@@ -246,6 +248,7 @@ export class Walkthrough {
       ).then(() => undefined),
     );
     this.current.design.push(await designCheck(page, state));
+    if (process.env.WALKTHROUGH_SCREENSHOTS === "1") await this.screenshot(page, path.join("walkthrough-pages", `${this.info.project.name}-${key.replace(/[^a-z0-9]+/gi, "-")}.png`), true);
   }
 
   // Opens a page with its data held back, checks what a visitor sees while
@@ -284,9 +287,14 @@ export class Walkthrough {
   private async screenshots(name: string) {
     let index = 0;
     for (const page of this.pages) {
-      const file = path.join("test-results", "walkthrough-failures", `${this.info.project.name}-${name.replace(/[^a-z0-9]+/gi, "-").slice(0, 60)}-${index++}.png`);
-      await page.screenshot({ path: file, timeout: 15_000 }).catch(() => undefined);
+      await this.screenshot(page, path.join("walkthrough-failures", `${this.info.project.name}-${name.replace(/[^a-z0-9]+/gi, "-").slice(0, 60)}-${index++}.png`));
     }
+  }
+
+  // Never shows a QR code, setup key, recovery code or typed-in code.
+  private async screenshot(page: Page, file: string, fullPage = false) {
+    const mask = [...["mfa-qr", "mfa-key", "recovery-codes", "demo-inbox-text"].map((id) => page.getByTestId(id)), page.locator("form input")];
+    await page.screenshot({ path: path.join("test-results", file), timeout: 15_000, fullPage, mask }).catch(() => undefined);
   }
 
   private write() {
@@ -471,12 +479,16 @@ function clean(error: unknown) {
   return scrub(text.replace(/\u001b\[[0-9;]*m/g, "")).replace(/\s+/g, " ").slice(0, 900);
 }
 
-// Keeps codes, tokens and emails out of the results file.
-function scrub(text: string) {
+// Keeps codes, keys, tokens and emails out of the results file.
+export function scrub(text: string) {
   return text
     .replace(/\b\d{6}\b/g, "[code]")
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]")
     .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[jwt]")
+    // TOTP keys as shown (groups of four) and recovery codes.
+    .replace(/\b(?:[A-Z2-7]{4} ){3,}[A-Z2-7]{1,4}\b/g, "[key]")
+    .replace(/\b[A-Z2-9]{5}-[A-Z2-9]{5}\b/g, "[recovery code]")
+    .replace(/\b\d{3} \d{3}\b/g, "[code]")
     .replace(/nonce-[A-Za-z0-9+/=]+/g, "nonce-[…]")
     .replace(/[A-Za-z0-9_-]{32,}/g, "[token]");
 }

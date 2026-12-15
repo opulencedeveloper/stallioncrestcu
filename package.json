@@ -16,6 +16,7 @@
     "speed": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/speed.ts",
     "seed": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed.ts",
     "db:reset-walkthrough": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/reset-walkthrough-db.ts",
+    "db:walkthrough-staff": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/create-walkthrough-staff.ts",
     "money:snapshot": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/money-snapshot.ts",
     "ledger:verify": "node -e \"console.log(\\\"ledger:verify is available from Phase 2: there is no ledger yet.\\\")\""
   },
