@@ -1,14 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import Account from "@/lib/server/account/entity";
 import { AccountStatus } from "@/lib/server/account/enum";
 import AuditLog from "@/lib/server/audit/entity";
 import { AuditAction } from "@/lib/server/audit/enum";
 import { Journal } from "@/lib/server/ledger/entity";
 import { JournalType } from "@/lib/server/ledger/enum";
+import Member from "@/lib/server/member/entity";
+import { MemberStatus } from "@/lib/server/member/enum";
+import { memberService } from "@/lib/server/member/service";
 import { Transfer, TransferUsage } from "@/lib/server/transfer/entity";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
 import { entriesOf, funding, moneyState } from "../../support/ledger";
-import { accountsSeenBy, createPayer, refusals, rowsOf, sendOwn, setBalance, standing } from "../../support/transfers";
+import { accountsSeenBy, createPayer, find, pay, refusals, rowsOf, sendOwn, setBalance, standing } from "../../support/transfers";
+
+afterEach(() => void vi.restoreAllMocks());
 
 describe("between own accounts (MOV-001)", () => {
   it("E2 field by field: $250.00 from checking to savings", async () => {
@@ -114,5 +119,25 @@ describe("between own accounts (MOV-001)", () => {
     expect([status, body.description]).toEqual([422, "You have $50.00 available in this account. Nothing moved."]);
     expect(refused).toEqual({ reason: "insufficient_funds", field: "amountCents", availableCents: 5000 });
     expect((await sendOwn(who, 5000)).status).toBe(201);
+  });
+
+  // Locked or closed after the route let the request in, before the money moves.
+  it.each(["locked", "closed"])("a member who becomes %s meanwhile moves nothing, to their own account or to a member", async (memberStatus) => {
+    const who = await createPayer("Jordan", "Sample");
+    const riley = await createPayer("Riley", "Example");
+    const { confirmation } = (await find(who, riley.email)).found;
+    const before = await moneyState();
+    vi.spyOn(memberService, "findActiveById").mockImplementation(async (id, session) => {
+      // The transaction's own check; the route's came before.
+      if (session) await Member.collection.updateOne({ email: who.email }, { $set: { status: memberStatus } });
+      return Member.findOne({ _id: id, status: MemberStatus.Active }) as ReturnType<typeof memberService.findActiveById>;
+    });
+    for (const send of [() => sendOwn(who, 100), () => pay(who, confirmation, 100)]) {
+      await Member.collection.updateOne({ email: who.email }, { $set: { status: "active" } });
+      const { status, body, refused } = await send();
+      expect([status, body.description, refused]).toEqual([403, "Your membership can't move money right now. Nothing moved.", { reason: "member_not_active" }]);
+    }
+    expect({ ...(await moneyState()), audits: 0 }).toEqual({ ...before, audits: 0 });
+    expect(await refusals()).toEqual(["member_not_active", "member_not_active"]);
   });
 });

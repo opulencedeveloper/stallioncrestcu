@@ -16,6 +16,7 @@ export enum TransferRefusal {
   InvalidKey = "invalid_idempotency_key",
   InvalidRequest = "invalid_request",
   KeyMismatch = "idempotency_mismatch",
+  MemberNotActive = "member_not_active",
   AccountNotFound = "account_not_found",
   AccountNotOpen = "account_not_open",
   SameAccount = "same_account",

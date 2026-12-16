@@ -57,7 +57,7 @@ class TransferService {
   }
 
   public async sendToMember(body: IP2pTransferBody, context: ITransferContext, answer: Answer) {
-    return this.send(TransferKind.P2p, body, context, answer, (session, now) => this.planP2p(body, context, now, session));
+    return this.send(TransferKind.P2p, body, context, answer, (session, now, sender) => this.planP2p(body, sender, now, session));
   }
 
   // Who can be paid under this email or Member number. "own" is the member
@@ -107,7 +107,7 @@ class TransferService {
     body: IInternalTransferBody | IP2pTransferBody,
     context: ITransferContext,
     answer: Answer,
-    plan: (session: ClientSession, now: Date) => Promise<Plan>,
+    plan: (session: ClientSession, now: Date, sender: MemberDocument) => Promise<Plan>,
   ): Promise<IStoredAnswer> {
     const requestHash = idempotencyService.requestHash(kind, body);
     return ledgerService.transaction(async (session) => {
@@ -116,7 +116,9 @@ class TransferService {
       // One time for the limits and the postings, also at midnight. Taken
       // after the first read, so no later date can be in this snapshot.
       const now = new Date();
-      return this.post(await plan(session, now), now, context, requestHash, answer, session);
+      const sender = await memberService.findActiveById(context.memberId, session);
+      if (!sender) throw new TransferRefused(TransferRefusal.MemberNotActive, 403, "Your membership can't move money right now. Nothing moved.");
+      return this.post(await plan(session, now, sender), now, context, requestHash, answer, session);
     });
   }
 
@@ -151,19 +153,19 @@ class TransferService {
     return { kind: TransferKind.Internal, from, to, amountCents, fromText: `To ${this.nameOf(to)}`, toText: `From ${this.nameOf(from)}` };
   }
 
-  private async planP2p({ fromAccountId, confirmation, amountCents, note }: IP2pTransferBody, { memberId }: ITransferContext, now: Date, session: ClientSession): Promise<Plan> {
+  private async planP2p({ fromAccountId, confirmation, amountCents, note }: IP2pTransferBody, sender: MemberDocument, now: Date, session: ClientSession): Promise<Plan> {
+    const memberId: string = sender.id;
     const [from] = await this.ownAccounts(memberId, [fromAccountId], session);
     const confirmed = await RecipientConfirmation.findOne({ tokenHash: utils.sha256(confirmation) }, null, { session }).lean();
     if (!confirmed?.recipientMemberId || String(confirmed.memberId) !== memberId || confirmed.expiresAt.getTime() <= Date.now()) {
       throw new TransferRefused(TransferRefusal.ConfirmationInvalid, 409, CONFIRMATION_OVER, { field: "recipient" });
     }
     const recipientId = String(confirmed.recipientMemberId);
-    const [sender, recipient, to] = [
-      await memberService.findActiveById(memberId, session),
+    const [recipient, to] = [
       await memberService.findActiveById(recipientId, session),
       await accountService.findOpenChecking(recipientId, session),
     ];
-    if (!sender || !recipient || !to || recipientId === memberId) {
+    if (!recipient || !to || recipientId === memberId) {
       throw new TransferRefused(TransferRefusal.RecipientUnavailable, 409, CONFIRMATION_OVER, { field: "recipient" });
     }
     await this.checkLimits(memberId, recipientId, amountCents, now, session);
