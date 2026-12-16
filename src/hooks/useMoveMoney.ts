@@ -1,20 +1,20 @@
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { ACCOUNT_API } from "@/constants/account";
-import { IDEMPOTENCY_HEADER, TRANSFER_API } from "@/constants/transfers";
+import { IDEMPOTENCY_HEADER, LINKED_ACCOUNT_API, TRANSFER_API } from "@/constants/transfers";
 import { useAccounts } from "@/hooks/useAccounts";
 import { useHttp } from "@/hooks/useHttp";
 import { AppDispatch } from "@/store/redux";
 import { accountsActions } from "@/store/redux/accounts-slice";
 import { Account, AccountList } from "@/types/account";
-import { Recipient, Transfer, TransferErrors, TransferForm, TransferRefusal, TransferRequest, TransferView } from "@/types/transfer";
-import { TransferKind, TransferStep } from "@/utils/enum";
+import { LinkedAccount, Recipient, Transfer, TransferErrors, TransferForm, TransferRefusal, TransferRequest, TransferSchedule, TransferView } from "@/types/transfer";
+import { MoveKind, TransferKind, TransferStep } from "@/utils/enum";
 import { parseDollarsToCents } from "@/utils/money";
-import { checkForm, checkRecipientLimits, coverFor, EMPTY_FORM, hrefOf, openAccounts, viewOf, withDefaults } from "@/utils/transfers";
+import { checkDayLeft, checkForm, checkRecipientLimits, coverFor, EMPTY_FORM, hrefOf, openAccounts, viewOf, withDefaults } from "@/utils/transfers";
 
 // The API's field names, as the form calls them.
-const FIELDS: Record<string, keyof TransferForm> = { fromAccountId: "fromId", toAccountId: "toId", recipient: "recipient", confirmation: "recipient", amountCents: "amount", note: "note" };
+const FIELDS: Record<string, keyof TransferForm> = { fromAccountId: "fromId", toAccountId: "toId", recipient: "recipient", confirmation: "recipient", amountCents: "amount", note: "note", accountId: "fromId", linkedAccountId: "linkedId", kind: "direction" };
 const CONFIRMATION_INVALID = "confirmation_invalid";
 // Stopped before the server looked at the key: says nothing about an
 // earlier try.
@@ -40,7 +40,10 @@ export function useMoveMoney() {
   const [form, setForm] = useState<TransferForm>(EMPTY_FORM);
   const [errors, setErrors] = useState<TransferErrors>({});
   const [request, setRequest] = useState<TransferRequest | null>(null);
-  const [done, setDone] = useState<{ transfer: Transfer; reviewedOverdraftCents: number } | null>(null);
+  const [done, setDone] = useState<{ kind: MoveKind; transfer: Transfer; reviewedOverdraftCents: number; reviewedBusinessDate: string | null } | null>(null);
+  const [linkedAccounts, setLinkedAccounts] = useState<LinkedAccount[] | null>(null);
+  const linked = useHttp();
+  const { sendHttpRequest: askLinked } = linked;
   // A press while the last one is still on its way does nothing, also
   // before the button has had time to turn off.
   const isBusy = useRef(false);
@@ -62,8 +65,18 @@ export function useMoveMoney() {
 
   // A review or a result that isn't in memory (a reload, a bookmark) starts
   // again at the details.
-  const isMissing = (view.step === TransferStep.Review && request?.kind !== view.kind) || (view.step === TransferStep.Done && done?.transfer.kind !== view.kind);
+  const isMissing = (view.step === TransferStep.Review && request?.kind !== view.kind) || (view.step === TransferStep.Done && done?.kind !== view.kind);
   const step = isMissing ? TransferStep.Details : view.step;
+
+  // With another bank the form needs the linked accounts too.
+  const isExternal = view.kind === MoveKind.External;
+  const loadLinked = useCallback(
+    () => askLinked({ requestConfig: { url: LINKED_ACCOUNT_API.LIST, method: "GET" }, successRes: (res) => setLinkedAccounts((res.data.data as { linkedAccounts: LinkedAccount[] }).linkedAccounts) }),
+    [askLinked],
+  );
+  useEffect(() => {
+    if (isExternal) loadLinked();
+  }, [isExternal, loadLinked]);
 
   const go = (next: TransferView, how: "pushState" | "replaceState" = "pushState") => {
     window.history[how](null, "", hrefOf(next));
@@ -87,25 +100,27 @@ export function useMoveMoney() {
 
   const change = (values: Partial<TransferForm>) => setForm((before) => ({ ...before, ...values }));
 
-  const backToDetails = (kind: TransferKind) => {
+  const backToDetails = (kind: MoveKind) => {
     const at = viewOf(window.location.search);
     // Already there when Back was pressed while the answer was on its way.
     if (at.kind === kind && at.step === TransferStep.Review) window.history.back();
     setView({ kind, step: TransferStep.Details });
   };
 
-  const review = (kind: TransferKind) =>
+  const review = (kind: MoveKind) =>
     once(async () => {
       if (!accounts) return;
-      const values = withDefaults(form, accounts);
+      const values = withDefaults(form, accounts, linkedAccounts);
+      const { direction } = values;
+      const isOut = direction === TransferKind.ExternalOut;
       const found = checkForm(kind, values);
       setErrors(found);
       setError(null);
       if (Object.keys(found).length) return;
       const amountCents = parseDollarsToCents(values.amount)!;
-      const note = (kind === TransferKind.P2p && values.note.trim()) || null;
+      const note = (kind === MoveKind.P2p && values.note.trim()) || null;
       const typed = values.recipient.trim();
-      const details = JSON.stringify([kind, values.fromId, kind === TransferKind.Internal ? values.toId : typed, amountCents, note]);
+      const details = JSON.stringify([kind, values.fromId, { [MoveKind.Internal]: values.toId, [MoveKind.P2p]: typed, [MoveKind.External]: `${direction} ${values.linkedId}` }[kind], amountCents, note]);
       const same = request?.details === details ? request : null;
 
       // The balances of this moment, not of when the page was opened.
@@ -121,15 +136,16 @@ export function useMoveMoney() {
       if (!fresh || !isOpen.current) return;
       const open = openAccounts(fresh);
       const from = open.find(({ id }) => id === values.fromId);
-      const to = kind === TransferKind.Internal ? (open.find(({ id }) => id === values.toId) ?? null) : null;
+      const to = kind === MoveKind.Internal ? (open.find(({ id }) => id === values.toId) ?? null) : null;
       if (!from) return setErrors(checkForm(kind, { ...values, fromId: "" }));
-      const { overdraftCents, error: notEnough } = coverFor(kind, from, amountCents, fresh);
+      // Bringing money in needs nothing in the account.
+      const { overdraftCents, error: notEnough } = kind === MoveKind.External && !isOut ? { overdraftCents: 0, error: null } : coverFor(kind, from, amountCents, fresh);
       // A lost answer may be why there isn't enough now: the same details
       // can always be tried again.
       if (notEnough && !same?.isUnknown) return setErrors({ amount: notEnough });
 
       let recipient = same?.recipient ?? null;
-      if (kind === TransferKind.P2p && !recipient) {
+      if (kind === MoveKind.P2p && !recipient) {
         await sendHttpRequest({
           requestConfig: { url: TRANSFER_API.RECIPIENT, method: "POST", body: { recipient: typed } },
           successRes: (res) => {
@@ -147,10 +163,28 @@ export function useMoveMoney() {
         if (overLimit) return setErrors({ amount: overLimit });
       }
 
-      const body = kind === TransferKind.Internal
-        ? { fromAccountId: from.id, toAccountId: values.toId, amountCents }
-        : { fromAccountId: from.id, confirmation: recipient!.confirmation, amountCents, ...(note && { note }) };
-      setRequest({ kind, details, key: same?.key ?? crypto.randomUUID(), body, from, to, recipient, amountCents, overdraftCents, note, isUnknown: same?.isUnknown ?? false });
+      let external: TransferRequest["external"] = null;
+      if (kind === MoveKind.External) {
+        const account = linkedAccounts?.find(({ id }) => id === values.linkedId);
+        let schedule: TransferSchedule | null = null;
+        await sendHttpRequest({
+          requestConfig: { url: TRANSFER_API.SCHEDULE, method: "GET" },
+          successRes: (res) => {
+            schedule = res.data.data as TransferSchedule;
+          },
+        });
+        if (!schedule || !account || !isOpen.current) return;
+        const overLimit = checkDayLeft(amountCents, direction, schedule);
+        if (overLimit && !same?.isUnknown) return setErrors({ amount: overLimit });
+        external = { direction, linked: account, schedule };
+      }
+
+      const body = external
+        ? { kind: direction, accountId: from.id, linkedAccountId: external.linked.id, amountCents }
+        : kind === MoveKind.Internal
+          ? { fromAccountId: from.id, toAccountId: values.toId, amountCents }
+          : { fromAccountId: from.id, confirmation: recipient!.confirmation, amountCents, ...(note && { note }) };
+      setRequest({ kind, details, key: same?.key ?? crypto.randomUUID(), body, from, to, recipient, external, amountCents, overdraftCents, note, isUnknown: same?.isUnknown ?? false });
       go({ kind, step: TransferStep.Review });
     });
 
@@ -171,7 +205,12 @@ export function useMoveMoney() {
           dispatch(accountsActions.forgetAccounts());
           load();
           if (!isOpen.current) return;
-          setDone({ transfer: (res.data.data as { transfer: Transfer }).transfer, reviewedOverdraftCents: request.overdraftCents });
+          setDone({
+            kind,
+            transfer: (res.data.data as { transfer: Transfer }).transfer,
+            reviewedOverdraftCents: request.overdraftCents,
+            reviewedBusinessDate: request.external?.schedule.businessDate ?? null,
+          });
           setForm(EMPTY_FORM);
           setRequest(null);
           // In place of the review, so Back can't send it again.
@@ -186,6 +225,8 @@ export function useMoveMoney() {
           const isConfirmationOver = (data.data as TransferRefusal | null)?.reason === CONFIRMATION_INVALID;
           setRequest(isConfirmationOver ? null : { ...request, isUnknown: false });
           if (!isOpen.current) return false;
+          // It may have been removed in another tab.
+          if (request.external) loadLinked();
           if (refused) setErrors(refused);
           else setError(data.description);
           backToDetails(kind);
@@ -202,7 +243,10 @@ export function useMoveMoney() {
     balancesHidden,
     loadError,
     load,
-    form: accounts ? withDefaults(form, accounts) : form,
+    linkedAccounts,
+    linkedError: linked.error,
+    loadLinked,
+    form: accounts ? withDefaults(form, accounts, linkedAccounts) : form,
     errors,
     error,
     isLoading,
@@ -212,7 +256,7 @@ export function useMoveMoney() {
     review,
     send,
     changeDetails: () => view.kind && backToDetails(view.kind),
-    choose: (kind: TransferKind) => {
+    choose: (kind: MoveKind) => {
       setErrors({});
       setError(null);
       // The page may have been open for a while.

@@ -16,7 +16,7 @@ import TransferReview from "@/components/transfers/TransferReview";
 import { ROUTES } from "@/constants/routes";
 import { useMoveMoney } from "@/hooks/useMoveMoney";
 import { moveMoneyContent as t } from "@/resources/transfers";
-import { TransferStep } from "@/utils/enum";
+import { MoveKind, TransferStep } from "@/utils/enum";
 
 // Choose, details, review, done (design.md §11).
 export default function MoveMoneyPage() {
@@ -25,6 +25,9 @@ export default function MoveMoneyPage() {
   const title = useRef<HTMLHeadingElement>(null);
   const at = `${kind}/${step}`;
   const shownAt = useRef(at);
+  const isExternal = kind === MoveKind.External;
+  const isReady = accounts && (!isExternal || flow.linkedAccounts);
+  const loadError = flow.loadError ?? (isExternal ? flow.linkedError : null);
   const hasErrors = Object.keys(errors).length > 0;
 
   // Each new step starts at its heading; an error at its own field.
@@ -59,11 +62,12 @@ export default function MoveMoneyPage() {
 
         {(!kind || step === TransferStep.Choose) && <ChooseTransfer heading={heading} onChoose={flow.choose} />}
 
-        {kind && step === TransferStep.Details && (accounts ? (
+        {kind && step === TransferStep.Details && (isReady ? (
           <TransferDetails
             heading={heading}
             kind={kind}
-            accounts={accounts}
+            accounts={accounts!}
+            linkedAccounts={flow.linkedAccounts}
             balancesHidden={flow.balancesHidden}
             form={flow.form}
             errors={errors}
@@ -74,8 +78,8 @@ export default function MoveMoneyPage() {
         ) : (
           <Stack spacing={3} sx={{ maxWidth: 560 }}>
             {heading}
-            {flow.loadError ? (
-              <LoadError message={flow.loadError} onRetry={flow.load} />
+            {loadError ? (
+              <LoadError message={loadError} onRetry={accounts ? flow.loadLinked : flow.load} />
             ) : (
               <Stack spacing={3} role="status" aria-label={t.loading} aria-busy="true">
                 <Skeleton variant="rounded" height={56} />
@@ -89,7 +93,9 @@ export default function MoveMoneyPage() {
         {step === TransferStep.Review && request && (
           <TransferReview heading={heading} today={flow.today} request={request} isLoading={flow.isLoading} onSend={flow.send} onChangeDetails={flow.changeDetails} />
         )}
-        {step === TransferStep.Done && done && <TransferDone heading={heading} {...done} />}
+        {step === TransferStep.Done && done && (
+          <TransferDone heading={heading} transfer={done.transfer} reviewedOverdraftCents={done.reviewedOverdraftCents} reviewedBusinessDate={done.reviewedBusinessDate} />
+        )}
       </Stack>
     </MemberPage>
   );

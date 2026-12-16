@@ -65,6 +65,41 @@ export enum TransactionDirection {
 export enum TransferKind {
   Internal = "internal",
   P2p = "p2p",
+  ExternalOut = "external_out",
+  ExternalIn = "external_in",
+}
+
+// What the Move money page offers. The last one is for both directions.
+export enum MoveKind {
+  Internal = "internal",
+  P2p = "p2p",
+  External = "external",
+}
+
+// Mirrors TransferStatus in src/lib/server/transfer/enum.ts.
+export enum TransferStatus {
+  Pending = "pending",
+  Processing = "processing",
+  Posted = "posted",
+  Returned = "returned",
+  Cancelled = "cancelled",
+  Failed = "failed",
+}
+
+// Mirror ReturnCode, TransferFailure and TransferDelay in
+// src/lib/server/external-transfer/enum.ts.
+export enum ReturnCode {
+  NotEnoughMoney = "R01",
+  AccountClosed = "R02",
+  NoAccount = "R03",
+}
+export enum TransferFailure {
+  AccountNotOpen = "account_not_open",
+  LinkedAccountGone = "linked_account_gone",
+}
+export enum TransferDelay {
+  AfterCutoff = "after_cutoff",
+  NotBusinessDay = "not_business_day",
 }
 
 // The steps of the Move money page.
@@ -82,4 +117,8 @@ export enum TransactionType {
   P2pTransfer = "p2p_transfer",
   OverdraftProtection = "overdraft_protection",
   Reversal = "reversal",
+  AchOut = "ach_out",
+  AchIn = "ach_in",
+  AchSettlement = "ach_settlement",
+  AchReturn = "ach_return",
 }

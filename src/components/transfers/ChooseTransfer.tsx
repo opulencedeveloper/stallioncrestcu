@@ -1,24 +1,27 @@
+import AccountBalanceRounded from "@mui/icons-material/AccountBalanceRounded";
 import GroupRounded from "@mui/icons-material/GroupRounded";
 import SwapHorizRounded from "@mui/icons-material/SwapHorizRounded";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import { ROUTES } from "@/constants/routes";
 import { moveMoneyContent as t } from "@/resources/transfers";
 import { TransferStepProps } from "@/types/transfer";
-import { TransferKind } from "@/utils/enum";
+import { MoveKind } from "@/utils/enum";
 
-const ICONS = { [TransferKind.Internal]: SwapHorizRounded, [TransferKind.P2p]: GroupRounded };
+const ICONS = { [MoveKind.Internal]: SwapHorizRounded, [MoveKind.P2p]: GroupRounded, [MoveKind.External]: AccountBalanceRounded };
 
-export default function ChooseTransfer({ heading, onChoose }: TransferStepProps & { onChoose: (kind: TransferKind) => void }) {
+export default function ChooseTransfer({ heading, onChoose }: TransferStepProps & { onChoose: (kind: MoveKind) => void }) {
   return (
     <Stack spacing={3}>
       <Stack spacing={1}>
         {heading}
         <Typography color="textSecondary">{t.intro}</Typography>
       </Stack>
-      <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" } }}>
-        {Object.values(TransferKind).map((kind) => {
+      <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" } }}>
+        {Object.values(MoveKind).map((kind) => {
           const Icon = ICONS[kind];
           return (
             <Box component="li" key={kind} sx={{ display: "flex" }}>
@@ -43,6 +46,10 @@ export default function ChooseTransfer({ heading, onChoose }: TransferStepProps 
           );
         })}
       </Box>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+        <Button variant="outlined" href={ROUTES.TRANSFERS}>{t.yourTransfers}</Button>
+        <Button variant="outlined" href={ROUTES.LINKED_ACCOUNTS}>{t.linkedAccounts}</Button>
+      </Stack>
     </Stack>
   );
 }

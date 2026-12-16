@@ -45,7 +45,7 @@ export const securityContent = {
   signedOutOthers: "Other browsers were signed out and forgotten. The next time one signs in, it counts as new.",
 
   alertsTitle: "Security alerts",
-  alertsIntro: "New devices, locks, and changes to your password or two-factor sign-in.",
+  alertsIntro: "New devices, locks, changes to your password or two-factor sign-in, and transfers that didn't work.",
   alertsLoading: "Loading security alerts",
   alertsEmpty: "No security alerts yet.",
   unread: "New",

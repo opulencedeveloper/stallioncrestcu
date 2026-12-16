@@ -13,6 +13,7 @@ import OverdraftProtection from "@/components/accounts/OverdraftProtection";
 import Transactions from "@/components/accounts/Transactions";
 import MemberPage from "@/components/dashboard/MemberPage";
 import NotFoundMessage from "@/components/layout/NotFoundMessage";
+import PendingTransfers from "@/components/transfers/PendingTransfers";
 import Amount from "@/components/shared/Amount";
 import BackLink from "@/components/shared/BackLink";
 import LoadError from "@/components/shared/LoadError";
@@ -88,6 +89,7 @@ export default function AccountPage({ accountId }: AccountIdProps) {
             </CardContent>
           </Card>
           {account.overdraftProtection !== null && <OverdraftProtection accountId={accountId} isOn={account.overdraftProtection} />}
+          <PendingTransfers accountId={accountId} hasHolds={account.holdsCents > 0} />
           <Transactions accountId={accountId} />
         </>
       )}

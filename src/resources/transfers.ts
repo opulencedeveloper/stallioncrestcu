@@ -1,10 +1,11 @@
 import { MAX_NOTE_LENGTH, TRANSFER_LIMITS } from "@/constants/transfers";
-import { TransferKind } from "@/utils/enum";
+import { MoveKind } from "@/utils/enum";
 import { formatMoment } from "@/utils/date";
 import { formatCents } from "@/utils/money";
 
-const own = TRANSFER_LIMITS[TransferKind.Internal];
-const member = TRANSFER_LIMITS[TransferKind.P2p];
+const own = TRANSFER_LIMITS[MoveKind.Internal];
+const member = TRANSFER_LIMITS[MoveKind.P2p];
+const external = TRANSFER_LIMITS[MoveKind.External];
 const left = (cents: number) => `You have ${formatCents(cents)} left to send today.`;
 
 export const moveMoneyContent = {
@@ -12,10 +13,13 @@ export const moveMoneyContent = {
   button: "Move money",
   intro: "Where should the money go?",
   kinds: {
-    [TransferKind.Internal]: { title: "Between my accounts", body: "From checking to savings, or back. It arrives right away." },
-    [TransferKind.P2p]: { title: "To another member", body: "To someone else's checking account here, with their email or Member number. It arrives right away." },
+    [MoveKind.Internal]: { title: "Between my accounts", body: "From checking to savings, or back. It arrives right away." },
+    [MoveKind.P2p]: { title: "To another member", body: "To someone else's checking account here, with their email or Member number. It arrives right away." },
+    [MoveKind.External]: { title: "To or from another bank", body: "With an account you linked. It takes a few business days." },
   },
-  detailsTitle: { [TransferKind.Internal]: "Between my accounts", [TransferKind.P2p]: "To another member" },
+  yourTransfers: "Your transfers",
+  linkedAccounts: "Linked accounts",
+  detailsTitle: { [MoveKind.Internal]: "Between my accounts", [MoveKind.P2p]: "To another member", [MoveKind.External]: "To or from another bank" },
   loading: "Loading your accounts",
   noAccounts: "You need an open account to move money.",
   needsTwo: "You need two open accounts to move money between them.",
@@ -26,8 +30,9 @@ export const moveMoneyContent = {
   recipientHint: "You'll see their name before anything is sent.",
   amount: "Amount in dollars",
   limits: {
-    [TransferKind.Internal]: `Up to ${formatCents(own.perTransferCents)} at a time.`,
-    [TransferKind.P2p]: `Up to ${formatCents(member.perTransferCents)} at a time and ${formatCents(member.perDayCents)} a day. To someone new: up to ${formatCents(member.newRecipientCents)} in all in the first 24 hours.`,
+    [MoveKind.Internal]: `Up to ${formatCents(own.perTransferCents)} at a time.`,
+    [MoveKind.P2p]: `Up to ${formatCents(member.perTransferCents)} at a time and ${formatCents(member.perDayCents)} a day. To someone new: up to ${formatCents(member.newRecipientCents)} in all in the first 24 hours.`,
+    [MoveKind.External]: `Up to ${formatCents(external.perTransferCents)} at a time and ${formatCents(external.perDayCents)} a day in each direction.`,
   },
   note: "Note (optional)",
   noteHint: `Both of you see it. Up to ${MAX_NOTE_LENGTH} characters.`,
@@ -38,7 +43,8 @@ export const moveMoneyContent = {
   reviewIntro: "Nothing has moved yet.",
   checkName: "Check that this is the person you mean.",
   firstTransfer: "This is your first transfer to this member.",
-  send: { [TransferKind.Internal]: "Move money", [TransferKind.P2p]: "Send money" },
+  // With another bank it depends on the direction (external-transfers.ts).
+  send: { [MoveKind.Internal]: "Move money", [MoveKind.P2p]: "Send money" },
   sending: "Sending…",
   change: "Change details",
   unknownTitle: "We don't know yet whether this went through",
@@ -46,7 +52,7 @@ export const moveMoneyContent = {
   unknownDetails: "The connection was lost before we got an answer to your last transfer. Check your account's transactions before you send a different one. The same details again can't move the money twice.",
   tryAgain: "Try again",
 
-  doneTitle: { [TransferKind.Internal]: "Money moved", [TransferKind.P2p]: "Money sent" },
+  doneTitle: { [MoveKind.Internal]: "Money moved", [MoveKind.P2p]: "Money sent", [MoveKind.External]: "Transfer submitted" },
   doneBody: "It's done. The new balances show right away.",
   overdraftChanged: "The amount from savings is different from the review because a balance changed in between.",
   toAccount: "View account",

@@ -2,34 +2,44 @@ import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Amount from "@/components/shared/Amount";
+import ExternalTiming from "@/components/transfers/ExternalTiming";
 import TransferSummary from "@/components/transfers/TransferSummary";
 import { ROUTES } from "@/constants/routes";
-import { accountNames } from "@/resources/accounts";
+import { externalContent } from "@/resources/external-transfers";
 import { moveMoneyContent as t } from "@/resources/transfers";
-import { TransferDoneProps } from "@/types/transfer";
+import { ExternalKind, TransferDoneProps } from "@/types/transfer";
 import { formatDate } from "@/utils/date";
+import { endsOf, externalDates, isExternal } from "@/utils/external-transfers";
 
 // Every figure here is the server's answer, not what the review showed.
-export default function TransferDone({ heading, transfer, reviewedOverdraftCents }: TransferDoneProps) {
-  const { from, to, recipientName, amountCents, overdraftCents, note, effectiveDate, reference } = transfer;
+export default function TransferDone({ heading, transfer, reviewedOverdraftCents, reviewedBusinessDate }: TransferDoneProps) {
+  const { kind, amountCents, overdraftCents, note, effectiveDate, reference } = transfer;
+  const external = isExternal(transfer) ? transfer.external : null;
+  const direction = kind as ExternalKind;
+  const ends = endsOf(transfer);
+  const here = transfer.from ?? transfer.to!;
   return (
     <Stack spacing={3} sx={{ maxWidth: 560 }}>
       {heading}
-      <Alert severity="success" role="status" data-testid="transfer-done">{t.doneBody}</Alert>
+      <Alert severity="success" role="status" data-testid="transfer-done">{external ? externalContent.doneBody[direction] : t.doneBody}</Alert>
       <TransferSummary
         rows={[
-          [t.rows.from, `${accountNames[from.type]} ${from.maskedNumber}`],
-          [t.rows.to, recipientName ?? (to && `${accountNames[to.type]} ${to.maskedNumber}`)],
+          [t.rows.from, ends.from],
+          [t.rows.to, ends.to],
           [t.rows.amount, <Amount key="amount" cents={amountCents} />],
           [t.rows.fromSavings, overdraftCents > 0 && <Amount key="savings" cents={overdraftCents} />],
           [t.rows.note, note],
-          [t.rows.date, formatDate(effectiveDate)],
+          [external ? externalContent.rows.submitted : t.rows.date, formatDate(effectiveDate)],
+          ...(external ? externalDates(direction, external) : []),
           [t.rows.reference, <span key="reference" data-testid="transfer-reference" className="tabular">{reference}</span>],
         ]}
       />
+      {external && <ExternalTiming direction={direction} dates={external} />}
+      {external && external.businessDate !== reviewedBusinessDate && <Alert severity="info" role="status" data-testid="dates-changed">{externalContent.datesChanged}</Alert>}
       {overdraftCents !== reviewedOverdraftCents && <Alert severity="info" role="status" data-testid="overdraft-changed">{t.overdraftChanged}</Alert>}
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-        <Button variant="contained" size="large" href={ROUTES.ACCOUNT(from.id)}>{t.toAccount}</Button>
+      <Stack direction={{ xs: "column", sm: "row" }} useFlexGap spacing={2} sx={{ flexWrap: "wrap" }}>
+        {external && <Button variant="contained" size="large" href={ROUTES.TRANSFER(reference)}>{externalContent.viewTransfer}</Button>}
+        <Button variant={external ? "outlined" : "contained"} size="large" href={ROUTES.ACCOUNT(here.id)}>{t.toAccount}</Button>
         <Button variant="outlined" size="large" href={ROUTES.MOVE_MONEY}>{t.another}</Button>
       </Stack>
     </Stack>

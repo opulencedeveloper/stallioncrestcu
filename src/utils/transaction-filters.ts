@@ -4,10 +4,12 @@ import { centsToInput, parseDollarsToCents } from "./money";
 
 // The filters live in the page's address, so a reload, the Back button and
 // a return from sign-in keep them. Anything else in it is left out.
-export function filterQuery(search: string): string {
+export const filterQuery = (search: string) => keepParams(search, TRANSACTION_FILTERS);
+
+export function keepParams(search: string, keys: readonly string[]): string {
   const all = new URLSearchParams(search);
   const kept = new URLSearchParams();
-  for (const key of TRANSACTION_FILTERS) {
+  for (const key of keys) {
     const value = all.get(key);
     if (value) kept.set(key, value);
   }

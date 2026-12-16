@@ -18,6 +18,11 @@ export const transactionTypeNames: Record<TransactionType, string> = {
   [TransactionType.P2pTransfer]: "Transfer to or from a member",
   [TransactionType.OverdraftProtection]: "Overdraft protection",
   [TransactionType.Reversal]: "Reversal",
+  [TransactionType.AchOut]: "Transfer to another bank",
+  [TransactionType.AchIn]: "Transfer from another bank",
+  // Never on a member's account.
+  [TransactionType.AchSettlement]: "Settlement",
+  [TransactionType.AchReturn]: "Returned transfer",
 };
 
 // One transaction. The same words as the CSV file

@@ -41,7 +41,7 @@ export const productsContent = {
     {
       key: "transfers",
       title: "Transfers",
-      body: "Planned: between your own accounts and to other members, all inside this project.",
+      body: "Between your own accounts, to other members, and to or from made-up banks, all inside this project.",
     },
     {
       key: "cards",

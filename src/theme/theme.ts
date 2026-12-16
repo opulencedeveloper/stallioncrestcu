@@ -139,6 +139,7 @@ export const theme = createTheme({
       },
     },
     MuiCheckbox: { styleOverrides: { root: { padding: 12 } } },
+    MuiRadio: { styleOverrides: { root: { padding: 12, "&.Mui-focusVisible": { outline: `3px solid ${c.secondary}`, outlineOffset: -3 } } } },
     // The knob's round target is 48 px (MUI's is 38).
     MuiSwitch: {
       styleOverrides: {

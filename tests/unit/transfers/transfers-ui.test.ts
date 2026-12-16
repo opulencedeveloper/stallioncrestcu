@@ -13,20 +13,20 @@ import { transactionTypeName, transactionTypeNames } from "@/resources/accounts"
 import { moveMoneyContent as t } from "@/resources/transfers";
 import type { Account } from "@/types/account";
 import type { Recipient, TransferRequest } from "@/types/transfer";
-import { AccountStatus, AccountType, TransactionDirection, TransactionType, TransferKind, TransferStep } from "@/utils/enum";
+import { AccountStatus, AccountType, MoveKind, TransactionDirection, TransactionType, TransferKind, TransferStep } from "@/utils/enum";
 import { checkForm, checkRecipientLimits, coverFor, EMPTY_FORM, hrefOf, viewOf, withDefaults } from "@/utils/transfers";
 
 const account = (type: AccountType, availableCents: number, more: Partial<Account> = {}): Account => ({
   id: type, type, maskedNumber: "••••1234", status: AccountStatus.Open, balanceCents: availableCents, holdsCents: 0, availableCents,
   interestRateBps: null, overdraftProtection: type === AccountType.Checking ? false : null, openedOn: "2026-01-01", ...more,
 });
-const own = (form: object) => checkForm(TransferKind.Internal, { ...EMPTY_FORM, fromId: "a", toId: "b", amount: "5", ...form });
-const member = (form: object) => checkForm(TransferKind.P2p, { ...EMPTY_FORM, fromId: "a", recipient: "x", amount: "5", ...form });
+const own = (form: object) => checkForm(MoveKind.Internal, { ...EMPTY_FORM, fromId: "a", toId: "b", amount: "5", ...form });
+const member = (form: object) => checkForm(MoveKind.P2p, { ...EMPTY_FORM, fromId: "a", recipient: "x", amount: "5", ...form });
 
 describe("the client's copies match the server's", () => {
   it("limits, note length, header and kinds", () => {
-    const { internal, p2p: { newRecipientMs, ...p2p }, maxNoteLength } = config.transfers;
-    expect(TRANSFER_LIMITS).toEqual({ internal, p2p });
+    const { internal, external, p2p: { newRecipientMs, ...p2p }, maxNoteLength } = config.transfers;
+    expect(TRANSFER_LIMITS).toEqual({ internal, p2p, external });
     expect(newRecipientMs).toBe(24 * 3600_000); // "24 hours" in the messages
     expect(MAX_NOTE_LENGTH).toBe(maxNoteLength);
     expect(IDEMPOTENCY_HEADER.toLowerCase()).toBe(config.idempotency.header.toLowerCase());
@@ -46,11 +46,11 @@ describe("the client's copies match the server's", () => {
 
 describe("the Move money address", () => {
   it("holds the kind and the step, and nothing that was typed", () => {
-    for (const view of [{ kind: null, step: TransferStep.Choose }, ...Object.values(TransferKind).flatMap((kind) => [TransferStep.Details, TransferStep.Review, TransferStep.Done].map((step) => ({ kind, step })))]) {
+    for (const view of [{ kind: null, step: TransferStep.Choose }, ...Object.values(MoveKind).flatMap((kind) => [TransferStep.Details, TransferStep.Review, TransferStep.Done].map((step) => ({ kind, step })))]) {
       expect(viewOf(hrefOf(view).split("?")[1] ?? "")).toEqual(view);
     }
     expect(viewOf("kind=wire&step=done")).toEqual({ kind: null, step: TransferStep.Choose });
-    expect(viewOf("kind=internal&step=everything&amount=5")).toEqual({ kind: TransferKind.Internal, step: TransferStep.Details });
+    expect(viewOf("kind=internal&step=everything&amount=5")).toEqual({ kind: MoveKind.Internal, step: TransferStep.Details });
   });
 });
 
@@ -95,7 +95,7 @@ describe("the form, before anything is sent", () => {
 
 describe("money from savings on the review step (E10)", () => {
   const savings = account(AccountType.Savings, 30_00);
-  const cover = (cents: number, isOn: boolean, kind = TransferKind.P2p) => {
+  const cover = (cents: number, isOn: boolean, kind = MoveKind.P2p) => {
     const checking = account(AccountType.Checking, 100_00, { overdraftProtection: isOn });
     return coverFor(kind, checking, cents, [checking, savings]);
   };
@@ -106,18 +106,18 @@ describe("money from savings on the review step (E10)", () => {
     expect(cover(130_00, true)).toEqual({ overdraftCents: 30_00, error: null });
     expect(cover(130_01, true)).toEqual({ overdraftCents: 0, error: t.errors.notEnoughWithSavings(100_00) });
     expect(cover(100_01, false)).toEqual({ overdraftCents: 0, error: t.errors.notEnough(100_00) });
-    expect(cover(100_01, true, TransferKind.Internal)).toEqual({ overdraftCents: 0, error: t.errors.notEnough(100_00) });
+    expect(cover(100_01, true, MoveKind.Internal)).toEqual({ overdraftCents: 0, error: t.errors.notEnough(100_00) });
   });
 
   it("is never taken from a savings account that isn't open", () => {
     const checking = account(AccountType.Checking, 0, { overdraftProtection: true });
-    expect(coverFor(TransferKind.P2p, checking, 1, [checking, { ...savings, status: AccountStatus.Frozen }]).error).toBeTruthy();
+    expect(coverFor(MoveKind.P2p, checking, 1, [checking, { ...savings, status: AccountStatus.Frozen }]).error).toBeTruthy();
   });
 });
 
 describe("the review step", () => {
   const request: TransferRequest = {
-    kind: TransferKind.P2p, details: "", key: "the-key", body: {}, from: account(AccountType.Checking, 5), to: null, isUnknown: false,
+    kind: MoveKind.P2p, details: "", key: "the-key", body: {}, from: account(AccountType.Checking, 5), to: null, external: null, isUnknown: false,
     recipient: { name: "Riley E.", confirmation: "the-confirmation", newRecipient: null, leftTodayCents: 5 },
     amountCents: 12_50, overdraftCents: 3_00, note: '<b>Hi</b> https://example.com',
   };
