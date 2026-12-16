@@ -2,7 +2,7 @@
 
 **Student project. Not a real financial institution.**
 
-A portfolio project that behaves like a US credit union's online banking: membership, two-factor sign-in, a double-entry ledger, accounts, history and statements. There is no real money, no real bank connection and no real customer.
+A portfolio project that behaves like a US credit union's online banking: membership, two-factor sign-in, a double-entry ledger, accounts, history, statements and transfers, also with invented other banks. There is no real money, no real bank connection and no real customer.
 
 ## What is simulated, and what is never here
 
@@ -31,6 +31,27 @@ npm run seed         # two made-up members and three staff accounts
 On the laptop nothing is emailed: the whole message, with its 6-digit code, is printed in the terminal where the app runs. Look there after signing up or asking for a password reset. That is allowed only while `APP_URL` is localhost and no hosting variable (such as `VERCEL`) is set; anywhere else the app refuses to start that way.
 
 To send real email from a hosted app, set `EMAIL_TRANSPORT` to `resend`, and set `MAIL_FROM` (an address on a domain verified at Resend) and `RESEND_API_KEY`. The app refuses to start while one of them is missing. Reserved example addresses (such as `@example.com`) never get an email, and at most 90 are sent per New York day.
+
+### Transfers with other banks
+
+The other banks are invented: a member links one of their sample accounts from a list, and nobody types an account number. A transfer goes through its steps on business days (Monday to Friday without Federal Reserve holidays, cut-off 4:00 PM New York time), and a job takes it from one to the next:
+
+```bash
+npm run jobs:run -- due          # whatever is due now; or one job's name:
+                                 # ach-cutoff, ach-settlement, ach-returns, hold-release
+npm run jobs:watch               # the same every minute, until you stop it
+```
+
+Days without a run are no problem: the next one catches up. A hosted app can have its scheduler call `/api/internal/jobs/due` with `Authorization: Bearer <secret>`. The secret comes from `JOBS_SECRET`, or from `CRON_SECRET` when only that is set; without one the address doesn't exist (404).
+
+Every sample account always answers the same way. Members are never told in advance:
+
+| Sample account | Sending money there | Bringing money from there |
+|---|---|---|
+| Tarnwick Bank, Passbook Savings ••••9083 | returned: no account found (R03) | works |
+| Ferrowmere Bank, Everyday Checking ••••1174 | works | returned: not enough money (R01) |
+| Osterfell Bank, Basic Checking ••••5508 | returned: account closed (R02) | returned: account closed (R02) |
+| all others | works | works |
 
 ## Check it
 
