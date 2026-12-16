@@ -8,7 +8,7 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import RowsSkeleton from "@/components/accounts/RowsSkeleton";
 import MemberPage from "@/components/dashboard/MemberPage";
 import BackLink from "@/components/shared/BackLink";
@@ -18,6 +18,7 @@ import LinkedAccountRow from "@/components/transfers/LinkedAccountRow";
 import { ROUTES } from "@/constants/routes";
 import { LINKED_ACCOUNT_API } from "@/constants/transfers";
 import { useAccountData } from "@/hooks/useAccountData";
+import { useFocusAfterDialog } from "@/hooks/useFocusAfterDialog";
 import { linkedAccountsContent as t, transfersContent } from "@/resources/external-transfers";
 import { LinkedAccount } from "@/types/transfer";
 
@@ -27,9 +28,7 @@ export default function LinkedAccountsPage() {
   const shown = useRef<HTMLDivElement>(null);
 
   // What was pressed is gone or closed: the answer takes the focus.
-  useLayoutEffect(() => {
-    if (notice) shown.current?.focus();
-  }, [notice]);
+  useFocusAfterDialog(shown, notice);
 
   const onChanged = (text: string) => {
     setNotice({ text });

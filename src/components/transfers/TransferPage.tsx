@@ -7,7 +7,7 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
 import RowsSkeleton from "@/components/accounts/RowsSkeleton";
 import MemberPage from "@/components/dashboard/MemberPage";
 import NotFoundMessage from "@/components/layout/NotFoundMessage";
@@ -22,6 +22,7 @@ import { TRANSFER_API } from "@/constants/transfers";
 import { useAccountData } from "@/hooks/useAccountData";
 import { useAccounts } from "@/hooks/useAccounts";
 import { useCancelTransfer } from "@/hooks/useCancelTransfer";
+import { useFocusAfterDialog } from "@/hooks/useFocusAfterDialog";
 import { failureReasons, returnReasons, transferContent as t, transferKindNames } from "@/resources/external-transfers";
 import { ExternalKind, Transfer } from "@/types/transfer";
 import { formatDate } from "@/utils/date";
@@ -41,9 +42,7 @@ export default function TransferPage({ reference }: { reference: string }) {
   const notice = useRef<HTMLDivElement>(null);
 
   // The button that was pressed is gone: its answer takes the focus.
-  useLayoutEffect(() => {
-    if (cancel.notice) notice.current?.focus();
-  }, [cancel.notice]);
+  useFocusAfterDialog(notice, cancel.notice);
 
   if (isMissing) return <NotFoundMessage />;
 

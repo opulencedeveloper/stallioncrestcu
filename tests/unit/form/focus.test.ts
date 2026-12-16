@@ -9,7 +9,10 @@ const files = (dir: string): string[] =>
 // An effect runs after the page was drawn. Focus moved there comes a moment
 // late and takes it back from someone already pressing Tab, so it moves in a
 // layout effect, or in the handler of what the person did.
-it("no effect that runs after drawing moves focus", () => {
+// The answer to a dialog is the one exception: the dialog has the focus then.
+const AFTER_A_DIALOG = "src/hooks/useFocusAfterDialog.ts";
+
+it("no effect that runs after drawing moves focus, except after a dialog", () => {
   const late: string[] = [];
   for (const file of [...files("src/components"), ...files("src/hooks"), ...files("src/app")]) {
     const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
@@ -21,5 +24,5 @@ it("no effect that runs after drawing moves focus", () => {
     };
     visit(source);
   }
-  expect(late).toEqual([]);
+  expect(late.map((place) => place.split(":")[0])).toEqual([AFTER_A_DIALOG]);
 });

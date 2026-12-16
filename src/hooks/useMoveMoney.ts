@@ -84,8 +84,14 @@ export function useMoveMoney() {
   };
 
   useEffect(() => {
-    // The address only; the view follows it.
-    if (isMissing && hrefOf(viewOf(window.location.search)) === hrefOf(view)) window.history.replaceState(null, "", hrefOf({ kind: view.kind, step: TransferStep.Details }));
+    if (!isMissing) return;
+    // The address only; the view follows it. Not before every effect of this
+    // load has run: Next.js takes over the history in one of its own, and
+    // ignores Back to an entry that was replaced before that.
+    const timer = setTimeout(() => {
+      if (hrefOf(viewOf(window.location.search)) === hrefOf(view)) window.history.replaceState(null, "", hrefOf({ kind: view.kind, step: TransferStep.Details }));
+    });
+    return () => clearTimeout(timer);
   }, [isMissing, view]);
 
   const once = async (task: () => Promise<void>) => {
