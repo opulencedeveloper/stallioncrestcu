@@ -17,6 +17,12 @@ export interface WalkthroughHistory {
   morgan: PastMember;
   // Someone Jordan first paid last month, so only the usual limits apply.
   avery: PastMember;
+  // Phase 4A: who links accounts at other banks.
+  quinn: PastMember;
+  harper: PastMember;
+  rowan: PastMember;
+  skyler: PastMember;
+  emerson: PastMember;
   paidBefore: { date: string; amountCents: number };
 }
 
@@ -66,6 +72,11 @@ export function createWalkthroughHistory(): string {
     casey: { ...person("Casey"), openedOn, deposits: { checking: 1_718_29, savings: 2_645_91 }, transfers: [] },
     morgan: { ...person("Morgan"), openedOn, deposits: { checking: 100_00, savings: 300_00 }, transfers: [] },
     avery: { ...person("Avery"), openedOn, deposits: { checking: 2_611_38, savings: 1_377_52 }, transfers: [] },
+    quinn: { ...person("Quinn"), openedOn, deposits: { checking: 20_000_00, savings: 500_00 }, transfers: [] },
+    harper: { ...person("Harper"), openedOn, deposits: { checking: 100_00, savings: 50_00 }, transfers: [] },
+    rowan: { ...person("Rowan"), openedOn, deposits: { checking: 12_000_00, savings: 900_00 }, transfers: [] },
+    skyler: { ...person("Skyler"), openedOn, deposits: { checking: 75_00, savings: 25_00 }, transfers: [] },
+    emerson: { ...person("Emerson"), openedOn, deposits: { checking: 640_00, savings: 210_00 }, transfers: [] },
     paidBefore: { date: openedOn, amountCents: 12_00 },
   };
   const json = JSON.stringify(history);

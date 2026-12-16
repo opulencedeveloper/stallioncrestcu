@@ -524,7 +524,7 @@ function designProblems(d: DesignResult) {
 }
 
 // Account ids are random: named, not shown, in the results.
-const withoutIds = (pathname: string) => pathname.replace(/\/accounts\/[^/]+/, "/accounts/[id]").replace(/\/\d{4}-\d{2}$/, "/[period]");
+const withoutIds = (pathname: string) => pathname.replace(/\/accounts\/[^/]+/, "/accounts/[id]").replace(/\/\d{4}-\d{2}$/, "/[period]").replace(/\/transfers\/(?!internal|member|external|recipient)[^/]+/, "/transfers/[reference]").replace(/\/linked-accounts\/(?!new|banks)[^/]+/, "/linked-accounts/[id]");
 const designName = (page: Page) => withoutIds(new URL(page.url()).pathname);
 
 function safePath(url: string) {

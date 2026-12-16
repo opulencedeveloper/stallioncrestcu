@@ -1,4 +1,4 @@
-// npm run walkthrough [-- --phase 3] [-- --run dev-desktop] [-- --spec 3]
+// npm run walkthrough [-- --phase 4a] [-- --run dev-desktop] [-- --spec 4a]
 //
 // The phase walkthrough in Chromium (architecture.md §10): a dev server and
 // a production build, each on a phone (390×844) and a desktop
@@ -14,6 +14,7 @@
 // run or spec (--run, --spec) is for working on the suite: it writes under test-results/,
 // which git ignores, never to docs/qa/.
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { assertTestDatabase } from "../tests/support/db-guard";
@@ -25,8 +26,8 @@ const option = (name: string) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const ALL_SPECS = ["1a", "1b", "2", "3"];
-const phase = (option("phase") ?? "3").toLowerCase();
+const ALL_SPECS = ["1a", "1b", "2", "3", "4a"];
+const phase = (option("phase") ?? "4a").toLowerCase();
 if (!ALL_SPECS.includes(phase)) throw new Error(`Unknown phase "${phase}". One of: ${ALL_SPECS.join(", ")}`);
 const only = option("run");
 const onlySpec = option("spec")?.toLowerCase();
@@ -57,7 +58,9 @@ const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const outDir = path.join(...(only || onlySpec ? ["test-results", "walkthrough"] : ["docs", "qa"]), `${stamp}-phase-${phase}`);
 fs.mkdirSync(outDir, { recursive: true });
 
-const serverEnv = { ...process.env, MONGODB_DB_NAME: walkthroughDb, APP_URL: baseURL, PORT: String(port) };
+// The job route only runs with this; a new one each time, never printed.
+const jobsSecret = randomBytes(24).toString("hex");
+const serverEnv = { ...process.env, JOBS_SECRET: jobsSecret, MONGODB_DB_NAME: walkthroughDb, APP_URL: baseURL, PORT: String(port) };
 
 function run(command: string, commandArgs: string[], env: NodeJS.ProcessEnv = process.env) {
   const result = spawnSync(command, commandArgs, { stdio: "inherit", env });
@@ -136,6 +139,7 @@ async function main() {
             WALKTHROUGH_MODE: r.mode === "dev" ? "dev server" : "production build",
             WALKTHROUGH_STAFF: staff,
             WALKTHROUGH_HISTORY: history,
+            WALKTHROUGH_JOBS_SECRET: jobsSecret,
             WALKTHROUGH_RESULTS_FILE: resultsFile(name, spec),
           });
         }

@@ -232,7 +232,7 @@ export async function focusStop(page: Page): Promise<FocusStop | null> {
     // MUI's outlined inputs show focus as a 2 px border on their frame.
     const frame = el.closest(".MuiOutlinedInput-root")?.querySelector("fieldset");
     // Its hidden input has focus; the round control around it shows it.
-    const control = el.matches("input[type=checkbox]") ? el.closest(".MuiButtonBase-root") : null;
+    const control = el.matches("input[type=checkbox], input[type=radio]") ? el.closest(".MuiButtonBase-root") : null;
     const hasRing = ringOn(el) || ringOn(control) || (el.matches("input, select, textarea") && Boolean(frame) && parseFloat(getComputedStyle(frame!).borderTopWidth) >= 2);
     const rect = el.getBoundingClientRect();
     const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 24));
