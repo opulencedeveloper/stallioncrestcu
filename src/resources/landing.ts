@@ -72,6 +72,6 @@ export const faqContent = {
 
 export const ctaContent = {
   title: "Try it",
-  body: "It takes about a minute, with made-up details only.",
+  body: "It takes about a minute, with made-up details and an email address for your code.",
   action: "Open an account",
 };

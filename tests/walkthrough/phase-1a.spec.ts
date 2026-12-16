@@ -200,7 +200,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       expect(await page.locator("form input, form select").evaluateAll((els) => els.map((el) => el.getAttribute("name") ?? "").filter((n) => /ssn|social|tax/i.test(n)))).toEqual([]);
       // The page asks for made-up details only (SAFE-006), and there is
       // nowhere to upload a document.
-      await expect(page.locator("main")).toContainText("Use made-up details only, never your own.");
+      await expect(page.locator("main")).toContainText("Use made-up details only, apart from an email address that can receive your code.");
       await expect(page.locator('input[type="file"]')).toHaveCount(0);
       // A submit before the page's scripts are ready must never put the
       // password in the address bar.

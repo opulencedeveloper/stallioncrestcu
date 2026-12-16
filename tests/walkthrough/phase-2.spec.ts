@@ -599,7 +599,7 @@ test("phase 2 walkthrough", async ({ browser }, info) => {
     };
     const refused = async (page: Page, code: string) => {
       await visit(page, "/reset-password");
-      if (await page.getByLabel("Email").isVisible()) await page.getByLabel("Email").fill(taylor.email);
+      if (await page.getByRole("textbox", { name: "Email" }).isVisible()) await page.getByRole("textbox", { name: "Email" }).fill(taylor.email);
       expect((await submitReset(page, code, "stolen account password 1")).status()).toBe(400);
       await expect(page.getByTestId("reset-error")).toBeVisible();
     };

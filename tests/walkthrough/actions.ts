@@ -104,7 +104,7 @@ export async function fillSignUp(page: Page, person: Person, overrides: Partial<
   await page.getByLabel("First name").fill(person.firstName);
   await page.getByLabel("Last name").fill(person.lastName);
   await page.getByLabel("Date of birth").fill(overrides.dateOfBirth ?? "1990-04-12");
-  await page.getByLabel("Email").fill(overrides.email ?? person.email);
+  await page.getByRole("textbox", { name: "Email" }).fill(overrides.email ?? person.email);
   await page.getByLabel("Phone").fill(overrides.phone ?? "212-555-0142");
   await page.getByLabel("Street address").fill("100 Example Street");
   await page.getByLabel("City").fill("Springfield");
@@ -186,7 +186,7 @@ export async function expectAuthLayout(page: Page, viewport: { width: number; he
 }
 
 export async function submitSignIn(page: Page, email: string, password: string) {
-  await page.getByLabel("Email").fill(email);
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByLabel(/^Password/).fill(password);
   const [response] = await Promise.all([
     page.waitForResponse((r) => new URL(r.url()).pathname === "/api/v1/auth/sign-in"),

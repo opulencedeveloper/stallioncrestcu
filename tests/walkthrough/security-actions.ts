@@ -82,7 +82,7 @@ export async function enterRecoveryCode(page: Page, code: string) {
 
 export async function requestReset(page: Page, email: string) {
   await expect(page).toHaveURL(/\/forgot-password$/);
-  await page.getByLabel("Email").fill(email);
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
   const response = await answerTo(page, "/api/v1/auth/forgot-password", () => page.getByRole("button", { name: "Send a code" }).click());
   expect(response.status()).toBe(200);
   await expect(page.getByTestId("forgot-sent")).toBeVisible();
