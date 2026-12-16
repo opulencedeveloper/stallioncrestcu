@@ -1,6 +1,5 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
-import { unstable_rethrow } from "next/navigation";
 import { after, NextRequest, NextResponse } from "next/server";
 import config from "../config";
 import { MessageResponse } from "./enum";
@@ -37,7 +36,10 @@ class Utils {
         try {
           return await handler(req, context);
         } catch (error) {
-          // Next.js control-flow signals are not failures.
+          // Next.js control-flow signals are not failures. Loaded here only:
+          // it needs the browser half of React, which scripts (jobs:run)
+          // don't have.
+          const { unstable_rethrow } = await import("next/navigation");
           unstable_rethrow(error);
 
           logger.error("Unhandled route error", error, {
