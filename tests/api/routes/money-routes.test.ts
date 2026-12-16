@@ -5,8 +5,11 @@ import type { NextRequest } from "next/server";
 import ts from "typescript";
 import { beforeEach, describe, expect, it } from "vitest";
 import config from "@/lib/server/config";
+import Hold from "@/lib/server/hold/entity";
+import { HoldStatus } from "@/lib/server/hold/enum";
 import { Transfer } from "@/lib/server/transfer/entity";
 import { RateLimitBucket } from "@/lib/server/utils/enum";
+import { link, OUT, submit } from "../../support/external";
 import { call, CookieJar, type CallOptions } from "../../support/http";
 import { moneyState } from "../../support/ledger";
 import { createSignedInStaff, exhaust } from "../../support/security";
@@ -22,11 +25,28 @@ const SERVER = path.resolve("src/lib/server");
 // amounts with fixed keys, nothing the caller chooses.
 const OPENING_DEPOSITS_ONLY = ["v1/auth/mfa", "v1/auth/sign-in", "v1/auth/verify-email"];
 
+// Runs what is due and takes nothing from the caller but its secret (D49):
+// no key, the state of each transfer is what keeps a step from running
+// twice. Its own checks are in tests/api/jobs.
+const JOBS_ONLY = ["internal/jobs/due"];
+
 // One valid request per money route. A new money route fails until it is
 // added here, and then has to pass every check below.
-const MONEY_ROUTES: Record<string, (who: Payer, to: Payer) => Promise<Record<string, unknown>>> = {
-  "v1/transfers/internal": async (who) => ({ fromAccountId: who.checking.publicId, toAccountId: who.savings.publicId, amountCents: 100 }),
-  "v1/transfers/member": async (who, to) => ({ fromAccountId: who.checking.publicId, confirmation: (await find(who, to.email)).found.confirmation, amountCents: 100 }),
+interface MoneyRoute {
+  body: (who: Payer, to: Payer) => Promise<Record<string, unknown>>;
+  // For an address with a part that varies.
+  params?: (who: Payer) => Promise<Record<string, string>>;
+  works?: number;
+}
+const MONEY_ROUTES: Record<string, MoneyRoute> = {
+  "v1/transfers/internal": { body: async (who) => ({ fromAccountId: who.checking.publicId, toAccountId: who.savings.publicId, amountCents: 100 }) },
+  "v1/transfers/member": { body: async (who, to) => ({ fromAccountId: who.checking.publicId, confirmation: (await find(who, to.email)).found.confirmation, amountCents: 100 }) },
+  "v1/transfers/external": { body: async (who) => ({ kind: OUT, accountId: who.checking.publicId, linkedAccountId: (await link(who)).linked.id, amountCents: 100 }) },
+  "v1/transfers/[reference]/cancel": {
+    body: async () => ({}),
+    params: async (who) => ({ reference: (await submit(who, OUT, (await link(who)).linked.id, 100)).transfer.reference }),
+    works: 200,
+  },
 };
 
 function files(dir: string, pattern: RegExp): string[] {
@@ -75,7 +95,8 @@ function callGraph(sources: string[]) {
   return graph;
 }
 
-const MOVES_MONEY = ["ledgerService.post", "ledgerService.reverse", "ledgerService.write"];
+// Also what only places or ends a hold: it changes what can be spent.
+const MOVES_MONEY = ["ledgerService.post", "ledgerService.reverse", "ledgerService.write", "holdService.place", "holdService.release", "holdService.consume"];
 const graph = callGraph(files(SERVER, /\.ts$/).map((file) => fs.readFileSync(file, "utf8")));
 
 function reachesMoney(source: string, calls = graph) {
@@ -101,9 +122,19 @@ describe("every route that can move money", () => {
     expect([reachesMoney("a.run()", calls), reachesMoney("list.map(b.go)", calls), reachesMoney("a.safe()", calls)]).toEqual([true, true, false]);
   });
 
+  it("the scan finds what only places, releases or uses up a hold", () => {
+    for (const method of ["place", "release", "consume"]) {
+      const calls = callGraph([`class A { run() { return holdService.${method}(); } } export const a = new A();`]);
+      expect(reachesMoney("a.run()", calls), method).toBe(true);
+    }
+    const cancel = [...(graph.get("externalTransferService.cancel") ?? [])];
+    expect(cancel).toContain("holdService.release");
+    expect(cancel).not.toContain("ledgerService.post");
+  });
+
   it("is one of the known ones", () => {
     const found = routes.filter(({ source }) => reachesMoney(source)).map(({ name }) => name).sort();
-    expect(found).toEqual([...OPENING_DEPOSITS_ONLY, ...Object.keys(MONEY_ROUTES)].sort());
+    expect(found).toEqual([...OPENING_DEPOSITS_ONLY, ...JOBS_ONLY, ...Object.keys(MONEY_ROUTES)].sort());
   });
 
   it("no GET among them", () => {
@@ -114,21 +145,24 @@ describe("every route that can move money", () => {
 describe.each(Object.keys(MONEY_ROUTES))("POST %s has every check (SEC-006, LED-007)", (name) => {
   let who: Payer;
   let body: Record<string, unknown>;
+  let params: Record<string, string> | undefined;
+  const { works = 201 } = MONEY_ROUTES[name];
   let before: string;
   let handler: (req: NextRequest, context: never) => Promise<Response>;
-  const state = async () => JSON.stringify([{ ...(await moneyState()), audits: 0 }, await Transfer.countDocuments()]);
+  const state = async () => JSON.stringify([{ ...(await moneyState()), audits: 0 }, await Transfer.countDocuments(), await Hold.countDocuments({ status: HoldStatus.Active })]);
   const send = (options: Partial<CallOptions> = {}, key: string | null = randomUUID()) =>
-    call(handler, `/api/${name}`, { method: "POST", body, jar: who.jar, ip: who.ip, ...options, headers: { ...(key && { "idempotency-key": key }), ...options.headers } });
+    call(handler, `/api/${name}`, { method: "POST", body, params, jar: who.jar, ip: who.ip, ...options, headers: { ...(key && { "idempotency-key": key }), ...options.headers } });
 
   beforeEach(async () => {
     ({ POST: handler } = (await import(/* @vite-ignore */ path.join(API, name, "route.ts"))) as { POST: typeof handler });
     who = await createPayer("Jordan", "Sample");
-    body = await MONEY_ROUTES[name](who, await createPayer("Riley", "Example"));
+    body = await MONEY_ROUTES[name].body(who, await createPayer("Riley", "Example"));
+    params = await MONEY_ROUTES[name].params?.(who);
     before = await state();
   });
 
   it("works when everything is right", async () => {
-    expect((await send()).status).toBe(201);
+    expect((await send()).status).toBe(works);
     expect(await state()).not.toBe(before);
   });
 
@@ -170,7 +204,8 @@ describe.each(Object.keys(MONEY_ROUTES))("POST %s has every check (SEC-006, LED-
     for (const field of Object.keys(body)) {
       for (const value of [undefined, null, { $ne: "" }, ["a"]]) expect((await send({ body: { ...body, [field]: value } })).status, field).toBe(400);
     }
-    for (const rawBody of ["", "{", "[]", "5"]) expect((await send({ body: undefined, rawBody })).status).toBe(400);
+    // A request without fields may leave its body out.
+    for (const rawBody of [...(Object.keys(body).length ? [""] : []), "{", "[]", "5"]) expect((await send({ body: undefined, rawBody })).status).toBe(400);
     expect(await state()).toBe(before);
   });
 
@@ -178,14 +213,14 @@ describe.each(Object.keys(MONEY_ROUTES))("POST %s has every check (SEC-006, LED-
     await exhaust(RateLimitBucket.Transfers, "192.0.2.50");
     const answer = await send({ ip: "192.0.2.50" });
     expect([answer.status, answer.res.headers.get("retry-after")]).toEqual([429, expect.stringMatching(/^\d+$/)]);
-    expect((await send({ ip: "192.0.2.51" })).status).toBe(201);
+    expect((await send({ ip: "192.0.2.51" })).status).toBe(works);
   });
 
   it("429 per member, from any address", async () => {
     await freshRateLimits();
     const { limit } = config.security.rateLimits.transfersAccount;
     const statuses = [];
-    for (let i = 0; i < limit + 1; i++) statuses.push((await send({ ip: `192.0.2.${i + 1}`, body: {} })).status);
+    for (let i = 0; i < limit + 1; i++) statuses.push((await send({ ip: `192.0.2.${i + 1}`, body: { extra: 1 } })).status);
     expect(statuses).toEqual([...Array(limit).fill(400), 429]);
     expect((await send({ ip: "192.0.2.200" })).status).toBe(429);
     expect(await state()).toBe(before);

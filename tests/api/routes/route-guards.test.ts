@@ -22,10 +22,14 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "v1/auth/reset-password": "needs the emailed code",
   "v1/auth/refresh": "needs the refresh cookie",
   "v1/auth/sign-out": "only ends the caller's own session",
+  "internal/jobs/due": "needs the scheduler's secret; not there at all without one (tests/api/jobs)",
   "v1/staff/auth/sign-in": "needs the password",
   "v1/staff/auth/refresh": "needs the staff refresh cookie",
   "v1/staff/auth/sign-out": "only ends the caller's own session",
 };
+
+// Ignores cookies, so another site can't use a browser's: no CSRF token.
+const NO_COOKIES = ["internal/jobs/due"];
 
 // Between the password and the session: only the cookie of that step opens
 // them (D28).
@@ -53,7 +57,7 @@ async function handlersOf(name: string) {
   return METHODS.flatMap((method) => (loaded[method] ? [{ method, handler: loaded[method] }] : []));
 }
 const ID = "0".repeat(24);
-const options = { params: { id: ID } };
+const options = { params: { id: ID, reference: ID } };
 
 describe("every route file under src/app/api is public on purpose or guarded", () => {
   it("the lists name only routes that exist, each once", () => {
@@ -83,6 +87,7 @@ describe("every route file under src/app/api is public on purpose or guarded", (
 
   it("every route that isn't a GET checks the CSRF token", async () => {
     for (const { name } of ROUTES) {
+      if (NO_COOKIES.includes(name)) continue;
       for (const { method, handler } of await handlersOf(name)) {
         if (method === "GET") continue;
         for (const csrf of ["missing", "wrong"] as const) {

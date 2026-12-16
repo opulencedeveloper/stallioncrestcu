@@ -96,7 +96,7 @@ describe("only the ledger and hold services write balances (SAFE-008)", () => {
 
   it("no account route changes money: every one is a GET, but for the overdraft protection switch", () => {
     const routes = sources(path.resolve("src/app/api/v1/accounts"));
-    expect(routes).toHaveLength(7);
+    expect(routes).toHaveLength(8);
     for (const file of routes) {
       const method = file.endsWith("overdraft-protection/route.ts") ? "PUT" : "GET";
       expect(fs.readFileSync(file, "utf8").match(/export const \w+/g), file).toEqual([`export const ${method}`]);
