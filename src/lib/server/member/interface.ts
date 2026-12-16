@@ -16,9 +16,6 @@ export interface IEmailVerification {
   expiresAt: Date;
   sentAt: Date;
   attempts: number;
-  // The demo inbox of the browser that started the sign-up: codes for this
-  // sign-up are only ever shown there.
-  inboxTokenHash: string | null;
 }
 
 export interface IPasswordReset {
@@ -42,6 +39,7 @@ export interface IMember {
   status: MemberStatus;
   emailVerifiedAt?: Date | null;
   emailVerification?: IEmailVerification | null;
+  existingNoticeAt?: Date | null;
   passwordReset?: IPasswordReset | null;
   mfa: IMfa;
   securityVersion: number;

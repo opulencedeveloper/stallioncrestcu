@@ -15,7 +15,7 @@ async function started(ip?: string) {
   const jar = new CookieJar();
   const input = application();
   await call(signUp, "/api/v1/auth/sign-up", { method: "POST", body: input, jar, ip });
-  return { jar, input, code: await latestCode(jar, ip) };
+  return { jar, input, code: await latestCode(input.email) };
 }
 
 const wrong = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, "0");

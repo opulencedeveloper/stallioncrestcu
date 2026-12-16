@@ -55,7 +55,7 @@ export const howItWorksContent = {
   title: "How it works",
   steps: [
     { title: "Apply with made-up details", body: "There is no Social Security number field. You get a generated Member number instead." },
-    { title: "Verify in the Inbox", body: "No real email is sent. Your 6-digit code appears in the Inbox of this browser." },
+    { title: "Verify your email", body: "Use an address you can read. We send it a 6-digit code, and it is the only real detail you give." },
     { title: "Explore simulated banking", body: "Checking and savings open with a simulated opening deposit, each with its history and statements." },
   ],
 };
@@ -64,8 +64,8 @@ export const faqContent = {
   title: "Questions",
   items: [
     { q: "Is Stallion Crest a real bank?", a: "No. It is a student project. There is no real money, no real bank connection and no insurance of any kind." },
-    { q: "What should I enter when I sign up?", a: "Only made-up details. The form accepts fictional phone numbers (555-0100 to 555-0199) and gives you a Member number instead of asking for an SSN." },
-    { q: "Where is my verification code?", a: "In the Inbox. It shows messages for sign-ups started in this browser, plus reset codes and security emails for accounts this browser has signed in to. No real email is sent." },
+    { q: "What should I enter when I sign up?", a: "Only made-up details, apart from an email address that can receive your code. The form accepts fictional phone numbers (555-0100 to 555-0199) and gives you a Member number instead of asking for an SSN." },
+    { q: "Where is my verification code?", a: "In the mailbox of the address you signed up with. It expires after 10 minutes, and you can ask for a new one after a minute. Look in the spam folder too." },
     { q: "Can anyone change my balance?", a: "No. Balances only change through ledger transactions with an audit trail; staff can never type or set a balance." },
   ],
 };

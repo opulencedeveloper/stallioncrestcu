@@ -5,8 +5,10 @@ import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import { connectDB, disconnectDB } from "@/lib/server/utils/db";
 import { assertTestDatabase } from "./db-guard";
 import { ledgerCheck, WITHOUT_TRANSFER } from "./ledger";
+import { blockedConnections, installNetworkGuard } from "./network-guard";
 
 assertTestDatabase(process.env.MONGODB_DB_NAME, "_test");
+installNetworkGuard();
 
 beforeAll(async () => {
   // Creates every collection and index, as the app does.
@@ -21,6 +23,11 @@ beforeEach(async () => {
   assertTestDatabase(db.databaseName, "_test");
   const collections = await db.collections();
   await Promise.all(collections.map((collection) => collection.deleteMany({})));
+});
+
+// A test that tried to reach anything but this computer fails.
+afterEach(() => {
+  expect(blockedConnections()).toEqual([]);
 });
 
 // After every test that moved money: the ledger must still add up. Tests

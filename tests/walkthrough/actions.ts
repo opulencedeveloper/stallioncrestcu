@@ -2,10 +2,9 @@ import { expect, type BrowserContext, type Locator, type Page } from "@playwrigh
 import { settle, type Walkthrough } from "./support";
 
 // What a real visitor does, shared by the walkthrough steps: opening pages,
-// following links, filling in the forms, reading the Inbox.
+// following links, filling in the forms. Emails: mailbox.ts.
 
 export const PASSWORD = "violet harbor lantern 42";
-const CODE = /code is (\d{6})/;
 
 export interface Person {
   firstName: string;
@@ -121,23 +120,14 @@ export async function submitSignUp(page: Page, person: Person) {
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/verify-email$/);
   await expect(page.getByRole("heading", { name: "Verify your email" })).toBeVisible();
-  await expect(page.locator("main")).toContainText(person.email);
+  // Where the code went, without the whole address.
+  await expect(page.getByTestId("verify-sent-to")).toHaveText(`We sent a code to ${masked(person.email)}. It can take a minute to arrive.`);
+  await expect(page.locator("main")).not.toContainText(person.email);
   const text = await page.locator("main").innerText();
-  return text.replaceAll(person.email, "[email]").replace(/in \d+ s/, "in N s");
+  return text.replaceAll(masked(person.email), "[email]").replace(/in \d+ s/, "in N s");
 }
 
-// The Inbox of this browser, newest message first.
-export async function readInbox(page: Page) {
-  await expect(page).toHaveURL(/\/inbox$/);
-  await expect(page.getByTestId("demo-inbox-text").first()).toBeVisible();
-  return page.getByTestId("demo-inbox-text").allInnerTexts();
-}
-
-export function codeIn(message: string) {
-  const code = CODE.exec(message)?.[1];
-  if (!code) throw new Error("The newest message has no 6-digit code");
-  return code;
-}
+export const masked = (email: string) => `${email[0]}•••${email.slice(email.indexOf("@"))}`;
 
 export async function submitCode(page: Page, code: string) {
   await page.getByLabel("6-digit code").fill(code);

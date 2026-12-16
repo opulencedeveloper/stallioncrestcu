@@ -132,7 +132,7 @@ export class Walkthrough {
     this.write();
   }
 
-  // A separate browser profile: its own cookies, storage and Inbox.
+  // A separate browser profile: its own cookies and storage.
   // `address` is the client address it comes from (D32): different people
   // have different ones, and limits count per address. Documentation range.
   async openBrowser(address?: string): Promise<BrowserContext> {
@@ -311,7 +311,7 @@ export class Walkthrough {
 
   // Never shows a QR code, setup key, recovery code or typed-in code.
   private async screenshot(page: Page, file: string, fullPage = false) {
-    const mask = [...["mfa-qr", "mfa-key", "recovery-codes", "demo-inbox-text"].map((id) => page.getByTestId(id)), page.locator("form input")];
+    const mask = [...["mfa-qr", "mfa-key", "recovery-codes"].map((id) => page.getByTestId(id)), page.locator("form input")];
     await page.screenshot({ path: path.join("test-results", file), timeout: 15_000, fullPage, mask }).catch(() => undefined);
   }
 

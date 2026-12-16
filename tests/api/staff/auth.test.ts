@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as signOutMember } from "@/app/api/v1/auth/sign-out/route";
-import { GET as demoInbox } from "@/app/api/v1/demo-inbox/route";
 import { GET as memberMe } from "@/app/api/v1/members/me/route";
 import { POST as confirm } from "@/app/api/v1/staff/auth/mfa-setup/confirm/route";
 import { POST as setup } from "@/app/api/v1/staff/auth/mfa-setup/route";
@@ -10,7 +9,9 @@ import { GET as me } from "@/app/api/v1/staff/me/route";
 import AuditLog from "@/lib/server/audit/entity";
 import { AuditAction } from "@/lib/server/audit/enum";
 import config from "@/lib/server/config";
-import EmailOutbox from "@/lib/server/demo-inbox/entity";
+import EmailOutbox from "@/lib/server/email/entity";
+import Notification from "@/lib/server/notification/entity";
+import { EmailTemplate } from "@/lib/server/email/enum";
 import Session from "@/lib/server/session/entity";
 import Staff from "@/lib/server/staff/entity";
 import { StaffRole, StaffStatus } from "@/lib/server/staff/enum";
@@ -120,7 +121,7 @@ describe("later staff sign-ins", () => {
     for (const { status, body } of answers) expect([status, body]).toEqual([401, { message: "error", description: "Email or password is incorrect.", data: null }]);
     expect(spy).toHaveBeenCalledTimes(answers.length);
     spy.mockRestore();
-    expect(await EmailOutbox.countDocuments({ to: locked.email })).toBe(1);
+    expect(await EmailOutbox.countDocuments({ recipient: locked.email })).toBe(1);
   });
 
   it("wrong codes lock staff too, whatever the password", async () => {
@@ -142,12 +143,12 @@ describe("later staff sign-ins", () => {
     expect((await staffSignInWith(input.email, input.password)).status).toBe(401); // a member password is nothing here
   });
 
-  it("staff security emails never reach a demo inbox", async () => {
-    const { jar } = await createVerifiedMember();
+  it("staff security emails go to the staff address, and no member sees the alert", async () => {
+    await createVerifiedMember();
     const { email } = await createStaff();
-    for (let i = 0; i < config.lockout.maxFailures; i++) await staffSignInWith(email, WRONG_PASSWORD, jar);
-    expect((await EmailOutbox.findOne({ to: email }).lean())!.inboxTokenHash).toBeNull();
-    expect(JSON.stringify((await call(demoInbox, "/api/v1/demo-inbox", { jar })).body.data)).not.toContain("locked");
+    for (let i = 0; i < config.lockout.maxFailures; i++) await staffSignInWith(email, WRONG_PASSWORD);
+    expect((await EmailOutbox.findOne({ template: EmailTemplate.SecurityAlert }).lean())!.recipient).toBe(email);
+    expect(await Notification.countDocuments()).toBe(0);
   });
 });
 

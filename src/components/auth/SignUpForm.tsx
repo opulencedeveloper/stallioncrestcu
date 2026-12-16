@@ -14,11 +14,12 @@ import Typography from "@mui/material/Typography";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import PasswordField from "@/components/auth/PasswordField";
-import { AUTH_API, AUTH_RULES, PENDING_EMAIL_KEY } from "@/constants/auth";
+import { AUTH_API, AUTH_RULES } from "@/constants/auth";
 import { US_STATE_CODES } from "@/constants/member";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
 import { signUpContent as t } from "@/resources/auth";
+import { rememberPendingEmail } from "@/utils/email";
 import { fieldErrorsFrom, isAtLeastYearsOld } from "@/utils/form";
 
 const empty = {
@@ -104,8 +105,8 @@ export default function SignUpForm() {
           acceptTerms,
         },
       },
-      successRes: () => {
-        sessionStorage.setItem(PENDING_EMAIL_KEY, email);
+      successRes: (res) => {
+        rememberPendingEmail(email, res.data.data as { isEmailSent?: boolean });
         router.push(ROUTES.VERIFY_EMAIL);
       },
       errorRes: (res) => {

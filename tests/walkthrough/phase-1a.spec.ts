@@ -2,7 +2,6 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import {
-  codeIn,
   cookieNames,
   expectAuthLayout,
   expectBalances,
@@ -12,7 +11,6 @@ import {
   followEach,
   pathOf,
   PASSWORD,
-  readInbox,
   ready,
   requestsDuring,
   signOut,
@@ -23,6 +21,7 @@ import {
   type FocusStop,
   type Person,
 } from "./actions";
+import { codeIn, codeSentTo, emailsTo, expectCodeNowhere } from "./mailbox";
 import { settle, Walkthrough } from "./support";
 
 // Phase 1A browser regression (PROJECT_SPEC.md, architecture.md §10): uses
@@ -47,17 +46,17 @@ const S = {
   emptyForm: "Sign-up: the empty form shows an error on every required field and sends nothing",
   badFields: "Sign-up: bad email, non-fictional phone, under-18 date, short password and unchecked terms each show their own error and send nothing",
   signUp: "Sign up with valid fake data",
-  inbox: "Read the code in the Inbox",
+  inbox: "The code is in the email, and not on the page, in its source, in the answer or in what the browser keeps",
   wrongCode: "Verify: a wrong code shows the generic message",
-  resend: "Verify: resend is disabled with a countdown, then sends a new code to the Inbox",
+  resend: "Verify: resend is disabled with a countdown, then sends a new code by email",
   verify: "Verify with the new code and land on member home (greeting, Member number, checking $1,000.00 and savings $2,000.00)",
   signedInPages: "Signed in: the sign-in and sign-up pages redirect to member home",
   signOut: "Sign out",
   redirectTo: "Signed-out member home goes to sign-in with redirectTo, and signing in returns to the original page",
   openRedirect: "A redirectTo of //evil.example or https://evil.example lands on member home",
   sameMessage: "A wrong password and an unknown email show exactly the same message",
-  existingEmail: "Sign up again with a verified email: same success screen, and the Inbox shows a notice with no code",
-  unverified: "An unverified member who signs in is sent to verify, with a new code in this browser's Inbox",
+  existingEmail: "Sign up again with a verified email: same success screen, and the email is a notice with no code",
+  unverified: "An unverified member who signs in is sent to verify, with a new code by email",
   refresh: "Access token gone, page reloaded: the silent refresh keeps the session",
   twoTabs: "Two tabs reloading at once without an access token both stay signed in",
   twoMembers: "Two members in two browsers: neither sees the other's messages, name or Member number",
@@ -71,7 +70,7 @@ const S = {
 
 const SIGN_IN_FAILURE = "Email or password is incorrect.";
 const VERIFY_FAILURE = "That code is incorrect or has expired. Check it, or request a new code.";
-const PUBLIC_PAGES = ["/", "/inbox", "/sign-in", "/sign-up", "/verify-email"];
+const PUBLIC_PAGES = ["/", "/sign-in", "/sign-up", "/verify-email"];
 // What a step that removes or revokes the access token sets out to cause.
 const EXPIRED_TOKEN = ["/members/me", "/accounts"].map((path) => ({ path: `/api/v1${path}`, status: 401 }));
 
@@ -113,7 +112,6 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await w.design(page);
       }
       expect(nonces.size).toBe(PUBLIC_PAGES.length + 1);
-      await w.designWhileLoading(page, "/inbox", "/api/v1/demo-inbox", "Loading messages");
     });
 
     await w.step(S.header, async () => {
@@ -144,7 +142,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
     await w.step(S.footer, async () => {
       await visit(page, "/");
       const followed = await followEach(w, page, page.locator("footer a"));
-      expect(followed).toEqual(["/inbox", "/sign-in", "/sign-up"]);
+      expect(followed).toEqual(["/sign-in", "/sign-up"]);
     });
 
     await w.step(S.buttons, async () => {
@@ -176,7 +174,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
     await w.step(
       S.notFound,
       async () => {
-        for (const gone of ["/about-this-demo", "/demo-inbox", "/no-such-page"]) {
+        for (const gone of ["/about-this-demo", "/demo-inbox", "/inbox", "/no-such-page"]) {
           expect((await visit(page, gone))?.status(), gone).toBe(404);
           await expect(page.getByTestId("not-found")).toBeVisible();
         }
@@ -186,7 +184,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await expect.poll(() => pathOf(page)).toBe("/");
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       },
-      { expect: ["/about-this-demo", "/demo-inbox", "/no-such-page"].map((path) => ({ path, status: 404 })) },
+      { expect: ["/about-this-demo", "/demo-inbox", "/inbox", "/no-such-page"].map((path) => ({ path, status: 404 })) },
     );
   });
 
@@ -261,29 +259,34 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
   await w.group([], async () => {
     const context = await w.openBrowser();
     const page = await w.openTab(context);
+    let signUpAnswer = "";
     let firstCode = "";
     let newCode = "";
 
     await w.step(S.signUp, async () => {
       await visit(page, "/sign-up");
       await fillSignUp(page, avery);
+      const answers: Promise<string>[] = [];
+      page.on("response", (response) => {
+        if (new URL(response.url()).pathname === "/api/v1/auth/sign-up") answers.push(response.text());
+      });
       successScreen = await submitSignUp(page, avery);
+      signUpAnswer = (await Promise.all(answers)).join();
       await w.design(page, "code sent");
     });
 
     await w.step(S.inbox, async () => {
-      await page.getByRole("link", { name: "Open the Inbox" }).click();
-      const messages = await readInbox(page);
+      const messages = await emailsTo(avery.email);
       expect(messages).toHaveLength(1);
       firstCode = codeIn(messages[0]);
-      await w.design(page, "with a message");
+      expect(messages[0].text.trim().endsWith("Student project. Not a real financial institution.")).toBe(true);
+      expect([signUpAnswer.includes("isEmailSent"), signUpAnswer.includes(firstCode)]).toEqual([true, false]);
+      await expectCodeNowhere(page, firstCode);
     });
 
     await w.step(
       S.wrongCode,
       async () => {
-        await page.getByRole("link", { name: "Back to email verification" }).click();
-        await expect(page).toHaveURL(/\/verify-email$/);
         await submitCode(page, String((Number(firstCode) + 1) % 1_000_000).padStart(6, "0"));
         await expect(page.locator("main").getByRole("alert")).toHaveText(VERIFY_FAILURE);
         await w.design(page, "wrong code");
@@ -302,24 +305,21 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await expect.poll(seconds).toBeLessThan(first);
         const resend = page.getByRole("button", { name: "Send a new code", exact: true });
         await expect(resend).toBeEnabled({ timeout: 90_000 });
+        const askedAt = Date.now();
         await resend.click();
-        await expect(page.locator("main").getByRole("status")).toContainText("a new code is in the Inbox");
+        await expect(page.locator("main").getByRole("status")).toContainText("we sent it a new code");
         await expect(waiting).toBeDisabled();
+        newCode = await codeSentTo(avery.email, "verification_code", askedAt);
+        expect(newCode === firstCode).toBe(false);
+        expect(await emailsTo(avery.email)).toHaveLength(2);
         // The old code stopped working the moment the new one was made.
         await submitCode(page, firstCode);
         await expect(page.locator("main").getByRole("alert")).toHaveText(VERIFY_FAILURE);
-        await page.getByRole("link", { name: "Open the Inbox" }).click();
-        await readInbox(page);
-        await expect(page.getByTestId("demo-inbox-message")).toHaveCount(2);
-        newCode = codeIn((await readInbox(page))[0]);
-        expect(newCode === firstCode).toBe(false);
       },
       { expect: [{ path: "/api/v1/auth/verify-email", status: 400 }] },
     );
 
     await w.step(S.verify, async () => {
-      await page.getByRole("link", { name: "Back to email verification" }).click();
-      await expect(page).toHaveURL(/\/verify-email$/);
       await submitCode(page, newCode);
       await expectHome(page, avery);
       await expect(page.locator("main")).toContainText("Member number");
@@ -395,18 +395,16 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
   });
 
   await w.group([S.verify], async () => {
-    // Another browser, so its Inbox holds only this attempt.
     const page = await w.openTab(await w.openBrowser());
     await w.step(S.existingEmail, async () => {
       await visit(page, "/sign-up");
       await fillSignUp(page, avery);
+      const before = (await emailsTo(avery.email)).length;
       expect(await submitSignUp(page, avery)).toBe(successScreen);
-      await page.getByRole("link", { name: "Open the Inbox" }).click();
-      const messages = await readInbox(page);
-      expect(messages).toHaveLength(1);
-      expect(messages[0]).toContain("already has a membership");
-      expect(/\d{6}/.test(messages[0])).toBe(false);
-      await w.design(page, "existing membership notice");
+      const messages = await emailsTo(avery.email);
+      expect(messages).toHaveLength(before + 1);
+      expect(messages[0].text).toContain("already has a membership");
+      expect(/\d{6}/.test(messages[0].text)).toBe(false);
     });
   });
 
@@ -423,22 +421,19 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       await visit(firstTry, "/sign-up");
       await fillSignUp(firstTry, blake);
       await submitSignUp(firstTry, blake);
-      await firstTry.getByRole("link", { name: "Open the Inbox" }).click();
-      const oldCode = codeIn((await readInbox(firstTry))[0]);
+      const oldCode = await codeSentTo(blake.email, "verification_code");
       await w.closeBrowser(elsewhere);
 
       await visit(blakePage, "/sign-in");
       // A code sent in the last 60 s is still the valid one (cooldown).
       await blakePage.waitForTimeout(61_000);
+      const signedInAt = Date.now();
       await submitSignIn(blakePage, blake.email, PASSWORD);
       await expect(blakePage).toHaveURL(/\/verify-email$/);
-      await blakePage.getByRole("link", { name: "Open the Inbox" }).click();
-      const messages = await readInbox(blakePage);
-      expect(messages).toHaveLength(1);
-      const code = codeIn(messages[0]);
+      const code = await codeSentTo(blake.email, "verification_code", signedInAt);
       expect(code === oldCode).toBe(false);
-      await blakePage.getByRole("link", { name: "Back to email verification" }).click();
-      await expect(blakePage).toHaveURL(/\/verify-email$/);
+      await ready(blakePage);
+      await expectCodeNowhere(blakePage, code);
       await submitCode(blakePage, code);
       await expectHome(blakePage, blake);
     });
@@ -511,12 +506,12 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await expectHome(entry.page, entry.person);
         entry.memberNumber = await entry.page.getByTestId("member-number").innerText();
         entry.seen = await entry.page.locator("body").innerText();
-        await visit(entry.page, "/inbox");
-        await expect(entry.page.locator("main [aria-busy=false]")).toBeVisible();
+        await visit(entry.page, "/security");
+        await expect(entry.page.getByTestId("mfa-status")).toBeVisible();
         entry.seen += await entry.page.locator("body").innerText();
         // What the browser was sent, not only what it drew.
         entry.seen += await entry.page.evaluate(async () => {
-          const bodies = await Promise.all(["/api/v1/members/me", "/api/v1/demo-inbox"].map(async (url) => (await fetch(url)).text()));
+          const bodies = await Promise.all(["/api/v1/members/me", "/api/v1/notifications"].map(async (url) => (await fetch(url)).text()));
           return bodies.join("\n");
         });
       }

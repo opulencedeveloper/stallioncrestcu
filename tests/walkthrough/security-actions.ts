@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { Secret, TOTP } from "otpauth";
-import { codeIn, expectHome, fillSignUp, readInbox, ready, submitCode, submitSignUp, visit, type Person } from "./actions";
+import { expectHome, fillSignUp, ready, submitCode, submitSignUp, visit, type Person } from "./actions";
+import { codeSentTo } from "./mailbox";
 
 // What a member or a staff person does in the Phase 1B steps. Codes are
 // worked out here from the setup key on the page, like an authenticator app.
@@ -45,11 +46,7 @@ export async function joinAs(page: Page, person: Person) {
   await visit(page, "/sign-up");
   await fillSignUp(page, person);
   await submitSignUp(page, person);
-  await page.getByRole("link", { name: "Open the Inbox" }).click();
-  const code = codeIn((await readInbox(page))[0]);
-  await page.getByRole("link", { name: "Back to email verification" }).click();
-  await expect(page).toHaveURL(/\/verify-email$/);
-  await submitCode(page, code);
+  await submitCode(page, await codeSentTo(person.email, "verification_code"));
   await expectHome(page, person);
 }
 
@@ -100,13 +97,13 @@ export async function submitReset(page: Page, code: string, password: string) {
   return answerTo(page, "/api/v1/auth/reset-password", () => page.getByRole("button", { name: "Change password" }).click());
 }
 
-// The whole way, in a browser that has signed in to this account before.
+// The whole way, with the code from the member's email.
 export async function resetPassword(page: Page, email: string, password: string) {
   await visit(page, "/forgot-password");
+  const askedAt = Date.now();
   await requestReset(page, email);
-  await page.locator("main").getByRole("link", { name: "Open the Inbox" }).click();
-  const code = codeIn((await readInbox(page))[0]);
-  await page.getByRole("link", { name: "Back to password reset" }).click();
+  const code = await codeSentTo(email, "password_reset_code", askedAt);
+  await page.locator("main").getByRole("link", { name: "Enter the code" }).click();
   expect((await submitReset(page, code, password)).status()).toBe(200);
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByTestId("reset-done")).toBeVisible();

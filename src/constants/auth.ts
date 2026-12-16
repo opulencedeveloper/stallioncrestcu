@@ -65,10 +65,6 @@ export const MEMBER_API = {
   ME: "/members/me",
 } as const;
 
-export const DEMO_INBOX_API = {
-  LIST: "/demo-inbox",
-} as const;
-
 export const AUTH_RULES = {
   PASSWORD_MIN_LENGTH: 12,
   PASSWORD_MAX_LENGTH: 128,
@@ -105,6 +101,7 @@ export const CSRF = {
 // sessionStorage key: the email a verification code was sent to, so the
 // verify page can be reloaded. Not a secret, and never a token.
 export const PENDING_EMAIL_KEY = "sc.pendingVerificationEmail";
+export const EMAIL_NOT_SENT_KEY = "sc.verificationEmailNotSent";
 // The same for a password reset requested in this tab.
 export const RESET_EMAIL_KEY = "sc.passwordResetEmail";
 // Set after a finished reset, so the sign-in page can say so once.

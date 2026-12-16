@@ -11,7 +11,7 @@ import { AlertDetails } from "../notification/interface";
 import { notificationService } from "../notification/service";
 import { SessionSubjectType } from "../session/enum";
 import { utils } from "../utils";
-import { auth, MEMBER_ROLE } from "../utils/auth";
+import { MEMBER_ROLE } from "../utils/auth";
 
 interface AuditOptions {
   // Signed in as this person; otherwise the actor is anonymous.
@@ -60,11 +60,11 @@ class AuthService {
     extra: Partial<AlertDetails> = {},
   ) {
     const details = { ...this.whereFrom(req), ...extra };
-    await notificationService.alertMember(member, kind, details, await auth.knownInboxHash(req, member.id));
+    await notificationService.alertMember(member, kind, details);
   }
 
-  // A browser the member locked out stops being known (D26): security emails
-  // no longer reach its inbox, and it counts as new when it signs in again.
+  // A browser the member locked out stops being known (D26): it counts as
+  // new when it signs in again, and causes an alert.
   // A reset code it may already hold is cancelled after, not before, so a
   // request for one that is still running ends up with a dead code too.
   public async forgetDevice(memberId: string, deviceIdHash: string | null) {

@@ -5,7 +5,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import config from "@/lib/server/config";
-import { EmailTransport } from "@/lib/server/demo-inbox/enum";
 import { memberService } from "@/lib/server/member/service";
 import { describePage, siteNotice } from "@/resources/layout";
 import GlobalError from "@/app/global-error";
@@ -101,7 +100,7 @@ describe("SAFE-001/002: the footer line", () => {
 describe('the word "demo" is gone from everything users see (owner, 2026-12-15)', () => {
   // Every string literal, template and JSX text in the app, without the
   // names users never see: imports, code names, test ids and API paths.
-  const hidden = /^(DEMO-|DEMO_FUNDING|demo|demoId|demoInbox|demo-inbox(-list|-message|-text)?|\/demo-inbox)$/;
+  const hidden = /^(DEMO-|DEMO_FUNDING|demo|demoId)$/;
   it("no text in src, public or a page address says it", () => {
     const found: string[] = [];
     for (const file of filesUnder(path.resolve("src")).filter((name) => /\.tsx?$/.test(name))) {
@@ -140,15 +139,30 @@ describe("SAFE-006: Member number instead of an SSN (D1)", () => {
   });
 });
 
-describe("SAFE-007: email is log-only", () => {
-  it("has one transport, the log, and no code or package that could send a real email", () => {
-    expect(Object.values(EmailTransport)).toEqual(["log"]);
-    expect(config.email.transport).toBe("log");
+describe("SAFE-007: only the app itself talks to the outside, and only to Resend (D48, D50)", () => {
+  const server = filesUnder(path.resolve("src")).filter((file) => /\.tsx?$/.test(file));
+  it("no package that could send email or move money", () => {
     const { dependencies } = JSON.parse(fs.readFileSync(path.resolve("package.json"), "utf8")) as { dependencies: Record<string, string> };
-    const mailer = /nodemailer|smtp|sendgrid|mailgun|postmark|^resend$|aws-sdk|mailchimp|sparkpost/i;
-    expect(Object.keys(dependencies).filter((name) => mailer.test(name))).toEqual([]);
-    const senders = filesUnder(path.resolve("src")).filter((file) => /nodemailer|createTransport|smtps?:\/\/|api\.(sendgrid|mailgun|postmarkapp|resend)\./i.test(fs.readFileSync(file, "utf8")));
-    expect(senders).toEqual([]);
+    const outside = /nodemailer|smtp|sendgrid|mailgun|postmark|^resend$|aws-sdk|mailchimp|sparkpost|plaid|stripe|dwolla|adyen|paypal|braintree|square/i;
+    expect(Object.keys(dependencies).filter((name) => outside.test(name))).toEqual([]);
+  });
+  it("the only outside address in the app's code is Resend's, in one place", () => {
+    const found: string[] = [];
+    for (const file of server) {
+      for (const [address] of fs.readFileSync(file, "utf8").matchAll(/\b(?:https?|wss?|smtps?|ftps?|sftp):\/\/[^\s"'`)]+/g)) found.push(`${path.relative(process.cwd(), file)} ${address}`);
+    }
+    // app.invalid: the base for reading a relative path; nothing is asked of it.
+    const inert = /^src\/lib\/server\/utils\/index\.ts https:\/\/app\.invalid$|^\S+ https?:\/\/(localhost|127\.0\.0\.1)\b|^src\/lib\/server\/email\/resend\.ts https:\/\/resend\.com\/docs\//;
+    expect(found.filter((line) => !inert.test(line))).toEqual(["src/lib/server/config/index.ts https://api.resend.com/emails"]);
+  });
+  it("server code calls fetch in one file, and opens no other connection", () => {
+    const calls = /\bfetch\(|\baxios\b|\bXMLHttpRequest\b|from "(node:)?(https?|http2|net|tls|dgram|dns|undici)"/;
+    const naming = server.map((file) => path.relative(process.cwd(), file)).filter((file) => /^src\/(lib\/server|app\/api|proxy|instrumentation)/.test(file) && calls.test(fs.readFileSync(file, "utf8")));
+    expect(naming).toEqual(["src/lib/server/email/resend.ts"]);
+  });
+  it("the Inbox is gone: no page, route or text", () => {
+    const found = server.filter((file) => /inbox/i.test(file) || /inbox/i.test(fs.readFileSync(file, "utf8")));
+    expect(found.map((file) => path.relative(process.cwd(), file))).toEqual([]);
   });
 });
 

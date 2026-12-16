@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 import config from "../config";
 import { AuditAction, AuditActorType, AuditOutcome } from "../audit/enum";
 import { auditService } from "../audit/service";
-import { deviceService } from "../device/service";
 import { PendingSignInKind } from "../pending-sign-in/enum";
 import { pendingSignInService } from "../pending-sign-in/service";
 import { SessionSubjectType } from "../session/enum";
@@ -233,17 +232,6 @@ class Auth {
     return response;
   }
 
-  // This browser's demo inbox, but only if it is a known device of this
-  // member (D26). Every security email asks here before it names an inbox.
-  public async knownInboxHash(req: NextRequest, memberId: string) {
-    return (await this.isKnownDevice(req, memberId)) ? this.inboxTokenHash(req) : null;
-  }
-
-  public async isKnownDevice(req: NextRequest, memberId: string) {
-    const deviceIdHash = this.existingDeviceIdHash(req);
-    return deviceIdHash !== null && (await deviceService.isKnown(memberId, deviceIdHash));
-  }
-
   public existingDeviceIdHash(req: NextRequest) {
     const deviceId = this.cookie(req, CookieName.Device);
     return deviceId && DEVICE_ID_PATTERN.test(deviceId) ? utils.sha256(deviceId) : null;
@@ -269,30 +257,6 @@ class Auth {
     const deviceId = utils.randomToken(24);
     this.setCookie(response, CookieName.Device, deviceId, config.session.deviceCookieMaxAgeSeconds);
     return utils.sha256(deviceId);
-  }
-
-  // The demo inbox of this browser (Q10), hashed; null when it has none.
-  public inboxTokenHash(req: NextRequest) {
-    const value = req.cookies.get(cookies.name(CookieName.DemoInbox))?.value;
-    return value && /^[A-Za-z0-9_-]{32,64}$/.test(value) ? utils.sha256(value) : null;
-  }
-
-  // This browser's demo inbox token (Q10), or a new one when it has none.
-  // Messages caused by this browser's requests are tied to its hash; the
-  // cookie is (re)set with setInboxCookie on the response.
-  public inboxFor(req: NextRequest) {
-    const existing = req.cookies.get(cookies.name(CookieName.DemoInbox))?.value;
-    const value =
-      existing && /^[A-Za-z0-9_-]{32,64}$/.test(existing) ? existing : utils.randomToken(config.demoInbox.tokenBytes);
-    return { value, hash: utils.sha256(value) };
-  }
-
-  public setInboxCookie(response: NextResponse, value: string) {
-    response.cookies.set(
-      cookies.name(CookieName.DemoInbox),
-      value,
-      cookies.options(CookieName.DemoInbox, config.demoInbox.cookieMaxAgeSeconds),
-    );
   }
 
   public generateOtp() {

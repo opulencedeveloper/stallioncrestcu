@@ -3,7 +3,6 @@ export const ROUTES = {
   SIGN_IN: "/sign-in",
   SIGN_UP: "/sign-up",
   VERIFY_EMAIL: "/verify-email",
-  INBOX: "/inbox",
   // Where members land after signing in. Matches config.app.afterSignInPath.
   DASHBOARD: "/dashboard",
   ACCOUNTS: "/accounts",

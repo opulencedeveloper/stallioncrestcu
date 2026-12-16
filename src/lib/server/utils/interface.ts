@@ -25,12 +25,3 @@ export interface IRequestContext {
 export type GuardCheck = { valid: true } | { valid: false; response: NextResponse };
 
 export type ValueCheck<T> = { valid: true; value: T } | { valid: false; response: NextResponse };
-
-export interface IEmailMessage {
-  to: string;
-  template: string;
-  subject: string;
-  text: string;
-  // Ties the message to the demo inbox of the browser that caused it.
-  inboxTokenHash?: string | null;
-}

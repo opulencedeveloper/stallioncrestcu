@@ -11,11 +11,12 @@ import Typography from "@mui/material/Typography";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState } from "react";
 import PasswordField from "@/components/auth/PasswordField";
-import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, PENDING_EMAIL_KEY, RESET_DONE_KEY } from "@/constants/auth";
+import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, RESET_DONE_KEY } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
 import { useStoredValue } from "@/hooks/useStoredValue";
 import { signInContent as t } from "@/resources/auth";
+import { rememberPendingEmail } from "@/utils/email";
 import { MessageResponse } from "@/utils/enum";
 
 export default function SignInForm() {
@@ -44,7 +45,7 @@ export default function SignInForm() {
       },
       successRes: (res) => {
         if (res.data.message === MessageResponse.VerifyEmail) {
-          sessionStorage.setItem(PENDING_EMAIL_KEY, email.trim().toLowerCase());
+          rememberPendingEmail(email.trim().toLowerCase(), res.data.data as { isEmailSent?: boolean });
           router.push(ROUTES.VERIFY_EMAIL);
           return;
         }

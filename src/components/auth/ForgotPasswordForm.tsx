@@ -13,7 +13,7 @@ import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
 import { forgotPasswordContent as t } from "@/resources/auth";
 
-// The page says the same thing for every email (D26): whether it belongs to
+// The page says the same thing for every email (D48): whether it belongs to
 // a member never shows here.
 export default function ForgotPasswordForm() {
   const { isLoading, error, sendHttpRequest } = useHttp();
@@ -77,14 +77,9 @@ export default function ForgotPasswordForm() {
           required
         />
         {isSent && (
-          <>
-            <Button href={ROUTES.RESET_PASSWORD} variant="contained" size="large" fullWidth>
-              {t.enterCode}
-            </Button>
-            <Button href={ROUTES.INBOX} variant="outlined" fullWidth>
-              {t.openInbox}
-            </Button>
-          </>
+          <Button href={ROUTES.RESET_PASSWORD} variant="contained" size="large" fullWidth>
+            {t.enterCode}
+          </Button>
         )}
         <Button type="submit" variant={isSent ? "text" : "contained"} size="large" fullWidth disabled={isLoading || cooldown > 0}>
           {cooldown > 0 ? t.resendIn(cooldown) : t.submit}

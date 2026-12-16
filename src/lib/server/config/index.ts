@@ -1,5 +1,6 @@
 import "server-only";
 import { AccountType } from "../account/enum";
+import { EmailTransport } from "../email/enum";
 import { Permission, StaffRole } from "../staff/enum";
 
 // The only place environment variables are read (CONVENTIONS.md §7).
@@ -13,7 +14,16 @@ function requireEnv(name: string): string {
   return value;
 }
 
+const optionalEnv = (name: string) => process.env[name]?.trim() || null;
+
 const MINUTE_MS = 60_000;
+
+// Variables that hosts set by themselves. Any of them means the server's
+// output is somebody's log, not the owner's terminal (D48).
+const HOSTING_VARIABLES = [
+  "VERCEL", "VERCEL_ENV", "NETLIFY", "RENDER", "RAILWAY_ENVIRONMENT", "FLY_APP_NAME", "DYNO", "K_SERVICE", "GAE_ENV",
+  "AWS_LAMBDA_FUNCTION_NAME", "AWS_EXECUTION_ENV", "ECS_CONTAINER_METADATA_URI_V4", "WEBSITE_SITE_NAME", "KUBERNETES_SERVICE_HOST", "CF_PAGES", "HEROKU_APP_ID",
+];
 
 const config = {
   isProduction: process.env.NODE_ENV === "production",
@@ -54,6 +64,11 @@ const config = {
     // walkthrough share one URI and switching to Atlas is an env change only.
     get name() {
       return requireEnv("MONGODB_DB_NAME");
+    },
+    // The test and walkthrough databases, by name alone. Only there: no
+    // email is sent or printed (D48), and the clock can be moved (D49).
+    get isPractice() {
+      return /_(test|walkthrough)$/.test(this.name);
     },
     serverSelectionTimeoutMs: 10_000,
     // Transactions that lose a write conflict are retried this many times
@@ -261,18 +276,38 @@ const config = {
       ],
     } as Record<StaffRole, readonly Permission[]>,
   },
-  demoInbox: {
-    // The cookie that ties this browser to the messages of the sign-ups it
-    // started. Short-lived: the inbox is only for finishing a sign-up.
-    cookieMaxAgeSeconds: 60 * 60,
-    tokenBytes: 32,
-    maxMessages: 20,
-  },
+  // Who gets to see an email (architecture.md §5.8, D48). What is allowed
+  // where is decided in email/settings.ts.
   email: {
-    // "log" writes to email_outbox and the logger; nothing leaves the app
-    // (Q4: no real email, everywhere).
-    transport: "log" as const,
+    // No value, and the older "log", mean the terminal. Null: not a value
+    // we know.
+    get transport(): EmailTransport.Terminal | EmailTransport.Resend | null {
+      const value = (optionalEnv("EMAIL_TRANSPORT") ?? "terminal").toLowerCase();
+      if (value === "terminal" || value === "log") return EmailTransport.Terminal;
+      return value === "resend" ? EmailTransport.Resend : null;
+    },
+    get from() {
+      return optionalEnv("MAIL_FROM");
+    },
+    get apiKey() {
+      return optionalEnv("RESEND_API_KEY");
+    },
+    // Names only, never values.
+    get hostingVariables() {
+      return HOSTING_VARIABLES.filter((name) => optionalEnv(name) !== null);
+    },
     outboxRetentionDays: 30,
+    // For the whole app, per New York day. Resend's free plan allows 100.
+    perDay: 90,
+    practiceFaults: "practice_email_faults",
+    resend: {
+      url: "https://api.resend.com/emails",
+      // Required by Resend.
+      userAgent: "stallion-crest/1.0",
+      timeoutMs: 5_000,
+      retryAfterMs: 300,
+      maxWaitMs: 1_500,
+    },
   },
   // TOTP secrets of members and staff are sealed with
   // this key: 32 random bytes, base64 (openssl rand -base64 32).
@@ -330,7 +365,6 @@ const config = {
       signIn: { limit: 20, windowMs: 15 * MINUTE_MS },
       signInAccount: { limit: 10, windowMs: 15 * MINUTE_MS },
       refresh: { limit: 60, windowMs: 15 * MINUTE_MS },
-      demoInbox: { limit: 60, windowMs: 15 * MINUTE_MS },
       me: { limit: 600, windowMs: 15 * MINUTE_MS },
       mfa: { limit: 20, windowMs: 15 * MINUTE_MS },
       mfaAccount: { limit: 10, windowMs: 15 * MINUTE_MS },

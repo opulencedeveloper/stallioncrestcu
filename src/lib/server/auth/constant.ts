@@ -13,19 +13,23 @@ export const SIGN_IN_FAILURE_MESSAGE = "Email or password is incorrect.";
 
 export const VERIFY_FAILURE_MESSAGE = "That code is incorrect or has expired. Check it, or request a new code.";
 
-export const SIGN_UP_SENT_MESSAGE = "Check the Inbox for your 6-digit code.";
+// The same for a new address and one that already has a membership, also
+// when the email couldn't be sent (D48).
+export const SIGN_UP_SENT_MESSAGE = "We sent a 6-digit code to your email.";
+
+export const EMAIL_NOT_SENT_MESSAGE = "We couldn't send the email with your code. Send it again in a moment.";
 
 export const RESEND_MESSAGE =
-  "If a membership application is waiting for this email, a new code is in the Inbox of the browser that started it.";
+  "If a membership application is waiting for this email, we sent it a new 6-digit code.";
 
 // The same for a wrong code, a used one and a locked sign-in, so the last
 // sentence is always there.
 export const MFA_FAILURE_MESSAGE =
   "That code didn't work. Wait for a new one and try again. After several wrong codes, sign-in is blocked for 15 minutes.";
 
-// Word for word the owner's text (D26). Mirrored in src/resources/auth.ts.
-export const FORGOT_PASSWORD_MESSAGE =
-  "If this email belongs to a member, we sent a code. No real email is sent: the code appears in the Inbox only in a browser that has signed in to that account before.";
+// The same for every address, also when sending fails (D48). Mirrored in
+// src/resources/auth.ts.
+export const FORGOT_PASSWORD_MESSAGE = "If this email belongs to a member, we sent it a 6-digit code.";
 
 export const RESET_FAILURE_MESSAGE = "That code is incorrect or has expired. Check it, or request a new code.";
 

@@ -24,7 +24,7 @@ async function waitingForCode(n: number) {
   const jar = new CookieJar();
   const input = application();
   await call(signUp, "/api/v1/auth/sign-up", { method: "POST", body: input, jar, ip: ip(n) });
-  const code = await latestCode(jar, ip(n));
+  const code = await latestCode(input.email);
   return { input, send: () => call(verifyEmail, "/api/v1/auth/verify-email", { method: "POST", body: { email: input.email, code }, jar, ip: ip(n) }) };
 }
 

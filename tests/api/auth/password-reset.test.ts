@@ -1,15 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EmailTemplate } from "@/lib/server/demo-inbox/enum";
+import { EmailTemplate } from "@/lib/server/email/enum";
 import { NotificationKind } from "@/lib/server/notification/enum";
 import { POST as signUp } from "@/app/api/v1/auth/sign-up/route";
-import { GET as demoInbox } from "@/app/api/v1/demo-inbox/route";
 import { GET as me } from "@/app/api/v1/members/me/route";
 import { POST as confirmSetup } from "@/app/api/v1/mfa/confirm/route";
 import { POST as startSetup } from "@/app/api/v1/mfa/setup/route";
 import AuditLog from "@/lib/server/audit/entity";
 import { AuditAction } from "@/lib/server/audit/enum";
 import config from "@/lib/server/config";
-import EmailOutbox from "@/lib/server/demo-inbox/entity";
+import EmailOutbox from "@/lib/server/email/entity";
 import SignInLock from "@/lib/server/lockout/entity";
 import Member from "@/lib/server/member/entity";
 import Notification from "@/lib/server/notification/entity";
@@ -18,45 +17,27 @@ import { call, CookieJar } from "../../support/http";
 import { application, createVerifiedMember } from "../../support/members";
 import { createMfaMember, enterCode, NEW_PASSWORD, post, requestReset, resetCodeFromLog, resetWith, signInWith, totpCode, WRONG_PASSWORD } from "../../support/security";
 
-const inboxText = async (jar: CookieJar) => JSON.stringify((await call(demoInbox, "/api/v1/demo-inbox", { jar })).body.data);
 const resetEmails = () => EmailOutbox.countDocuments({ template: EmailTemplate.PasswordResetCode });
 const otherCode = (code: string) => (code === "000000" ? "111111" : "000000");
 const PAGE_SENTENCE =
-  "If this email belongs to a member, we sent a code. No real email is sent: the code appears in the Inbox only in a browser that has signed in to that account before.";
+  "If this email belongs to a member, we sent it a 6-digit code.";
 
 describe("asking for a reset code (MEM-005, SEC-012)", () => {
   afterEach(() => void vi.useRealTimers());
 
-  it("a reset requested from an unknown browser puts nothing in that browser's demo inbox, and from a known one it does", async () => {
+  it("the code goes to the member's own address, whatever browser asks, and no answer holds it", async () => {
     const { jar: known, input } = await createVerifiedMember();
-    const unknown = new CookieJar();
-    const answer = await requestReset(input.email, unknown);
-    expect(answer.body.description).toBe(PAGE_SENTENCE);
-    expect(await resetEmails()).toBe(1); // in the email log …
-    expect((await EmailOutbox.findOne({ template: EmailTemplate.PasswordResetCode }).lean())!.inboxTokenHash).toBeNull(); // … with no inbox
-    expect(await inboxText(unknown)).toBe('{"messages":[]}');
-    expect(await inboxText(known)).not.toContain(await resetCodeFromLog(input.email));
-
-    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + config.passwordReset.resendCooldownSeconds * 1000 + 1000 });
-    await requestReset(input.email, known);
-    expect(await inboxText(known)).toContain(await resetCodeFromLog(input.email));
-    expect(await inboxText(unknown)).toBe('{"messages":[]}');
-  });
-
-  it("a browser known to one member is still unknown for another member's reset", async () => {
-    const { jar } = await createVerifiedMember();
-    const victim = await createVerifiedMember();
-    await requestReset(victim.input.email, jar);
-    expect(await inboxText(jar)).not.toContain((await resetCodeFromLog(victim.input.email))!);
-  });
-
-  it("a wrong password or an unfinished code step doesn't make a browser known", async () => {
-    const { input } = await createMfaMember();
-    const attacker = new CookieJar();
-    await signInWith(input.email, WRONG_PASSWORD, attacker);
-    expect((await signInWith(input.email, input.password, attacker)).body.message).toBe("mfa_required");
-    await requestReset(input.email, attacker);
-    expect(await inboxText(attacker)).toBe('{"messages":[]}');
+    const other = await createVerifiedMember();
+    for (const jar of [new CookieJar(), known, other.jar]) {
+      const { res, body } = await requestReset(input.email, jar);
+      expect(body.description).toBe(PAGE_SENTENCE);
+      const code = (await resetCodeFromLog(input.email))!;
+      expect(code).toMatch(/^\d{6}$/);
+      expect(JSON.stringify([body, ...res.headers])).not.toContain(code);
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + config.passwordReset.resendCooldownSeconds * 1000 + 1000 });
+    }
+    expect(await resetEmails()).toBe(3);
+    expect(await EmailOutbox.distinct("recipient", { template: EmailTemplate.PasswordResetCode })).toEqual([input.email]);
   });
 
   it("the reset answer is identical for a known and an unknown email", async () => {
@@ -109,7 +90,7 @@ describe("asking for a reset code (MEM-005, SEC-012)", () => {
     expect((await requestReset(input.email)).body.description).toBe(PAGE_SENTENCE);
     expect(await resetEmails()).toBe(0);
     // Not with their email verification code either.
-    const signUpCode = /code is (\d{6})/.exec((await EmailOutbox.findOne({ to: input.email }).lean())!.text)![1];
+    const signUpCode = /code is (\d{6})/.exec((await EmailOutbox.findOne({ recipient: input.email }).lean())!.text!)![1];
     expect((await resetWith(input.email, signUpCode)).status).toBe(400);
     expect((await Member.findOne({ email: input.email }))!.status).toBe("pending_verification");
     expect((await signInWith(input.email, input.password)).body.message).toBe("verify_email");

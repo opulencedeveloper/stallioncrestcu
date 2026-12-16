@@ -4,6 +4,7 @@ import { accountService } from "../account/service";
 import config from "../config";
 import { AuditAction, AuditOutcome } from "../audit/enum";
 import { deviceService } from "../device/service";
+import { emailService } from "../email/service";
 import { SignInAttempt } from "../lockout/interface";
 import { ledgerService } from "../ledger/service";
 import { lockoutService } from "../lockout/service";
@@ -20,12 +21,12 @@ import { sessionService } from "../session/service";
 import { utils } from "../utils";
 import { auth, MEMBER_ROLE, PendingSignIn } from "../utils/auth";
 import { cookies } from "../utils/cookies";
-import { email } from "../utils/email";
 import { CookieName, MessageResponse, RateLimitBucket } from "../utils/enum";
 import { logger } from "../utils/logger";
 import { password } from "../utils/password";
 import { rateLimiter } from "../utils/rate-limiter";
 import {
+  EMAIL_NOT_SENT_MESSAGE,
   FORGOT_PASSWORD_MESSAGE,
   MFA_FAILURE_MESSAGE,
   RESEND_MESSAGE,
@@ -62,31 +63,36 @@ interface CompleteSignInOptions {
 class AuthController {
   // Membership application (fake data). The answer is the same whether or
   // not the email already has a membership (architecture.md §5.3); what
-  // differs is only what lands in this browser's demo inbox.
-  public async signUp(input: ISignUpInput, req: NextRequest) {
-    const inbox = auth.inboxFor(req);
+  // differs is only what lands in that address's mailbox. Both send one
+  // email and wait for it, no more often than once a minute, so neither the
+  // time taken nor a failure shows which it was (D48).
+  public async signUp(input: ISignUpInput) {
+    let isEmailSent = true;
     const existing = await memberService.findByEmailWithVerification(input.email);
     // Always hashed, so an existing email answers as slowly as a new one.
     const passwordHash = await password.hash(input.password);
     const details = this.applicationDetails(input, passwordHash);
 
     if (existing && existing.status !== MemberStatus.PendingVerification) {
-      await email.sendExistingMembershipNotice(input.email, inbox.hash);
+      if (await memberService.claimExistingNotice(existing.id)) {
+        isEmailSent = await emailService.sendExistingMembershipNotice(existing.email);
+        if (!isEmailSent) await memberService.existingNoticeNotSent(existing.id);
+      }
       await this.audit(AuditAction.SignUpExistingEmail, AuditOutcome.Failure, { targetId: existing.id });
     } else if (existing) {
       // An abandoned application can be started again, but not more often
       // than a code can be resent; inside the cooldown nothing changes.
       if (this.secondsUntilResend(existing.emailVerification) <= 0) {
-        const { code, emailVerification } = this.createEmailVerification(inbox.hash);
+        const { code, emailVerification } = this.createEmailVerification();
         await memberService.restartPending(existing.id, { ...details, emailVerification });
-        await email.sendVerificationCode(input.email, code, inbox.hash);
+        isEmailSent = await this.sendVerificationCode(existing, code, emailVerification);
         await this.audit(AuditAction.SignUpRestarted, AuditOutcome.Success, { targetId: existing.id });
       }
     } else {
-      const { code, emailVerification } = this.createEmailVerification(inbox.hash);
+      const { code, emailVerification } = this.createEmailVerification();
       try {
         const member = await memberService.createPending({ ...details, emailVerification });
-        await email.sendVerificationCode(input.email, code, inbox.hash);
+        isEmailSent = await this.sendVerificationCode(member, code, emailVerification);
         await this.audit(AuditAction.SignUpStarted, AuditOutcome.Success, { targetId: member.id });
       } catch (error) {
         // Two applications for one new email at once: the other one won,
@@ -95,14 +101,12 @@ class AuthController {
       }
     }
 
-    const response = utils.customResponse({
+    return utils.customResponse({
       status: 201,
       message: MessageResponse.Success,
-      description: SIGN_UP_SENT_MESSAGE,
-      data: { email: input.email, resendAvailableInSeconds: config.otp.resendCooldownSeconds },
+      description: isEmailSent ? SIGN_UP_SENT_MESSAGE : EMAIL_NOT_SENT_MESSAGE,
+      data: { email: input.email, isEmailSent, resendAvailableInSeconds: isEmailSent ? config.otp.resendCooldownSeconds : 0 },
     });
-    auth.setInboxCookie(response, inbox.value);
-    return response;
   }
 
   public async verifyEmail({ email: memberEmail, code, redirectTo }: IVerifyEmailInput, req: NextRequest) {
@@ -146,24 +150,27 @@ class AuthController {
     });
   }
 
-  // Always the same answer. A new code goes only to the demo inbox of the
-  // browser that started the application, never to the one asking, so a
-  // stranger can't resend themselves someone else's code.
+  // Always the same answer, before anything is sent. A new code goes only to
+  // the address of the application, whoever asks.
   public async resendCode({ email: memberEmail }: IResendCodeInput) {
-    const member = await memberService.findByEmailWithVerification(memberEmail);
-    const pending = member?.status === MemberStatus.PendingVerification ? member.emailVerification : null;
-    if (member && pending && this.secondsUntilResend(pending) <= 0) {
-      const { code, emailVerification } = this.createEmailVerification(pending.inboxTokenHash);
-      await memberService.setEmailVerification(member.id, emailVerification);
-      await email.sendVerificationCode(member.email, code, pending.inboxTokenHash);
-      await this.audit(AuditAction.VerifyEmailCodeResent, AuditOutcome.Success, { targetId: member.id });
-    }
+    await utils.afterResponse(() => this.sendNewCode(memberEmail));
     return utils.customResponse({
       status: 200,
       message: MessageResponse.Success,
       description: RESEND_MESSAGE,
       data: { resendAvailableInSeconds: config.otp.resendCooldownSeconds },
     });
+  }
+
+  private async sendNewCode(memberEmail: string) {
+    const member = await memberService.findByEmailWithVerification(memberEmail);
+    const pending = member?.status === MemberStatus.PendingVerification ? member.emailVerification : null;
+    if (member && pending && this.secondsUntilResend(pending) <= 0) {
+      const { code, emailVerification } = this.createEmailVerification();
+      await memberService.setEmailVerification(member.id, emailVerification);
+      await this.sendVerificationCode(member, code, emailVerification);
+      await this.audit(AuditAction.VerifyEmailCodeResent, AuditOutcome.Success, { targetId: member.id });
+    }
   }
 
   // Every refusal (locked, wrong password, unknown email) does the same work
@@ -182,27 +189,25 @@ class AuthController {
     if (!member || !canSignIn) return this.signInRefused(memberEmail, member, attempt, req);
 
     // Only reached with the right password: the application isn't verified
-    // yet, so a code goes to this browser's demo inbox (unless one was sent
-    // within the cooldown, which is still valid).
+    // yet, so a new code goes to its address (unless one was sent within
+    // the cooldown, which is still valid).
     if (member.status === MemberStatus.PendingVerification) {
       await lockoutService.release(attempt);
-      const inbox = auth.inboxFor(req);
       let resendAvailableInSeconds = this.secondsUntilResend(member.emailVerification);
+      let isEmailSent = true;
       if (resendAvailableInSeconds <= 0) {
-        const { code, emailVerification } = this.createEmailVerification(inbox.hash);
+        const { code, emailVerification } = this.createEmailVerification();
         await memberService.setEmailVerification(member.id, emailVerification);
-        await email.sendVerificationCode(member.email, code, inbox.hash);
-        resendAvailableInSeconds = config.otp.resendCooldownSeconds;
+        isEmailSent = await this.sendVerificationCode(member, code, emailVerification);
+        resendAvailableInSeconds = isEmailSent ? config.otp.resendCooldownSeconds : 0;
       }
       await this.audit(AuditAction.SignInUnverified, AuditOutcome.Success, { targetId: member.id });
-      const response = utils.customResponse({
+      return utils.customResponse({
         status: 200,
         message: MessageResponse.VerifyEmail,
-        description: "Verify your email to continue. Your code is in the Inbox.",
-        data: { email: member.email, resendAvailableInSeconds },
+        description: isEmailSent ? "Verify your email to continue. We sent you a 6-digit code." : EMAIL_NOT_SENT_MESSAGE,
+        data: { email: member.email, isEmailSent, resendAvailableInSeconds },
       });
-      auth.setInboxCookie(response, inbox.value);
-      return response;
     }
 
     // The right password alone gives the try back but clears nothing, so
@@ -268,23 +273,20 @@ class AuthController {
     return response;
   }
 
-  // Always the same answer, status and cookies (§5.5). Where the code goes,
-  // and whether there is one, shows only in the email log, or in the demo
-  // inbox of a browser that has signed in to this account before (D26).
-  public async forgotPassword({ email: memberEmail }: IForgotPasswordInput, req: NextRequest) {
-    const inbox = auth.inboxFor(req);
-    await utils.afterResponse(() => this.sendResetCode(memberEmail, inbox.hash, req));
-    const response = utils.customResponse({
+  // Always the same answer, status and time (§5.5), before the code goes to
+  // the member's own address. Whether there is one, and whether sending it
+  // worked, shows only in email_outbox (D48).
+  public async forgotPassword({ email: memberEmail }: IForgotPasswordInput) {
+    await utils.afterResponse(() => this.sendResetCode(memberEmail));
+    return utils.customResponse({
       status: 200,
       message: MessageResponse.Success,
       description: FORGOT_PASSWORD_MESSAGE,
       data: { resendAvailableInSeconds: config.passwordReset.resendCooldownSeconds },
     });
-    auth.setInboxCookie(response, inbox.value);
-    return response;
   }
 
-  private async sendResetCode(memberEmail: string, inboxTokenHash: string, req: NextRequest) {
+  private async sendResetCode(memberEmail: string) {
     const member = await memberService.findActiveByEmailWithReset(memberEmail);
     const isCoolingDown = this.secondsSince(member?.passwordReset?.sentAt) < config.passwordReset.resendCooldownSeconds;
     await this.audit(AuditAction.PasswordResetRequested, member ? AuditOutcome.Success : AuditOutcome.Failure, {
@@ -303,8 +305,7 @@ class AuthController {
       sentAt: new Date(now),
       attempts: 0,
     });
-    const isKnownDevice = await auth.isKnownDevice(req, member.id);
-    await email.sendPasswordResetCode(member.email, code, isKnownDevice ? inboxTokenHash : null);
+    await emailService.sendPasswordResetCode(member.email, code);
   }
 
   // One message for every refusal: wrong, expired or used-up code, unknown
@@ -486,8 +487,6 @@ class AuthController {
     const opts = { actorId: member.id, targetId: member.id, sessionId: session.id };
     await this.audit(AuditAction.SignInSuccess, AuditOutcome.Success, opts);
 
-    // Read before the browser becomes known, so the alert about a new
-    // browser never lands in that same browser's demo inbox (D26).
     const wasKnown = await deviceService.isKnown(member.id, deviceIdHash);
     if (!wasKnown && !options.isEmailVerification) {
       await authService.alertMember(member, NotificationKind.NewDevice, req);
@@ -518,7 +517,14 @@ class AuthController {
     };
   }
 
-  private createEmailVerification(inboxTokenHash: string | null) {
+  // Says whether the email went out. If not, the next one needn't wait.
+  private async sendVerificationCode(member: MemberDocument, code: string, { codeHash }: IEmailVerification) {
+    const isEmailSent = await emailService.sendVerificationCode(member.email, code);
+    if (!isEmailSent) await memberService.verificationNotSent(member.id, codeHash);
+    return isEmailSent;
+  }
+
+  private createEmailVerification() {
     const code = auth.generateOtp();
     const now = Date.now();
     const emailVerification: IEmailVerification = {
@@ -526,7 +532,6 @@ class AuthController {
       expiresAt: new Date(now + config.otp.expiresInSeconds * 1000),
       sentAt: new Date(now),
       attempts: 0,
-      inboxTokenHash,
     };
     return { code, emailVerification };
   }

@@ -1,6 +1,6 @@
 import { POST as signUp } from "@/app/api/v1/auth/sign-up/route";
 import { POST as verifyEmail } from "@/app/api/v1/auth/verify-email/route";
-import { GET as demoInbox } from "@/app/api/v1/demo-inbox/route";
+import EmailOutbox from "@/lib/server/email/entity";
 import { call, CookieJar } from "./http";
 
 let counter = 0;
@@ -22,12 +22,12 @@ export function application(overrides: Record<string, unknown> = {}) {
   };
 }
 
-// The newest 6-digit code in this browser's demo inbox.
-export async function latestCode(jar: CookieJar, ip?: string) {
-  const { body } = await call(demoInbox, "/api/v1/demo-inbox", { jar, ip });
-  const messages = (body.data as { messages: { text: string }[] }).messages;
-  const match = messages.map((m) => /code is (\d{6})/.exec(m.text)).find(Boolean);
-  if (!match) throw new Error("No code in the demo inbox");
+// The newest 6-digit code emailed to this address, from email_outbox: only
+// the test and walkthrough databases keep the text (D48).
+export async function latestCode(email: string) {
+  const messages = await EmailOutbox.find({ recipient: email }).sort({ createdAt: -1, _id: -1 }).lean();
+  const match = messages.map((m) => /code is (\d{6})/.exec(m.text ?? "")).find(Boolean);
+  if (!match) throw new Error("No code was emailed to this address");
   return match[1];
 }
 
@@ -36,7 +36,7 @@ export async function createVerifiedMember(jar = new CookieJar(), overrides: Rec
   const input = application(overrides);
   const signed = await call(signUp, "/api/v1/auth/sign-up", { method: "POST", body: input, jar, ip });
   if (signed.status !== 201) throw new Error(`sign-up failed: ${signed.status} ${signed.body?.description}`);
-  const code = await latestCode(jar, ip);
+  const code = await latestCode(input.email);
   const verified = await call(verifyEmail, "/api/v1/auth/verify-email", { method: "POST", body: { email: input.email, code }, jar, ip });
   if (verified.status !== 200) throw new Error(`verify failed: ${verified.status} ${verified.body?.description}`);
   return { jar, input };

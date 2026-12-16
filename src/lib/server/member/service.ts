@@ -114,6 +114,29 @@ class MemberService {
     );
   }
 
+  // The code never left: sending it again needs no waiting.
+  async verificationNotSent(memberId: string, codeHash: string) {
+    await Member.updateOne({ _id: memberId, "emailVerification.codeHash": codeHash }, { $set: { "emailVerification.sentAt": new Date(0) } });
+  }
+
+  // The notice about a sign-up with a member's address goes out as often as
+  // a new code would, so trying twice doesn't show which addresses belong
+  // to a member. Atomic: of two at once, one sends.
+  async claimExistingNotice(memberId: string): Promise<boolean> {
+    const now = new Date();
+    const since = new Date(now.getTime() - config.otp.resendCooldownSeconds * 1000);
+    const result = await Member.updateOne(
+      { _id: memberId, $or: [{ existingNoticeAt: null }, { existingNoticeAt: mongoose.trusted({ $lte: since }) }] },
+      { $set: { existingNoticeAt: now } },
+      { timestamps: false },
+    );
+    return result.modifiedCount === 1;
+  }
+
+  async existingNoticeNotSent(memberId: string) {
+    await Member.updateOne({ _id: memberId }, { $set: { existingNoticeAt: null } }, { timestamps: false });
+  }
+
   // Atomically uses one attempt; false once the limit is reached, so
   // parallel guesses can't exceed it.
   async consumeVerificationAttempt(memberId: string): Promise<boolean> {

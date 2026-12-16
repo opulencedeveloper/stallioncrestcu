@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { POST as signIn } from "@/app/api/v1/auth/sign-in/route";
 import { POST as signUp } from "@/app/api/v1/auth/sign-up/route";
 import AuditLog from "@/lib/server/audit/entity";
+import EmailOutbox from "@/lib/server/email/entity";
 import Member from "@/lib/server/member/entity";
 import config from "@/lib/server/config";
 import { password } from "@/lib/server/utils/password";
@@ -52,7 +53,7 @@ describe("POST /auth/sign-in (MEM-003, SEC-012)", () => {
     expect(locked.body.description).toBe("Email or password is incorrect.");
   });
 
-  it("sends an unverified member (right password) to verify, with a code in this browser's inbox", async () => {
+  it("sends an unverified member (right password) to verify, with a new code by email", async () => {
     const input = application();
     await call(signUp, "/api/v1/auth/sign-up", { method: "POST", body: input, jar: new CookieJar() });
     await Member.collection.updateOne({ email: input.email }, { $set: { "emailVerification.sentAt": new Date(Date.now() - 61_000) } });
@@ -61,7 +62,9 @@ describe("POST /auth/sign-in (MEM-003, SEC-012)", () => {
     expect(status).toBe(200);
     expect(body.message).toBe("verify_email");
     expect(jar.get("sc_at")).toBeUndefined();
-    expect(await latestCode(jar)).toMatch(/^\d{6}$/);
+    expect(body.data).toEqual({ email: input.email, isEmailSent: true, resendAvailableInSeconds: 60 });
+    expect(await EmailOutbox.countDocuments({ recipient: input.email })).toBe(2);
+    expect(JSON.stringify(body)).not.toContain(await latestCode(input.email));
   });
 
   it("an unverified member with a wrong password gets the generic failure", async () => {

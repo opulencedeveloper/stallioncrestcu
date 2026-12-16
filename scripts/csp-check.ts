@@ -1,5 +1,5 @@
 // Loads pages in Chromium and counts CSP violations and console errors.
-//   tsx scripts/csp-check.ts http://localhost:3100 / /inbox /sign-in
+//   tsx scripts/csp-check.ts http://localhost:3100 / /sign-in
 import { chromium } from "@playwright/test";
 
 async function main() {

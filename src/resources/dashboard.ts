@@ -25,16 +25,3 @@ export const memberNavContent = {
     security: { label: "Security", href: ROUTES.SECURITY },
   },
 };
-
-export const demoInboxContent = {
-  title: "Inbox",
-  intro:
-    "This page shows messages for sign-ups started in this browser, plus reset codes and security emails for accounts this browser has signed in to. Each one stays for one hour. No real email is sent.",
-  empty: "No messages yet. Codes and security emails for this browser will appear here.",
-  refresh: "Refresh",
-  to: "To",
-  sent: "Sent",
-  backToVerify: "Back to email verification",
-  backToReset: "Back to password reset",
-  loading: "Loading messages",
-};

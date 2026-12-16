@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EmailTemplate } from "@/lib/server/demo-inbox/enum";
+import { EmailTemplate } from "@/lib/server/email/enum";
 import { NotificationKind } from "@/lib/server/notification/enum";
 import { POST as confirm } from "@/app/api/v1/mfa/confirm/route";
 import { POST as disable } from "@/app/api/v1/mfa/disable/route";
@@ -10,7 +10,7 @@ import { GET as me } from "@/app/api/v1/members/me/route";
 import AuditLog from "@/lib/server/audit/entity";
 import { AuditAction } from "@/lib/server/audit/enum";
 import config from "@/lib/server/config";
-import EmailOutbox from "@/lib/server/demo-inbox/entity";
+import EmailOutbox from "@/lib/server/email/entity";
 import Member from "@/lib/server/member/entity";
 import Notification from "@/lib/server/notification/entity";
 import { secretBox } from "@/lib/server/utils/secret-box";

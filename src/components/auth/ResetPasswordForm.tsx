@@ -65,9 +65,6 @@ export default function ResetPasswordForm() {
       )}
 
       <Stack spacing={3}>
-        <Button href={ROUTES.INBOX} variant="outlined" fullWidth>
-          {t.openInbox}
-        </Button>
         {!knownEmail && (
           <TextField
             id="reset-email"

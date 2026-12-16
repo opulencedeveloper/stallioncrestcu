@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { POST as resendCode } from "@/app/api/v1/auth/resend-code/route";
 import { POST as signUp } from "@/app/api/v1/auth/sign-up/route";
-import EmailOutbox from "@/lib/server/demo-inbox/entity";
+import { POST as verifyEmail } from "@/app/api/v1/auth/verify-email/route";
+import EmailOutbox from "@/lib/server/email/entity";
 import Member from "@/lib/server/member/entity";
 import config from "@/lib/server/config";
 import { call, CookieJar } from "../../support/http";
 import { application, latestCode } from "../../support/members";
-import { EmailTemplate } from "@/lib/server/demo-inbox/enum";
+import { EmailTemplate } from "@/lib/server/email/enum";
 
 const PATH = "/api/v1/auth/resend-code";
 
@@ -21,30 +22,28 @@ const pastCooldown = (email: string) =>
   Member.collection.updateOne({ email }, { $set: { "emailVerification.sentAt": new Date(Date.now() - 61_000) } });
 
 describe("POST /auth/resend-code (MEM-002)", () => {
-  it("sends a new code after the 60 s cooldown, to the browser that started the sign-up", async () => {
+  it("sends a new code after the 60 s cooldown, to the address of the application", async () => {
     const { jar, input } = await started();
-    const first = await latestCode(jar);
     await pastCooldown(input.email);
     const { status } = await call(resendCode, PATH, { method: "POST", body: { email: input.email }, jar });
     expect(status).toBe(200);
-    expect(await EmailOutbox.countDocuments({ to: input.email, template: EmailTemplate.VerificationCode })).toBe(2);
-    const second = await latestCode(jar);
-    expect(second).toMatch(/^\d{6}$/);
-    void first;
+    expect(await EmailOutbox.countDocuments({ recipient: input.email, template: EmailTemplate.VerificationCode })).toBe(2);
+    const { status: verified } = await call(verifyEmail, "/api/v1/auth/verify-email", { method: "POST", body: { email: input.email, code: await latestCode(input.email) }, jar });
+    expect(verified).toBe(200);
   });
 
   it("sends nothing inside the cooldown", async () => {
     const { input } = await started();
     await call(resendCode, PATH, { method: "POST", body: { email: input.email } });
-    expect(await EmailOutbox.countDocuments({ to: input.email })).toBe(1);
+    expect(await EmailOutbox.countDocuments({ recipient: input.email })).toBe(1);
   });
 
   it("never delivers someone else's code to the browser asking", async () => {
     const { input } = await started();
     await pastCooldown(input.email);
-    const stranger = new CookieJar();
-    await call(resendCode, PATH, { method: "POST", body: { email: input.email }, jar: stranger });
-    await expect(latestCode(stranger)).rejects.toThrow("No code");
+    const { body, res } = await call(resendCode, PATH, { method: "POST", body: { email: input.email }, jar: new CookieJar() });
+    expect(JSON.stringify([body, ...res.headers])).not.toContain(await latestCode(input.email));
+    expect(await EmailOutbox.distinct("recipient")).toEqual([input.email]);
   });
 
   it("answers the same for an unknown email and a pending one", async () => {

@@ -10,8 +10,9 @@ import {
   type ExpectedRow,
 } from "./account-actions";
 import {
-  codeIn, expectBalances, expectHome, focusStop, memberNav, pathOf, PASSWORD, readInbox, ready, signOut, submitSignIn, visit, type FocusStop, type Person,
+  expectBalances, expectHome, focusStop, memberNav, pathOf, PASSWORD, ready, signOut, submitSignIn, visit, type FocusStop, type Person,
 } from "./actions";
+import { codeSentTo, expectCodeNowhere } from "./mailbox";
 import { joinAs, requestReset, submitReset } from "./security-actions";
 import { safeguardProblems, settle, Walkthrough } from "./support";
 
@@ -583,19 +584,18 @@ test("phase 2 walkthrough", async ({ browser }, info) => {
     const member = await w.openTab(await w.openBrowser(nextAddress()));
     const thief = await w.openTab(await w.openBrowser(nextAddress()));
     let lastCodeAt = 0;
-    // A new code goes out once a minute at most: waited for, so "nothing
-    // arrived" can only mean this browser may not see it.
+    // A new code goes out once a minute at most: waited for, so every request
+    // really sends one. It goes to the member's email, and nothing in the
+    // browser that asked shows it. Returns it.
     const askForCode = async (page: Page) => {
       await page.waitForTimeout(Math.max(0, lastCodeAt + 61_000 - Date.now()));
       await visit(page, "/forgot-password");
       lastCodeAt = Date.now();
       await requestReset(page, taylor.email);
+      const code = await codeSentTo(taylor.email, "password_reset_code", lastCodeAt);
       await settle(page);
-    };
-    const resetCodes = async (page: Page) => {
-      await visit(page, "/inbox");
-      await expect(page.locator("main [aria-busy=false]")).toBeVisible();
-      return (await page.getByTestId("demo-inbox-text").allInnerTexts()).filter((text) => /code is \d{6}/.test(text) && /password/i.test(text)).map(codeIn);
+      await expectCodeNowhere(page, code);
+      return code;
     };
     const refused = async (page: Page, code: string) => {
       await visit(page, "/reset-password");
@@ -608,28 +608,18 @@ test("phase 2 walkthrough", async ({ browser }, info) => {
       S.takeoverReset,
       async () => {
         await joinAs(member, taylor);
-        // The thief knows the password, so this browser becomes a known one,
-        // and a reset code does arrive in it (the limit that remains, D26).
+        // The thief knows the password, so this browser becomes a known one.
+        // A code it asks for still goes to the member's email only (D48).
         await signIn(thief, taylor);
-        await askForCode(thief);
-        const [waiting] = await resetCodes(thief);
-        expect(waiting).toMatch(/^\d{6}$/);
+        const waiting = await askForCode(thief);
 
-        await askForCode(member);
-        await visit(member, "/inbox");
-        const code = codeIn((await readInbox(member))[0]);
-        await member.getByRole("link", { name: "Back to password reset" }).click();
+        const code = await askForCode(member);
+        await member.locator("main").getByRole("link", { name: "Enter the code" }).click();
         expect((await submitReset(member, code, NEW_PASSWORD)).status()).toBe(200);
 
-        await refused(thief, waiting);
-        const before = await resetCodes(thief);
+        // Even if the thief had read them, the codes from before are dead.
+        for (const old of [waiting, code]) await refused(thief, old);
         await askForCode(thief);
-        const after = await resetCodes(thief);
-        // A code went out, to the member's browser only.
-        expect((await resetCodes(member)).length).toBeGreaterThan(0);
-        expect(after.length).toBeLessThanOrEqual(before.length);
-        expect(after.filter((seen) => !before.includes(seen))).toEqual([]);
-        for (const seen of after) await refused(thief, seen);
         await visit(thief, "/sign-in");
         expect((await submitSignIn(thief, taylor.email, PASSWORD)).status()).toBe(401);
         await signIn(member, taylor, NEW_PASSWORD);
@@ -642,18 +632,14 @@ test("phase 2 walkthrough", async ({ browser }, info) => {
       async () => {
         // The new password leaks too.
         await signIn(thief, taylor, NEW_PASSWORD);
-        await askForCode(thief);
-        const waiting = (await resetCodes(thief))[0];
-        expect(waiting).toMatch(/^\d{6}$/);
+        const waiting = await askForCode(thief);
         await visit(member, "/security");
         await expect(member.getByTestId("alerts-list")).toContainText("New sign-in from");
         await member.getByRole("button", { name: "Sign out and forget other browsers" }).click();
         await expect(member.getByTestId("sessions-notice")).toBeVisible();
 
         await refused(thief, waiting);
-        const before = await resetCodes(thief);
         await askForCode(thief);
-        expect((await resetCodes(thief)).filter((seen) => !before.includes(seen))).toEqual([]);
         // Signed out there, and the member's password still works here.
         await visit(thief, "/dashboard");
         await expect(thief).toHaveURL(/\/sign-in/);

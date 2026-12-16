@@ -39,7 +39,6 @@ export enum CookieName {
   // "1" while a member session may exist; lets the page guard hand off to
   // the client's silent refresh. Grants nothing by itself.
   SignedIn = "sc_signed_in",
-  DemoInbox = "sc_inbox",
   MemberMfa = "sc_mfa",
   StaffAccess = "sc_staff_at",
   StaffRefresh = "sc_staff_rt",
@@ -65,7 +64,6 @@ export enum RateLimitBucket {
   SignIn = "signIn",
   SignInAccount = "signInAccount",
   Refresh = "refresh",
-  DemoInbox = "demoInbox",
   Me = "me",
   Mfa = "mfa",
   MfaAccount = "mfaAccount",

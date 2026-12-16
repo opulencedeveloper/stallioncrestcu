@@ -1,7 +1,7 @@
 import AuditLog from "../audit/entity";
 import Account from "../account/entity";
-import EmailOutbox from "../demo-inbox/entity";
 import Device from "../device/entity";
+import EmailOutbox, { EmailDay } from "../email/entity";
 import Hold from "../hold/entity";
 import { Journal, LedgerEntry } from "../ledger/entity";
 import IdempotencyKey from "../idempotency/entity";
@@ -15,7 +15,7 @@ import Staff from "../staff/entity";
 import { P2pRecipient, RecipientConfirmation, Transfer, TransferUsage } from "../transfer/entity";
 
 const MODELS = [
-  Account, AuditLog, Device, EmailOutbox, Hold, IdempotencyKey, Journal, LedgerEntry,
+  Account, AuditLog, Device, EmailDay, EmailOutbox, Hold, IdempotencyKey, Journal, LedgerEntry,
   Member, Notification, P2pRecipient, PendingSignIn, RateLimit, RecipientConfirmation, Session, SignInLock, Staff,
   Transfer, TransferUsage,
 ];

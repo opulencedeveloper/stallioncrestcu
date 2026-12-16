@@ -1,3 +1,5 @@
+import { maskEmail } from "@/utils/email";
+
 export const authBrandContent = {
   promise: "Simulated money, real banking flows.",
   points: [
@@ -10,11 +12,11 @@ export const authBrandContent = {
 
 export const signUpContent = {
   title: "Open a membership",
-  subtitle: "Use made-up details only, never your own. You'll get a Member number instead of giving a Social Security number.",
+  subtitle: "Use made-up details only, apart from an email address that can receive your code. You'll get a Member number instead of giving a Social Security number.",
   firstName: "First name",
   lastName: "Last name",
   email: "Email",
-  emailHelp: "Used to sign in. Nothing is sent to it: your code appears in the Inbox.",
+  emailHelp: "Used to sign in. We send your 6-digit code to it.",
   password: "Password",
   passwordHelp: "At least 12 characters. A passphrase works well.",
   dateOfBirth: "Date of birth",
@@ -25,7 +27,7 @@ export const signUpContent = {
   city: "City",
   state: "State",
   zip: "ZIP code",
-  acceptTerms: "I understand this is a student project, every detail I enter is made up, and no real money is involved.",
+  acceptTerms: "I understand this is a student project, every detail I enter apart from my email address is made up, and no real money is involved.",
   submit: "Continue",
   haveAccount: "Already a member?",
   signIn: "Sign in",
@@ -38,16 +40,19 @@ export const signUpContent = {
 
 export const verifyEmailContent = {
   title: "Verify your email",
-  subtitle: (email: string) => `We put a 6-digit code for ${email} in the Inbox.`,
-  subtitleNoEmail: "Enter your email and the 6-digit code from the Inbox.",
-  openInbox: "Open the Inbox",
+  subtitle: (email: string) => `We sent a code to ${maskEmail(email)}. It can take a minute to arrive.`,
+  subtitleNoEmail: "Enter your email and the 6-digit code we sent to it.",
+  // The same for a new address and one that already has a membership.
+  subtitleNotSent: (email: string) => `Your code goes to ${maskEmail(email)}.`,
+  notSent: "We couldn't send the email with your code. Send it again.",
+  sendAgain: "Send it again",
   email: "Email",
   code: "6-digit code",
   codeHelp: "The code expires in 10 minutes.",
   submit: "Verify and continue",
   resend: "Send a new code",
   resendIn: (seconds: number) => `Send a new code in ${seconds} s`,
-  resent: "If an application is waiting for this email, a new code is in the Inbox.",
+  resent: "If an application is waiting for this email, we sent it a new code.",
   backToSignIn: "Back to sign in",
 };
 
@@ -69,16 +74,15 @@ export const forgotPasswordContent = {
   email: "Email",
   submit: "Send a code",
   resendIn: (seconds: number) => `Send a new code in ${seconds} s`,
-  // Word for word the API's answer, the same for every email (D26).
-  sent: "If this email belongs to a member, we sent a code. No real email is sent: the code appears in the Inbox only in a browser that has signed in to that account before.",
+  // Word for word the API's answer, the same for every address (D48).
+  sent: "If this email belongs to a member, we sent it a 6-digit code.",
   enterCode: "Enter the code",
-  openInbox: "Open the Inbox",
   backToSignIn: "Back to sign in",
 };
 
 export const resetPasswordContent = {
   title: "Choose a new password",
-  subtitle: (email: string) => `Enter the 6-digit code for ${email} and a new password.`,
+  subtitle: (email: string) => `Enter the 6-digit code for ${maskEmail(email)} and a new password.`,
   subtitleNoEmail: "Enter your email, the 6-digit code and a new password.",
   email: "Email",
   code: "6-digit code",
@@ -88,7 +92,6 @@ export const resetPasswordContent = {
   note: "Every device is signed out. If two-factor sign-in is on, it stays on.",
   submit: "Change password",
   newCode: "Get a new code",
-  openInbox: "Open the Inbox",
   backToSignIn: "Back to sign in",
 };
 

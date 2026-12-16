@@ -2,8 +2,8 @@ import mongoose from "mongoose";
 import Device from "./entity";
 
 // Browsers a member has signed in from. Written only after a completed
-// sign-in or email verification, because a record here lets that browser
-// show the member's security emails in its demo inbox (D26).
+// sign-in or email verification: any other browser that signs in causes a
+// new-device alert (D26).
 class DeviceService {
   // True when the browser was not known before. One atomic upsert, so two
   // sign-ins at once report a new browser once.
@@ -22,7 +22,7 @@ class DeviceService {
   }
 
   // Use authService.forgetDevice / forgetOtherDevices: they also cancel a
-  // reset code the forgotten browser may already have in its inbox.
+  // reset code that may still be waiting.
   async forget(memberId: string, deviceIdHash: string): Promise<number> {
     return (await Device.deleteOne({ memberId, deviceIdHash })).deletedCount;
   }

@@ -22,7 +22,6 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "v1/auth/reset-password": "needs the emailed code",
   "v1/auth/refresh": "needs the refresh cookie",
   "v1/auth/sign-out": "only ends the caller's own session",
-  "v1/demo-inbox": "only this browser's own messages",
   "v1/staff/auth/sign-in": "needs the password",
   "v1/staff/auth/refresh": "needs the staff refresh cookie",
   "v1/staff/auth/sign-out": "only ends the caller's own session",

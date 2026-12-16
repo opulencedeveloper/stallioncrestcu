@@ -1,5 +1,5 @@
 import { Secret, TOTP } from "otpauth";
-import { EmailTemplate } from "@/lib/server/demo-inbox/enum";
+import { EmailTemplate } from "@/lib/server/email/enum";
 import { POST as mfaSignIn } from "@/app/api/v1/auth/mfa/route";
 import { POST as forgotPassword } from "@/app/api/v1/auth/forgot-password/route";
 import { POST as resetPassword } from "@/app/api/v1/auth/reset-password/route";
@@ -11,7 +11,7 @@ import { POST as staffSetupConfirm } from "@/app/api/v1/staff/auth/mfa-setup/con
 import { POST as staffSetupStart } from "@/app/api/v1/staff/auth/mfa-setup/route";
 import { POST as staffSignIn } from "@/app/api/v1/staff/auth/sign-in/route";
 import config from "@/lib/server/config";
-import EmailOutbox from "@/lib/server/demo-inbox/entity";
+import EmailOutbox from "@/lib/server/email/entity";
 import Member from "@/lib/server/member/entity";
 import RateLimit from "@/lib/server/rate-limit/entity";
 import Staff from "@/lib/server/staff/entity";
@@ -73,9 +73,8 @@ export const requestReset = (email: string, jar = new CookieJar()) =>
 export const resetWith = (email: string, code: string, jar = new CookieJar(), password = NEW_PASSWORD) =>
   call(resetPassword, "/api/v1/auth/reset-password", post({ email, code, password }, jar));
 
-// Straight from the email log, as no browser may be allowed to show it.
 export async function resetCodeFromLog(email: string) {
-  const message = await EmailOutbox.findOne({ to: email, template: EmailTemplate.PasswordResetCode }).sort({ createdAt: -1 }).lean();
+  const message = await EmailOutbox.findOne({ recipient: email, template: EmailTemplate.PasswordResetCode }).sort({ createdAt: -1 }).lean();
   return /code is (\d{6})/.exec(message?.text ?? "")?.[1] ?? null;
 }
 

@@ -19,7 +19,6 @@ const emailVerificationSchema = new Schema<IEmailVerification>(
     expiresAt: { type: Date, required: true },
     sentAt: { type: Date, required: true },
     attempts: { type: Number, required: true, default: 0 },
-    inboxTokenHash: { type: String, default: null },
   },
   { _id: false },
 );
@@ -54,6 +53,9 @@ const memberSchema = new Schema<IMember>(
     emailVerifiedAt: { type: Date, default: null },
     // Present only while a sign-up waits for its code.
     emailVerification: { type: emailVerificationSchema, select: false, default: null },
+    // When this address last got the notice that someone tried to sign up
+    // with it; null when none went out.
+    existingNoticeAt: { type: Date, select: false, default: null },
     // Present only while a reset waits for its code.
     passwordReset: { type: passwordResetSchema, select: false, default: null },
     mfa: { type: mfaSchema, select: false, default: () => ({}) },
@@ -71,6 +73,7 @@ const memberSchema = new Schema<IMember>(
         delete out.passwordHash;
         delete out.emailVerification;
         delete out.passwordReset;
+        delete out.existingNoticeAt;
         delete out.mfa;
         return out;
       },

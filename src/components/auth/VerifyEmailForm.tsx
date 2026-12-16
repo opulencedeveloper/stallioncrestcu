@@ -9,7 +9,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
-import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, PENDING_EMAIL_KEY } from "@/constants/auth";
+import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, EMAIL_NOT_SENT_KEY, PENDING_EMAIL_KEY } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
 import { useStoredValue } from "@/hooks/useStoredValue";
@@ -22,6 +22,11 @@ export default function VerifyEmailForm() {
   const resend = useHttp();
   // The email the code was sent to, kept in this tab by sign-up or sign-in.
   const knownEmail = useStoredValue(PENDING_EMAIL_KEY);
+  // Sign-up or sign-in said that its email couldn't be sent (D48). Until a
+  // new one is asked for, also after a reload.
+  const wasNotSent = useStoredValue(EMAIL_NOT_SENT_KEY) !== null;
+  const [isSentAgain, setIsSentAgain] = useState(false);
+  const isNotSent = wasNotSent && !isSentAgain;
   const [typedEmail, setTypedEmail] = useState("");
   const email = knownEmail ?? typedEmail;
   const [code, setCode] = useState("");
@@ -55,6 +60,7 @@ export default function VerifyEmailForm() {
       },
       successRes: (res) => {
         sessionStorage.removeItem(PENDING_EMAIL_KEY);
+        sessionStorage.removeItem(EMAIL_NOT_SENT_KEY);
         const data = res.data.data as { redirectTo?: string };
         router.replace(data.redirectTo ?? ROUTES.DASHBOARD);
       },
@@ -66,6 +72,8 @@ export default function VerifyEmailForm() {
     resend.sendHttpRequest({
       requestConfig: { url: AUTH_API.RESEND_CODE, method: "POST", body: { email: email.trim().toLowerCase() } },
       successRes: () => {
+        sessionStorage.removeItem(EMAIL_NOT_SENT_KEY);
+        setIsSentAgain(true);
         setNotice(t.resent);
         setCooldown(AUTH_RULES.RESEND_COOLDOWN_SECONDS);
       },
@@ -80,12 +88,19 @@ export default function VerifyEmailForm() {
         <Typography id="verify-title" variant="h1">
           {t.title}
         </Typography>
-        <Typography color="textSecondary">{knownEmail ? t.subtitle(knownEmail) : t.subtitleNoEmail}</Typography>
+        <Typography color="textSecondary" data-testid="verify-sent-to" sx={{ overflowWrap: "anywhere" }}>
+          {knownEmail ? (isNotSent ? t.subtitleNotSent(knownEmail) : t.subtitle(knownEmail)) : t.subtitleNoEmail}
+        </Typography>
       </Stack>
 
       {error && (
         <Alert severity="error" role="alert" sx={{ mb: 3 }}>
           {error}
+        </Alert>
+      )}
+      {isNotSent && !error && (
+        <Alert severity="error" role="alert" data-testid="email-not-sent" sx={{ mb: 3 }}>
+          {t.notSent}
         </Alert>
       )}
       {notice && (
@@ -95,9 +110,6 @@ export default function VerifyEmailForm() {
       )}
 
       <Stack spacing={3}>
-        <Button href={ROUTES.INBOX} variant="outlined" fullWidth>
-          {t.openInbox}
-        </Button>
         {!knownEmail && (
           <TextField
             id="verify-email"
@@ -123,9 +135,15 @@ export default function VerifyEmailForm() {
         <Button type="submit" variant="contained" size="large" fullWidth disabled={verify.isLoading}>
           {t.submit}
         </Button>
-        <Button variant="text" fullWidth onClick={onResend} disabled={cooldown > 0 || resend.isLoading || !email}>
-          {cooldown > 0 ? t.resendIn(cooldown) : t.resend}
-        </Button>
+        {isNotSent ? (
+          <Button variant="outlined" fullWidth onClick={onResend} disabled={resend.isLoading || !email}>
+            {t.sendAgain}
+          </Button>
+        ) : (
+          <Button variant="text" fullWidth onClick={onResend} disabled={cooldown > 0 || resend.isLoading || !email}>
+            {cooldown > 0 ? t.resendIn(cooldown) : t.resend}
+          </Button>
+        )}
         <Typography sx={{ textAlign: "center" }}>
           <Link href={ROUTES.SIGN_IN} sx={{ display: "inline-flex", alignItems: "center", minHeight: 48, px: 0.5 }}>
             {t.backToSignIn}

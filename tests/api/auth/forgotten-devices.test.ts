@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as refresh } from "@/app/api/v1/auth/refresh/route";
 import { POST as signOut } from "@/app/api/v1/auth/sign-out/route";
-import { GET as demoInbox } from "@/app/api/v1/demo-inbox/route";
 import { GET as me } from "@/app/api/v1/members/me/route";
 import { DELETE as revoke } from "@/app/api/v1/sessions/[id]/route";
 import { POST as revokeOthers } from "@/app/api/v1/sessions/revoke-others/route";
@@ -18,10 +17,10 @@ import { createVerifiedMember } from "../../support/members";
 import { NEW_PASSWORD, requestReset, resetCodeFromLog, resetWith, signInWith } from "../../support/security";
 
 // The Phase 1B hole: someone who signed in once with a stolen password was a
-// known browser for good, so it could read a fresh reset code in its inbox
-// and take the account back after the member had locked it out (D26).
+// known browser for good, and a reset code it had asked for could still take
+// the account back after the member had locked it out (D26). Since D48 a
+// code goes only to the member's own address.
 
-const inboxText = async (jar: CookieJar) => JSON.stringify((await call(demoInbox, "/api/v1/demo-inbox", { jar })).body.data);
 const meStatus = async (jar: CookieJar) => (await call(me, "/api/v1/members/me", { jar })).status;
 const signOutOthers = (jar: CookieJar) => call(revokeOthers, "/api/v1/sessions/revoke-others", { method: "POST", jar });
 const newDeviceAlerts = () => Notification.countDocuments({ kind: NotificationKind.NewDevice });
@@ -42,13 +41,13 @@ async function stolenPassword() {
   return { owner, thief, email: input.email, password: input.password };
 }
 
-// What the thief tries next: ask for a new code and read it in the inbox.
+// What the thief tries next: ask for a new code.
 async function tryToTakeItBack(thief: CookieJar, email: string) {
   pastCooldown();
-  await requestReset(email, thief);
+  const { res, body } = await requestReset(email, thief);
   const code = await resetCodeFromLog(email);
-  expect(code).toMatch(/^\d{6}$/); // one was made …
-  expect(await inboxText(thief)).not.toContain(code!); // … and the thief can't see it
+  expect(code).toMatch(/^\d{6}$/); // one went to the member's address …
+  expect(JSON.stringify([body, ...res.headers])).not.toContain(code!); // … and the thief can't see it
 }
 
 describe("a browser stops being known when the member locks it out (D26, MEM-005, MEM-006)", () => {
@@ -66,11 +65,10 @@ describe("a browser stops being known when the member locks it out (D26, MEM-005
     expect((await signInWith(email, NEW_PASSWORD)).status).toBe(200);
   });
 
-  it("the takeover after \"sign out other devices\" fails, step by step, and a code already in the inbox is dead", async () => {
+  it("the takeover after \"sign out other devices\" fails, step by step, and a code that was waiting is dead", async () => {
     const { owner, thief, email, password } = await stolenPassword();
     await requestReset(email, thief);
     const waiting = (await resetCodeFromLog(email))!;
-    expect(await inboxText(thief)).toContain(waiting);
     expect((await signOutOthers(owner)).status).toBe(200);
     expect(await meStatus(thief)).toBe(401);
     expect((await resetWith(email, waiting, thief)).status).toBe(400);
@@ -104,7 +102,6 @@ describe("a browser stops being known when the member locks it out (D26, MEM-005
     pastCooldown();
     await requestReset(email, owner);
     const code = (await resetCodeFromLog(email))!;
-    expect(await inboxText(owner)).toContain(code);
 
     await resetWith(email, code, new CookieJar());
     expect(await Device.countDocuments()).toBe(0);
@@ -145,8 +142,6 @@ describe("a browser stops being known when the member locks it out (D26, MEM-005
     expect(await Device.countDocuments()).toBe(1);
     expect((await resetWith(email, waiting, thief)).status).toBe(400);
     expect(await meStatus(owner)).toBe(200);
-    // Nor does it learn about the alert that followed.
-    expect(await inboxText(thief)).not.toContain("A session was ended");
     vi.useRealTimers();
     await tryToTakeItBack(thief, email);
   });
@@ -181,11 +176,10 @@ describe("a browser stops being known when the member locks it out (D26, MEM-005
 
   it("a code request that was still running while the member signed out other devices gives a dead code", async () => {
     const { owner, thief, email } = await stolenPassword();
-    const isKnown = deviceService.isKnown.bind(deviceService);
-    vi.spyOn(deviceService, "isKnown").mockImplementationOnce(async (...args) => {
-      const known = await isKnown(...args);
+    const setPasswordReset = memberService.setPasswordReset.bind(memberService);
+    vi.spyOn(memberService, "setPasswordReset").mockImplementationOnce(async (...args) => {
+      await setPasswordReset(...args);
       await signOutOthers(owner);
-      return known;
     });
     await requestReset(email, thief);
     expect((await resetWith(email, (await resetCodeFromLog(email))!, thief)).status).toBe(400);

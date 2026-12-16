@@ -1,21 +1,17 @@
 import mongoose from "mongoose";
 import config from "../config";
+import { emailService } from "../email/service";
 import { SessionSubjectType } from "../session/enum";
-import { email } from "../utils/email";
+import { utils } from "../utils";
 import { ALERT_TEXT } from "./constant";
 import Notification from "./entity";
 import { NotificationKind } from "./enum";
 import { AlertDetails, INotificationDto } from "./interface";
 
 class NotificationService {
-  // One in-app alert and one email log entry. `inboxTokenHash` is null
-  // unless the browser asking is a known device of this member (D26).
-  async alertMember(
-    member: { id: string; email: string },
-    kind: NotificationKind,
-    details: AlertDetails,
-    inboxTokenHash: string | null,
-  ) {
+  // One alert on the Security page, and the same by email once the answer
+  // is on its way: a slow or failing email never holds up what was done.
+  async alertMember(member: { id: string; email: string }, kind: NotificationKind, details: AlertDetails) {
     const { title, body } = ALERT_TEXT[kind](details);
     await Notification.create({
       subjectType: SessionSubjectType.Member,
@@ -25,14 +21,13 @@ class NotificationService {
       body,
       createdAt: new Date(),
     });
-    await email.sendSecurityAlert(member.email, title, body, inboxTokenHash);
+    await utils.afterResponse(async () => void (await emailService.sendSecurityAlert(member.email, title, body)));
   }
 
-  // Staff have no alerts page yet, and their emails never go to a demo
-  // inbox: the email log only.
+  // Staff have no alerts page yet: the email only.
   async alertStaff(staff: { email: string }, kind: NotificationKind, details: AlertDetails) {
     const { title, body } = ALERT_TEXT[kind](details);
-    await email.sendSecurityAlert(staff.email, title, body, null);
+    await emailService.sendSecurityAlert(staff.email, title, body);
   }
 
   async listForMember(memberId: string): Promise<INotificationDto[]> {

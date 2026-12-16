@@ -19,7 +19,7 @@ async function handler(req: NextRequest) {
 
   await connectDB();
 
-  return authController.signUp(validation.value, req);
+  return authController.signUp(validation.value);
 }
 
 export const POST = utils.withErrorHandling(handler);

@@ -23,7 +23,7 @@ async function handler(req: NextRequest) {
 
   await connectDB();
 
-  return authController.forgotPassword(validation.value, req);
+  return authController.forgotPassword(validation.value);
 }
 
 export const POST = utils.withErrorHandling(handler);

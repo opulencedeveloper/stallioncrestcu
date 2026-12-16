@@ -26,7 +26,6 @@ export const headerContent = {
 
 export const footerContent = {
   links: [
-    { label: "Inbox", href: "/inbox" },
     { label: "Sign in", href: "/sign-in" },
     { label: "Open an account", href: "/sign-up" },
   ],

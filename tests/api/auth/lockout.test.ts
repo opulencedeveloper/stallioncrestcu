@@ -1,12 +1,12 @@
 import mongoose from "mongoose";
-import { EmailTemplate } from "@/lib/server/demo-inbox/enum";
+import { EmailTemplate } from "@/lib/server/email/enum";
 import { NotificationKind } from "@/lib/server/notification/enum";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as signIn } from "@/app/api/v1/auth/sign-in/route";
 import AuditLog from "@/lib/server/audit/entity";
 import { AuditAction } from "@/lib/server/audit/enum";
 import config from "@/lib/server/config";
-import EmailOutbox from "@/lib/server/demo-inbox/entity";
+import EmailOutbox from "@/lib/server/email/entity";
 import SignInLock from "@/lib/server/lockout/entity";
 import Notification from "@/lib/server/notification/entity";
 import Session from "@/lib/server/session/entity";

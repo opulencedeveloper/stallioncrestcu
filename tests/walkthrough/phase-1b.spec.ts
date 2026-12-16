@@ -1,13 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { WalkthroughStaff } from "../support/walkthrough-staff";
 import {
-  codeIn, cookieNames, expectAuthLayout, expectHome, focusStop, memberNav, pathOf, PASSWORD, readInbox, ready, requestsDuring, signOut, submitSignIn, visit,
+  cookieNames, expectAuthLayout, expectHome, focusStop, memberNav, pathOf, PASSWORD, ready, requestsDuring, signOut, submitSignIn, visit,
   type FocusStop, type Person,
 } from "./actions";
 import {
   answerTo, Authenticator, confirmSetup, enterCode, enterRecoveryCode, expectStaffHome, joinAs, recoveryCodes, requestReset, resetPassword, startTwoFactor, watchRecoveryCodes,
   submitReset, submitStaffSignIn,
 } from "./security-actions";
+import { codeSentTo, emailsTo, expectCodeNowhere } from "./mailbox";
 import { settle, Walkthrough } from "./support";
 
 // Phase 1B browser walkthrough (PROJECT_SPEC.md, architecture.md §10): the
@@ -21,8 +22,8 @@ import { settle, Walkthrough } from "./support";
 // covered by the API tests.
 
 const S = {
-  reset: "Forgot password from sign-in in a known browser: code in the Inbox, reset, the old password fails, the new one works",
-  unknownBrowser: "The same reset request from a second, unknown browser shows the same page and nothing in its Inbox",
+  reset: "Forgot password from sign-in: code by email, reset, the old password fails, the new one works",
+  unknownBrowser: "The same reset request from a second, unknown browser shows the same page, and the code goes to the member's email only",
   wrongReset: "A wrong reset code shows the generic message",
   mfaOn: "Turn two-factor on with the key from the page, save the recovery codes, sign out",
   mfaCode: "Sign in with a code: a wrong code shows an error, pasting a code works",
@@ -43,7 +44,7 @@ const S = {
 const SIGN_IN_FAILURE = "Email or password is incorrect.";
 const RESET_FAILURE = "That code is incorrect or has expired. Check it, or request a new code.";
 const RESET_SENTENCE =
-  "If this email belongs to a member, we sent a code. No real email is sent: the code appears in the Inbox only in a browser that has signed in to that account before.";
+  "If this email belongs to a member, we sent it a 6-digit code.";
 const NEW_PASSWORD = "quiet orchard compass 58";
 const WRONG_PASSWORD = "not the right password";
 const ROLE_LABELS = { teller: "Teller", support: "Support", compliance_admin: "Compliance admin" };
@@ -100,10 +101,9 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
         knownPage = await requestReset(known, casey.email);
         await expect(known.getByTestId("forgot-sent")).toHaveText(RESET_SENTENCE);
         await w.design(known, "request sent");
-        await known.locator("main").getByRole("link", { name: "Open the Inbox" }).click();
-        const code = codeIn((await readInbox(known))[0]);
-        await w.design(known, "with a reset code");
-        await known.getByRole("link", { name: "Back to password reset" }).click();
+        const code = await codeSentTo(casey.email, "password_reset_code", requestedAt);
+        await expectCodeNowhere(known, code);
+        await known.locator("main").getByRole("link", { name: "Enter the code" }).click();
         await expect(known).toHaveURL(/\/reset-password$/);
         await ready(known);
         await expectAuthLayout(known, viewport);
@@ -127,30 +127,19 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
     );
 
     await w.step(S.unknownBrowser, async () => {
-      await visit(known, "/inbox");
-      const before = await readInbox(known);
       // Past the cooldown, so this request really does send a code.
       await known.waitForTimeout(Math.max(0, requestedAt + 61_000 - Date.now()));
       await visit(unknown, "/forgot-password");
+      const askedAt = Date.now();
       expect(await requestReset(unknown, casey.email)).toBe(knownPage);
-      await unknown.locator("main").getByRole("link", { name: "Open the Inbox" }).click();
-      await expect(unknown.locator("main [aria-busy=false]")).toBeVisible();
-      await expect(unknown.getByTestId("demo-inbox-message")).toHaveCount(0);
-      await expect(unknown.locator("main")).toContainText("No messages yet.");
-      // Still nothing a little later, and nothing in the known browser.
-      await unknown.waitForTimeout(2000);
-      await unknown.getByRole("button", { name: "Refresh" }).click();
-      await settle(unknown);
-      await expect(unknown.getByTestId("demo-inbox-message")).toHaveCount(0);
-      await known.getByRole("button", { name: "Refresh" }).click();
-      await settle(known);
-      expect((await readInbox(known)).length).toBe(before.length);
+      const code = await codeSentTo(casey.email, "password_reset_code", askedAt);
+      await expectCodeNowhere(unknown, code);
     });
 
     await w.step(
       S.wrongReset,
       async () => {
-        await unknown.getByRole("link", { name: "Back to password reset" }).click();
+        await unknown.locator("main").getByRole("link", { name: "Enter the code" }).click();
         expect((await submitReset(unknown, "000000", PASSWORD)).status()).toBe(400);
         await expect(unknown.getByTestId("reset-error")).toHaveText(RESET_FAILURE);
         await w.design(unknown, "wrong code");
@@ -431,12 +420,8 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
         await w.design(first, "two sessions, one alert");
         await first.getByRole("button", { name: "Mark all as read" }).click();
         await expect(alert).toHaveAttribute("data-read", "true");
-        // The new browser isn't told about itself in its Inbox.
-        await visit(second, "/inbox");
-        await expect(second.locator("main [aria-busy=false]")).toBeVisible();
-        await expect(second.getByTestId("demo-inbox-message")).toHaveCount(0);
-        await visit(second, "/dashboard");
-        await expectHome(second, ellis);
+        // The member also gets it by email.
+        await expect.poll(async () => (await emailsTo(ellis.email))[0].subject).toMatch(/^New sign-in from Chrome/);
 
         await first.getByRole("button", { name: "Sign out and forget other browsers" }).click();
         await expect(first.getByTestId("sessions-notice")).toHaveText("Other browsers were signed out and forgotten. The next time one signs in, it counts as new.");

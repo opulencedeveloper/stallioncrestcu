@@ -5,8 +5,9 @@ import { parseCsv } from "../support/csv";
 import type { WalkthroughHistory } from "../support/walkthrough-history";
 import { applyFilters, clearFilters, downloadCsv, openAccount, openAccounts, openFilters, rowsOn } from "./account-actions";
 import {
-  codeIn, expectBalances, expectHome, fillSignUp, focusStop, memberNav, PASSWORD, pathOf, ready, requestsDuring, signOut, submitSignIn, submitSignUp, visit, type FocusStop, type Person,
+  expectBalances, expectHome, fillSignUp, focusStop, memberNav, PASSWORD, pathOf, ready, requestsDuring, signOut, submitSignIn, submitSignUp, visit, type FocusStop, type Person,
 } from "./actions";
+import { codeSentTo, expectCodeNowhere } from "./mailbox";
 import { joinAs, requestReset } from "./security-actions";
 import { settle, Walkthrough } from "./support";
 import {
@@ -615,17 +616,15 @@ test("phase 3 walkthrough", async ({ browser }, info) => {
         await visit(thief, "/forgot-password");
         const askedAt = Date.now();
         await requestReset(thief, taylor.email);
-        const resetCodes = async (tab: Page) => {
-          await visit(tab, "/inbox");
-          await expect(tab.locator("main [aria-busy=false]")).toBeVisible();
-          return (await tab.getByTestId("demo-inbox-text").allInnerTexts()).filter((text) => /code is \d{6}/.test(text) && /password/i.test(text)).map(codeIn);
-        };
-        expect(await resetCodes(thief)).toEqual([]);
-        // The member's own browser still gets one (a code a minute at most).
+        // The code goes to the member's email; the page that asked shows none.
+        await expectCodeNowhere(thief, await codeSentTo(taylor.email, "password_reset_code", askedAt));
+        // Asked for in the member's own browser it's the same (a code a minute
+        // at most).
         await member.waitForTimeout(Math.max(0, askedAt + 61_000 - Date.now()));
         await visit(member, "/forgot-password");
+        const askedAgainAt = Date.now();
         await requestReset(member, taylor.email);
-        expect(await resetCodes(member)).toHaveLength(1);
+        await expectCodeNowhere(member, await codeSentTo(taylor.email, "password_reset_code", askedAgainAt));
         // And that browser counts as new.
         await signIn(thief, taylor);
         await visit(member, "/security");
