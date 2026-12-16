@@ -9,12 +9,14 @@ import { JournalType } from "@/lib/server/ledger/enum";
 import Member from "@/lib/server/member/entity";
 import { P2pRecipient, RecipientConfirmation, Transfer, TransferUsage } from "@/lib/server/transfer/entity";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
+import { formatMoment } from "@/utils/date";
 import { call } from "../../support/http";
 import { entriesOf, moneyState } from "../../support/ledger";
 import { createMfaMember, signInWith } from "../../support/security";
-import { createPayer, find, freshRateLimits, pay, payMember, refusals, rowsOf, sendOwn, setBalance, standing } from "../../support/transfers";
+import { ageRecipient, createPayer, find, freshRateLimits, pay, payLongAgo, payMember, refusals, rowsOf, sendOwn, setBalance, standing } from "../../support/transfers";
 
 const NOT_FOUND = [404, { message: "error", description: "We couldn't find a member who can receive money with that email or Member number.", data: null }];
+const DAY_MS = 24 * 3600_000;
 const OVER = { reason: "confirmation_invalid", field: "recipient" };
 const withoutAudits = async () => ({ ...(await moneyState()), audits: 0, transfers: await Transfer.countDocuments() });
 
@@ -30,7 +32,7 @@ describe("finding who to pay (MOV-002, D42)", () => {
     for (const text of [riley.email, ` ${riley.email.toUpperCase()} `, riley.number, riley.number.toLowerCase(), riley.number.replace("-", ""), ` ${riley.number} `]) {
       const { status, body, found } = await find(who, text);
       expect(status, text).toBe(200);
-      expect(found).toEqual({ name: "Riley E.", confirmation: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/), isNewRecipient: true, leftTodayCents: 500000 });
+      expect(found).toEqual({ name: "Riley E.", confirmation: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/), newRecipient: { leftCents: 50000, endsAt: null }, leftTodayCents: 500000 });
       for (const secret of [riley.email, riley.number, riley.id, "Example", "••••"]) expect(JSON.stringify(body)).not.toContain(secret);
     }
   });
@@ -275,32 +277,76 @@ describe("paying another member (MOV-002)", () => {
 });
 
 describe("limits (MOV-003, D40)", () => {
-  it("$500.00 for the first transfer, then $2,500.00 each, to the cent", async () => {
+  it("$500.00 in all to someone new for 24 hours, then $2,500.00 each, to the cent", async () => {
     const jordan = await createPayer("Jordan", "Sample", { checking: 2_000_000 });
     const riley = await createPayer("Riley", "Example");
+    const RULE = "In the first 24 hours after your first transfer to someone, you can send them up to $500.00 in all.";
+    expect((await find(jordan, riley.email)).found.newRecipient).toEqual({ leftCents: 50000, endsAt: null });
     const first = await payMember(jordan, riley, 50001);
-    expect([first.status, first.body.description]).toEqual([422, "The first transfer to someone new can be up to $500.00. You have $5,000.00 left to send today."]);
-    expect(first.refused).toEqual({ reason: "over_first_transfer_limit", field: "amountCents", limitCents: 50000, leftTodayCents: 500000 });
-    // A refusal isn't a transfer: the next one is still the first.
-    expect((await payMember(jordan, riley, 50001)).refused.reason).toBe("over_first_transfer_limit");
-    expect((await payMember(jordan, riley, 50000)).status).toBe(201);
+    expect([first.status, first.body.description]).toEqual([422, `${RULE} You can send them $500.00 now.`]);
+    expect(first.refused).toEqual({ reason: "over_new_recipient_limit", field: "amountCents", limitCents: 50000, leftTodayCents: 500000, leftCents: 50000, endsAt: null });
+
+    // One cent first doesn't open the way for more (D47).
+    expect((await payMember(jordan, riley, 1)).status).toBe(201);
+    const endsAt = new Date((await P2pRecipient.findOne().lean())!.createdAt.getTime() + DAY_MS);
+    const next = await payMember(jordan, riley, 50000);
+    expect([next.status, next.body.description]).toEqual([422, `${RULE} You can send them $499.99 now. This limit ends on ${formatMoment(endsAt.toISOString())}.`]);
+    expect(next.refused).toEqual({ reason: "over_new_recipient_limit", field: "amountCents", limitCents: 50000, leftTodayCents: 499999, leftCents: 49999, endsAt: endsAt.toISOString() });
+    expect((await find(jordan, riley.email)).found.newRecipient).toEqual({ leftCents: 49999, endsAt: endsAt.toISOString() });
+    expect((await payMember(jordan, riley, 49999)).status).toBe(201);
+    expect((await payMember(jordan, riley, 1)).refused).toMatchObject({ reason: "over_new_recipient_limit", leftCents: 0 });
+
+    // The last moment of the 24 hours, and the one after them.
+    await ageRecipient(jordan, riley, DAY_MS - 60_000);
+    expect((await payMember(jordan, riley, 1)).refused.reason).toBe("over_new_recipient_limit");
+    await ageRecipient(jordan, riley, 60_000);
+    expect((await find(jordan, riley.email)).found.newRecipient).toBeNull();
     const over = await payMember(jordan, riley, 250001);
     expect([over.status, over.body.description]).toEqual([422, "You can send up to $2,500.00 to another member at a time. You have $4,500.00 left to send today."]);
     expect((await payMember(jordan, riley, 250000)).status).toBe(201);
+    // Only the first 24 hours are counted for this limit.
+    expect((await P2pRecipient.findOne().lean())!.firstDayCents).toBe(50000);
     // To someone else, or back, it is a first one again.
     const casey = await createPayer("Casey", "Other");
-    expect((await payMember(jordan, casey, 50001)).refused.reason).toBe("over_first_transfer_limit");
-    expect((await payMember(riley, jordan, 50001)).refused.reason).toBe("over_first_transfer_limit");
-    expect((await find(jordan, riley.email)).found.isNewRecipient).toBe(false);
+    expect((await payMember(jordan, casey, 50001)).refused.reason).toBe("over_new_recipient_limit");
+    expect((await payMember(riley, jordan, 50001)).refused.reason).toBe("over_new_recipient_limit");
+  });
+
+  it("names the smaller of the two amounts when the day's limit leaves less", async () => {
+    const jordan = await createPayer("Jordan", "Sample", { checking: 2_000_000 });
+    const [riley, casey] = [await createPayer("Riley", "Example"), await createPayer("Casey", "Other")];
+    await payLongAgo(jordan, riley);
+    await payMember(jordan, riley, 250000);
+    await payMember(jordan, riley, 220000);
+    const over = await payMember(jordan, casey, 50001);
+    expect(over.body.description).toContain("You can send them $299.99 now.");
+    expect(over.refused).toMatchObject({ leftTodayCents: 29999, leftCents: 29999 });
+  });
+
+  it("someone first paid before this rule counts from the time of their first transfer", async () => {
+    const jordan = await createPayer("Jordan", "Sample", { checking: 2_000_000 });
+    const riley = await createPayer("Riley", "Example");
+    await payMember(jordan, riley, 30000);
+    // A record as Phase 3 wrote it, without a total.
+    await P2pRecipient.collection.updateMany({}, { $unset: { firstDayCents: "" } });
+    expect((await payMember(jordan, riley, 20001)).refused).toMatchObject({ reason: "over_new_recipient_limit", leftCents: 20000 });
+    expect((await find(jordan, riley.email)).found.newRecipient).toMatchObject({ leftCents: 20000 });
+    expect((await payMember(jordan, riley, 5000)).status).toBe(201);
+    expect((await P2pRecipient.findOne().lean())!.firstDayCents).toBe(35000);
+    await P2pRecipient.collection.updateMany({}, { $unset: { firstDayCents: "" } });
+    await ageRecipient(jordan, riley, DAY_MS);
+    expect((await payMember(jordan, riley, 250000)).status).toBe(201);
   });
 
   it("$5,000.00 a day per member, to the cent, over both accounts and every recipient; own transfers don't count", async () => {
     const jordan = await createPayer("Jordan", "Sample", { checking: 2_000_000, savings: 2_000_000 });
     const [riley, casey] = [await createPayer("Riley", "Example"), await createPayer("Casey", "Other")];
-    for (const [to, cents, from] of [[riley, 50000, jordan.checking], [casey, 50000, jordan.savings], [riley, 250000, jordan.savings]] as const) {
+    await payLongAgo(jordan, riley, 50000);
+    for (const [to, cents, from] of [[casey, 50000, jordan.savings], [riley, 250000, jordan.savings]] as const) {
       expect((await payMember(jordan, to, cents, { from: from.publicId })).status).toBe(201);
     }
     expect((await sendOwn(jordan, 1_000_000)).status).toBe(201);
+    await ageRecipient(jordan, casey, DAY_MS);
     expect((await find(jordan, casey.email)).found.leftTodayCents).toBe(150000);
     const over = await payMember(jordan, casey, 150001);
     expect([over.status, over.body.description]).toEqual([422, "You can send up to $5,000.00 a day to other members. You have $1,500.00 left to send today."]);
@@ -323,7 +369,8 @@ describe("limits (MOV-003, D40)", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date(lastSecond).getTime() - 5 * 60_000 });
     const jordan = await createPayer("Jordan", "Sample", { checking: 2_000_000 });
     const riley = await createPayer("Riley", "Example");
-    for (const cents of [50000, 250000, 200000]) expect((await payMember(jordan, riley, cents)).status).toBe(201);
+    await payLongAgo(jordan, riley, 50000);
+    for (const cents of [250000, 200000]) expect((await payMember(jordan, riley, cents)).status).toBe(201);
     at(lastSecond);
     expect((await payMember(jordan, riley, 1)).refused.reason).toBe("over_daily_limit");
     at(midnight);
@@ -344,7 +391,7 @@ describe("limits (MOV-003, D40)", () => {
     const jordan = await createPayer("Jordan", "Sample");
     const riley = await createPayer("Riley", "Example");
     await setBalance(jordan.checking.id, 1);
-    expect((await payMember(jordan, riley, 50001)).refused.reason).toBe("over_first_transfer_limit");
+    expect((await payMember(jordan, riley, 50001)).refused.reason).toBe("over_new_recipient_limit");
     expect((await payMember(jordan, riley, 50000)).refused.reason).toBe("insufficient_funds");
   });
 });

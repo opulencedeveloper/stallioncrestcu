@@ -15,6 +15,9 @@ export interface WalkthroughHistory {
   riley: PastMember;
   casey: PastMember;
   morgan: PastMember;
+  // Someone Jordan first paid last month, so only the usual limits apply.
+  avery: PastMember;
+  paidBefore: { date: string; amountCents: number };
 }
 
 const monthsAgo = (count: number) => {
@@ -62,6 +65,8 @@ export function createWalkthroughHistory(): string {
     riley: { ...person("Riley"), openedOn, deposits: { checking: 3_217_43, savings: 4_104_07 }, transfers: [] },
     casey: { ...person("Casey"), openedOn, deposits: { checking: 1_718_29, savings: 2_645_91 }, transfers: [] },
     morgan: { ...person("Morgan"), openedOn, deposits: { checking: 100_00, savings: 300_00 }, transfers: [] },
+    avery: { ...person("Avery"), openedOn, deposits: { checking: 2_611_38, savings: 1_377_52 }, transfers: [] },
+    paidBefore: { date: openedOn, amountCents: 12_00 },
   };
   const json = JSON.stringify(history);
   execFileSync("npm", ["run", "--silent", "db:walkthrough-history"], { stdio: "inherit", env: { ...process.env, WALKTHROUGH_HISTORY: json } });

@@ -48,8 +48,8 @@ export function checkForm(kind: TransferKind, form: TransferForm): TransferError
 }
 
 // The limits that depend on the recipient and the day.
-export function checkRecipientLimits(amountCents: number, { isNewRecipient, leftTodayCents }: Recipient): string | null {
-  if (isNewRecipient && amountCents > TRANSFER_LIMITS[TransferKind.P2p].firstTransferCents) return t.errors.firstLimit(leftTodayCents);
+export function checkRecipientLimits(amountCents: number, { newRecipient, leftTodayCents }: Recipient): string | null {
+  if (newRecipient && amountCents > newRecipient.leftCents) return t.errors.newRecipientLimit(Math.min(newRecipient.leftCents, leftTodayCents), newRecipient.endsAt);
   return amountCents > leftTodayCents ? t.errors.dayLimit(leftTodayCents) : null;
 }
 

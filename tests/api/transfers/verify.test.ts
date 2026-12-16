@@ -61,6 +61,15 @@ const MISTAKES: Record<string, { plant: () => Promise<unknown>; says: () => stri
   "a day's wrong count": { plant: () => raw("transfer_usage").updateOne({}, { $set: { count: 9 } }), says: () => "12000 cents in 9, the transfers add up to 12000 in 2" },
   "a day's usage that is missing": { plant: () => raw("transfer_usage").deleteOne({}), says: () => "no record for 12000 cents sent" },
   "a day's usage without transfers": { plant: () => raw("transfer_usage").insertOne({ memberId: oid(riley.id), kind: "p2p", date: "2026-01-01", sentCents: 5, count: 1 }), says: () => "Limit usage on 2026-01-01: 5 cents in 1, the transfers add up to 0 in 0" },
+  "a wrong total for the first 24 hours": { plant: () => raw("p2p_recipients").updateOne({}, { $set: { firstDayCents: 1 } }), says: () => "The first 24 hours to a new recipient: 1 cents, the transfers add up to 12000" },
+  "first 24 hours that start at another time": {
+    plant: () => raw("p2p_recipients").updateOne({}, [{ $set: { createdAt: { $subtract: ["$createdAt", 3600_000] } } }]),
+    says: () => "The first 24 hours to a new recipient don't start at the first transfer",
+  },
+  "a first transfer that isn't the first": {
+    plant: async () => raw("p2p_recipients").updateOne({}, { $set: { firstTransferId: (await transferNamed(covered))._id } }),
+    says: () => "The first 24 hours to a new recipient don't start at the first transfer",
+  },
   "a recipient still counted as new": { plant: () => raw("p2p_recipients").deleteOne({}), says: () => "1 recipient(s) were sent money and still count as new" },
   "a recipient counted as known without a transfer": { plant: () => raw("p2p_recipients").insertOne({ memberId: oid(riley.id), recipientMemberId: oid(jordan.id) }), says: () => "A recipient counts as known without a transfer to them" },
 };

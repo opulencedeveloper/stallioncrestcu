@@ -1,4 +1,5 @@
 import { ClientSession, Types } from "mongoose";
+import { formatMoment } from "../../../utils/date";
 import { formatCents } from "../../../utils/money";
 import { AccountStatus, AccountType } from "../account/enum";
 import { AccountDocument } from "../account/interface";
@@ -21,7 +22,7 @@ import { MEMBER_ROLE } from "../utils/auth";
 import { P2pRecipient, RecipientConfirmation, Transfer, TransferUsage } from "./entity";
 import { TransferKind, TransferRefusal, TransferStatus } from "./enum";
 import { TransferRefused } from "./error";
-import { IInternalTransferBody, IP2pTransferBody, IRecipientDto, ITransfer, ITransferContext, ITransferDto } from "./interface";
+import { IInternalTransferBody, INewRecipientDto, IP2pRecipient, IP2pTransferBody, IRecipientDto, ITransfer, ITransferContext, ITransferDto } from "./interface";
 
 const MEMO = {
   [TransferKind.Internal]: "Transfer between own accounts",
@@ -43,6 +44,8 @@ interface Plan {
   recipient?: MemberDocument;
 }
 
+type KnownRecipient = IP2pRecipient & { _id: Types.ObjectId };
+
 // How the first answer to a key is built, now or from the transfer later.
 type Answer = (transfer: ITransferDto) => IStoredAnswer;
 
@@ -54,7 +57,7 @@ class TransferService {
   }
 
   public async sendToMember(body: IP2pTransferBody, context: ITransferContext, answer: Answer) {
-    return this.send(TransferKind.P2p, body, context, answer, (session, date) => this.planP2p(body, context, date, session));
+    return this.send(TransferKind.P2p, body, context, answer, (session, now) => this.planP2p(body, context, now, session));
   }
 
   // Who can be paid under this email or Member number. "own" is the member
@@ -65,10 +68,9 @@ class TransferService {
     if (found?.id === memberId) return "own";
     const recipientId = found?.id ?? new Types.ObjectId().toString();
     const checking = await accountService.findOpenChecking(recipientId);
-    const [known, usage] = await Promise.all([
-      P2pRecipient.exists({ memberId, recipientMemberId: recipientId }),
-      this.usageOn(calendarDate.today(), memberId),
-    ]);
+    const now = new Date();
+    const [known, usage] = await Promise.all([this.recipientOf(memberId, recipientId), this.usageOn(calendarDate.of(now), memberId)]);
+    const newRecipient = await this.newRecipientLimit(known, now);
     const canReceive = found !== null && found.status === MemberStatus.Active && checking !== null;
     const token = utils.randomToken(32);
     await RecipientConfirmation.create({
@@ -81,7 +83,7 @@ class TransferService {
     return {
       name: memberService.maskedName(found),
       confirmation: token,
-      isNewRecipient: !known,
+      newRecipient,
       leftTodayCents: Math.max(0, config.transfers.p2p.perDayCents - (usage?.sentCents ?? 0)),
     };
   }
@@ -105,16 +107,16 @@ class TransferService {
     body: IInternalTransferBody | IP2pTransferBody,
     context: ITransferContext,
     answer: Answer,
-    plan: (session: ClientSession, date: string) => Promise<Plan>,
+    plan: (session: ClientSession, now: Date) => Promise<Plan>,
   ): Promise<IStoredAnswer> {
     const requestHash = idempotencyService.requestHash(kind, body);
     return ledgerService.transaction(async (session) => {
       const earlier = await this.earlierAnswer(context, requestHash, answer, session);
       if (earlier) return earlier;
-      // One date for the limits and the postings, also at midnight. Taken
+      // One time for the limits and the postings, also at midnight. Taken
       // after the first read, so no later date can be in this snapshot.
-      const date = calendarDate.today();
-      return this.post(await plan(session, date), date, context, requestHash, answer, session);
+      const now = new Date();
+      return this.post(await plan(session, now), now, context, requestHash, answer, session);
     });
   }
 
@@ -149,7 +151,7 @@ class TransferService {
     return { kind: TransferKind.Internal, from, to, amountCents, fromText: `To ${this.nameOf(to)}`, toText: `From ${this.nameOf(from)}` };
   }
 
-  private async planP2p({ fromAccountId, confirmation, amountCents, note }: IP2pTransferBody, { memberId }: ITransferContext, date: string, session: ClientSession): Promise<Plan> {
+  private async planP2p({ fromAccountId, confirmation, amountCents, note }: IP2pTransferBody, { memberId }: ITransferContext, now: Date, session: ClientSession): Promise<Plan> {
     const [from] = await this.ownAccounts(memberId, [fromAccountId], session);
     const confirmed = await RecipientConfirmation.findOne({ tokenHash: utils.sha256(confirmation) }, null, { session }).lean();
     if (!confirmed?.recipientMemberId || String(confirmed.memberId) !== memberId || confirmed.expiresAt.getTime() <= Date.now()) {
@@ -164,7 +166,7 @@ class TransferService {
     if (!sender || !recipient || !to || recipientId === memberId) {
       throw new TransferRefused(TransferRefusal.RecipientUnavailable, 409, CONFIRMATION_OVER, { field: "recipient" });
     }
-    await this.checkLimits(memberId, recipientId, amountCents, date, session);
+    await this.checkLimits(memberId, recipientId, amountCents, now, session);
     const withNote = (text: string) => (note ? `${text} · ${note}` : text);
     return {
       kind: TransferKind.P2p,
@@ -178,9 +180,9 @@ class TransferService {
     };
   }
 
-  private async checkLimits(memberId: string, recipientMemberId: string, amountCents: number, date: string, session: ClientSession) {
-    const { perTransferCents, perDayCents, firstTransferCents } = config.transfers.p2p;
-    const usage = await this.usageOn(date, memberId, session);
+  private async checkLimits(memberId: string, recipientMemberId: string, amountCents: number, now: Date, session: ClientSession) {
+    const { perTransferCents, perDayCents, newRecipientCents } = config.transfers.p2p;
+    const usage = await this.usageOn(calendarDate.of(now), memberId, session);
     const leftTodayCents = Math.max(0, perDayCents - (usage?.sentCents ?? 0));
     const left = `You have ${formatCents(leftTodayCents)} left to send today.`;
     const refuse = (reason: TransferRefusal, limitCents: number, message: string) =>
@@ -188,16 +190,25 @@ class TransferService {
     if (amountCents > perTransferCents) {
       throw refuse(TransferRefusal.OverTransferLimit, perTransferCents, `You can send up to ${formatCents(perTransferCents)} to another member at a time.`);
     }
-    if (amountCents > firstTransferCents && !(await P2pRecipient.exists({ memberId, recipientMemberId }).session(session))) {
-      throw refuse(TransferRefusal.OverFirstTransferLimit, firstTransferCents, `The first transfer to someone new can be up to ${formatCents(firstTransferCents)}.`);
+    const newRecipient = await this.newRecipientLimit(await this.recipientOf(memberId, recipientMemberId, session), now, session);
+    if (newRecipient && amountCents > newRecipient.leftCents) {
+      const leftCents = Math.min(newRecipient.leftCents, leftTodayCents);
+      const { endsAt } = newRecipient;
+      throw new TransferRefused(
+        TransferRefusal.OverNewRecipientLimit,
+        422,
+        `In the first 24 hours after your first transfer to someone, you can send them up to ${formatCents(newRecipientCents)} in all. You can send them ${formatCents(leftCents)} now.${endsAt ? ` This limit ends on ${formatMoment(endsAt)}.` : ""}`,
+        { field: "amountCents", limitCents: newRecipientCents, leftTodayCents, leftCents, endsAt },
+      );
     }
     if (amountCents > leftTodayCents) {
       throw refuse(TransferRefusal.OverDailyLimit, perDayCents, `You can send up to ${formatCents(perDayCents)} a day to other members.`);
     }
   }
 
-  private async post(plan: Plan, effectiveDate: string, { memberId, sessionId, key }: ITransferContext, requestHash: string, answer: Answer, session: ClientSession) {
+  private async post(plan: Plan, now: Date, { memberId, sessionId, key }: ITransferContext, requestHash: string, answer: Answer, session: ClientSession) {
     const { kind, from, to, amountCents, note, recipient } = plan;
+    const effectiveDate = calendarDate.of(now);
     const own = await accountService.listForMember(memberId, session);
     this.checkOpen(from, "fromAccountId");
     const savings = own.find((account) => account.type === AccountType.Savings);
@@ -229,7 +240,7 @@ class TransferService {
     ]);
     journalIds.push(main._id);
 
-    if (recipient) await this.countTowardsLimits(memberId, recipient.id, transferId, amountCents, effectiveDate, session);
+    if (recipient) await this.countTowardsLimits(memberId, recipient.id, transferId, amountCents, now, session);
     const [transfer] = await onDuplicateRetry("This key was used a moment ago", () =>
       Transfer.create(
         [
@@ -249,6 +260,7 @@ class TransferService {
             journalIds,
             idempotencyKey: key,
             requestHash,
+            createdAt: now,
           },
         ],
         { session },
@@ -286,7 +298,8 @@ class TransferService {
 
   // Both records make a transfer that ran at the same time start over on
   // the new numbers (D40).
-  private async countTowardsLimits(memberId: string, recipientMemberId: string, transferId: Types.ObjectId, amountCents: number, date: string, session: ClientSession) {
+  private async countTowardsLimits(memberId: string, recipientMemberId: string, transferId: Types.ObjectId, amountCents: number, now: Date, session: ClientSession) {
+    const date = calendarDate.of(now);
     const usage = await this.usageOn(date, memberId, session);
     await onDuplicateRetry("Another transfer counted towards the limit first", async () => {
       if (!usage) {
@@ -295,10 +308,40 @@ class TransferService {
         const { modifiedCount } = await TransferUsage.updateOne({ _id: usage._id, sentCents: usage.sentCents }, { $inc: { sentCents: amountCents, count: 1 } }, { session });
         if (modifiedCount !== 1) throw new Error("The day's usage changed inside its own transaction");
       }
-      if (!(await P2pRecipient.exists({ memberId, recipientMemberId }).session(session))) {
-        await P2pRecipient.create([{ memberId, recipientMemberId, firstTransferId: transferId }], { session });
+      const known = await this.recipientOf(memberId, recipientMemberId, session);
+      if (!known) {
+        await P2pRecipient.create([{ memberId, recipientMemberId, firstTransferId: transferId, firstDayCents: amountCents, createdAt: now }], { session });
+      } else if (now.getTime() < this.newRecipientUntil(known)) {
+        const firstDayCents = (await this.firstDayCents(known, session)) + amountCents;
+        await P2pRecipient.updateOne({ _id: known._id }, { $set: { firstDayCents } }, { session });
       }
     });
+  }
+
+  // How much may still go to someone new (D47), or null when the first 24
+  // hours are over.
+  private async newRecipientLimit(known: KnownRecipient | null, now: Date, session?: ClientSession): Promise<INewRecipientDto | null> {
+    const { newRecipientCents } = config.transfers.p2p;
+    if (!known) return { leftCents: newRecipientCents, endsAt: null };
+    const until = this.newRecipientUntil(known);
+    if (now.getTime() >= until) return null;
+    return { leftCents: Math.max(0, newRecipientCents - (await this.firstDayCents(known, session))), endsAt: new Date(until).toISOString() };
+  }
+
+  private newRecipientUntil({ createdAt }: KnownRecipient) {
+    return createdAt.getTime() + config.transfers.p2p.newRecipientMs;
+  }
+
+  // A record from before D47 has no total: its transfers do.
+  private async firstDayCents(known: KnownRecipient, session?: ClientSession) {
+    if (known.firstDayCents !== undefined) return known.firstDayCents;
+    const { memberId, recipientMemberId } = known;
+    const sent = await Transfer.find({ memberId, recipientMemberId }, { amountCents: 1, createdAt: 1 }, { session }).lean();
+    return sent.filter(({ createdAt }) => createdAt.getTime() < this.newRecipientUntil(known)).reduce((sum, { amountCents }) => sum + amountCents, 0);
+  }
+
+  private recipientOf(memberId: string, recipientMemberId: string, session?: ClientSession): Promise<KnownRecipient | null> {
+    return P2pRecipient.findOne({ memberId, recipientMemberId }, null, { session }).lean();
   }
 
   private usageOn(date: string, memberId: string, session?: ClientSession) {

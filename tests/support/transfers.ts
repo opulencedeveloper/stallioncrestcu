@@ -13,6 +13,7 @@ import { EntrySide, JournalType } from "@/lib/server/ledger/enum";
 import { ledgerService } from "@/lib/server/ledger/service";
 import { memberService } from "@/lib/server/member/service";
 import RateLimit from "@/lib/server/rate-limit/entity";
+import { P2pRecipient, Transfer } from "@/lib/server/transfer/entity";
 import type { IRecipientDto, ITransferDto } from "@/lib/server/transfer/interface";
 import { account, accountsOf, funding, newKey } from "./ledger";
 import { call, CookieJar, type CallOptions } from "./http";
@@ -94,6 +95,22 @@ export async function find(who: Payer, recipient: unknown, extra: Partial<CallOp
 export async function payMember(who: Payer, recipient: Payer, amountCents: number, extra: Parameters<typeof pay>[3] = {}) {
   const { found } = await find(who, recipient.email);
   return pay(who, found.confirmation, amountCents, extra);
+}
+
+// As if everything these two sent to each other happened that long ago, so
+// the limit for someone new (D47) ended or is about to.
+export async function ageRecipient(who: Payer, recipient: Payer, ms: number) {
+  const back = [{ $set: { createdAt: { $subtract: ["$createdAt", ms] } } }];
+  const pair = { memberId: who.checking.memberId, recipientMemberId: recipient.checking.memberId };
+  await P2pRecipient.collection.updateMany(pair, back);
+  await Transfer.collection.updateMany(pair, back);
+}
+
+// Someone this member first paid more than a day ago: `firstCents`, then.
+export async function payLongAgo(who: Payer, recipient: Payer, firstCents = 1, extra: Parameters<typeof pay>[3] = {}) {
+  const first = await payMember(who, recipient, firstCents, extra);
+  if (first.status !== 201) throw new Error(`The first transfer was refused: ${first.refused?.reason}`);
+  await ageRecipient(who, recipient, 25 * 3600_000);
 }
 
 export const protect = (who: Payer, enabled: unknown = true, { id = who.checking.publicId!, ...extra }: Partial<CallOptions> & { id?: string } = {}) =>

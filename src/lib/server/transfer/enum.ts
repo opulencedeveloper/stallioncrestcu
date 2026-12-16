@@ -22,7 +22,7 @@ export enum TransferRefusal {
   ConfirmationInvalid = "confirmation_invalid",
   RecipientUnavailable = "recipient_unavailable",
   OverTransferLimit = "over_transfer_limit",
-  OverFirstTransferLimit = "over_first_transfer_limit",
+  OverNewRecipientLimit = "over_new_recipient_limit",
   OverDailyLimit = "over_daily_limit",
   InsufficientFunds = "insufficient_funds",
 }

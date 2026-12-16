@@ -1,4 +1,5 @@
 import { ClientSession } from "mongoose";
+import config from "../config";
 import { AccountKind, AccountType } from "../account/enum";
 import { IAccount } from "../account/interface";
 import { AuditAction } from "../audit/enum";
@@ -24,6 +25,15 @@ interface Move {
   amountCents: number;
 }
 
+interface SentBefore {
+  id: string;
+  at: number;
+  amountCents: number;
+}
+
+// Phase 3 let the database set the time of the two records one after the
+// other, within the same transaction.
+const SAME_WRITE_MS = 60_000;
 const TRANSFER_TYPES = [JournalType.InternalTransfer, JournalType.P2pTransfer, JournalType.OverdraftProtection];
 
 // The part of ledger:verify about transfers (architecture.md §4 rule 7):
@@ -40,7 +50,7 @@ class TransferVerifier {
 
     const claimed = new Set<string>();
     const usage = new Map<string, { sentCents: number; count: number }>();
-    const pairs = new Set<string>();
+    const pairs = new Map<string, SentBefore[]>();
     let transfers = 0;
     for await (const transfer of Transfer.find({}, null, { session }).lean().cursor()) {
       transfers += 1;
@@ -84,7 +94,8 @@ class TransferVerifier {
       const day = `${memberId} ${transfer.kind} ${transfer.effectiveDate}`;
       const used = usage.get(day) ?? { sentCents: 0, count: 0 };
       usage.set(day, { sentCents: used.sentCents + transfer.amountCents, count: used.count + 1 });
-      pairs.add(`${memberId} ${owner}`);
+      const pair = `${memberId} ${owner}`;
+      pairs.set(pair, [...(pairs.get(pair) ?? []), { id: String(transfer._id), at: transfer.createdAt.getTime(), amountCents: transfer.amountCents }]);
     }
 
     for (const [id, { reference, type }] of journals) {
@@ -109,9 +120,24 @@ class TransferVerifier {
     return records;
   }
 
-  private async checkRecipients(pairs: Set<string>, problems: string[], session: ClientSession) {
-    for await (const { memberId, recipientMemberId } of P2pRecipient.find({}, null, { session }).lean().cursor()) {
-      if (!pairs.delete(`${memberId} ${recipientMemberId}`)) problems.push("A recipient counts as known without a transfer to them");
+  // Also the total of the first 24 hours (D47), where a record has one: one
+  // from before that rule gets it with the next transfer in those hours.
+  private async checkRecipients(pairs: Map<string, SentBefore[]>, problems: string[], session: ClientSession) {
+    for await (const { memberId, recipientMemberId, firstTransferId, firstDayCents, createdAt } of P2pRecipient.find({}, null, { session }).lean().cursor()) {
+      const pair = `${memberId} ${recipientMemberId}`;
+      const sent = pairs.get(pair);
+      pairs.delete(pair);
+      if (!sent) {
+        problems.push("A recipient counts as known without a transfer to them");
+        continue;
+      }
+      const first = sent.reduce((earliest, transfer) => (transfer.at < earliest.at ? transfer : earliest));
+      if (first.id !== String(firstTransferId) || Math.abs(first.at - createdAt.getTime()) > SAME_WRITE_MS) {
+        problems.push("The first 24 hours to a new recipient don't start at the first transfer");
+      }
+      const end = createdAt.getTime() + config.transfers.p2p.newRecipientMs;
+      const total = sent.filter(({ at }) => at < end).reduce((sum, { amountCents }) => sum + amountCents, 0);
+      if (firstDayCents !== undefined && firstDayCents !== total) problems.push(`The first 24 hours to a new recipient: ${firstDayCents} cents, the transfers add up to ${total}`);
     }
     if (pairs.size) problems.push(`${pairs.size} recipient(s) were sent money and still count as new`);
   }

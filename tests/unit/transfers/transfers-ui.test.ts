@@ -25,8 +25,9 @@ const member = (form: object) => checkForm(TransferKind.P2p, { ...EMPTY_FORM, fr
 
 describe("the client's copies match the server's", () => {
   it("limits, note length, header and kinds", () => {
-    const { internal, p2p, maxNoteLength } = config.transfers;
+    const { internal, p2p: { newRecipientMs, ...p2p }, maxNoteLength } = config.transfers;
     expect(TRANSFER_LIMITS).toEqual({ internal, p2p });
+    expect(newRecipientMs).toBe(24 * 3600_000); // "24 hours" in the messages
     expect(MAX_NOTE_LENGTH).toBe(maxNoteLength);
     expect(IDEMPOTENCY_HEADER.toLowerCase()).toBe(config.idempotency.header.toLowerCase());
     expect(Object.values(TransferKind)).toEqual(Object.values(ServerKind));
@@ -79,11 +80,16 @@ describe("the form, before anything is sent", () => {
   });
 
   it("names the limit and what is left today", () => {
-    const someone = (isNewRecipient: boolean, leftTodayCents: number): Recipient => ({ name: "Riley E.", confirmation: "x", isNewRecipient, leftTodayCents });
-    expect(checkRecipientLimits(500_00, someone(true, 5_000_00))).toBeNull();
-    expect(checkRecipientLimits(500_01, someone(true, 5_000_00))).toBe("The first transfer to someone new can be up to $500.00. You have $5,000.00 left to send today.");
-    expect(checkRecipientLimits(500_01, someone(false, 5_000_00))).toBeNull();
-    expect(checkRecipientLimits(100_01, someone(false, 100_00))).toBe("You can send up to $5,000.00 a day to other members. You have $100.00 left to send today.");
+    const someone = (newRecipient: Recipient["newRecipient"], leftTodayCents: number): Recipient => ({ name: "Riley E.", confirmation: "x", newRecipient, leftTodayCents });
+    const rule = "In the first 24 hours after your first transfer to someone, you can send them up to $500.00 in all.";
+    expect(checkRecipientLimits(500_00, someone({ leftCents: 500_00, endsAt: null }, 5_000_00))).toBeNull();
+    expect(checkRecipientLimits(500_01, someone({ leftCents: 500_00, endsAt: null }, 5_000_00))).toBe(`${rule} You can send them $500.00 now.`);
+    // The end is shown in New York, up to the next whole minute.
+    const soon = { leftCents: 499_99, endsAt: "2026-12-17T20:04:00.001Z" };
+    expect(checkRecipientLimits(499_99, someone(soon, 4_999_99))).toBeNull();
+    expect(checkRecipientLimits(500_00, someone(soon, 4_999_99))).toBe(`${rule} You can send them $499.99 now. This limit ends on Dec 17, 2026, 3:05 PM ET.`);
+    expect(checkRecipientLimits(500_01, someone(null, 5_000_00))).toBeNull();
+    expect(checkRecipientLimits(100_01, someone(null, 100_00))).toBe("You can send up to $5,000.00 a day to other members. You have $100.00 left to send today.");
   });
 });
 
@@ -112,7 +118,7 @@ describe("money from savings on the review step (E10)", () => {
 describe("the review step", () => {
   const request: TransferRequest = {
     kind: TransferKind.P2p, details: "", key: "the-key", body: {}, from: account(AccountType.Checking, 5), to: null, isUnknown: false,
-    recipient: { name: "Riley E.", confirmation: "the-confirmation", isNewRecipient: false, leftTodayCents: 5 },
+    recipient: { name: "Riley E.", confirmation: "the-confirmation", newRecipient: null, leftTodayCents: 5 },
     amountCents: 12_50, overdraftCents: 3_00, note: '<b>Hi</b> https://example.com',
   };
   const render = (more: Partial<TransferRequest> = {}) =>

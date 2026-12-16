@@ -111,7 +111,13 @@ const config = {
   transfers: {
     internal: { perTransferCents: 25_000_00 },
     // Per member, not per account (D40).
-    p2p: { perTransferCents: 2_500_00, perDayCents: 5_000_00, firstTransferCents: 500_00 },
+    p2p: {
+      perTransferCents: 2_500_00,
+      perDayCents: 5_000_00,
+      // All transfers to someone new together, in the first 24 hours (D47).
+      newRecipientCents: 500_00,
+      newRecipientMs: 24 * 60 * MINUTE_MS,
+    },
     maxNoteLength: 100,
     // How long a found recipient can be paid without looking again (D43).
     confirmationMs: 15 * MINUTE_MS,

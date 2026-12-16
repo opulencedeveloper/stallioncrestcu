@@ -7,7 +7,7 @@ export class TransferRefused extends Error {
     public readonly reason: TransferRefusal,
     public readonly status: number,
     message: string,
-    public readonly details: { field?: string; availableCents?: number; limitCents?: number; leftTodayCents?: number } = {},
+    public readonly details: { field?: string; availableCents?: number; limitCents?: number; leftTodayCents?: number; leftCents?: number; endsAt?: string | null } = {},
   ) {
     super(message);
     this.name = "TransferRefused";

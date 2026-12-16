@@ -42,7 +42,19 @@ export interface IP2pRecipient {
   memberId: Types.ObjectId;
   recipientMemberId: Types.ObjectId;
   firstTransferId: Types.ObjectId;
+  // Sent in the 24 hours from createdAt (D47). Missing on a record from
+  // before that rule, until the next transfer in those hours: then the
+  // transfers themselves are added up.
+  firstDayCents?: number;
+  // The time of the first transfer.
   createdAt: Date;
+}
+
+// How much can still go to someone new, and until when that limit holds.
+// No end before the first transfer: it starts the 24 hours.
+export interface INewRecipientDto {
+  leftCents: number;
+  endsAt: string | null;
 }
 
 // Who a member found and may pay, for a short time (D43).
@@ -100,6 +112,7 @@ export interface ITransferDto {
 export interface IRecipientDto {
   name: string;
   confirmation: string;
-  isNewRecipient: boolean;
+  // Null once the first 24 hours are over (D47).
+  newRecipient: INewRecipientDto | null;
   leftTodayCents: number;
 }

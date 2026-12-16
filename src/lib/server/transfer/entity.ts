@@ -41,7 +41,7 @@ const transferUsageSchema = new Schema<ITransferUsage>(
 transferUsageSchema.index({ memberId: 1, kind: 1, date: 1 }, { unique: true });
 
 const p2pRecipientSchema = new Schema<IP2pRecipient>(
-  { memberId: id, recipientMemberId: id, firstTransferId: id },
+  { memberId: id, recipientMemberId: id, firstTransferId: id, firstDayCents: { ...cents, required: false } },
   { versionKey: false, timestamps: { createdAt: true, updatedAt: false }, collection: "p2p_recipients" },
 );
 p2pRecipientSchema.index({ memberId: 1, recipientMemberId: 1 }, { unique: true });

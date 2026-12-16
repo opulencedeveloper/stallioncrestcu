@@ -1,5 +1,6 @@
 import { MAX_NOTE_LENGTH, TRANSFER_LIMITS } from "@/constants/transfers";
 import { TransferKind } from "@/utils/enum";
+import { formatMoment } from "@/utils/date";
 import { formatCents } from "@/utils/money";
 
 const own = TRANSFER_LIMITS[TransferKind.Internal];
@@ -26,7 +27,7 @@ export const moveMoneyContent = {
   amount: "Amount in dollars",
   limits: {
     [TransferKind.Internal]: `Up to ${formatCents(own.perTransferCents)} at a time.`,
-    [TransferKind.P2p]: `Up to ${formatCents(member.perTransferCents)} at a time and ${formatCents(member.perDayCents)} a day. The first transfer to someone new: up to ${formatCents(member.firstTransferCents)}.`,
+    [TransferKind.P2p]: `Up to ${formatCents(member.perTransferCents)} at a time and ${formatCents(member.perDayCents)} a day. To someone new: up to ${formatCents(member.newRecipientCents)} in all in the first 24 hours.`,
   },
   note: "Note (optional)",
   noteHint: `Both of you see it. Up to ${MAX_NOTE_LENGTH} characters.`,
@@ -71,7 +72,9 @@ export const moveMoneyContent = {
     notEnoughWithSavings: (cents: number) => `You have ${formatCents(cents)} available in checking, and your savings can't cover the rest. Nothing moved.`,
     ownLimit: `You can move up to ${formatCents(own.perTransferCents)} between your accounts at a time.`,
     memberLimit: `You can send up to ${formatCents(member.perTransferCents)} to another member at a time.`,
-    firstLimit: (leftCents: number) => `The first transfer to someone new can be up to ${formatCents(member.firstTransferCents)}. ${left(leftCents)}`,
+    // The server's words (newRecipientLimit in transfer/service.ts).
+    newRecipientLimit: (leftCents: number, endsAt: string | null) =>
+      `In the first 24 hours after your first transfer to someone, you can send them up to ${formatCents(member.newRecipientCents)} in all. You can send them ${formatCents(leftCents)} now.${endsAt ? ` This limit ends on ${formatMoment(endsAt)}.` : ""}`,
     dayLimit: (leftCents: number) => `You can send up to ${formatCents(member.perDayCents)} a day to other members. ${left(leftCents)}`,
   },
 };

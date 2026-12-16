@@ -20,7 +20,8 @@ export interface Transfer {
 export interface Recipient {
   name: string;
   confirmation: string;
-  isNewRecipient: boolean;
+  // Null once the first 24 hours are over (D47). No end before the first transfer.
+  newRecipient: { leftCents: number; endsAt: string | null } | null;
   leftTodayCents: number;
 }
 

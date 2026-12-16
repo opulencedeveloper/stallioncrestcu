@@ -34,7 +34,7 @@ export default function TransferReview({ heading, request, isLoading, onSend, on
           [t.rows.date, formatToday()],
         ]}
       />
-      {recipient?.isNewRecipient && <Typography variant="body2" color="textSecondary">{t.firstTransfer}</Typography>}
+      {recipient?.newRecipient && !recipient.newRecipient.endsAt && <Typography variant="body2" color="textSecondary">{t.firstTransfer}</Typography>}
       <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
         <Button variant="contained" size="large" onClick={onSend} disabled={isLoading} data-testid="transfer-send">
           {isLoading ? t.sending : isUnknown ? t.tryAgain : t.send[kind]}

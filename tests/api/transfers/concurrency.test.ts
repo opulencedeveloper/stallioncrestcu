@@ -8,7 +8,7 @@ import { JournalType } from "@/lib/server/ledger/enum";
 import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import { P2pRecipient, Transfer, TransferUsage } from "@/lib/server/transfer/entity";
 import { account, moneyState } from "../../support/ledger";
-import { createPayer, find, freshRateLimits, hold, pay, payMember, protect, sendOwn, standing } from "../../support/transfers";
+import { createPayer, find, freshRateLimits, hold, pay, payLongAgo, protect, sendOwn, standing } from "../../support/transfers";
 
 const TIMEOUT = 120_000;
 const tally = (answers: { status: number; refused: { reason?: string } }[]) => {
@@ -75,8 +75,8 @@ describe("many transfers at once (LED-008, D40)", () => {
   it("from checking and savings at once, together over the daily limit: the limit holds", async () => {
     const jordan = await createPayer("Jordan", "Sample", { checking: 2_000_000, savings: 2_000_000 });
     const [riley, casey] = [await createPayer("Riley", "Example"), await createPayer("Casey", "Other")];
-    await payMember(jordan, riley, 50000);
-    await payMember(jordan, casey, 50000);
+    await payLongAgo(jordan, riley, 50000);
+    await payLongAgo(jordan, casey, 50000);
     const confirmations = [(await find(jordan, riley.email)).found.confirmation, (await find(jordan, casey.email)).found.confirmation];
     // $4,000.00 left today: two of these fit, from different accounts to different people.
     const answers = await Promise.all(
@@ -86,29 +86,31 @@ describe("many transfers at once (LED-008, D40)", () => {
     expect((await TransferUsage.findOne({ memberId: jordan.id }).lean())!).toMatchObject({ sentCents: 500000, count: 4 });
   }, TIMEOUT);
 
-  it("two first transfers at once to one new recipient: the second is judged as a later one", async () => {
+  it("many transfers at once to one new recipient: never more than $500.00 in all (D47)", async () => {
     const jordan = await createPayer("Jordan", "Sample", { checking: 2_000_000, savings: 2_000_000 });
-    // Each up to the limit: both fit, one of them as the first.
     const riley = await createPayer("Riley", "Example");
     const { found } = await find(jordan, riley.email);
-    const both = await Promise.all([pay(jordan, found.confirmation, 50000), pay(jordan, found.confirmation, 50000, { from: jordan.savings.publicId })]);
-    expect(tally(both)).toEqual({ 201: 2 });
-    expect(await P2pRecipient.countDocuments()).toBe(1);
+    const from = (i: number) => ({ from: (i % 2 ? jordan.savings : jordan.checking).publicId });
+    // Nobody is first yet, then somebody is: the limit is the same one.
+    const firsts = await Promise.all(Array.from({ length: 8 }, (_, i) => pay(jordan, found.confirmation, 20000, from(i))));
+    expect(tally(firsts)).toEqual({ 201: 2, over_new_recipient_limit: 6 });
+    const rest = await Promise.all(Array.from({ length: 8 }, (_, i) => pay(jordan, found.confirmation, 6000, from(i))));
+    expect(tally(rest)).toEqual({ 201: 1, over_new_recipient_limit: 7 });
+    const records = await P2pRecipient.find().lean();
+    expect(records.map(({ firstDayCents }) => firstDayCents)).toEqual([46000]);
+    expect(await Transfer.exists({ _id: records[0].firstTransferId })).not.toBeNull();
+    expect((await standing(riley)).checking).toBe(100000 + 46000);
+  }, TIMEOUT);
 
-    // $500.00 and $500.01: whichever runs first, the answers must match that
-    // order. $500.01 can never be the first one.
+  it("one cent and $2,500.00 at once to someone new: never both", async () => {
+    const jordan = await createPayer("Jordan", "Sample", { checking: 2_000_000, savings: 2_000_000 });
     for (let round = 0; round < 6; round++) {
       await freshRateLimits();
       const next = await createPayer("Casey", `Round ${"ABCDEF"[round]}`);
-      const confirmed = (await find(jordan, next.email)).found.confirmation;
-      const [small, large] = await Promise.all([pay(jordan, confirmed, 50000), pay(jordan, confirmed, 50001, { from: jordan.savings.publicId })]);
-      if (small.refused?.reason) expect(small.refused.reason).toBe("over_daily_limit");
-      else expect([201, "over_first_transfer_limit", "over_daily_limit"]).toContain(large.refused?.reason ?? large.status);
-      const transfers = await Transfer.find({ recipientMemberId: next.id }).sort({ _id: 1 }).lean();
-      const first = await P2pRecipient.findOne({ recipientMemberId: next.id }).lean();
-      if (transfers.length) expect(transfers.find((t) => String(t._id) === String(first!.firstTransferId))!.amountCents).toBe(50000);
+      const { confirmation } = (await find(jordan, next.email)).found;
+      const [small, large] = await Promise.all([pay(jordan, confirmation, 1), pay(jordan, confirmation, 250000, { from: jordan.savings.publicId })]);
+      expect([small.status, large.refused?.reason]).toEqual([201, "over_new_recipient_limit"]);
     }
-    expect((await TransferUsage.findOne({ memberId: jordan.id }).lean())!.sentCents).toBeLessThanOrEqual(500000);
   }, TIMEOUT);
 
   it("payments at once that need the same savings: never below zero in either account", async () => {

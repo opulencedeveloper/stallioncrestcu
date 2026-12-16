@@ -11,9 +11,10 @@ process.env.MONGODB_DB_NAME = process.env.MONGODB_WALKTHROUGH_DB_NAME;
 assertTestDatabase(process.env.MONGODB_DB_NAME, "_walkthrough");
 
 async function main() {
-  const { robin, max, jordan, riley, casey, morgan } = JSON.parse(process.env.WALKTHROUGH_HISTORY ?? "null") as WalkthroughHistory;
+  const { robin, max, jordan, riley, casey, morgan, avery, paidBefore } = JSON.parse(process.env.WALKTHROUGH_HISTORY ?? "null") as WalkthroughHistory;
   const { connectDB, disconnectDB } = await import("../src/lib/server/utils/db");
   const { createPastMember } = await import("../tests/support/history");
+  const { recordTransfer } = await import("../tests/support/ledger");
   const { holdService } = await import("../src/lib/server/hold/service");
   const { HoldReason } = await import("../src/lib/server/hold/enum");
   const { AuditActorType } = await import("../src/lib/server/audit/enum");
@@ -21,7 +22,17 @@ async function main() {
   await connectDB();
   try {
     const { savings } = await createPastMember(robin);
-    for (const member of [max, jordan, riley, casey, morgan]) await createPastMember(member);
+    for (const member of [max, riley, casey, morgan]) await createPastMember(member);
+    const [sender, known] = [await createPastMember(jordan), await createPastMember(avery)];
+    await recordTransfer({
+      memberId: sender.memberId,
+      fromId: sender.checking.id,
+      toId: known.checking.id,
+      memo: "Transfer to another member",
+      amountCents: paidBefore.amountCents,
+      effectiveDate: paidBefore.date,
+      firstTo: { memberId: known.memberId, name: "Avery W.", senderName: "Jordan W." },
+    });
     await ledgerService.transaction((session) =>
       holdService.place({ accountId: savings.id, amountCents: robin.savingsHoldCents, reason: HoldReason.Staff, placedBy: { type: AuditActorType.System } }, session),
     );

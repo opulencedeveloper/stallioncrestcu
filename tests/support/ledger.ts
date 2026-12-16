@@ -10,7 +10,7 @@ import { LedgerEntry } from "@/lib/server/ledger/entity";
 import { EntrySide, JournalType } from "@/lib/server/ledger/enum";
 import type { IPostRequest } from "@/lib/server/ledger/interface";
 import { ledgerService } from "@/lib/server/ledger/service";
-import { Transfer } from "@/lib/server/transfer/entity";
+import { P2pRecipient, Transfer, TransferUsage } from "@/lib/server/transfer/entity";
 import { TransferKind, TransferStatus } from "@/lib/server/transfer/enum";
 import { DEPOSITS } from "./ledger-deposits";
 
@@ -72,36 +72,46 @@ export interface RecordedTransfer {
   amountCents: number;
   memo?: string;
   effectiveDate?: string;
+  // To another member for the first time, at noon UTC on that date.
+  firstTo?: { memberId: string; name: string; senderName: string };
 }
 
-// An own-account transfer complete with its transfer and audit records, as
-// transferService writes them, but on any date and with any memo.
-export function recordTransfer({ memberId, fromId, toId, amountCents, memo = "Between own accounts", effectiveDate }: RecordedTransfer) {
+// A transfer complete with its transfer and audit records, as
+// transferService writes them, but on any date and with any memo. To
+// another member also with the limit records (D40, D47).
+export function recordTransfer({ memberId, fromId, toId, amountCents, memo = "Between own accounts", effectiveDate, firstTo }: RecordedTransfer) {
+  const kind = firstTo ? TransferKind.P2p : TransferKind.Internal;
+  const at = firstTo && { createdAt: new Date(`${effectiveDate}T12:00:00Z`) };
   const transferId = new mongoose.Types.ObjectId();
   const initiator = { type: AuditActorType.Member, id: memberId };
   const idempotencyKey = randomUUID();
   return ledgerService.transaction(async (session) => {
     const { journal } = await ledgerService.post(
       {
-        type: JournalType.InternalTransfer,
+        type: firstTo ? JournalType.P2pTransfer : JournalType.InternalTransfer,
         memo,
         effectiveDate,
         initiator,
         relatedId: transferId.toString(),
         idempotencyKey: `transfer:${memberId}:${idempotencyKey}`,
         entries: [
-          { accountId: fromId, side: EntrySide.Debit, amountCents },
-          { accountId: toId, side: EntrySide.Credit, amountCents },
+          { accountId: fromId, side: EntrySide.Debit, amountCents, ...(firstTo && { description: `To ${firstTo.name}` }) },
+          { accountId: toId, side: EntrySide.Credit, amountCents, ...(firstTo && { description: `From ${firstTo.senderName}` }) },
         ],
       },
       session,
     );
+    if (firstTo) {
+      await TransferUsage.create([{ memberId, kind, date: journal.effectiveDate, sentCents: amountCents, count: 1 }], { session });
+      await P2pRecipient.create([{ memberId, recipientMemberId: firstTo.memberId, firstTransferId: transferId, firstDayCents: amountCents, ...at }], { session });
+    }
     await Transfer.create(
       [
         {
           _id: transferId,
           reference: journal.reference,
-          kind: TransferKind.Internal,
+          kind,
+          ...(firstTo && { recipientMemberId: firstTo.memberId, recipientName: firstTo.name, ...at }),
           status: TransferStatus.Posted,
           memberId,
           fromAccountId: fromId,

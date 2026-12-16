@@ -12,3 +12,8 @@ export const formatMonth = (period: string) => month.format(new Date(`${period}-
 // Today, where the credit union is (D36).
 const today = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "America/New_York" });
 export const formatToday = () => today.format(new Date());
+
+// "2026-12-17T20:04:00.001Z" → "Dec 17, 2026, 3:05 PM ET": the next whole
+// minute, so what it promises is true at the time shown.
+const moment = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" });
+export const formatMoment = (iso: string) => `${moment.format(new Date(Math.ceil(Date.parse(iso) / 60_000) * 60_000))} ET`;

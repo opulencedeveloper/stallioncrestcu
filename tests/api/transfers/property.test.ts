@@ -13,7 +13,7 @@ import { TransferRefused } from "@/lib/server/transfer/error";
 import type { ITransferDto } from "@/lib/server/transfer/interface";
 import { transferService } from "@/lib/server/transfer/service";
 import { account } from "../../support/ledger";
-import { createPayer, hold, release, type Payer } from "../../support/transfers";
+import { ageRecipient, createPayer, hold, release, type Payer } from "../../support/transfers";
 
 // mulberry32: the same numbers every run.
 function random(seed: number) {
@@ -34,11 +34,11 @@ describe("several hundred random transfers, refusals, holds and reversals (fixed
   it("every answer and every balance is what a ledger kept by hand says", async () => {
     const next = random(20261216);
     const pick = (max: number) => Math.floor(next() * max);
-    const people: (Payer & { hand: Record<Side, Hand>; isProtected: boolean; sentToday: number; paid: Set<string>; confirmed: Map<string, string> })[] = [];
+    const people: (Payer & { hand: Record<Side, Hand>; isProtected: boolean; sentToday: number; paid: Map<string, number>; confirmed: Map<string, string> })[] = [];
     for (let i = 0; i < 4; i++) {
       const payer = await createPayer(["Jordan", "Riley", "Casey", "Morgan"][i], "Sample", { checking: 20_000, savings: 400_000 });
       if (i < 2) await accountService.setOverdraftProtection(payer.id, payer.checking.publicId!, true, "test");
-      people.push({ ...payer, hand: { checking: { balance: 20_000, held: 0 }, savings: { balance: 400_000, held: 0 } }, isProtected: i < 2, sentToday: 0, paid: new Set(), confirmed: new Map() });
+      people.push({ ...payer, hand: { checking: { balance: 20_000, held: 0 }, savings: { balance: 400_000, held: 0 } }, isProtected: i < 2, sentToday: 0, paid: new Map(), confirmed: new Map() });
     }
     const confirmedId = async (from: (typeof people)[number], to: (typeof people)[number]) => {
       if (!from.confirmed.has(to.id)) from.confirmed.set(to.id, ((await transferService.findRecipient(from.id, to.email)) as { confirmation: string }).confirmation);
@@ -71,7 +71,16 @@ describe("several hundred random transfers, refusals, holds and reversals (fixed
         await accountService.setOverdraftProtection(who.id, who.checking.publicId!, who.isProtected, "test");
         continue;
       }
-      if (kind < 0.18 && done.length) {
+      if (kind < 0.15 && who.paid.size) {
+        // More than a day since their first transfer to one of the others.
+        const known = [...who.paid.keys()];
+        const id = known[pick(known.length)];
+        await ageRecipient(who, people.find((person) => person.id === id)!, 25 * 3600_000);
+        who.paid.set(id, -Infinity);
+        count("a day later");
+        continue;
+      }
+      if (kind < 0.21 && done.length) {
         const [{ reference, moves }] = done.splice(pick(done.length), 1);
         const allowed = moves.every(([hand, cents]) => cents < 0 || free(hand) >= cents);
         const journal = (await Journal.findOne({ reference }).lean())!;
@@ -106,14 +115,14 @@ describe("several hundred random transfers, refusals, holds and reversals (fixed
         target = recipient.hand.checking;
         const short = amountCents - free(from);
         if (amountCents > p2p.perTransferCents) expected = TransferRefusal.OverTransferLimit;
-        else if (amountCents > p2p.firstTransferCents && !who.paid.has(recipient.id)) expected = TransferRefusal.OverFirstTransferLimit;
+        else if ((who.paid.get(recipient.id) ?? 0) + amountCents > p2p.newRecipientCents) expected = TransferRefusal.OverNewRecipientLimit;
         else if (who.sentToday + amountCents > p2p.perDayCents) expected = TransferRefusal.OverDailyLimit;
         else if (short > 0) {
           if (side === "checking" && who.isProtected && free(who.hand.savings) >= short) cover = short;
           else expected = TransferRefusal.InsufficientFunds;
         }
         onDone = () => {
-          who.paid.add(recipient.id);
+          who.paid.set(recipient.id, (who.paid.get(recipient.id) ?? 0) + amountCents);
           who.sentToday += amountCents;
         };
         const confirmation = await confirmedId(who, recipient);
@@ -142,7 +151,7 @@ describe("several hundred random transfers, refusals, holds and reversals (fixed
 
     // Enough of everything for this to mean something.
     expect(tally.done).toBeGreaterThan(150);
-    for (const what of ["held", "reversed", "covered from savings", ...[TransferRefusal.OverTransferLimit, TransferRefusal.OverFirstTransferLimit, TransferRefusal.OverDailyLimit, TransferRefusal.InsufficientFunds]]) {
+    for (const what of ["held", "a day later", "reversed", "covered from savings", ...[TransferRefusal.OverTransferLimit, TransferRefusal.OverNewRecipientLimit, TransferRefusal.OverDailyLimit, TransferRefusal.InsufficientFunds]]) {
       expect(tally[what] ?? 0, `${what} in ${JSON.stringify(tally)}`).toBeGreaterThan(3);
     }
     for (const { hand, sentToday, id, ...who } of people) {

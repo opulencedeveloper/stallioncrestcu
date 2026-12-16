@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { formatToday as today } from "@/utils/date";
+import { formatMoment, formatToday as today } from "@/utils/date";
 import { formatCents } from "@/utils/money";
 import { parseCsv } from "../support/csv";
 import type { WalkthroughHistory } from "../support/walkthrough-history";
@@ -27,7 +27,7 @@ const S = {
   byEmail: "To another member by email: masked name, review, done; the other member sees the money, \"From\" and the note",
   byNumber: "To another member by Member number",
   notFound: "Unknown email, unverified member and malformed number look the same; own email gets its own message",
-  firstLimit: "First transfer to someone new: over $500.00 refused, $500.00 goes through, then a larger one",
+  firstLimit: "Someone new: $500.00 in all for 24 hours, also after $0.01 first; the message names what is left and when it ends; a larger one to someone known",
   dailyLimit: "The daily limit: the message names what is left, and nothing moves",
   doubleClick: "Double click on submit: one transfer",
   lostAnswer: "The connection drops after the server got the transfer: not known, then Try again shows the true result, moved once",
@@ -50,7 +50,7 @@ test("phase 3 walkthrough", async ({ browser }, info) => {
   const viewport = info.project.use.viewport!;
   const run = `${info.project.name}.${Date.now()}`;
   const person = (firstName: string): Person => ({ firstName, lastName: "Walkthrough", email: `${firstName.toLowerCase()}.${run}@example.com` });
-  const { jordan, riley, casey, morgan, max } = JSON.parse(process.env.WALKTHROUGH_HISTORY ?? "null") as WalkthroughHistory;
+  const { jordan, riley, casey, morgan, max, avery, paidBefore } = JSON.parse(process.env.WALKTHROUGH_HISTORY ?? "null") as WalkthroughHistory;
   let lastAddress = 10;
   const nextAddress = () => `198.51.100.${++lastAddress}`;
   const w = new Walkthrough(browser, info, { phase: "3", mode: process.env.WALKTHROUGH_MODE ?? "dev", network: "no throttling", viewport }, Object.values(S));
@@ -68,7 +68,7 @@ test("phase 3 walkthrough", async ({ browser }, info) => {
   const sendsDuring = (page: Page, body: () => Promise<void>) => requestsDuring(page, MONEY_POST, body);
 
   // What Jordan should have, kept by hand.
-  const has = { checking: jordan.deposits!.checking, savings: jordan.deposits!.savings };
+  const has = { checking: jordan.deposits!.checking - paidBefore.amountCents, savings: jordan.deposits!.savings };
   const rileyHas = { checking: riley.deposits!.checking, savings: riley.deposits!.savings };
   const NOTE = "Lunch <b>& thanks</b> https://example.com";
   let sentToday = 0;
@@ -265,28 +265,44 @@ test("phase 3 walkthrough", async ({ browser }, info) => {
 
     await w.step(S.firstLimit, async () => {
       await openMoveMoney(page, "p2p");
-      const sent = await sendsDuring(page, async () => {
-        await fillDetails(page, { from: "Checking", recipient: casey.email, amount: "500.01" });
-        await pressReview(page);
-        await expect(errorAt(page, "amount")).toHaveText(`The first transfer to someone new can be up to $500.00. You have ${formatCents(5_000_00 - sentToday)} left to send today.`);
-      });
-      expect(sent).toEqual([]);
-      await review(page, { amount: "500.00" });
+      const rule = "In the first 24 hours after your first transfer to someone, you can send them up to $500.00 in all.";
+      const refused = async (amount: string, message: string | RegExp) =>
+        expect(
+          await sendsDuring(page, async () => {
+            await fillDetails(page, { from: "Checking", recipient: casey.email, amount });
+            await pressReview(page);
+            await expect(errorAt(page, "amount")).toHaveText(message);
+          }),
+        ).toEqual([]);
+      await refused("500.01", `${rule} You can send them $500.00 now.`);
+      await review(page, { amount: "0.01" });
       await send(page, "p2p");
-      await transfer(page, "p2p", { from: "Checking", recipient: casey.email, amount: "1,500" });
+      const now = Date.now();
+      await openMoveMoney(page, "p2p");
+      await refused("500.00", /You can send them \$499\.99 now\. This limit ends on .* ET\.$/);
+      // A day after the transfer, which was less than five minutes ago.
+      const ends = Array.from({ length: 6 }, (_, i) => formatMoment(new Date(now + 24 * 3600_000 - (i - 1) * 60_000).toISOString()));
+      const shown = await errorAt(page, "amount").innerText();
+      expect(ends.some((end) => shown === `${rule} You can send them $499.99 now. This limit ends on ${end}.`)).toBe(true);
+      await w.design(page, "over the limit for someone new");
+      await review(page, { amount: "499.99" });
+      await send(page, "p2p");
+      await openMoveMoney(page, "p2p");
+      await refused("2,500", /You can send them \$0\.00 now\./);
+      await transfer(page, "p2p", { from: "Checking", recipient: avery.email, amount: "1,500" });
       has.checking -= 2_000_00;
       sentToday += 2_000_00;
       await expectAvailable(page, has);
     });
 
     await w.step(S.dailyLimit, async () => {
-      await transfer(page, "p2p", { from: "Savings", recipient: casey.email, amount: "2500" });
+      await transfer(page, "p2p", { from: "Savings", recipient: avery.email, amount: "2500" });
       has.savings -= 2_500_00;
       sentToday += 2_500_00;
       const left = 5_000_00 - sentToday;
       const sent = await sendsDuring(page, async () => {
         await openMoveMoney(page, "p2p");
-        await fillDetails(page, { from: "Savings", recipient: casey.email, amount: formatCents(left + 1) });
+        await fillDetails(page, { from: "Savings", recipient: avery.email, amount: formatCents(left + 1) });
         await pressReview(page);
         await expect(errorAt(page, "amount")).toHaveText(`You can send up to $5,000.00 a day to other members. You have ${formatCents(left)} left to send today.`);
         await w.design(page, "over the daily limit");
@@ -432,7 +448,7 @@ test("phase 3 walkthrough", async ({ browser }, info) => {
       await page.locator("#filter-type").selectOption("p2p_transfer");
       await applyFilters(page);
       const mine = await rowsOn(page);
-      expect(mine.map((text) => text.split(" | ")[1])).toEqual(["To Casey W.", "To Casey W.", `To Riley W. · ${NOTE}`]);
+      expect(mine.map((text) => text.split(" | ")[1])).toEqual(["To Avery W.", "To Casey W.", "To Casey W.", `To Riley W. · ${NOTE}`, "To Avery W."]);
       expect((await csvRows(page)).map((cells) => [cells[1], cells[2]])).toEqual(mine.map((text) => [text.split(" | ")[1], "Transfer to a member"]));
       await w.design(page, "transfers to members");
       await clearFilters(page);

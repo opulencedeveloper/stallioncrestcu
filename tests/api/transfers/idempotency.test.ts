@@ -87,7 +87,7 @@ describe("the Idempotency-Key header (LED-007, D39)", () => {
     const { found } = await find(jordan, riley.email);
     const key = randomUUID();
     expect((await pay(jordan, found.confirmation, 200, { key })).refused.reason).toBe("insufficient_funds");
-    expect((await pay(jordan, found.confirmation, 50001, { key })).refused.reason).toBe("over_first_transfer_limit");
+    expect((await pay(jordan, found.confirmation, 50001, { key })).refused.reason).toBe("over_new_recipient_limit");
     expect([await IdempotencyKey.countDocuments(), await Transfer.countDocuments()]).toEqual([0, 0]);
     await setBalance(jordan.checking.id, 200);
     expect((await pay(jordan, found.confirmation, 200, { key })).status).toBe(201);
