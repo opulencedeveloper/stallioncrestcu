@@ -1,4 +1,5 @@
 import mongoose, { ClientSession } from "mongoose";
+import { clock } from "../clock/service";
 import config from "../config";
 import { prepareDatabase } from "./database-setup";
 import { logger } from "./logger";
@@ -26,7 +27,10 @@ const cached: MongooseCache = (global.mongooseCache ??= { conn: null, promise: n
 // `prepare: false` is for read-only scripts (ledger:verify): it leaves out
 // creating missing collections and indexes.
 export async function connectDB({ prepare = true }: { prepare?: boolean } = {}) {
-  if (cached.conn) return cached.conn;
+  if (cached.conn) {
+    await clock.refresh();
+    return cached.conn;
+  }
 
   cached.promise ??= mongoose
     .connect(config.db.uri, {
@@ -53,6 +57,7 @@ export async function connectDB({ prepare = true }: { prepare?: boolean } = {}) 
 
   try {
     cached.conn = await cached.promise;
+    await clock.refresh();
   } catch (error) {
     cached.promise = null;
     throw error;

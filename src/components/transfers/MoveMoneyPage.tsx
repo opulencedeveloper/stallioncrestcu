@@ -87,7 +87,7 @@ export default function MoveMoneyPage() {
         ))}
 
         {step === TransferStep.Review && request && (
-          <TransferReview heading={heading} request={request} isLoading={flow.isLoading} onSend={flow.send} onChangeDetails={flow.changeDetails} />
+          <TransferReview heading={heading} today={flow.today} request={request} isLoading={flow.isLoading} onSend={flow.send} onChangeDetails={flow.changeDetails} />
         )}
         {step === TransferStep.Done && done && <TransferDone heading={heading} {...done} />}
       </Stack>

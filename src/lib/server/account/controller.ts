@@ -1,4 +1,5 @@
 import { utils } from "../utils";
+import { calendarDate } from "../utils/calendar-date";
 import { MessageResponse } from "../utils/enum";
 import { AccountType } from "./enum";
 import { AccountDocument, IAccountDto } from "./interface";
@@ -11,7 +12,8 @@ class AccountController {
       status: 200,
       message: MessageResponse.Success,
       description: "Accounts found.",
-      data: { accounts: accounts.map((account) => this.toDto(account)) },
+      // The credit union's date, so no page goes by the visitor's clock (D49).
+      data: { accounts: accounts.map((account) => this.toDto(account)), today: calendarDate.today() },
     });
   }
 

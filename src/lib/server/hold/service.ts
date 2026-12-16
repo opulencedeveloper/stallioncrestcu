@@ -3,6 +3,7 @@ import Account from "../account/entity";
 import { AccountKind, AccountStatus } from "../account/enum";
 import { AuditAction, AuditOutcome, AuditTargetType } from "../audit/enum";
 import { auditService } from "../audit/service";
+import { clock } from "../clock/service";
 import { LedgerErrorCode } from "../ledger/enum";
 import { LedgerError } from "../ledger/error";
 import { IInitiator } from "../ledger/interface";
@@ -41,7 +42,7 @@ class HoldService {
     if (!session?.inTransaction()) throw new Error("Holds change only inside ledgerService.transaction");
     const hold = await Hold.findOneAndUpdate(
       { _id: holdId, status: HoldStatus.Active },
-      { $set: { status: HoldStatus.Released, releasedBy, releasedAt: new Date() } },
+      { $set: { status: HoldStatus.Released, releasedBy, releasedAt: clock.now() } },
       { session, returnDocument: "after" },
     );
     if (!hold) return null;

@@ -60,8 +60,15 @@ export interface RecentTransaction extends Transaction {
   accountName: string;
 }
 
+// The answer of GET /accounts. `today` is the credit union's date.
+export interface AccountList {
+  accounts: Account[];
+  today: string;
+}
+
 export interface AccountsState {
   accounts: Account[] | null;
+  today: string | null;
   // This tab only, never stored: a reload shows balances again.
   balancesHidden: boolean;
 }

@@ -8,9 +8,9 @@ import TransferSummary from "@/components/transfers/TransferSummary";
 import { accountNames } from "@/resources/accounts";
 import { moveMoneyContent as t } from "@/resources/transfers";
 import { TransferReviewProps } from "@/types/transfer";
-import { formatToday } from "@/utils/date";
+import { formatDate } from "@/utils/date";
 
-export default function TransferReview({ heading, request, isLoading, onSend, onChangeDetails }: TransferReviewProps) {
+export default function TransferReview({ heading, today, request, isLoading, onSend, onChangeDetails }: TransferReviewProps) {
   const { kind, from, to, recipient, amountCents, overdraftCents, note, isUnknown } = request;
   return (
     <Stack spacing={3} sx={{ maxWidth: 560 }}>
@@ -31,7 +31,7 @@ export default function TransferReview({ heading, request, isLoading, onSend, on
           [t.rows.amount, <Amount key="amount" cents={amountCents} />],
           [t.rows.fromSavings, overdraftCents > 0 && <Amount key="savings" cents={overdraftCents} />],
           [t.rows.note, note],
-          [t.rows.date, formatToday()],
+          [t.rows.date, today && formatDate(today)],
         ]}
       />
       {recipient?.newRecipient && !recipient.newRecipient.endsAt && <Typography variant="body2" color="textSecondary">{t.firstTransfer}</Typography>}

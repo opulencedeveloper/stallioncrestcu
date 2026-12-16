@@ -7,7 +7,7 @@ import { useAccounts } from "@/hooks/useAccounts";
 import { useHttp } from "@/hooks/useHttp";
 import { AppDispatch } from "@/store/redux";
 import { accountsActions } from "@/store/redux/accounts-slice";
-import { Account } from "@/types/account";
+import { Account, AccountList } from "@/types/account";
 import { Recipient, Transfer, TransferErrors, TransferForm, TransferRefusal, TransferRequest, TransferView } from "@/types/transfer";
 import { TransferKind, TransferStep } from "@/utils/enum";
 import { parseDollarsToCents } from "@/utils/money";
@@ -32,7 +32,7 @@ function errorsFrom(status: number, description: string, data: unknown): Transfe
 // this component's memory. One key per set of details (D39).
 export function useMoveMoney() {
   const dispatch = useDispatch<AppDispatch>();
-  const { accounts, balancesHidden, error: loadError, load } = useAccounts();
+  const { accounts, today, balancesHidden, error: loadError, load } = useAccounts();
   const { isLoading, error, setError, sendHttpRequest } = useHttp();
   const query = useSearchParams().toString();
 
@@ -113,8 +113,9 @@ export function useMoveMoney() {
       await sendHttpRequest({
         requestConfig: { url: ACCOUNT_API.LIST, method: "GET" },
         successRes: (res) => {
-          fresh = (res.data.data as { accounts: Account[] }).accounts;
-          dispatch(accountsActions.setAccounts(fresh));
+          const list = res.data.data as AccountList;
+          fresh = list.accounts;
+          dispatch(accountsActions.setAccounts(list));
         },
       });
       if (!fresh || !isOpen.current) return;
@@ -197,6 +198,7 @@ export function useMoveMoney() {
     kind: view.kind,
     step,
     accounts,
+    today,
     balancesHidden,
     loadError,
     load,

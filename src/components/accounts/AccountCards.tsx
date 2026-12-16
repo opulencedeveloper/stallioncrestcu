@@ -9,7 +9,7 @@ import { AccountsState } from "@/types/account";
 const grid = { display: "grid", gap: { xs: 2, sm: 3 }, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" } } as const;
 
 // The member's accounts, the same on home and on the accounts page.
-export default function AccountCards({ accounts, balancesHidden }: AccountsState) {
+export default function AccountCards({ accounts, balancesHidden }: Omit<AccountsState, "today">) {
   if (!accounts) {
     return (
       <Box role="status" aria-label={t.loading} aria-busy="true" sx={grid}>

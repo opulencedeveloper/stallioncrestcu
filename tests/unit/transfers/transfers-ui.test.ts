@@ -122,7 +122,7 @@ describe("the review step", () => {
     amountCents: 12_50, overdraftCents: 3_00, note: '<b>Hi</b> https://example.com',
   };
   const render = (more: Partial<TransferRequest> = {}) =>
-    renderToStaticMarkup(createElement(TransferReview, { heading: null, request: { ...request, ...more }, isLoading: false, onSend: () => undefined, onChangeDetails: () => undefined }));
+    renderToStaticMarkup(createElement(TransferReview, { heading: null, today: "2026-12-16", request: { ...request, ...more }, isLoading: false, onSend: () => undefined, onChangeDetails: () => undefined }));
 
   it("shows the note as plain text, and neither the key nor the confirmation", () => {
     const html = render();

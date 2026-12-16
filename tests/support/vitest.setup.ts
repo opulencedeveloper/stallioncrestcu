@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { afterAll, afterEach, beforeAll, beforeEach, expect } from "vitest";
 import Account from "@/lib/server/account/entity";
+import { clock } from "@/lib/server/clock/service";
 import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import { connectDB, disconnectDB } from "@/lib/server/utils/db";
 import { assertTestDatabase } from "./db-guard";
@@ -23,6 +24,7 @@ beforeEach(async () => {
   assertTestDatabase(db.databaseName, "_test");
   const collections = await db.collections();
   await Promise.all(collections.map((collection) => collection.deleteMany({})));
+  await clock.refresh();
 });
 
 // A test that tried to reach anything but this computer fails.

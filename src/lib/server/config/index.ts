@@ -109,6 +109,11 @@ const config = {
     referenceAlphabet: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
     referenceLength: 12,
   },
+  calendar: {
+    // Money to or from another bank sent from this hour on, in New York,
+    // counts as sent on the next business day (Q5).
+    cutoffHour: 16,
+  },
   accounts: {
     // "SC" + 9 random digits + a Luhn check digit (D4).
     numberPrefix: "SC",

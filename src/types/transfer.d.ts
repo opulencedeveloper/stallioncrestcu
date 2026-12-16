@@ -82,6 +82,7 @@ export interface TransferDetailsProps extends TransferStepProps {
 }
 
 export interface TransferReviewProps extends TransferStepProps {
+  today: string | null;
   request: TransferRequest;
   isLoading: boolean;
   onSend: () => void;

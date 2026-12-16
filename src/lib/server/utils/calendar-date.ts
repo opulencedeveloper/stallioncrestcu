@@ -1,3 +1,4 @@
+import { clock } from "../clock/service";
 import config from "../config";
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -11,6 +12,7 @@ class CalendarDate {
     month: "2-digit",
     day: "2-digit",
   });
+  private readonly hour = new Intl.DateTimeFormat("en-US", { timeZone: config.ledger.timeZone, hour: "numeric", hourCycle: "h23" });
 
   // The date in New York at this moment.
   public of(moment: Date): string {
@@ -19,7 +21,26 @@ class CalendarDate {
   }
 
   public today(): string {
-    return this.of(new Date());
+    return this.of(clock.now());
+  }
+
+  // That hour of that day in New York, which is 4 or 5 hours behind UTC.
+  // Not for the hours around 2 AM, which can be missing or come twice.
+  public momentOf(date: string, hour: number): Date {
+    const [year, month, day] = date.split("-").map(Number);
+    const summer = new Date(Date.UTC(year, month - 1, day, hour + 4));
+    return Number(this.hour.format(summer)) === hour ? summer : new Date(Date.UTC(year, month - 1, day, hour + 5));
+  }
+
+  public addDays(date: string, count: number): string {
+    const [year, month, day] = date.split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1, day + count)).toISOString().slice(0, 10);
+  }
+
+  // 0 is Sunday.
+  public weekday(date: string): number {
+    const [year, month, day] = date.split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   }
 
   public isValid(text: string): boolean {

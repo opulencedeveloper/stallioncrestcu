@@ -5,6 +5,7 @@ import { AccountKind, AccountStatus, AccountType, GlCode, NormalSide } from "../
 import { AuditAction, AuditOutcome, AuditTargetType } from "../audit/enum";
 import { AuditChainConflict } from "../audit/error";
 import { auditService } from "../audit/service";
+import { clock } from "../clock/service";
 import config from "../config";
 import { calendarDate } from "../utils/calendar-date";
 import { connectDB, withTransaction } from "../utils/db";
@@ -79,7 +80,7 @@ class LedgerService {
       throw new LedgerError(LedgerErrorCode.AlreadyReversed, "This journal was already reversed");
     }
 
-    const postedAt = new Date();
+    const postedAt = clock.now();
     const effectiveDate = this.effectiveDate(request.effectiveDate, postedAt);
     const journalId = new Types.ObjectId();
     // Always in the same order, so two journals on the same accounts queue

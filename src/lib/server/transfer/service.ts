@@ -6,6 +6,7 @@ import { AccountDocument } from "../account/interface";
 import { accountService } from "../account/service";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../audit/enum";
 import { auditService } from "../audit/service";
+import { clock } from "../clock/service";
 import config from "../config";
 import { IStoredAnswer } from "../idempotency/interface";
 import { idempotencyService } from "../idempotency/service";
@@ -68,7 +69,7 @@ class TransferService {
     if (found?.id === memberId) return "own";
     const recipientId = found?.id ?? new Types.ObjectId().toString();
     const checking = await accountService.findOpenChecking(recipientId);
-    const now = new Date();
+    const now = clock.now();
     const [known, usage] = await Promise.all([this.recipientOf(memberId, recipientId), this.usageOn(calendarDate.of(now), memberId)]);
     const newRecipient = await this.newRecipientLimit(known, now);
     const canReceive = found !== null && found.status === MemberStatus.Active && checking !== null;
@@ -115,7 +116,7 @@ class TransferService {
       if (earlier) return earlier;
       // One time for the limits and the postings, also at midnight. Taken
       // after the first read, so no later date can be in this snapshot.
-      const now = new Date();
+      const now = clock.now();
       const sender = await memberService.findActiveById(context.memberId, session);
       if (!sender) throw new TransferRefused(TransferRefusal.MemberNotActive, 403, "Your membership can't move money right now. Nothing moved.");
       return this.post(await plan(session, now, sender), now, context, requestHash, answer, session);

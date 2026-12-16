@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { formatMoment, formatToday as today } from "@/utils/date";
+import { formatMoment } from "@/utils/date";
 import { formatCents } from "@/utils/money";
 import { parseCsv } from "../support/csv";
 import type { WalkthroughHistory } from "../support/walkthrough-history";
@@ -62,6 +62,8 @@ test("phase 3 walkthrough", async ({ browser }, info) => {
     await expectHome(page, who);
     await settle(page);
   };
+  // Worked out here, not read from the app: the date in New York.
+  const today = () => new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "America/New_York" }).format(new Date());
   const newTab = async () => w.openTab(await w.openBrowser(nextAddress()));
   const row = (text: string, isCredit: boolean, cents: number, balanceCents: number) =>
     [today(), text, isCredit ? "Credit" : "Debit", formatCents(isCredit ? cents : -cents, { sign: "always" }), formatCents(balanceCents)].join(" | ");
