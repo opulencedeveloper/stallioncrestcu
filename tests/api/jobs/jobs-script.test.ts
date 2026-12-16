@@ -31,7 +31,7 @@ describe("npm run jobs:run", () => {
     expect(returned.status).toBe(0);
     expect((await stored(reference)).status).toBe("returned");
     expect(await mongoose.connection.db!.collection("email_outbox").countDocuments({ text: { $regex: reference } })).toBe(1);
-    expect(cutoff.stdout + returned.stdout).not.toMatch(/Jordan|Sample|75\.00|@|mongodb:/);
+    expect(cutoff.stdout + returned.stdout).not.toMatch(/Jordan|Sample|75\.00|[a-z0-9]@|mongodb:/i);
     expect(await JobRun.countDocuments({ trigger: JobTrigger.Script })).toBeGreaterThan(4);
   }, 60_000);
 
