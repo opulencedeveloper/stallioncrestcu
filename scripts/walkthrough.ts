@@ -88,6 +88,15 @@ function stop(server: ChildProcess) {
   }
 }
 
+// A Mac left alone goes to sleep in the middle of a run, and every wait in it
+// times out. Held off until this process ends; a closed lid still sleeps.
+function keepAwake() {
+  if (process.platform !== "darwin") return;
+  spawn("caffeinate", ["-i", "-w", String(process.pid)], { stdio: "ignore" })
+    .on("error", (error) => console.warn(`Could not keep the Mac awake: ${error.message}`))
+    .unref();
+}
+
 // ledger:verify after the run's last spec; its answer goes to a file.
 const verifyFile = (name: string) => path.join(outDir, `${name}.ledger-verify.json`);
 function verifyLedger(name: string) {
@@ -100,6 +109,7 @@ function verifyLedger(name: string) {
 
 async function main() {
   console.log(`Walkthrough phase ${phase.toUpperCase()} → ${outDir}`);
+  keepAwake();
   for (const mode of ["dev", "prod"] as const) {
     const runs = RUNS.filter((r) => r.mode === mode);
     if (!runs.length) continue;
