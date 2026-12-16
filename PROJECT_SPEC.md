@@ -122,6 +122,13 @@ PHASES (each ends with STOP for review; never start the next phase without appro
 CHANGE (owner-approved 2026-12-15): Phase 1 is split into 1A and 1B, each its own session, review and STOP:
 1A. Foundation and member sign-in: make init.sh work; project setup per CONVENTIONS.md; remove Tailwind; MUI theme (light); demo banner; landing page; about-this-demo page; split-screen auth layout; member sign-up (Demo ID), email verification through the demo inbox, sign-in, sign-out; database-backed sessions with short access tokens and rotating refresh tokens with reuse detection; CSRF; rate limits; security headers and CSP; audit records for auth events; seed of demo members (no money); Vitest and Playwright harness with database guards, results file, money snapshot script, walkthrough.
 1B. Rest of auth: optional TOTP for members, account lockout, password reset, session list and sign-out of other devices, new-device alerts, staff sign-in with forced TOTP, staff seed, role checks on staff routes.
+
+CHANGE (owner-approved 2026-12-16): decisions since Phase 3 started. Where an older line in this file says something else, these win.
+- Phase 4 is split. 4A: real email, the clock, business days, scheduled jobs, transfers with other banks. 4B: bill pay, scheduled and recurring transfers.
+- Email: on the owner's laptop, every email is printed in the terminal and nothing is sent. The hosted app sends real email through Resend. Codes no longer show in the app, and the Inbox page goes.
+- Hosting is Vercel's free plan with a free MongoDB Atlas cluster, set up in Phase 7. Until then everything runs on the laptop with the local database. Nothing that needs Vercel is built now, but the job routes stay usable from it.
+- Anything that can't be real is simulated on the server, through the ledger, with realistic states. Never only drawn on the screen.
+- The footer line stays everywhere: "Student project. Not a real financial institution."
  
 SESSIONS (new session per phase)
 - One phase per Claude Code session. Never switch sessions in the middle of a phase.

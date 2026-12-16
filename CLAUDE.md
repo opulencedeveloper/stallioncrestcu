@@ -15,7 +15,7 @@ A portfolio project that behaves like a US credit union's online banking. **It i
 **Precedence:** safeguards, MONEY RULES and SECURITY (PROJECT_SPEC.md) > CONVENTIONS.md > habits. If code would break a convention, stop and ask.
 
 ## Safeguards (never weaken; details in PROJECT_SPEC.md and architecture.md §2)
-The footer line "Student project. Not a real financial institution." on every page and printed statement, never hidden, covered or dismissible (it replaced the banner; owner, 2026-12-15); no "demo" in anything users see; no regulator logos or claims; the fake routing number only; no real external transfers; nobody can set a balance; fake identity data only (Member number, never an SSN); no real email; noindex.
+The footer line "Student project. Not a real financial institution." on every page and printed statement, never hidden, covered or dismissible (it replaced the banner; owner, 2026-12-15); no "demo" in anything users see; no regulator logos or claims; the fake routing number only; no real external transfers; nobody can set a balance; fake identity data only (Member number, never an SSN), apart from an email address that can receive the code; real email only from the hosted app (on the laptop it is printed in the terminal, and tests never send); noindex.
 
 ## Money rules (details in architecture.md §4)
 Integer cents; double entry in one MongoDB transaction; append-only entries, reversing entries for corrections; balances from the ledger with an optimistic version check; idempotency key on every money write; concurrency tests; rebuild check; full audit log.

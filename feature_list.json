@@ -1,11 +1,11 @@
 [
-  { "id": "SAFE-001", "phase": 1, "description": "Permanent, non-dismissible footer line \"Student project. Not a real financial institution.\" on every public, auth, member, staff, inbox, error and not-found page and on printed statements, never covered by FAB, nav, dialogs or snackbars", "passes": true },
+  { "id": "SAFE-001", "phase": 1, "description": "Permanent, non-dismissible footer line \"Student project. Not a real financial institution.\" on every public, auth, member, staff, error and not-found page and on printed statements, never covered by FAB, nav, dialogs or snackbars", "passes": true },
   { "id": "SAFE-002", "phase": 1, "description": "The same sentence as the footer line also in page metadata (description) and near the top of README.md", "passes": true },
   { "id": "SAFE-003", "phase": 1, "description": "No FDIC, NCUA, Member FDIC, Equal Housing Lender or other regulator logo, seal or claim anywhere in the app", "passes": true },
   { "id": "SAFE-004", "phase": 1, "description": "One fixed fake routing number from config (prefix outside valid ABA ranges, fails ABA checksum)", "passes": true },
   { "id": "SAFE-005", "phase": 1, "description": "Public pages are noindex (metadata robots, X-Robots-Tag header, robots.txt disallow)", "passes": true },
-  { "id": "SAFE-006", "phase": 1, "description": "Identity data is fake only: generated Member number instead of an SSN; sign-up asks for made-up details only; no real document uploads", "passes": true },
-  { "id": "SAFE-007", "phase": 1, "description": "The app never emails real addresses: email is log-only (outbox) unless the owner decides otherwise", "passes": true },
+  { "id": "SAFE-006", "phase": 1, "description": "Identity data is fake only: generated Member number instead of an SSN; sign-up asks for made-up details only, apart from an email address that can receive the code; no real document uploads", "passes": true },
+  { "id": "SAFE-007", "phase": 1, "description": "Real email is sent only by the hosted app, through Resend; on the laptop emails are printed in the terminal; tests, walkthroughs and reserved example addresses never send", "passes": true },
   { "id": "SAFE-008", "phase": 2, "description": "No route, service or screen lets anyone set or type a balance; money changes only through ledger journals with an audit trail", "passes": true },
   { "id": "SAFE-009", "phase": 2, "description": "Seeded starting funds are posted as journals labeled \"Opening deposit\"", "passes": true },
 
@@ -16,9 +16,9 @@
   { "id": "MEM-005", "phase": 1, "description": "Password reset (forgot/reset) that revokes all sessions on success", "passes": true },
   { "id": "MEM-006", "phase": 1, "description": "Session management: list active sessions and sign out other devices", "passes": true },
   { "id": "MEM-007", "phase": 1, "description": "Account lock after repeated failed sign-ins, with non-revealing messages", "passes": true },
-  { "id": "MEM-008", "phase": 1, "description": "New-device sign-in alerts (in-app notification and email log)", "passes": true },
+  { "id": "MEM-008", "phase": 1, "description": "New-device sign-in alerts (in-app notification and email)", "passes": true },
   { "id": "MEM-009", "phase": 1, "description": "Landing page and split-screen auth layout (brand panel on large screens, compact on tablet, form-only with logo on phones)", "passes": true },
-  { "id": "MEM-010", "phase": 1, "description": "Inbox: shows only the emails for sign-ups started in this browser (short-lived httpOnly cookie), plus reset codes and security emails for accounts this browser has signed in to; never lists or reveals other addresses or messages", "passes": true },
+  { "id": "MEM-010", "phase": 1, "description": "Inbox: shows only the emails for sign-ups started in this browser (short-lived httpOnly cookie), plus reset codes and security emails for accounts this browser has signed in to; never lists or reveals other addresses or messages", "passes": false, "dropped": "owner-approved 2026-12-16" },
 
   { "id": "ACC-001", "phase": 2, "description": "Checking and savings account types", "passes": true },
   { "id": "ACC-002", "phase": 5, "description": "Share certificate (CD) account type", "passes": false },

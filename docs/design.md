@@ -158,7 +158,7 @@ MUI breakpoints customised to MD3 window classes: `xs` 0, `sm` 600, `md` 840, `l
 | Medium (tablet) | 600–1199 | **Navigation rail** (80 px) on the left with icons + labels | same |
 | Expanded (desktop) | ≥ 1200 | Permanent **sidebar** `Drawer` 280 px: logo, member block (name, masked email), nav list, sign-out at the bottom (reference layout) | same |
 
-**Built so far (Phase 3):** Home, Accounts, Move money and Security, nothing else.
+**Built so far (Phase 4A):** Home, Accounts, Move money and Security, nothing else. The pages for transfers and linked accounts belong to Move money and keep it marked as current.
 
 **Floating button (D44):** an extended `Fab` in the heading row of Home, /accounts and /accounts/[id], never in the transfer flow, on statements or on Security. It is part of the page, not fixed to the window, so it never covers the footer line, the bottom navigation, an amount or a button.
 
@@ -183,7 +183,7 @@ No trust claims like "Bank-Level Security" (reference login); nothing that impli
 ## 9. Footer line (replaced the banner, owner 2026-12-15)
 
 - Text on every page: "**Student project. Not a real financial institution.**" Nothing else, no link, no close button. The same sentence is in the meta description, in README.md and on printed statements.
-- Rendered by the **root layout** (`SiteNotice`), last in `<body>` and outside every route group: public, auth, member, staff, inbox, error and not-found pages all have it. `global-error.tsx` replaces the root layout, so it renders the line itself.
+- Rendered by the **root layout** (`SiteNotice`), last in `<body>` and outside every route group: public, auth, member, staff, error and not-found pages all have it. It also ends every email. `global-error.tsx` replaces the root layout, so it renders the line itself.
 - Small and quiet: `caption` (12 px) text in `onSurfaceVariant` on `surfaceContainer` (6.44:1), about 28 px high, centred, with a thin `outlineVariant` line above it.
 - `position: sticky; bottom: 0`, so it is in view at every scroll position and never lies over the end of the page. On phones with the bottom navigation it sits directly above it (`bottom: var(--bottom-nav-height)`). `z-index: 1600`, above MUI's app bar 1100, drawer 1200, modal 1300, snackbar 1400 and tooltip 1500, so nothing covers it. Drawers leave room for it at the bottom; keyboard focus scrolls clear of it (`scroll-padding-bottom`).
 - In print it is the last line of the document. On a statement it is at the foot of **every** printed page: the transaction table ends each page with an empty row of that height, so nothing prints under it. Navigation, links and buttons carry `data-screen-only` and are left out.
@@ -220,7 +220,14 @@ No trust claims like "Bank-Level Security" (reference login); nothing that impli
 - Review lists From, To, Amount, Note, Date and, when it applies, "From savings (overdraft protection)" as a description list. Done shows the reference, and links to the account and to a new transfer.
 - Errors sit under the field they are about; a limit message names the limit and what is left today. A lost answer is a warning, not an error: "We don't know yet whether this went through", with "Try again".
 - Overdraft protection: a labelled `Switch` with a plain explanation on the checking account page.
-- Transaction types: "Transfer", "Transfer to a member", "Transfer from a member", "Overdraft protection".
+- Transaction types: "Transfer", "Transfer to a member", "Transfer from a member", "Overdraft protection", "Transfer to another bank", "Transfer from another bank", "Returned transfer".
+
+### Other banks (Phase 4A)
+- Third choice on /move-money: "To or from another bank", with the same steps and rules. The first field is the direction (two radio buttons, "Send to another bank" and "Bring from another bank"). Without a linked account it offers to link one and comes back.
+- Review and done say in words when the money leaves or arrives, from dates the server worked out: "Submitted after 4:00 PM ET, so it starts on Thursday, December 17."
+- `/move-money/linked-accounts`: the list, "Link an account" (bank, then account, then an optional nickname), nickname, and remove with a confirm `Dialog`.
+- `/move-money/transfers`: every transfer, newest first, as a list on all sizes; filters for kind and state; a `Chip` with words for the state: Pending and Processing in `warning`, Posted in `success`, Returned and Failed in `error`, Cancelled in `onSurfaceVariant`, always on a light surface with an outline. `/move-money/transfers/[reference]`: the steps so far with dates, what happens next, the reason of a return, and Cancel with a confirm dialog while that is possible.
+- Account pages: pending transfers above the history, with the amount on hold, so the gap between Current and Available is explained.
 
 ## 12. Conflicts between the reference and our rules
 
