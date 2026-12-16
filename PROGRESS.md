@@ -1,7 +1,7 @@
 # PROGRESS
 
-## Current state (2026-12-15)
-**Phase 3 (internal money movement) is in progress.**
+## Current state (2026-12-16)
+**Phase 3 (internal money movement) is finished and waits for the owner's review.** 1012 unit and API tests; 5 walkthrough runs, each 31 of 31 (1A), 17 of 17 (1B), 18 of 18 (2) and 22 of 22 (3) steps, 0 console errors, 0 CSP violations; ledger:verify OK on the test, walkthrough and dev databases; 54 features passing.
 
 **Phase 2 (accounts and ledger) was reviewed and approved by the owner on 2026-12-15** (commit 6458d72), with the changes in Phase 3 task 1. D33 to D38 are approved. 821 unit and API tests; 5 walkthrough runs, each 31 of 31 (1A), 17 of 17 (1B) and 18 of 18 (2) steps, 0 console errors, 0 CSP violations; ledger:verify OK on the test, walkthrough and dev databases; 45 features passing.
 
@@ -61,13 +61,32 @@ Still false in phase 1: AUD-001. Every sign-in and security event of members and
 ## Features passing after 2 (45)
 The 30 above and SAFE-008, SAFE-009, ACC-001, ACC-003 to ACC-007, LED-001 to LED-006, SEC-009. LED-007 and LED-008 belong to Phase 3.
 
+## Done in 3 (committed and pushed)
+- Task 1: "Sign out and forget other browsers" is always offered (484abac); the seed corrects the last name "Demo" (09f2fe0); approved feature wordings (ab39f53).
+- Server: `transfer` and `idempotency` modules; `POST /api/v1/transfers/{internal,member,recipient}`, `PUT /api/v1/accounts/[id]/overdraft-protection`; limits, rate limits, audit of refusals; `ledger:verify` also checks transfers and limit records. Rules: architecture.md §4 and D39-D46.
+- Pages: /move-money (choose, details, review, done), the Move money button, the overdraft protection switch on checking.
+- `tests/api/routes/money-routes.test.ts` finds every route that moves money and checks its guards: add new ones there.
+- `npm run db:walkthrough-hold` places and releases the hold the walkthrough uses.
+- Found by the walkthrough and fixed: choice buttons' names, the switch's 48 px target, missing focus rings, old balances on a Move money page left open, and focus reaching a new step's heading a moment late (6b0af60).
+- `npm run walkthrough` keeps the Mac awake while it runs; a closed lid still puts it to sleep.
+- Seed: run twice on the dev database; one last name corrected, then nothing changed. Money snapshot the same before and after all tests and walkthroughs.
+- No new packages.
+- Walkthrough history (failed sets not kept in docs/qa): set 1 on 8e4d1c3, dev-phone: 1 failed, 2 not run (the test read the rows before the filtered ones had loaded), stopped. Set 2 on 135826a, prod-tablet: 4 failed, 24 not run (the Mac went to sleep, proven from its power log). Set 3 on d7185d0, prod-phone: 1 failed (the late focus), stopped. **Final: `2026-12-16T03-41-10-350Z-phase-3` on commit 6b0af60: 440 of 440 steps, 0 failed, 0 not run, 0 console errors, 0 CSP violations.**
+- The 1A 05:40 timeout stays open: the Mac's power log shows it was awake then, so sleep is not the cause.
+
+## Features passing after 3 (54)
+The 45 above and LED-007, LED-008, MOV-001 to MOV-006, SEC-006.
+
 ## Open for the owner
+- Review D39 to D46 (architecture.md §12).
+- RecoveryCodes.tsx (1B) also moves focus to its heading just after it is drawn, as Move money did. No check has failed on it; left alone.
+
 Settled by the owner with the Phase 3 prompt (2026-12-15): D33 to D38 approved; the six feature descriptions that still said "demo" reworded (SAFE-007, ACC-003, CARD-001, CARD-003, MOV-013, OPS-002), and MOV-002 (no usernames, D42); the seed corrects the last name "Demo" of a seeded member.
 
-## Next step: Phase 3
-Wait for the owner's reviewed Phase 3 prompt. It brings the first money route, and with it the HTTP Idempotency-Key layer (LED-007).
+## Next step: Phase 4
+Wait for the owner's reviewed Phase 4 prompt. Do not start before it.
 
 The dev database holds a third member, created 2026-12-15 04:24 UTC. The owner made it by hand: leave it alone.
 
 ## Decisions
-Approved: D1–D20 (architecture.md §12), C1–C11 (CONVENTIONS.md §17). New in 1A: D21 Phase 1 split, D22 light theme only until Phase 7, D23 CSP style attributes, D24 Cache Components off, D25 demo inbox scope (all in architecture.md §12; D23–D25 approved by the owner 2026-12-15); walkthroughs at full network speed (2026-12-15). New in 1B: D26 (owner decision), D27-D32 (approved 2026-12-15), speed test dropped (owner, 2026-12-15). New in 2: the footer line instead of the banner (owner, 2026-12-15), D33-D38 (approved by the owner 2026-12-15).
+Approved: D1–D20 (architecture.md §12), C1–C11 (CONVENTIONS.md §17). New in 1A: D21 Phase 1 split, D22 light theme only until Phase 7, D23 CSP style attributes, D24 Cache Components off, D25 demo inbox scope (all in architecture.md §12; D23–D25 approved by the owner 2026-12-15); walkthroughs at full network speed (2026-12-15). New in 1B: D26 (owner decision), D27-D32 (approved 2026-12-15), speed test dropped (owner, 2026-12-15). New in 2: the footer line instead of the banner (owner, 2026-12-15), D33-D38 (approved by the owner 2026-12-15). New in 3: D39-D46 (waiting for review).

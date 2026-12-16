@@ -95,8 +95,8 @@ describe("many transfers at once (LED-008, D40)", () => {
     expect(tally(both)).toEqual({ 201: 2 });
     expect(await P2pRecipient.countDocuments()).toBe(1);
 
-    // $500.00 and $600.00: whichever runs first, the answers must match that
-    // order. $600.00 can never be the first one.
+    // $500.00 and $500.01: whichever runs first, the answers must match that
+    // order. $500.01 can never be the first one.
     for (let round = 0; round < 6; round++) {
       await freshRateLimits();
       const next = await createPayer("Casey", `Round ${"ABCDEF"[round]}`);
