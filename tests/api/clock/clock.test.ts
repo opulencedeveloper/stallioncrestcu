@@ -63,7 +63,7 @@ describe("the clock (D49)", () => {
     expect(sent.transfer!.effectiveDate).toBe(date);
     expect((await Journal.findOne().sort({ _id: -1 }).lean())!.postedAt.getTime()).toBeGreaterThan(Date.now() + 39 * DAY);
     const held = await hold(who.checking.id, 100);
-    expect((await release(held.id))!.releasedAt!.getTime()).toBeGreaterThan(Date.now() + 39 * DAY);
+    expect((await release(held.id))!.endedAt!.getTime()).toBeGreaterThan(Date.now() + 39 * DAY);
     const [key] = await IdempotencyKey.find().lean();
     expect(key.expiresAt.getTime()).toBeLessThan(Date.now() + 3 * DAY);
     for (const { at } of await AuditLog.find().lean()) expect(at.getTime()).toBeLessThanOrEqual(Date.now());

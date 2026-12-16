@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import mongoose from "mongoose";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { auditService } from "@/lib/server/audit/service";
 import IdempotencyKey from "@/lib/server/idempotency/entity";
 import { Journal } from "@/lib/server/ledger/entity";
@@ -9,6 +8,7 @@ import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import { P2pRecipient, Transfer, TransferUsage } from "@/lib/server/transfer/entity";
 import { account, moneyState } from "../../support/ledger";
 import { createPayer, find, freshRateLimits, hold, pay, payLongAgo, protect, sendOwn, standing } from "../../support/transfers";
+import { withWrites } from "../../support/writes";
 
 const TIMEOUT = 120_000;
 const tally = (answers: { status: number; refused: { reason?: string } }[]) => {
@@ -145,31 +145,6 @@ describe("many transfers at once (LED-008, D40)", () => {
 });
 
 describe("a failure after each write (D33, D39)", () => {
-  // Counts every write command the transaction sends and, when told to,
-  // lets one go through and then fails, as if the server stopped there.
-  const WRITES = ["insertOne", "insertMany", "updateOne", "findOneAndUpdate", "findOneAndReplace", "bulkWrite"] as const;
-  async function withWrites<T>(failAfter: number, work: () => Promise<T>) {
-    const proto = mongoose.mongo.Collection.prototype as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
-    const seen: string[] = [];
-    const spies = WRITES.map((name) => {
-      const real = proto[name];
-      return vi.spyOn(proto, name).mockImplementation(async function (this: { collectionName: string }, ...args: unknown[]) {
-        const inTransaction = args.some((arg) => (arg as { session?: { inTransaction(): boolean } } | undefined)?.session?.inTransaction());
-        const result = await real.apply(this, args);
-        if (inTransaction) {
-          seen.push(this.collectionName);
-          if (seen.length === failAfter) throw new Error("power cut");
-        }
-        return result;
-      });
-    });
-    try {
-      return { result: await work(), seen };
-    } finally {
-      spies.forEach((spy) => spy.mockRestore());
-    }
-  }
-
   it("leaves nothing behind wherever it stops, and the same key then works", async () => {
     const jordan = await createPayer("Jordan", "Sample", { checking: 1_000, savings: 1_000_000 });
     await protect(jordan);

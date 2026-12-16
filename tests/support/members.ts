@@ -41,3 +41,7 @@ export async function createVerifiedMember(jar = new CookieJar(), overrides: Rec
   if (verified.status !== 200) throw new Error(`verify failed: ${verified.status} ${verified.body?.description}`);
   return { jar, input };
 }
+
+// Every email to this address, oldest first, as it is kept in the test
+// database (D48).
+export const emailsTo = (email: string) => EmailOutbox.find({ recipient: email }).sort({ createdAt: 1, _id: 1 }).lean();
