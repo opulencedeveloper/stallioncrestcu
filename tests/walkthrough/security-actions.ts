@@ -122,7 +122,23 @@ export async function startTwoFactor(page: Page, password: string) {
   return page.getByTestId("mfa-key").innerText();
 }
 
+// Notes, in the moment the recovery codes appear, whether their heading has
+// focus already. recoveryCodes() below looks at it.
+export async function watchRecoveryCodes(page: Page) {
+  await page.evaluate(() => {
+    const note = (focus: string) => Object.assign(window, { recoveryFocus: focus });
+    note("codes not shown yet");
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector("[data-testid=recovery-codes]")) return;
+      note(document.activeElement?.tagName === "H3" ? "focused" : "not focused yet");
+      observer.disconnect();
+    });
+    observer.observe(document.body, { subtree: true, childList: true });
+  });
+}
+
 export async function confirmSetup(page: Page, code: string) {
+  await watchRecoveryCodes(page);
   await typeDigits(page, "mfa-setup-code", code);
   await page.getByRole("button", { name: "Turn on", exact: true }).click();
 }
@@ -130,6 +146,7 @@ export async function confirmSetup(page: Page, code: string) {
 export async function recoveryCodes(page: Page) {
   const list = page.getByTestId("recovery-codes");
   await expect(list).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { recoveryFocus?: string }).recoveryFocus)).toBe("focused");
   const codes = await list.getByRole("listitem").allInnerTexts();
   expect(codes.map((code) => /^[A-Z2-9]{5}-[A-Z2-9]{5}$/.test(code.trim()))).toEqual(Array(10).fill(true));
   return codes.map((code) => code.trim());

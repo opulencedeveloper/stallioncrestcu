@@ -5,7 +5,7 @@ import {
   type FocusStop, type Person,
 } from "./actions";
 import {
-  answerTo, Authenticator, confirmSetup, enterCode, enterRecoveryCode, expectStaffHome, joinAs, recoveryCodes, requestReset, resetPassword, startTwoFactor,
+  answerTo, Authenticator, confirmSetup, enterCode, enterRecoveryCode, expectStaffHome, joinAs, recoveryCodes, requestReset, resetPassword, startTwoFactor, watchRecoveryCodes,
   submitReset, submitStaffSignIn,
 } from "./security-actions";
 import { settle, Walkthrough } from "./support";
@@ -373,6 +373,7 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
         await page.getByRole("button", { name: "New recovery codes" }).click();
         await page.locator("#mfa-settings-password").fill(NEW_PASSWORD);
         await page.locator("#mfa-settings-code").fill(codes[1]);
+        await watchRecoveryCodes(page);
         await page.getByRole("button", { name: "Create new codes" }).click();
         const fresh = await recoveryCodes(page);
         expect(fresh.some((code) => codes.includes(code))).toBe(false);

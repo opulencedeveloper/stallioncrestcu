@@ -4,7 +4,7 @@ import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { FormEvent, useEffect } from "react";
+import { FormEvent, useLayoutEffect } from "react";
 import Amount from "@/components/shared/Amount";
 import { MAX_NOTE_LENGTH, MAX_RECIPIENT_LENGTH } from "@/constants/transfers";
 import { accountNames } from "@/resources/accounts";
@@ -20,8 +20,8 @@ export default function TransferDetails({ heading, kind, accounts, balancesHidde
   const open = openAccounts(accounts);
   const isOwn = kind === TransferKind.Internal;
 
-  // To the first field that needs another look.
-  useEffect(() => {
+  // To the first field that needs another look, as its message appears.
+  useLayoutEffect(() => {
     const first = ORDER.find((name) => errors[name]);
     if (first) document.getElementById(`transfer-${first}`)?.focus();
   }, [errors]);

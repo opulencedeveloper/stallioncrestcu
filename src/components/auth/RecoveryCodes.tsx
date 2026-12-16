@@ -6,7 +6,7 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { mfaSetupContent as t } from "@/resources/auth";
 import { RecoveryCodesProps } from "@/types/security";
 
@@ -15,8 +15,10 @@ export default function RecoveryCodes({ codes, doneLabel, onDone }: RecoveryCode
   const heading = useRef<HTMLHeadingElement>(null);
   const [copyResult, setCopyResult] = useState<string | null>(null);
 
-  // This replaces the form the keyboard was in, so focus moves here.
-  useEffect(() => heading.current?.focus(), []);
+  // This replaces the form the keyboard was in, so focus moves here,
+  // before it is drawn: later, it would take focus back from someone already
+  // pressing Tab.
+  useLayoutEffect(() => heading.current?.focus(), []);
 
   const onCopy = () =>
     navigator.clipboard.writeText(codes.join("\n")).then(
