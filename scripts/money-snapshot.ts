@@ -10,7 +10,9 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import mongoose from "mongoose";
+import { AccountKind } from "../src/lib/server/account/enum";
 import config from "../src/lib/server/config";
+import { formatCents } from "../src/utils/money";
 
 export interface MoneySnapshot {
   takenAt: string;
@@ -18,12 +20,18 @@ export interface MoneySnapshot {
   counts: { journals: number; ledgerEntries: number; accounts: number; holds: number; transfers: number; transferUsage: number };
   // SHA-256 over every document of every collection in HASHED, in order.
   contentHash: string;
-  totalBalanceCents: number;
+  // Members only: the internal accounts hold the same money from the other side.
+  membersBalanceCents: number;
   latestJournalId: string | null;
-  accounts: { id: string; balanceCents: number; holdsCents: number; version: number }[];
+  accounts: { id: string; isMember: boolean; balanceCents: number; holdsCents: number; version: number }[];
 }
 
 const HASHED = ["journals", "ledger_entries", "holds", "transfers", "transfer_usage", "p2p_recipients"];
+
+export function snapshotOf(read: Omit<MoneySnapshot, "takenAt" | "membersBalanceCents">): MoneySnapshot {
+  const membersBalanceCents = read.accounts.filter(({ isMember }) => isMember).reduce((sum, { balanceCents }) => sum + balanceCents, 0);
+  return { takenAt: new Date().toISOString(), ...read, membersBalanceCents };
+}
 
 export async function hashMoney(db: mongoose.mongo.Db) {
   const hash = crypto.createHash("sha256");
@@ -49,7 +57,7 @@ export async function takeMoneySnapshot(): Promise<MoneySnapshot> {
     const accounts = names.has("accounts")
       ? await db
           .collection("accounts")
-          .find({}, { projection: { balanceCents: 1, holdsCents: 1, version: 1 } })
+          .find({}, { projection: { kind: 1, balanceCents: 1, holdsCents: 1, version: 1 } })
           .sort({ _id: 1 })
           .toArray()
       : [];
@@ -58,19 +66,18 @@ export async function takeMoneySnapshot(): Promise<MoneySnapshot> {
       : null;
     const rows = accounts.map((a) => ({
       id: String(a._id),
+      isMember: a.kind === AccountKind.Member,
       balanceCents: Number(a.balanceCents ?? 0),
       holdsCents: Number(a.holdsCents ?? 0),
       version: Number(a.version ?? 0),
     }));
-    return {
-      takenAt: new Date().toISOString(),
+    return snapshotOf({
       database,
       counts: { journals: await count("journals"), ledgerEntries: await count("ledger_entries"), accounts: rows.length, holds: await count("holds"), transfers: await count("transfers"), transferUsage: await count("transfer_usage") },
       contentHash: await hashMoney(db),
-      totalBalanceCents: rows.reduce((sum, row) => sum + row.balanceCents, 0),
       latestJournalId: latest ? String(latest._id) : null,
       accounts: rows,
-    };
+    });
   } finally {
     await connection.close();
   }
@@ -83,7 +90,7 @@ export function sameMoney(a: MoneySnapshot, b: MoneySnapshot) {
 }
 
 export function summary(s: MoneySnapshot) {
-  return `${s.database}: ${s.counts.journals} journals, ${s.counts.ledgerEntries} ledger entries, ${s.counts.accounts} accounts, ${s.counts.holds} holds, ${s.counts.transfers} transfers, ${s.counts.transferUsage} limit records, total ${s.totalBalanceCents} cents, latest journal ${s.latestJournalId ?? "none"}, content ${s.contentHash.slice(0, 16)}`;
+  return `${s.database}: ${s.counts.journals} journals, ${s.counts.ledgerEntries} ledger entries, ${s.counts.accounts} accounts, ${s.counts.holds} holds, ${s.counts.transfers} transfers, ${s.counts.transferUsage} limit records, members' accounts hold ${formatCents(s.membersBalanceCents)} in all, latest journal ${s.latestJournalId ?? "none"}, content ${s.contentHash.slice(0, 16)}`;
 }
 
 async function main() {
