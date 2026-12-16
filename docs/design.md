@@ -208,7 +208,7 @@ No trust claims like "Bank-Level Security" (reference login); nothing that impli
 - **Text fields:** outlined, 56 px, label always visible, error text under the field plus `aria-describedby`.
 - **Snackbars:** bottom centre on phones (above the bottom nav), bottom left on desktop; 4–6 s; never the only place an error appears for a form.
 - **Skeletons:** shaped like the content, shown only during loading; `aria-busy` on the region.
-- **Dialogs:** confirmations and short forms; focus trapped; `shape.xl`.
+- **Dialogs:** confirmations and short forms; focus trapped; `shape.xl`. The harmless answer has the focus first; closing gives it back to the button, and a confirmed answer moves it to the result.
 - **Chips:** status (Pending, Posted, Returned, Frozen, On hold) with text, not colour only.
 - **Empty states:** icon, one sentence, one action.
 - **Focus:** visible 3 px `secondary` outline with 2 px offset on every interactive element.
