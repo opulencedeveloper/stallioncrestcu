@@ -13,10 +13,10 @@ import { HoldDocument, IPlaceHoldRequest } from "./interface";
 
 // Money set aside: the balance stays, the available balance goes down.
 // `holdsCents` on the account and the hold itself change in one transaction
-// (ledgerService.transaction). No route places a hold in Phase 2.
+// (ledgerService.transaction).
 class HoldService {
   public async place(request: IPlaceHoldRequest, session: ClientSession): Promise<HoldDocument> {
-    const { accountId, amountCents, reason, placedBy, note = null } = request;
+    const { accountId, amountCents, reason, placedBy, note = null, releaseOn = null, relatedId = null } = request;
     if (!session?.inTransaction()) throw new Error("Holds change only inside ledgerService.transaction");
     if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
       throw new LedgerError(LedgerErrorCode.InvalidJournal, "A hold must be whole cents above 0");
@@ -32,22 +32,32 @@ class HoldService {
       { session },
     );
     if (!account) throw new LedgerError(LedgerErrorCode.InsufficientFunds, "There isn't enough money available to hold");
-    const [hold] = await Hold.create([{ accountId, amountCents, reason, placedBy, note }], { session });
+    const [hold] = await Hold.create([{ accountId, amountCents, reason, placedBy, note, releaseOn, relatedId, createdAt: clock.now() }], { session });
     await this.audit(AuditAction.HoldPlaced, hold, placedBy, session);
     return hold;
   }
 
-  // Null when the hold was already released: nothing changes twice.
-  public async release(holdId: string, releasedBy: IInitiator, session: ClientSession): Promise<HoldDocument | null> {
+  // The money can be used again. A transfer's hold needs the transfer's id.
+  public async release(holdId: string, by: IInitiator, session: ClientSession, relatedId: string | null = null) {
+    return this.end(holdId, HoldStatus.Released, by, session, relatedId);
+  }
+
+  // Right before the posting that takes this money, in its transaction.
+  public async consume(holdId: string, by: IInitiator, session: ClientSession, relatedId: string | null = null) {
+    return this.end(holdId, HoldStatus.Consumed, by, session, relatedId);
+  }
+
+  // Null when the hold was already over: nothing changes twice.
+  private async end(holdId: string, status: HoldStatus, endedBy: IInitiator, session: ClientSession, relatedId: string | null): Promise<HoldDocument | null> {
     if (!session?.inTransaction()) throw new Error("Holds change only inside ledgerService.transaction");
     const hold = await Hold.findOneAndUpdate(
-      { _id: holdId, status: HoldStatus.Active },
-      { $set: { status: HoldStatus.Released, releasedBy, releasedAt: clock.now() } },
+      { _id: holdId, status: HoldStatus.Active, relatedId },
+      { $set: { status, endedBy, endedAt: clock.now() } },
       { session, returnDocument: "after" },
     );
     if (!hold) return null;
     await Account.updateOne({ _id: hold.accountId }, { $inc: { holdsCents: -hold.amountCents } }, { session });
-    await this.audit(AuditAction.HoldReleased, hold, releasedBy, session);
+    await this.audit(status === HoldStatus.Consumed ? AuditAction.HoldConsumed : AuditAction.HoldReleased, hold, endedBy, session);
     return hold;
   }
 

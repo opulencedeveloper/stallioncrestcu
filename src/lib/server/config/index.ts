@@ -138,9 +138,27 @@ const config = {
       newRecipientCents: 500_00,
       newRecipientMs: 24 * 60 * MINUTE_MS,
     },
+    // To and from another bank, each on its own (D50). Per member.
+    external: { perTransferCents: 5_000_00, perDayCents: 10_000_00 },
     maxNoteLength: 100,
+    pageSize: 25,
     // How long a found recipient can be paid without looking again (D43).
     confirmationMs: 15 * MINUTE_MS,
+  },
+  linkedAccounts: {
+    max: 10,
+    maxNicknameLength: 30,
+  },
+  jobs: {
+    // The host's scheduler shows it (architecture.md §8). Null: the route
+    // doesn't exist. Vercel sets CRON_SECRET's value on its own calls.
+    get secret() {
+      return optionalEnv("JOBS_SECRET") ?? optionalEnv("CRON_SECRET");
+    },
+    // Overlapping runs skip a job for this long. Nothing depends on it.
+    lockMs: 5 * MINUTE_MS,
+    keepRunsDays: 90,
+    watchEveryMs: MINUTE_MS,
   },
   idempotency: {
     header: "idempotency-key",
@@ -388,6 +406,11 @@ const config = {
       transfersAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
       recipientLookup: { limit: 40, windowMs: 60 * MINUTE_MS },
       recipientLookupAccount: { limit: 20, windowMs: 60 * MINUTE_MS },
+      transferHistory: { limit: 600, windowMs: 15 * MINUTE_MS },
+      linkedAccounts: { limit: 300, windowMs: 15 * MINUTE_MS },
+      linkedAccountChanges: { limit: 60, windowMs: 15 * MINUTE_MS },
+      linkedAccountChangesAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
+      jobs: { limit: 60, windowMs: 15 * MINUTE_MS },
       accountSettings: { limit: 60, windowMs: 15 * MINUTE_MS },
       accountSettingsAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
       staffSignIn: { limit: 20, windowMs: 15 * MINUTE_MS },

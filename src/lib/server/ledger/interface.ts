@@ -63,6 +63,8 @@ export interface IPostRequest {
   // Today in New York when left out.
   effectiveDate?: string;
   relatedId?: string;
+  // Already given to the member, when the money moves later than that (D50).
+  reference?: string;
 }
 
 export interface IReverseRequest {

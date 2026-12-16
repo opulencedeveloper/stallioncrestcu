@@ -14,6 +14,11 @@ export enum JournalType {
   P2pTransfer = "p2p_transfer",
   OverdraftProtection = "overdraft_protection",
   Reversal = "reversal",
+  // Phase 4A, the steps of a transfer with another bank (E4, E4b).
+  AchOut = "ach_out",
+  AchIn = "ach_in",
+  AchSettlement = "ach_settlement",
+  AchReturn = "ach_return",
 }
 
 export enum LedgerErrorCode {

@@ -106,7 +106,7 @@ class LedgerService {
         [
           {
             _id: journalId,
-            reference: randomCode(config.ledger.referenceAlphabet, config.ledger.referenceLength),
+            reference: request.reference ?? this.newReference(),
             type: request.type,
             memo: request.memo,
             currency: request.currency ?? Currency.Usd,
@@ -185,6 +185,10 @@ class LedgerService {
     ).lean();
     if (!updated) throw new LedgerError(LedgerErrorCode.VersionConflict, "The account changed during this posting");
     return updated;
+  }
+
+  public newReference() {
+    return randomCode(config.ledger.referenceAlphabet, config.ledger.referenceLength);
   }
 
   private checkShape({ type, memo, entries, idempotencyKey, currency = Currency.Usd }: IPostRequest) {

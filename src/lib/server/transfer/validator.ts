@@ -1,15 +1,13 @@
 import Joi from "joi";
 import config from "../config";
+import { NOT_PLAIN_TEXT } from "../utils/plain-text";
 import { BaseValidator } from "../utils/validator";
-import { IInternalTransferBody, IP2pTransferBody } from "./interface";
+import { IExternalTransferBody } from "../external-transfer/interface";
+import { TransferKind, TransferStatus } from "./enum";
+import { IInternalTransferBody, IP2pTransferBody, ITransferQuery } from "./interface";
 
 const AMOUNT_FORMAT = "Enter an amount above $0.00, in whole cents";
 const { maxNoteLength } = config.transfers;
-
-// Characters that aren't text: control characters and line breaks, marks
-// that turn the reading direction around (they could make one amount look
-// like another), and invisible ones.
-const NOT_PLAIN_TEXT = /[\p{Cc}\p{Zl}\p{Zp}\p{Cs}\u061C\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/u;
 
 class TransferValidator extends BaseValidator {
   // Any text: an unknown id gets the same 404 as someone else's account.
@@ -53,6 +51,25 @@ class TransferValidator extends BaseValidator {
     note: this.noteField,
   });
 
+  private externalSchema = Joi.object<IExternalTransferBody>({
+    kind: Joi.string().valid(TransferKind.ExternalOut, TransferKind.ExternalIn).required().messages({
+      "any.required": "Choose to send or to bring money",
+      "any.only": "Choose to send or to bring money",
+      "string.base": "Choose to send or to bring money",
+    }),
+    accountId: this.accountField("Choose your account here"),
+    linkedAccountId: this.accountField("Choose your account at the other bank"),
+    amountCents: this.amountField,
+  });
+
+  private querySchema = Joi.object<ITransferQuery>({
+    kind: Joi.string().valid(...Object.values(TransferKind)).messages({ "any.only": "That kind of transfer doesn't exist" }),
+    status: Joi.string().valid(...Object.values(TransferStatus)).messages({ "any.only": "That state doesn't exist" }),
+    cursor: Joi.string().max(64),
+  });
+
+  private emptySchema = Joi.object({});
+
   // No format check: a malformed number is simply not found (D42).
   private recipientSchema = Joi.object<{ recipient: string }>({
     recipient: Joi.string().trim().max(254).required().messages({
@@ -68,6 +85,19 @@ class TransferValidator extends BaseValidator {
 
   validateP2p(data: unknown) {
     return this.validate(this.p2pSchema, data);
+  }
+
+  validateExternal(data: unknown) {
+    return this.validate(this.externalSchema, data);
+  }
+
+  validateQuery(data: unknown) {
+    return this.validate(this.querySchema, data);
+  }
+
+  // For the requests that take no fields.
+  validateEmpty(data: unknown) {
+    return this.validate(this.emptySchema, data);
   }
 
   validateRecipient(data: unknown) {

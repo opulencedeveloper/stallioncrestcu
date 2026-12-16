@@ -14,6 +14,10 @@ export enum AccountType {
 export enum GlCode {
   // Where simulated opening deposits come from. Members never see it.
   DemoFunding = "DEMO_FUNDING",
+  // Transfers with other banks between their cut-off and their settlement.
+  AchClearing = "ACH_CLEARING",
+  // Everything outside the credit union. Simulated: no money ever leaves.
+  ExternalSettlement = "EXTERNAL_SETTLEMENT_SIM",
 }
 
 export enum NormalSide {

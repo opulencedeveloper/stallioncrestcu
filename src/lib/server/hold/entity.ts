@@ -13,8 +13,10 @@ const holdSchema = new Schema<IHold>(
     status: { type: String, enum: Object.values(HoldStatus), required: true, default: HoldStatus.Active },
     note: { type: String, default: null },
     placedBy: { type: personSchema, required: true },
-    releasedBy: { type: personSchema, default: null },
-    releasedAt: { type: Date, default: null },
+    releaseOn: { type: String, default: null },
+    relatedId: { type: Schema.Types.ObjectId, default: null },
+    endedBy: { type: personSchema, default: null },
+    endedAt: { type: Date, default: null },
   },
   { timestamps: true, collection: "holds" },
 );

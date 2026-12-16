@@ -20,6 +20,9 @@
     "db:walkthrough-hold": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/walkthrough-hold.ts",
     "db:walkthrough-email-fault": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/walkthrough-email-fault.ts",
     "money:snapshot": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/money-snapshot.ts",
+    "jobs:run": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/jobs-run.ts",
+    "jobs:watch": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/jobs-run.ts watch",
+    "db:walkthrough-clock": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/walkthrough-clock.ts",
     "ledger:verify": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/ledger-verify.ts"
   },
   "dependencies": {

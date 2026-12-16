@@ -22,6 +22,11 @@ const TYPE_LABELS: Record<JournalType, string | Record<TransactionDirection, str
   [JournalType.P2pTransfer]: { [TransactionDirection.Debit]: "Transfer to a member", [TransactionDirection.Credit]: "Transfer from a member" },
   [JournalType.OverdraftProtection]: "Overdraft protection",
   [JournalType.Reversal]: "Reversal",
+  [JournalType.AchOut]: "Transfer to another bank",
+  [JournalType.AchIn]: "Transfer from another bank",
+  // Only between the credit union's own accounts: no member has one.
+  [JournalType.AchSettlement]: "Settlement",
+  [JournalType.AchReturn]: "Returned transfer",
 };
 
 class TransactionController {

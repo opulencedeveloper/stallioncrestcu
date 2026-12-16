@@ -79,6 +79,17 @@ class AccountService {
     return Account.findOne({ memberId, kind: AccountKind.Member, type: AccountType.Checking, status: AccountStatus.Open }, null, { session }).select("+accountNumber");
   }
 
+  public async isOpen(id: string, session: ClientSession): Promise<boolean> {
+    return Boolean(await Account.exists({ _id: id, status: AccountStatus.Open }).session(session));
+  }
+
+  // One of the credit union's own accounts (architecture.md §4).
+  public async internalId(glCode: GlCode, session: ClientSession): Promise<string> {
+    const account = await Account.exists({ glCode }).session(session);
+    if (!account) throw new LedgerError(LedgerErrorCode.AccountNotFound, `The internal account ${glCode} doesn't exist`);
+    return String(account._id);
+  }
+
   // The member's own switch on their checking account. Null when there is
   // no such account; setting what is already set changes nothing.
   public async setOverdraftProtection(memberId: string, publicId: string, enabled: boolean, sessionId: string): Promise<AccountDocument | null> {
@@ -164,8 +175,7 @@ class AccountService {
   }
 
   private async deposit(accountId: string, amountCents: number, idempotencyKey: string, session: ClientSession, effectiveDate?: string) {
-    const funding = await Account.findOne({ glCode: GlCode.DemoFunding }, { _id: 1 }, { session }).lean();
-    if (!funding) throw new LedgerError(LedgerErrorCode.AccountNotFound, "The funding account doesn't exist");
+    const fundingId = await this.internalId(GlCode.DemoFunding, session);
     await ledgerService.post(
       {
         type: JournalType.OpeningDeposit,
@@ -174,7 +184,7 @@ class AccountService {
         idempotencyKey,
         effectiveDate,
         entries: [
-          { accountId: String(funding._id), side: EntrySide.Debit, amountCents },
+          { accountId: fundingId, side: EntrySide.Debit, amountCents },
           { accountId, side: EntrySide.Credit, amountCents },
         ],
       },

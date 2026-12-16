@@ -1,5 +1,5 @@
-// Security alerts (Phase 1B). Other kinds arrive with the features that
-// cause them; the full notification center is Phase 5.
+// Security alerts (Phase 1B) and transfers with other banks that didn't
+// work (Phase 4A). The full notification center is Phase 5.
 export enum NotificationKind {
   NewDevice = "new_device",
   SignInLocked = "sign_in_locked",
@@ -9,4 +9,6 @@ export enum NotificationKind {
   RecoveryCodeUsed = "recovery_code_used",
   RecoveryCodesReplaced = "recovery_codes_replaced",
   SessionReuse = "session_reuse",
+  TransferReturned = "transfer_returned",
+  TransferFailed = "transfer_failed",
 }

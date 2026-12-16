@@ -7,7 +7,7 @@ import { deviceService } from "../device/service";
 import { SignInAttempt } from "../lockout/interface";
 import { memberService } from "../member/service";
 import { NotificationKind } from "../notification/enum";
-import { AlertDetails } from "../notification/interface";
+import { AlertDetails, SecurityAlertKind } from "../notification/interface";
 import { notificationService } from "../notification/service";
 import { SessionSubjectType } from "../session/enum";
 import { utils } from "../utils";
@@ -55,7 +55,7 @@ class AuthService {
 
   public async alertMember(
     member: { id: string; email: string },
-    kind: NotificationKind,
+    kind: SecurityAlertKind,
     req: NextRequest,
     extra: Partial<AlertDetails> = {},
   ) {

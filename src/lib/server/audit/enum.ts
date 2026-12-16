@@ -17,6 +17,7 @@ export enum AuditTargetType {
   Journal = "journal",
   Hold = "hold",
   Transfer = "transfer",
+  LinkedAccount = "linked_account",
 }
 
 export enum AuditOutcome {
@@ -72,4 +73,15 @@ export enum AuditAction {
   TransferRefused = "transfer.refused",
   OverdraftProtectionOn = "account.overdraft_protection.on",
   OverdraftProtectionOff = "account.overdraft_protection.off",
+  // Phase 4A. One for every state of a transfer with another bank.
+  HoldConsumed = "hold.consumed",
+  ExternalTransferPending = "transfer.external.pending",
+  ExternalTransferProcessing = "transfer.external.processing",
+  ExternalTransferPosted = "transfer.external.posted",
+  ExternalTransferReturned = "transfer.external.returned",
+  ExternalTransferCancelled = "transfer.external.cancelled",
+  ExternalTransferFailed = "transfer.external.failed",
+  LinkedAccountAdded = "linked_account.added",
+  LinkedAccountRenamed = "linked_account.renamed",
+  LinkedAccountRemoved = "linked_account.removed",
 }

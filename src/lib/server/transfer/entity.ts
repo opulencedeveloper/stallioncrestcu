@@ -1,9 +1,21 @@
 import mongoose, { Schema } from "mongoose";
+import { AuditActorType } from "../audit/enum";
+import { ReturnCode, TransferFailure } from "../external-transfer/enum";
 import { TransferKind, TransferStatus } from "./enum";
 import { IP2pRecipient, IRecipientConfirmation, ITransfer, ITransferUsage } from "./interface";
 
 const id = { type: Schema.Types.ObjectId, required: true };
 const cents = { type: Number, required: true, min: 0, validate: Number.isSafeInteger };
+
+const stepSchema = new Schema(
+  {
+    status: { type: String, enum: Object.values(TransferStatus), required: true },
+    at: { type: Date, required: true },
+    by: { type: new Schema({ type: { type: String, enum: Object.values(AuditActorType), required: true }, id: { type: String, default: null } }, { _id: false }), required: true },
+  },
+  { _id: false },
+);
+const date = { type: String };
 
 const transferSchema = new Schema<ITransfer>(
   {
@@ -11,8 +23,8 @@ const transferSchema = new Schema<ITransfer>(
     kind: { type: String, enum: Object.values(TransferKind), required: true },
     status: { type: String, enum: Object.values(TransferStatus), required: true },
     memberId: id,
-    fromAccountId: id,
-    toAccountId: id,
+    fromAccountId: { type: Schema.Types.ObjectId },
+    toAccountId: { type: Schema.Types.ObjectId },
     recipientMemberId: { type: Schema.Types.ObjectId },
     recipientName: { type: String },
     amountCents: { ...cents, min: 1 },
@@ -22,11 +34,32 @@ const transferSchema = new Schema<ITransfer>(
     journalIds: { type: [Schema.Types.ObjectId], required: true },
     idempotencyKey: { type: String, required: true },
     requestHash: { type: String, required: true },
+    // With another bank only, so no defaults: the others don't have them.
+    linkedAccountId: { type: Schema.Types.ObjectId },
+    bankName: { type: String },
+    otherAccount: { type: new Schema({ name: { type: String, required: true }, maskedNumber: { type: String, required: true } }, { _id: false }) },
+    businessDate: date,
+    settlesOn: date,
+    returnsOn: date,
+    availableOn: date,
+    otherBankResult: { type: String, enum: [...Object.values(ReturnCode), null] },
+    returnCode: { type: String, enum: Object.values(ReturnCode) },
+    failure: { type: String, enum: Object.values(TransferFailure) },
+    holdId: { type: Schema.Types.ObjectId },
+    history: { type: [stepSchema], default: undefined },
+    completedAt: { type: Date },
+    cancelKey: { type: String },
+    emailDue: { type: Boolean },
   },
   { versionKey: false, timestamps: { createdAt: true, updatedAt: false }, collection: "transfers" },
 );
 // One transfer per key, also long after the stored answer is gone (D39).
 transferSchema.index({ memberId: 1, idempotencyKey: 1 }, { unique: true });
+// The member's list, newest first, and what the jobs look for.
+transferSchema.index({ memberId: 1, _id: -1 });
+transferSchema.index({ status: 1, completedAt: 1 }, { partialFilterExpression: { linkedAccountId: { $exists: true } } });
+transferSchema.index({ linkedAccountId: 1 }, { sparse: true });
+transferSchema.index({ emailDue: 1 }, { partialFilterExpression: { emailDue: true } });
 
 const transferUsageSchema = new Schema<ITransferUsage>(
   {

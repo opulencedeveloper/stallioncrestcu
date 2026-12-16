@@ -9,4 +9,6 @@ export enum HoldReason {
 export enum HoldStatus {
   Active = "active",
   Released = "released",
+  // The money it kept was taken, in the same transaction (D50).
+  Consumed = "consumed",
 }

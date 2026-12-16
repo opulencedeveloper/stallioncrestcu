@@ -3,11 +3,26 @@ export enum TransferKind {
   Internal = "internal",
   // To another member.
   P2p = "p2p",
+  // To and from the member's account at another bank (D50).
+  ExternalOut = "external_out",
+  ExternalIn = "external_in",
 }
 
-// Later phases add the states of transfers that take time.
+// The first two kinds are posted at once. The other two go through
+// pending, processing and posted, and can end in the last three.
 export enum TransferStatus {
+  Pending = "pending",
+  Processing = "processing",
   Posted = "posted",
+  Returned = "returned",
+  Cancelled = "cancelled",
+  Failed = "failed",
+}
+
+// What a refused request was about, where that isn't one kind of transfer.
+export enum TransferRequestType {
+  External = "external",
+  Cancel = "cancel",
 }
 
 // Why a transfer was refused. In the audit log, and in the answer so the
@@ -26,4 +41,5 @@ export enum TransferRefusal {
   OverNewRecipientLimit = "over_new_recipient_limit",
   OverDailyLimit = "over_daily_limit",
   InsufficientFunds = "insufficient_funds",
+  NotCancellable = "not_cancellable",
 }

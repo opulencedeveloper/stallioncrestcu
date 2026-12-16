@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
+import { accountService } from "../account/service";
 import { utils } from "../utils";
 import { MemberSession } from "../utils/auth";
 import { MessageResponse } from "../utils/enum";
 import { IStoredAnswer } from "../idempotency/interface";
-import { TransferKind, TransferRefusal } from "./enum";
+import { TransferKind, TransferRefusal, TransferRequestType } from "./enum";
 import { TransferRefused } from "./error";
-import { IInternalTransferBody, IP2pTransferBody, ITransferContext, ITransferDto } from "./interface";
+import { IInternalTransferBody, IP2pTransferBody, ITransferContext, ITransferDto, ITransferQuery } from "./interface";
+import { transferRecords } from "./records";
 import { transferService } from "./service";
 
 class TransferController {
@@ -38,8 +40,26 @@ class TransferController {
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Member found.", data: found });
   }
 
+  public async list(memberId: string, query: ITransferQuery) {
+    const data = await transferRecords.list(memberId, query);
+    return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Transfers found.", data });
+  }
+
+  public async get(memberId: string, reference: string) {
+    const transfer = await transferRecords.find(memberId, reference);
+    if (!transfer) return utils.notFound();
+    return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Transfer found.", data: transfer });
+  }
+
+  public async unfinished(memberId: string, accountId: string) {
+    const account = await accountService.findForMember(memberId, accountId);
+    if (!account) return utils.notFound();
+    const transfers = await transferRecords.unfinishedOn(account);
+    return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Transfers found.", data: { transfers } });
+  }
+
   // A request that was refused before it reached the service (D45).
-  public async refuse(kind: TransferKind, reason: TransferRefusal, member: MemberSession, response: NextResponse) {
+  public async refuse(kind: TransferKind | TransferRequestType, reason: TransferRefusal, member: MemberSession, response: NextResponse) {
     await transferService.auditRefusal(kind, reason, member);
     return response;
   }
@@ -50,7 +70,8 @@ class TransferController {
     body: { message: MessageResponse.Success, description: "The money was moved.", data: { transfer } },
   });
 
-  private async answer(kind: TransferKind, context: ITransferContext, send: () => Promise<IStoredAnswer>) {
+  // The service's answer, or its refusal with a trace in the audit log.
+  public async answer(kind: TransferKind | TransferRequestType, context: ITransferContext, send: () => Promise<IStoredAnswer>) {
     try {
       const { status, body } = await send();
       return utils.customResponse({ status, ...(body as { message: MessageResponse; description: string; data: unknown }) });

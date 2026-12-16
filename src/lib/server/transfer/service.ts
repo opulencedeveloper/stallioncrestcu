@@ -20,10 +20,11 @@ import { memberService } from "../member/service";
 import { utils } from "../utils";
 import { calendarDate } from "../utils/calendar-date";
 import { MEMBER_ROLE } from "../utils/auth";
-import { P2pRecipient, RecipientConfirmation, Transfer, TransferUsage } from "./entity";
-import { TransferKind, TransferRefusal, TransferStatus } from "./enum";
+import { P2pRecipient, RecipientConfirmation, Transfer } from "./entity";
+import { TransferKind, TransferRefusal, TransferRequestType, TransferStatus } from "./enum";
 import { TransferRefused } from "./error";
 import { IInternalTransferBody, INewRecipientDto, IP2pRecipient, IP2pTransferBody, IRecipientDto, ITransfer, ITransferContext, ITransferDto } from "./interface";
+import { transferRules } from "./rules";
 
 const MEMO = {
   [TransferKind.Internal]: "Transfer between own accounts",
@@ -34,7 +35,7 @@ const CONFIRMATION_OVER = "Find the member again: the confirmation is no longer 
 
 // What is about to be posted, after every check that isn't about money.
 interface Plan {
-  kind: TransferKind;
+  kind: LocalKind;
   from: AccountDocument;
   to: AccountDocument;
   amountCents: number;
@@ -45,6 +46,7 @@ interface Plan {
   recipient?: MemberDocument;
 }
 
+type LocalKind = TransferKind.Internal | TransferKind.P2p;
 type KnownRecipient = IP2pRecipient & { _id: Types.ObjectId };
 
 // How the first answer to a key is built, now or from the transfer later.
@@ -70,7 +72,7 @@ class TransferService {
     const recipientId = found?.id ?? new Types.ObjectId().toString();
     const checking = await accountService.findOpenChecking(recipientId);
     const now = clock.now();
-    const [known, usage] = await Promise.all([this.recipientOf(memberId, recipientId), this.usageOn(calendarDate.of(now), memberId)]);
+    const [known, usage] = await Promise.all([this.recipientOf(memberId, recipientId), transferRules.usageOn(calendarDate.of(now), memberId, TransferKind.P2p)]);
     const newRecipient = await this.newRecipientLimit(known, now);
     const canReceive = found !== null && found.status === MemberStatus.Active && checking !== null;
     const token = utils.randomToken(32);
@@ -91,7 +93,7 @@ class TransferService {
 
   // A refusal leaves a trace, never the note, an email or an account
   // number (D45).
-  public async auditRefusal(kind: TransferKind, reason: TransferRefusal, { memberId, sessionId }: Omit<ITransferContext, "key">) {
+  public async auditRefusal(kind: TransferKind | TransferRequestType, reason: TransferRefusal, { memberId, sessionId }: Omit<ITransferContext, "key">) {
     await auditService.record({
       actor: { type: AuditActorType.Member, id: memberId, role: MEMBER_ROLE },
       action: AuditAction.TransferRefused,
@@ -104,7 +106,7 @@ class TransferService {
   }
 
   private async send(
-    kind: TransferKind,
+    kind: LocalKind,
     body: IInternalTransferBody | IP2pTransferBody,
     context: ITransferContext,
     answer: Answer,
@@ -112,38 +114,22 @@ class TransferService {
   ): Promise<IStoredAnswer> {
     const requestHash = idempotencyService.requestHash(kind, body);
     return ledgerService.transaction(async (session) => {
-      const earlier = await this.earlierAnswer(context, requestHash, answer, session);
+      const earlier = await transferRules.earlierAnswer(context, requestHash, (transfer, own) => answer(this.toDto(transfer, own)), session);
       if (earlier) return earlier;
       // One time for the limits and the postings, also at midnight. Taken
       // after the first read, so no later date can be in this snapshot.
       const now = clock.now();
-      const sender = await memberService.findActiveById(context.memberId, session);
-      if (!sender) throw new TransferRefused(TransferRefusal.MemberNotActive, 403, "Your membership can't move money right now. Nothing moved.");
+      const sender = await transferRules.activeMember(context.memberId, session);
       return this.post(await plan(session, now, sender), now, context, requestHash, answer, session);
     });
   }
 
-  // The answer this key already got (D39). Looked up before anything else,
-  // so a repeat is answered even if the money or the confirmation is gone.
-  private async earlierAnswer({ memberId, key }: ITransferContext, requestHash: string, answer: Answer, session: ClientSession) {
-    const stored = await idempotencyService.find(this.scope(memberId), key, session);
-    const transfer = stored ? null : await Transfer.findOne({ memberId, idempotencyKey: key }, null, { session }).lean();
-    const before = stored ?? transfer;
-    if (!before) return null;
-    if (before.requestHash !== requestHash) {
-      throw new TransferRefused(TransferRefusal.KeyMismatch, 422, "This request was already used for a different transfer. Nothing moved.");
-    }
-    if (stored) return { status: stored.responseStatus, body: stored.responseBody };
-    const accounts = await accountService.listForMember(memberId, session);
-    return answer(this.toDto(transfer!, accounts));
-  }
-
   private async planInternal({ fromAccountId, toAccountId, amountCents }: IInternalTransferBody, { memberId }: ITransferContext, session: ClientSession): Promise<Plan> {
-    const [from, to] = await this.ownAccounts(memberId, [fromAccountId, toAccountId], session);
+    const [from, to] = await transferRules.ownAccounts(memberId, [fromAccountId, toAccountId], session);
     if (from.id === to.id) {
       throw new TransferRefused(TransferRefusal.SameAccount, 400, "Choose two different accounts.", { field: "toAccountId" });
     }
-    this.checkOpen(to, "toAccountId");
+    transferRules.checkOpen(to, "toAccountId");
     const { perTransferCents } = config.transfers.internal;
     if (amountCents > perTransferCents) {
       throw new TransferRefused(TransferRefusal.OverTransferLimit, 422, `You can move up to ${formatCents(perTransferCents)} between your accounts at a time.`, {
@@ -151,12 +137,12 @@ class TransferService {
         limitCents: perTransferCents,
       });
     }
-    return { kind: TransferKind.Internal, from, to, amountCents, fromText: `To ${this.nameOf(to)}`, toText: `From ${this.nameOf(from)}` };
+    return { kind: TransferKind.Internal, from, to, amountCents, fromText: `To ${transferRules.nameOf(to)}`, toText: `From ${transferRules.nameOf(from)}` };
   }
 
   private async planP2p({ fromAccountId, confirmation, amountCents, note }: IP2pTransferBody, sender: MemberDocument, now: Date, session: ClientSession): Promise<Plan> {
     const memberId: string = sender.id;
-    const [from] = await this.ownAccounts(memberId, [fromAccountId], session);
+    const [from] = await transferRules.ownAccounts(memberId, [fromAccountId], session);
     const confirmed = await RecipientConfirmation.findOne({ tokenHash: utils.sha256(confirmation) }, null, { session }).lean();
     if (!confirmed?.recipientMemberId || String(confirmed.memberId) !== memberId || confirmed.expiresAt.getTime() <= Date.now()) {
       throw new TransferRefused(TransferRefusal.ConfirmationInvalid, 409, CONFIRMATION_OVER, { field: "recipient" });
@@ -185,7 +171,7 @@ class TransferService {
 
   private async checkLimits(memberId: string, recipientMemberId: string, amountCents: number, now: Date, session: ClientSession) {
     const { perTransferCents, perDayCents, newRecipientCents } = config.transfers.p2p;
-    const usage = await this.usageOn(calendarDate.of(now), memberId, session);
+    const usage = await transferRules.usageOn(calendarDate.of(now), memberId, TransferKind.P2p, session);
     const leftTodayCents = Math.max(0, perDayCents - (usage?.sentCents ?? 0));
     const left = `You have ${formatCents(leftTodayCents)} left to send today.`;
     const refuse = (reason: TransferRefusal, limitCents: number, message: string) =>
@@ -213,7 +199,7 @@ class TransferService {
     const { kind, from, to, amountCents, note, recipient } = plan;
     const effectiveDate = calendarDate.of(now);
     const own = await accountService.listForMember(memberId, session);
-    this.checkOpen(from, "fromAccountId");
+    transferRules.checkOpen(from, "fromAccountId");
     const savings = own.find((account) => account.type === AccountType.Savings);
     const overdraftCents = this.missingFromSavings(plan, savings);
 
@@ -232,8 +218,8 @@ class TransferService {
     const journalIds: Types.ObjectId[] = [];
     if (overdraftCents > 0) {
       const journal = await move(JournalType.OverdraftProtection, OVERDRAFT_MEMO, `${journalKey}:overdraft`, [
-        { accountId: savings!.id, side: EntrySide.Debit, amountCents: overdraftCents, description: `${OVERDRAFT_MEMO} to ${this.nameOf(from)}` },
-        { accountId: from.id, side: EntrySide.Credit, amountCents: overdraftCents, description: `${OVERDRAFT_MEMO} from ${this.nameOf(savings!)}` },
+        { accountId: savings!.id, side: EntrySide.Debit, amountCents: overdraftCents, description: `${OVERDRAFT_MEMO} to ${transferRules.nameOf(from)}` },
+        { accountId: from.id, side: EntrySide.Credit, amountCents: overdraftCents, description: `${OVERDRAFT_MEMO} from ${transferRules.nameOf(savings!)}` },
       ]);
       journalIds.push(journal._id);
     }
@@ -270,7 +256,7 @@ class TransferService {
       ),
     );
     const result = answer(this.toDto(transfer, own));
-    await idempotencyService.store(this.scope(memberId), key, requestHash, result, session);
+    await transferRules.storeAnswer({ memberId, sessionId, key }, requestHash, result, session);
     await auditService.record(
       {
         actor: { type: AuditActorType.Member, id: memberId, role: MEMBER_ROLE },
@@ -288,37 +274,29 @@ class TransferService {
   // 0 when the account has enough. Exactly what is missing when overdraft
   // protection covers it (E10). Otherwise the transfer is refused.
   private missingFromSavings({ kind, from, amountCents }: Plan, savings: AccountDocument | undefined) {
-    const availableCents = this.available(from);
+    const availableCents = transferRules.available(from);
     if (amountCents <= availableCents) return 0;
     const missingCents = amountCents - availableCents;
     const isProtected = kind === TransferKind.P2p && from.type === AccountType.Checking && Boolean(from.overdraftProtection);
-    if (isProtected && savings?.status === AccountStatus.Open && this.available(savings) >= missingCents) return missingCents;
-    const message = isProtected
-      ? `You have ${formatCents(availableCents)} available in checking, and your savings can't cover the rest. Nothing moved.`
-      : `You have ${formatCents(availableCents)} available in this account. Nothing moved.`;
+    if (isProtected && savings?.status === AccountStatus.Open && transferRules.available(savings) >= missingCents) return missingCents;
+    if (!isProtected) throw transferRules.notEnough(availableCents);
+    const message = `You have ${formatCents(availableCents)} available in checking, and your savings can't cover the rest. Nothing moved.`;
     throw new TransferRefused(TransferRefusal.InsufficientFunds, 422, message, { field: "amountCents", availableCents });
   }
 
   // Both records make a transfer that ran at the same time start over on
   // the new numbers (D40).
   private async countTowardsLimits(memberId: string, recipientMemberId: string, transferId: Types.ObjectId, amountCents: number, now: Date, session: ClientSession) {
-    const date = calendarDate.of(now);
-    const usage = await this.usageOn(date, memberId, session);
-    await onDuplicateRetry("Another transfer counted towards the limit first", async () => {
-      if (!usage) {
-        await TransferUsage.create([{ memberId, kind: TransferKind.P2p, date, sentCents: amountCents, count: 1 }], { session });
-      } else {
-        const { modifiedCount } = await TransferUsage.updateOne({ _id: usage._id, sentCents: usage.sentCents }, { $inc: { sentCents: amountCents, count: 1 } }, { session });
-        if (modifiedCount !== 1) throw new Error("The day's usage changed inside its own transaction");
-      }
-      const known = await this.recipientOf(memberId, recipientMemberId, session);
-      if (!known) {
-        await P2pRecipient.create([{ memberId, recipientMemberId, firstTransferId: transferId, firstDayCents: amountCents, createdAt: now }], { session });
-      } else if (now.getTime() < this.newRecipientUntil(known)) {
-        const firstDayCents = (await this.firstDayCents(known, session)) + amountCents;
-        await P2pRecipient.updateOne({ _id: known._id }, { $set: { firstDayCents } }, { session });
-      }
-    });
+    await transferRules.countOn(calendarDate.of(now), memberId, TransferKind.P2p, amountCents, session);
+    const known = await this.recipientOf(memberId, recipientMemberId, session);
+    if (!known) {
+      await onDuplicateRetry("Another transfer counted towards the limit first", () =>
+        P2pRecipient.create([{ memberId, recipientMemberId, firstTransferId: transferId, firstDayCents: amountCents, createdAt: now }], { session }),
+      );
+    } else if (now.getTime() < this.newRecipientUntil(known)) {
+      const firstDayCents = (await this.firstDayCents(known, session)) + amountCents;
+      await P2pRecipient.updateOne({ _id: known._id }, { $set: { firstDayCents } }, { session });
+    }
   }
 
   // How much may still go to someone new (D47), or null when the first 24
@@ -347,43 +325,8 @@ class TransferService {
     return P2pRecipient.findOne({ memberId, recipientMemberId }, null, { session }).lean();
   }
 
-  private usageOn(date: string, memberId: string, session?: ClientSession) {
-    return TransferUsage.findOne({ memberId, kind: TransferKind.P2p, date }, null, { session }).lean();
-  }
-
-  // Someone else's account, an internal one and an unknown id: one 404.
-  private async ownAccounts(memberId: string, ids: string[], session: ClientSession) {
-    const own = await accountService.listForMember(memberId, session);
-    return ids.map((id) => {
-      const account = own.find(({ publicId }) => publicId === id);
-      if (!account) throw new TransferRefused(TransferRefusal.AccountNotFound, 404, "We couldn't find that.");
-      return account;
-    });
-  }
-
-  private checkOpen(account: AccountDocument, field: string) {
-    if (account.status === AccountStatus.Open) return;
-    throw new TransferRefused(TransferRefusal.AccountNotOpen, 422, "This account can't be used for transfers right now. Nothing moved.", { field });
-  }
-
-  private available(account: AccountDocument) {
-    return Math.max(0, account.balanceCents - account.holdsCents);
-  }
-
-  private nameOf(account: AccountDocument) {
-    return `${account.type} ${accountService.maskedNumber(account)}`;
-  }
-
-  private scope(memberId: string) {
-    return `member:${memberId}`;
-  }
-
   // The same whether the transfer was just made or is read back later.
   private toDto(transfer: ITransfer, own: AccountDocument[]): ITransferDto {
-    const accountDto = (id: Types.ObjectId) => {
-      const account = own.find((candidate) => candidate.id === String(id));
-      return account ? { id: account.publicId!, type: account.type, maskedNumber: accountService.maskedNumber(account) } : null;
-    };
     return {
       reference: transfer.reference,
       kind: transfer.kind,
@@ -391,8 +334,8 @@ class TransferService {
       amountCents: transfer.amountCents,
       overdraftCents: transfer.overdraftCents,
       effectiveDate: transfer.effectiveDate,
-      from: accountDto(transfer.fromAccountId)!,
-      to: transfer.kind === TransferKind.Internal ? accountDto(transfer.toAccountId) : null,
+      from: transferRules.accountDto(transfer.fromAccountId, own)!,
+      to: transfer.kind === TransferKind.Internal ? transferRules.accountDto(transfer.toAccountId, own) : null,
       recipientName: transfer.recipientName ?? null,
       note: transfer.note ?? null,
     };

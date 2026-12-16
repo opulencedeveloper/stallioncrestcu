@@ -4,6 +4,8 @@
 // hold and running balance against the entries, every journal, and the audit
 // chain. The development database unless another one is named. Exits 1 on
 // any problem. Accounts are named by their masked number only.
+export {};
+
 const args = process.argv.slice(2);
 const which = args[args.indexOf("--database") + 1];
 if (args.includes("--database")) {

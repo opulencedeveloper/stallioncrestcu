@@ -9,8 +9,12 @@ export interface IHold {
   status: HoldStatus;
   note: string | null;
   placedBy: { type: string; id: string | null };
-  releasedBy: { type: string; id: string | null } | null;
-  releasedAt: Date | null;
+  // "YYYY-MM-DD" in New York, when the day is known from the start.
+  releaseOn: string | null;
+  // The transfer it belongs to: only that transfer's steps end it.
+  relatedId: Types.ObjectId | null;
+  endedBy: { type: string; id: string | null } | null;
+  endedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,4 +27,6 @@ export interface IPlaceHoldRequest {
   reason: HoldReason;
   placedBy: IInitiator;
   note?: string;
+  releaseOn?: string;
+  relatedId?: string;
 }

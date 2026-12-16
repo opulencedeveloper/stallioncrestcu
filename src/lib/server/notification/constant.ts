@@ -1,13 +1,13 @@
 import config from "../config";
 import { NotificationKind } from "./enum";
-import { AlertDetails } from "./interface";
+import { AlertDetails, SecurityAlertKind } from "./interface";
 
 const lockMinutes = config.lockout.lockMs / 60_000;
 const from = (d: AlertDetails) => `${d.deviceLabel} (network ${d.ipPrefix})`;
 const NOT_YOU = "If this wasn't you, reset your password and sign out your other devices.";
 
 // One text for the in-app alert and its email.
-export const ALERT_TEXT: Record<NotificationKind, (d: AlertDetails) => { title: string; body: string }> = {
+export const ALERT_TEXT: Record<SecurityAlertKind, (d: AlertDetails) => { title: string; body: string }> = {
   [NotificationKind.NewDevice]: (d) => ({
     title: `New sign-in from ${d.deviceLabel}`,
     body: `Your membership was signed in to from a browser we haven't seen before: ${from(d)}. ${NOT_YOU}`,

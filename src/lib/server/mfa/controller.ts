@@ -7,6 +7,7 @@ import { lockoutService } from "../lockout/service";
 import { MemberDocument } from "../member/interface";
 import { memberService } from "../member/service";
 import { NotificationKind } from "../notification/enum";
+import { SecurityAlertKind } from "../notification/interface";
 import { SessionSubjectType } from "../session/enum";
 import { utils } from "../utils";
 import { MemberSession } from "../utils/auth";
@@ -88,7 +89,7 @@ class MfaController {
     return null;
   }
 
-  private async alert(kind: NotificationKind, session: MemberSession, req: NextRequest) {
+  private async alert(kind: SecurityAlertKind, session: MemberSession, req: NextRequest) {
     const member = await memberService.findById(session.memberId);
     if (member) await authService.alertMember(member, kind, req);
   }

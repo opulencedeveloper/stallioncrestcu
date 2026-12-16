@@ -1,16 +1,28 @@
 import { HydratedDocument, Types } from "mongoose";
 import { AccountType } from "../account/enum";
+import { AuditActorType } from "../audit/enum";
+import { ReturnCode, TransferDelay, TransferFailure } from "../external-transfer/enum";
 import { TransferKind, TransferStatus } from "./enum";
 
-// Written once, in the same transaction as its journals.
+// One state a transfer with another bank reached, and who or what did it.
+export interface ITransferStep {
+  status: TransferStatus;
+  at: Date;
+  by: { type: AuditActorType; id: string | null };
+}
+
+// Between accounts here: written once, in the same transaction as its
+// journals. With another bank: changed by its own steps only (D50).
 export interface ITransfer {
-  // The same as its main journal's (D44).
+  // The same as its main journal's (D44), which for a transfer with another
+  // bank is the one at its cut-off.
   reference: string;
   kind: TransferKind;
   status: TransferStatus;
   memberId: Types.ObjectId;
-  fromAccountId: Types.ObjectId;
-  toAccountId: Types.ObjectId;
+  // Accounts here only: one of the two is missing with another bank.
+  fromAccountId?: Types.ObjectId;
+  toAccountId?: Types.ObjectId;
   // Only to another member. The name is the masked one that was shown.
   recipientMemberId?: Types.ObjectId;
   recipientName?: string;
@@ -18,14 +30,40 @@ export interface ITransfer {
   // Moved from savings first (E10). Not part of amountCents' limits.
   overdraftCents: number;
   note?: string;
-  // "YYYY-MM-DD" in New York (D36).
+  // "YYYY-MM-DD" in New York (D36). With another bank: the day it was
+  // submitted, which its limit counts on.
   effectiveDate: string;
-  // The overdraft protection journal first, when there is one.
+  // The overdraft protection journal first, when there is one. With another
+  // bank: cut-off, settlement and return, as far as it got.
   journalIds: Types.ObjectId[];
   // Kept for good: a late repeat still finds its transfer (D39).
   idempotencyKey: string;
   requestHash: string;
   createdAt: Date;
+
+  // From here on only with another bank (D50).
+  linkedAccountId?: Types.ObjectId;
+  // As they were: the link can be removed later.
+  bankName?: string;
+  otherAccount?: { name: string; maskedNumber: string };
+  // The New York dates of its steps, fixed when it was submitted.
+  businessDate?: string;
+  settlesOn?: string;
+  returnsOn?: string;
+  // Incoming only: when the hold ends.
+  availableOn?: string;
+  // How the invented bank will answer. Never leaves the server.
+  otherBankResult?: ReturnCode | null;
+  returnCode?: ReturnCode;
+  failure?: TransferFailure;
+  holdId?: Types.ObjectId | null;
+  history?: ITransferStep[];
+  // Null while a step is still to come.
+  completedAt?: Date | null;
+  // The Idempotency-Key it was cancelled with.
+  cancelKey?: string;
+  // The member still has to get the email about a return or a failure.
+  emailDue?: boolean;
 }
 
 // How much a member sent on one New York day (D40).
@@ -82,6 +120,8 @@ export interface IP2pTransferBody {
   note?: string;
 }
 
+export type ExternalKind = TransferKind.ExternalOut | TransferKind.ExternalIn;
+
 // Who asks, in which session, under which Idempotency-Key.
 export interface ITransferContext {
   memberId: string;
@@ -107,6 +147,48 @@ export interface ITransferDto {
   to: ITransferAccountDto | null;
   recipientName: string | null;
   note: string | null;
+}
+
+// A transfer read back, of any kind.
+export interface ITransferRecordDto extends Omit<ITransferDto, "from"> {
+  // Null when the money comes from another bank.
+  from: ITransferAccountDto | null;
+  external: IExternalDetailsDto | null;
+}
+
+// Dates are "YYYY-MM-DD" in New York.
+export interface IExternalDetailsDto {
+  bankName: string;
+  accountName: string;
+  maskedNumber: string;
+  // When it starts, when the other bank has it, and the last day on which it
+  // can come back.
+  businessDate: string;
+  settlesOn: string;
+  returnsOn: string;
+  // Incoming only.
+  availableOn: string | null;
+  delay: TransferDelay | null;
+  cutoffAt: string;
+  canCancel: boolean;
+  onHoldCents: number;
+  returnCode: ReturnCode | null;
+  failure: TransferFailure | null;
+  steps: { status: TransferStatus; date: string }[];
+  // The last step is over.
+  finishedOn: string | null;
+}
+
+export interface ITransferQuery {
+  kind?: TransferKind;
+  status?: TransferStatus;
+  // `nextCursor` of the page before.
+  cursor?: string;
+}
+
+export interface ITransferPageDto {
+  transfers: ITransferRecordDto[];
+  nextCursor: string | null;
 }
 
 export interface IRecipientDto {
