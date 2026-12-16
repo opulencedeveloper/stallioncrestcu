@@ -8,7 +8,7 @@ import { settle } from "./support";
 
 export type Kind = "internal" | "p2p";
 export const TITLES: Record<Kind, string> = { internal: "Between my accounts", p2p: "To another member" };
-const SENT: Record<Kind, string> = { internal: "Money moved", p2p: "Money sent" };
+export const SENT: Record<Kind, string> = { internal: "Money moved", p2p: "Money sent" };
 export const MONEY_POST = /\/api\/v1\/transfers\/(internal|member)$/;
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
@@ -108,4 +108,21 @@ export function listen(page: Page) {
     await Promise.all(reading);
     return seen.join("\n");
   };
+}
+
+// Notes, in the same moment a step's heading appears, whether it has focus.
+// Focus that comes a moment later takes it from someone already pressing Tab.
+export async function watchHeadings(page: Page) {
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    let last = document.querySelector("h1")?.textContent;
+    new MutationObserver(() => {
+      const heading = document.querySelector("h1");
+      if (!heading || heading.textContent === last) return;
+      last = heading.textContent;
+      seen.push(`${last}: ${document.activeElement === heading ? "focused" : "not focused yet"}`);
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+    Object.assign(window, { headingsSeen: seen });
+  });
+  return () => page.evaluate(() => [...(window as unknown as { headingsSeen: string[] }).headingsSeen]);
 }

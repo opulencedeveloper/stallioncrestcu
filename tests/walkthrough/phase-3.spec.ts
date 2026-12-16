@@ -10,7 +10,7 @@ import {
 import { joinAs, requestReset } from "./security-actions";
 import { settle, Walkthrough } from "./support";
 import {
-  errorAt, expectAvailable, expectDone, expectTitle, fillDetails, isMarked, listen, markPage, MONEY_POST, openMoveMoney, pressReview, review, send, setHold, summary, TITLES, transfer,
+  errorAt, expectAvailable, expectDone, expectTitle, fillDetails, isMarked, listen, markPage, MONEY_POST, openMoveMoney, pressReview, review, send, SENT, setHold, summary, TITLES, transfer, watchHeadings,
 } from "./transfer-actions";
 
 // Phase 3 browser walkthrough (PROJECT_SPEC.md, architecture.md §10):
@@ -640,6 +640,7 @@ test("phase 3 walkthrough", async ({ browser }, info) => {
       await signIn(page, casey);
       await press('a "Move money"');
       await expectTitle(page, "Move money");
+      const headings = await watchHeadings(page);
       await press(/^button "Between my accounts/);
       await expectTitle(page, TITLES.internal);
       await settle(page);
@@ -671,6 +672,7 @@ test("phase 3 walkthrough", async ({ browser }, info) => {
       await press('button "Send money"');
       await expectDone(page, "p2p");
       expect(await summary(page)).toMatchObject({ To: "Riley W.", Note: "Keys only", Amount: "$5.00" });
+      expect(await headings()).toEqual([TITLES.internal, "Review your transfer", SENT.internal, "Move money", TITLES.p2p, "Review your transfer", SENT.p2p].map((text) => `${text}: focused`));
       await press('a "View account"');
       await expect(page.getByTestId("transactions-shown")).toBeVisible();
       await settle(page);

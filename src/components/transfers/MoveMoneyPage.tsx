@@ -5,7 +5,7 @@ import AlertTitle from "@mui/material/AlertTitle";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import MemberPage from "@/components/dashboard/MemberPage";
 import BackLink from "@/components/shared/BackLink";
 import LoadError from "@/components/shared/LoadError";
@@ -28,7 +28,9 @@ export default function MoveMoneyPage() {
   const hasErrors = Object.keys(errors).length > 0;
 
   // Each new step starts at its heading; an error at its own field.
-  useEffect(() => {
+  // Before the step is drawn: a moment later it would take focus back from
+  // someone already pressing Tab.
+  useLayoutEffect(() => {
     if (shownAt.current === at) return;
     shownAt.current = at;
     if (!hasErrors) title.current?.focus();
