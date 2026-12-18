@@ -8,6 +8,9 @@ import { ledgerService } from "../ledger/service";
 import { Transfer } from "../transfer/entity";
 import { TransferKind } from "../transfer/enum";
 import { MEMBER_ROLE } from "../utils/auth";
+import { Schedule } from "../schedule/entity";
+import { ScheduleStatus } from "../schedule/enum";
+import { scheduleRules } from "../schedule/rules";
 import { randomCode } from "../utils/random-code";
 import { BILLERS } from "./constant";
 import Payee from "./entity";
@@ -15,19 +18,9 @@ import { PayeeRefusal } from "./enum";
 import { PayeeRefused } from "./error";
 import { IAddPayeeBody, IBiller, IBillerAccount, IBillerDto, IPayee, IPayeeDto, IPayeeUse, PayeeDocument } from "./interface";
 
-// Something else that may still use a payee, asked before it is removed.
-// Schedules register theirs (schedule/service.ts), so this module doesn't
-// depend on them.
-type UseCheck = (payeeId: string, session: ClientSession) => Promise<{ description: string; scheduleId: string } | null>;
-const useChecks: UseCheck[] = [];
-
 // The member's payees, picked from the invented billers (D52). Every change
 // is one transaction with its audit record.
 class PayeeService {
-  public registerUseCheck(check: UseCheck) {
-    useChecks.push(check);
-  }
-
   public async list(memberId: string): Promise<IPayeeDto[]> {
     const payees = await Payee.find({ memberId }).sort({ createdAt: 1, _id: 1 }).lean();
     return payees.map((payee) => this.toDto(payee));
@@ -87,9 +80,9 @@ class PayeeService {
           description: `Your payment of ${formatCents(payment.amountCents)} to this payee (reference ${payment.reference}) isn't finished yet. You can remove the payee after it is.`,
         });
       }
-      for (const check of useChecks) {
-        const used = await check(String(payee._id), session);
-        if (used) throw new PayeeRefused(PayeeRefusal.InUse, { scheduleId: used.scheduleId, description: `${used.description} uses this payee. Cancel that schedule first.` });
+      const schedule = await Schedule.findOne({ payeeId: payee._id, status: ScheduleStatus.Active }, null, { session }).sort({ _id: 1 }).lean();
+      if (schedule) {
+        throw new PayeeRefused(PayeeRefusal.InUse, { scheduleId: schedule.publicId, description: `${scheduleRules.describe(schedule)} uses this payee. Cancel that schedule first.` });
       }
       await this.audit(AuditAction.PayeeRemoved, payee, memberId, sessionId, session);
       return true;

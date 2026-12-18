@@ -10,6 +10,7 @@ export enum ReturnCode {
 export enum TransferFailure {
   AccountNotOpen = "account_not_open",
   LinkedAccountGone = "linked_account_gone",
+  PayeeGone = "payee_gone",
 }
 
 // Why a transfer starts on a later business day than the day it was sent.

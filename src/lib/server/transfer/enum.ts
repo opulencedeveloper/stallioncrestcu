@@ -25,6 +25,8 @@ export enum TransferStatus {
 export enum TransferRequestType {
   External = "external",
   Cancel = "cancel",
+  // Setting up, changing, skipping and cancelling a schedule (D54).
+  Schedule = "schedule",
 }
 
 // Why a transfer was refused. In the audit log, and in the answer so the
@@ -44,4 +46,6 @@ export enum TransferRefusal {
   OverDailyLimit = "over_daily_limit",
   InsufficientFunds = "insufficient_funds",
   NotCancellable = "not_cancellable",
+  // Bills are paid from checking only (D53).
+  NotChecking = "not_checking",
 }

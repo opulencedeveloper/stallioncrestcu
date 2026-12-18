@@ -18,6 +18,8 @@ export enum GlCode {
   AchClearing = "ACH_CLEARING",
   // Everything outside the credit union. Simulated: no money ever leaves.
   ExternalSettlement = "EXTERNAL_SETTLEMENT_SIM",
+  // Bill payments between their cut-off and their delivery (D53).
+  BillpayClearing = "BILLPAY_CLEARING",
 }
 
 export enum NormalSide {

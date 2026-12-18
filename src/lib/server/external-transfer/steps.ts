@@ -12,27 +12,33 @@ import { ledgerService } from "../ledger/service";
 import { linkedAccountService } from "../linked-account/service";
 import { NotificationKind } from "../notification/enum";
 import { notificationService } from "../notification/service";
+import { payeeService } from "../payee/service";
 import { Transfer } from "../transfer/entity";
 import { TransferKind, TransferStatus } from "../transfer/enum";
 import { businessCalendar } from "../utils/business-calendar";
 import { calendarDate } from "../utils/calendar-date";
 import { TransferFailure } from "./enum";
-import { IExternalTransfer } from "./interface";
+import { ISteppedTransfer } from "./interface";
 import { externalTransferRules } from "./rules";
 import { externalTransferService } from "./service";
 
-const MEMO = "Transfer with another bank";
+// What differs between a transfer with another bank and a bill payment
+// (D53): everything else is the same steps.
+const BY_KIND = {
+  ach: { memo: "Transfer with another bank", clearing: GlCode.AchClearing, out: JournalType.AchOut, settlement: JournalType.AchSettlement, returned: JournalType.AchReturn },
+  billpay: { memo: "Bill payment", clearing: GlCode.BillpayClearing, out: JournalType.Billpay, settlement: JournalType.BillpaySettlement, returned: JournalType.BillpayReturn },
+};
 
 // What a step works with. `now` is one time for all of it.
 interface Step {
-  transfer: IExternalTransfer;
+  transfer: ISteppedTransfer;
   now: Date;
   by: IInitiator;
   session: ClientSession;
 }
 
-// The steps of transfers with other banks that the jobs take (D49, D50,
-// E4 and E4b). Each transfer in its own transaction, and only from the
+// The steps of transfers with other banks and of bill payments that the
+// jobs take (D49, D50, D53, E4, E4b and E11). Each transfer in its own transaction, and only from the
 // state the step expects: that alone makes a job safe to run twice, two at
 // once, or again after a crash.
 class ExternalTransferSteps {
@@ -50,7 +56,7 @@ class ExternalTransferSteps {
       const transfer = await Transfer.findOne({ _id: id, ...this.dueFilter(job, null) }, null, { session }).lean();
       // After the first read, so no later date can be in this snapshot.
       const now = clock.now();
-      if (!transfer || !externalTransferRules.isExternal(transfer) || !this.isTime(job, transfer, now)) return false;
+      if (!transfer || !externalTransferRules.isStepped(transfer) || !this.isTime(job, transfer, now)) return false;
       const step = { transfer, now, by: { type: AuditActorType.Job, id: job }, session };
       if (job === JobName.AchCutoff) await this.cutoff(step);
       else if (job === JobName.AchSettlement) await this.settle(step);
@@ -63,16 +69,16 @@ class ExternalTransferSteps {
   // `today` null: whatever the date.
   private dueFilter(job: JobName, today: string | null) {
     const on = (field: string) => (today ? { [field]: mongoose.trusted({ $lte: today }) } : {});
-    const waiting = { linkedAccountId: mongoose.trusted({ $exists: true }), completedAt: null };
+    const waiting = { businessDate: mongoose.trusted({ $exists: true }), completedAt: null };
     if (job === JobName.AchCutoff) return { ...waiting, status: TransferStatus.Pending, ...on("businessDate") };
     if (job === JobName.AchSettlement) return { ...waiting, status: TransferStatus.Processing, ...on("settlesOn") };
     // Incoming money that isn't returned waits for the end of its hold. One
     // that still has a return to come keeps its hold, however late that is.
-    if (job === JobName.AchReturns) return { ...waiting, status: TransferStatus.Posted, ...on("returnsOn"), $or: [{ kind: TransferKind.ExternalOut }, { otherBankResult: mongoose.trusted({ $ne: null }) }] };
+    if (job === JobName.AchReturns) return { ...waiting, status: TransferStatus.Posted, ...on("returnsOn"), $or: [{ kind: mongoose.trusted({ $in: [TransferKind.ExternalOut, TransferKind.BillPay] }) }, { otherBankResult: mongoose.trusted({ $ne: null }) }] };
     return { ...waiting, status: TransferStatus.Posted, ...on("availableOn"), kind: TransferKind.ExternalIn, otherBankResult: null };
   }
 
-  private isTime(job: JobName, transfer: IExternalTransfer, now: Date) {
+  private isTime(job: JobName, transfer: ISteppedTransfer, now: Date) {
     const today = calendarDate.of(now);
     if (job === JobName.AchCutoff) return now >= businessCalendar.cutoff(transfer.businessDate);
     if (job === JobName.AchSettlement) return today >= transfer.settlesOn;
@@ -83,17 +89,18 @@ class ExternalTransferSteps {
   private async cutoff(step: Step) {
     const { transfer, now, by, session } = step;
     const { amountCents, availableOn } = transfer;
-    const isOut = transfer.kind === TransferKind.ExternalOut;
+    const isOut = externalTransferRules.isOutgoing(transfer);
+    const kind = this.kindOf(transfer);
     const accountId = this.accountOf(transfer);
     const failure = await this.problem(transfer, session);
     if (failure) {
       if (transfer.holdId) externalTransferService.expectEnded(await holdService.release(String(transfer.holdId), by, session, String(transfer._id)));
       const failed = await externalTransferService.move(transfer, TransferStatus.Failed, { failure, completedAt: now }, by, now, session);
-      return this.alert(failed, NotificationKind.TransferFailed, session);
+      return this.alert(failed, session);
     }
     if (isOut) {
       externalTransferService.expectEnded(await holdService.consume(String(transfer.holdId), by, session, String(transfer._id)));
-      const journalId = await this.post(step, JournalType.AchOut, `To ${externalTransferRules.otherName(transfer)}`, accountId, GlCode.AchClearing, transfer.reference);
+      const journalId = await this.post(step, kind.out, `To ${externalTransferRules.otherName(transfer)}`, accountId, kind.clearing, transfer.reference);
       await externalTransferService.move(transfer, TransferStatus.Processing, { journalIds: [journalId] }, by, now, session);
       return;
     }
@@ -104,8 +111,9 @@ class ExternalTransferSteps {
 
   private async settle(step: Step) {
     const { transfer, now, by, session } = step;
-    const [debit, credit] = transfer.kind === TransferKind.ExternalOut ? [GlCode.AchClearing, GlCode.ExternalSettlement] : [GlCode.ExternalSettlement, GlCode.AchClearing];
-    const journalId = await this.post(step, JournalType.AchSettlement, undefined, debit, credit);
+    const { clearing, settlement } = this.kindOf(transfer);
+    const [debit, credit] = externalTransferRules.isOutgoing(transfer) ? [clearing, GlCode.ExternalSettlement] : [GlCode.ExternalSettlement, clearing];
+    const journalId = await this.post(step, settlement, undefined, debit, credit);
     await externalTransferService.move(transfer, TransferStatus.Posted, { journalIds: [...transfer.journalIds, journalId] }, by, now, session);
   }
 
@@ -119,16 +127,16 @@ class ExternalTransferSteps {
       return;
     }
     const accountId = this.accountOf(transfer);
-    const isOut = transfer.kind === TransferKind.ExternalOut;
+    const isOut = externalTransferRules.isOutgoing(transfer);
     // The money to take back is the money on hold: the account can't go
     // below zero, whatever happened to the rest.
     if (!isOut) externalTransferService.expectEnded(await holdService.consume(String(transfer.holdId), by, session, String(transfer._id)));
     const [debit, credit] = isOut ? [GlCode.ExternalSettlement, accountId] : [accountId, GlCode.ExternalSettlement];
     const text = `Returned: ${isOut ? "to" : "from"} ${externalTransferRules.otherName(transfer)}`;
-    const journalId = await this.post(step, JournalType.AchReturn, text, debit, credit);
+    const journalId = await this.post(step, this.kindOf(transfer).returned, text, debit, credit);
     const values = { returnCode, journalIds: [...transfer.journalIds, journalId], completedAt: now };
     const returned = await externalTransferService.move(transfer, TransferStatus.Returned, values, by, now, session);
-    await this.alert(returned, NotificationKind.TransferReturned, session);
+    await this.alert(returned, session);
   }
 
   private async releaseHold(step: Step) {
@@ -143,9 +151,10 @@ class ExternalTransferSteps {
     if (modifiedCount !== 1) throw new Error("The transfer changed inside its own transaction");
   }
 
-  // Both accounts once more, as they are at the cut-off.
-  private async problem(transfer: IExternalTransfer, session: ClientSession): Promise<TransferFailure | null> {
+  // Both sides once more, as they are at the cut-off.
+  private async problem(transfer: ISteppedTransfer, session: ClientSession): Promise<TransferFailure | null> {
     if (!(await accountService.isOpen(this.accountOf(transfer), session))) return TransferFailure.AccountNotOpen;
+    if (externalTransferRules.isBillPay(transfer)) return (await payeeService.exists(String(transfer.payeeId), session)) ? null : TransferFailure.PayeeGone;
     return (await linkedAccountService.exists(String(transfer.linkedAccountId), session)) ? null : TransferFailure.LinkedAccountGone;
   }
 
@@ -159,7 +168,7 @@ class ExternalTransferSteps {
     const { journal, replayed } = await ledgerService.post(
       {
         type,
-        memo: MEMO,
+        memo: this.kindOf(transfer).memo,
         initiator: by,
         idempotencyKey: `${type}:${transfer._id}`,
         effectiveDate: calendarDate.of(now),
@@ -174,13 +183,21 @@ class ExternalTransferSteps {
     return journal._id;
   }
 
-  private async alert(transfer: IExternalTransfer, kind: NotificationKind.TransferReturned | NotificationKind.TransferFailed, session: ClientSession) {
+  private async alert(transfer: ISteppedTransfer, session: ClientSession) {
+    const isReturned = transfer.status === TransferStatus.Returned;
+    const kind = externalTransferRules.isBillPay(transfer)
+      ? isReturned ? NotificationKind.BillPaymentReturned : NotificationKind.BillPaymentFailed
+      : isReturned ? NotificationKind.TransferReturned : NotificationKind.TransferFailed;
     const name = await externalTransferService.accountName(transfer, session);
     await notificationService.alertAboutTransfer(String(transfer.memberId), kind, externalTransferRules.bad(transfer, name), session);
   }
 
-  private accountOf({ fromAccountId, toAccountId }: IExternalTransfer) {
+  private accountOf({ fromAccountId, toAccountId }: ISteppedTransfer) {
     return String(fromAccountId ?? toAccountId);
+  }
+
+  private kindOf(transfer: ISteppedTransfer) {
+    return externalTransferRules.isBillPay(transfer) ? BY_KIND.billpay : BY_KIND.ach;
   }
 }
 

@@ -44,7 +44,7 @@ describe("many at once (LED-006, architecture.md §4)", () => {
     expect(gl).toMatchObject({ balanceCents: 20 * 300000, version: 40 });
     expect((await entriesOf(String(gl._id))).map((entry) => entry.accountVersion)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
     const report = await ledgerVerifier.run();
-    expect(report).toMatchObject({ accounts: 43, journals: 40, entries: 80, problems: [] });
+    expect(report).toMatchObject({ accounts: 44, journals: 40, entries: 80, problems: [] });
     expect(await AuditLog.countDocuments({ action: AuditAction.VerifyEmailSuccess })).toBe(20);
     expect(await AuditLog.countDocuments({ action: AuditAction.AccountsOpened })).toBe(20);
   }, 120_000);

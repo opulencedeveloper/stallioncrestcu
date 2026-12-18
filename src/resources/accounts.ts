@@ -23,6 +23,10 @@ export const transactionTypeNames: Record<TransactionType, string> = {
   // Never on a member's account.
   [TransactionType.AchSettlement]: "Settlement",
   [TransactionType.AchReturn]: "Returned transfer",
+  [TransactionType.Billpay]: "Bill payment",
+  // Never on a member's account.
+  [TransactionType.BillpaySettlement]: "Settlement",
+  [TransactionType.BillpayReturn]: "Returned bill payment",
 };
 
 // One transaction. The same words as the CSV file

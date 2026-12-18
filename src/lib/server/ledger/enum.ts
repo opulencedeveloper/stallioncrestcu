@@ -19,6 +19,10 @@ export enum JournalType {
   AchIn = "ach_in",
   AchSettlement = "ach_settlement",
   AchReturn = "ach_return",
+  // Phase 4B, the steps of a bill payment (E11).
+  Billpay = "billpay",
+  BillpaySettlement = "billpay_settlement",
+  BillpayReturn = "billpay_return",
 }
 
 export enum LedgerErrorCode {

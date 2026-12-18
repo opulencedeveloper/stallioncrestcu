@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { accountService } from "../account/service";
 import { utils } from "../utils";
-import { MemberSession } from "../utils/auth";
 import { MessageResponse } from "../utils/enum";
 import { IStoredAnswer } from "../idempotency/interface";
 import { TransferKind, TransferRefusal, TransferRequestType } from "./enum";
@@ -59,7 +58,7 @@ class TransferController {
   }
 
   // A request that was refused before it reached the service (D45).
-  public async refuse(kind: TransferKind | TransferRequestType, reason: TransferRefusal, member: MemberSession, response: NextResponse) {
+  public async refuse(kind: TransferKind | TransferRequestType, reason: TransferRefusal, member: Pick<ITransferContext, "memberId" | "sessionId">, response: NextResponse) {
     await transferService.auditRefusal(kind, reason, member);
     return response;
   }

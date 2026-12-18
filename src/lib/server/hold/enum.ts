@@ -2,6 +2,8 @@
 export enum HoldReason {
   CheckDeposit = "check_deposit",
   AchPending = "ach_pending",
+  // A bill payment until its cut-off (D53).
+  BillpayPending = "billpay_pending",
   Staff = "staff",
   CardPending = "card_pending",
 }

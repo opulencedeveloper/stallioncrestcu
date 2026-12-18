@@ -1,4 +1,5 @@
 import { Types } from "mongoose";
+import { TransferKind } from "../transfer/enum";
 import { ITransfer, ITransferStep, ExternalKind } from "../transfer/interface";
 import { ReturnCode, TransferDelay } from "./enum";
 
@@ -23,7 +24,8 @@ export interface IExternalScheduleDto extends IExternalDates {
   today: string;
   cutoffAt: string;
   delay: TransferDelay | null;
-  leftTodayCents: Record<ExternalKind, number>;
+  // Bill payments have their own limit (D53).
+  leftTodayCents: Record<ExternalKind | TransferKind.BillPay, number>;
 }
 
 // A transfer with another bank, as it is stored.
@@ -40,3 +42,22 @@ export interface IExternalTransfer extends ITransfer {
   returnsOn: string;
   completedAt: Date | null;
 }
+
+// A payment to a payee at an invented biller (D53): the steps of money sent
+// to another bank, from checking.
+export interface IBillPayment extends ITransfer {
+  _id: Types.ObjectId;
+  kind: TransferKind.BillPay;
+  payeeId: Types.ObjectId;
+  billerName: string;
+  payeeAccount: { category: string; maskedNumber: string; nickname: string | null };
+  otherBankResult: ReturnCode | null;
+  history: ITransferStep[];
+  businessDate: string;
+  settlesOn: string;
+  returnsOn: string;
+  completedAt: Date | null;
+}
+
+// Everything the ACH jobs take through steps.
+export type ISteppedTransfer = IExternalTransfer | IBillPayment;

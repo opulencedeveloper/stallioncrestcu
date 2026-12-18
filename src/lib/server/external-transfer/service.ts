@@ -22,19 +22,29 @@ import { transferRules } from "../transfer/rules";
 import { MEMBER_ROLE } from "../utils/auth";
 import { businessCalendar } from "../utils/business-calendar";
 import { calendarDate } from "../utils/calendar-date";
-import { IExternalScheduleDto, IExternalTransfer, IExternalTransferBody } from "./interface";
+import { IExternalScheduleDto, IExternalTransfer, IExternalTransferBody, ISteppedTransfer } from "./interface";
 import { externalTransferRules } from "./rules";
 
 // How the answer to a key is built, now or from the transfer later.
 type Answer = (transfer: ITransfer, own: AccountDocument[]) => IStoredAnswer;
 
 const AUDIT_ACTIONS = {
-  [TransferStatus.Pending]: AuditAction.ExternalTransferPending,
-  [TransferStatus.Processing]: AuditAction.ExternalTransferProcessing,
-  [TransferStatus.Posted]: AuditAction.ExternalTransferPosted,
-  [TransferStatus.Returned]: AuditAction.ExternalTransferReturned,
-  [TransferStatus.Cancelled]: AuditAction.ExternalTransferCancelled,
-  [TransferStatus.Failed]: AuditAction.ExternalTransferFailed,
+  ach: {
+    [TransferStatus.Pending]: AuditAction.ExternalTransferPending,
+    [TransferStatus.Processing]: AuditAction.ExternalTransferProcessing,
+    [TransferStatus.Posted]: AuditAction.ExternalTransferPosted,
+    [TransferStatus.Returned]: AuditAction.ExternalTransferReturned,
+    [TransferStatus.Cancelled]: AuditAction.ExternalTransferCancelled,
+    [TransferStatus.Failed]: AuditAction.ExternalTransferFailed,
+  },
+  billpay: {
+    [TransferStatus.Pending]: AuditAction.BillPaymentPending,
+    [TransferStatus.Processing]: AuditAction.BillPaymentProcessing,
+    [TransferStatus.Posted]: AuditAction.BillPaymentPosted,
+    [TransferStatus.Returned]: AuditAction.BillPaymentReturned,
+    [TransferStatus.Cancelled]: AuditAction.BillPaymentCancelled,
+    [TransferStatus.Failed]: AuditAction.BillPaymentFailed,
+  },
 };
 
 // Transfers with other banks, as far as the member does something (D50).
@@ -43,68 +53,79 @@ const AUDIT_ACTIONS = {
 class ExternalTransferService {
   // Pending. Out: the amount goes on hold. In: nothing else changes yet.
   public async submit(body: IExternalTransferBody, context: ITransferContext, answer: Answer): Promise<IStoredAnswer> {
-    const { memberId, sessionId, key } = context;
+    return ledgerService.transaction((session) => this.submitIn(body, context, answer, session));
+  }
+
+  // Inside a transaction: also a schedule's date, with what the job records
+  // in the same transaction (D54).
+  public async submitIn(body: IExternalTransferBody, context: ITransferContext, answer: Answer, session: ClientSession): Promise<IStoredAnswer> {
+    const { memberId, key } = context;
     const { kind, amountCents } = body;
     const requestHash = idempotencyService.requestHash(TransferRequestType.External, body);
-    return ledgerService.transaction(async (session) => {
-      const earlier = await transferRules.earlierAnswer(context, requestHash, answer, session);
-      if (earlier) return earlier;
-      const now = clock.now();
-      await transferRules.activeMember(memberId, session);
-      const isOut = kind === TransferKind.ExternalOut;
-      const [account] = await transferRules.ownAccounts(memberId, [body.accountId], session);
-      const linked = await linkedAccountService.use(memberId, body.linkedAccountId, session);
-      if (!linked) throw new TransferRefused(TransferRefusal.AccountNotFound, 404, "We couldn't find that.");
-      transferRules.checkOpen(account, "accountId");
-      await this.checkLimits(memberId, kind, amountCents, calendarDate.of(now), session);
+    const earlier = await transferRules.earlierAnswer(context, requestHash, answer, session);
+    if (earlier) return earlier;
+    const now = clock.now();
+    await transferRules.activeMember(memberId, session);
+    const isOut = kind === TransferKind.ExternalOut;
+    const [account] = await transferRules.ownAccounts(memberId, [body.accountId], session);
+    const linked = await linkedAccountService.use(memberId, body.linkedAccountId, session);
+    if (!linked) throw new TransferRefused(TransferRefusal.AccountNotFound, 404, "We couldn't find that.");
+    transferRules.checkOpen(account, "accountId");
+    await this.checkLimits(memberId, kind, amountCents, calendarDate.of(now), session);
 
-      const transferId = new Types.ObjectId();
-      const by: IInitiator = { type: AuditActorType.Member, id: memberId };
-      const { availableOn, ...dates } = externalTransferRules.datesFor(now);
-      let holdId: Types.ObjectId | null = null;
-      if (isOut) {
-        const availableCents = transferRules.available(account);
-        if (amountCents > availableCents) throw transferRules.notEnough(availableCents);
-        const hold = await holdService.place({ accountId: account.id, amountCents, reason: HoldReason.AchPending, placedBy: by, relatedId: transferId.toString(), releaseOn: dates.businessDate }, session);
-        holdId = hold._id;
-      }
-      const effectiveDate = calendarDate.of(now);
-      await transferRules.countOn(effectiveDate, memberId, kind, amountCents, session);
-      const [transfer] = await onDuplicateRetry("This key was used a moment ago", () =>
-        Transfer.create(
-          [
-            {
-              _id: transferId,
-              reference: ledgerService.newReference(),
-              kind,
-              status: TransferStatus.Pending,
-              memberId,
-              ...(isOut ? { fromAccountId: account._id } : { toAccountId: account._id, availableOn }),
-              linkedAccountId: linked.id,
-              bankName: linked.bank.name,
-              otherAccount: { name: linked.account.name, maskedNumber: linked.account.maskedNumber },
-              otherBankResult: (isOut ? linked.account.send : linked.account.bring) ?? null,
-              amountCents,
-              overdraftCents: 0,
-              effectiveDate,
-              ...dates,
-              holdId,
-              journalIds: [],
-              history: [{ status: TransferStatus.Pending, at: now, by: { type: by.type, id: memberId } }],
-              completedAt: null,
-              idempotencyKey: key,
-              requestHash,
-              createdAt: now,
-            },
-          ],
-          { session },
-        ),
-      );
-      await this.audit(transfer, TransferStatus.Pending, by, session, sessionId);
-      const result = answer(transfer.toObject(), await accountService.listForMember(memberId, session));
-      await transferRules.storeAnswer(context, requestHash, result, session);
-      return result;
-    });
+    const transferId = new Types.ObjectId();
+    const by = transferRules.initiator(context);
+    const { availableOn, ...dates } = externalTransferRules.datesFor(now);
+    let holdId: Types.ObjectId | null = null;
+    if (isOut) {
+      const availableCents = transferRules.available(account);
+      if (amountCents > availableCents) throw transferRules.notEnough(availableCents);
+      const hold = await holdService.place({ accountId: account.id, amountCents, reason: HoldReason.AchPending, placedBy: by, relatedId: transferId.toString(), releaseOn: dates.businessDate }, session);
+      holdId = hold._id;
+    }
+    const effectiveDate = calendarDate.of(now);
+    await transferRules.countOn(effectiveDate, memberId, kind, amountCents, session);
+    const [transfer] = await onDuplicateRetry("This key was used a moment ago", () =>
+      Transfer.create(
+        [
+          {
+            _id: transferId,
+            reference: ledgerService.newReference(),
+            kind,
+            status: TransferStatus.Pending,
+            memberId,
+            ...(isOut ? { fromAccountId: account._id } : { toAccountId: account._id, availableOn }),
+            linkedAccountId: linked.id,
+            bankName: linked.bank.name,
+            otherAccount: { name: linked.account.name, maskedNumber: linked.account.maskedNumber },
+            otherBankResult: (isOut ? linked.account.send : linked.account.bring) ?? null,
+            amountCents,
+            overdraftCents: 0,
+            effectiveDate,
+            ...dates,
+            holdId,
+            journalIds: [],
+            history: [{ status: TransferStatus.Pending, at: now, by: { type: by.type, id: by.id ?? null } }],
+            completedAt: null,
+            idempotencyKey: key,
+            requestHash,
+            ...transferRules.scheduledFields(context),
+            createdAt: now,
+          },
+        ],
+        { session },
+      ),
+    );
+    return this.submitted(transfer.toObject() as IExternalTransfer, context, requestHash, answer, session);
+  }
+
+  // The end of every submit: audit, the schedule's record, the answer.
+  public async submitted(transfer: ISteppedTransfer, context: ITransferContext, requestHash: string, answer: Answer, session: ClientSession) {
+    await this.audit(transfer, TransferStatus.Pending, transferRules.initiator(context), session, context.sessionId);
+    if (context.schedule) await context.schedule.record(transfer, session);
+    const result = answer(transfer, await accountService.listForMember(context.memberId, session));
+    await transferRules.storeAnswer(context, requestHash, result, session);
+    return result;
   }
 
   // While it is pending and before the cut-off moment of its business day,
@@ -118,16 +139,17 @@ class ExternalTransferService {
       if (earlier) return earlier;
       await transferRules.activeMember(memberId, session);
       const transfer = await Transfer.findOne({ memberId, reference }, null, { session }).lean();
-      if (!transfer || !externalTransferRules.isExternal(transfer)) throw new TransferRefused(TransferRefusal.AccountNotFound, 404, "We couldn't find that.");
+      if (!transfer || !externalTransferRules.isStepped(transfer)) throw new TransferRefused(TransferRefusal.AccountNotFound, 404, "We couldn't find that.");
+      const what = externalTransferRules.isBillPay(transfer) ? "payment" : "transfer";
       const own = () => accountService.listForMember(memberId, session);
       // The stored answer is gone after 48 hours; the key is still here.
       if (transfer.cancelKey === key) return answer(transfer, await own());
       const now = clock.now();
       if (transfer.status === TransferStatus.Cancelled) {
-        throw new TransferRefused(TransferRefusal.NotCancellable, 409, "This transfer is already cancelled.");
+        throw new TransferRefused(TransferRefusal.NotCancellable, 409, `This ${what} is already cancelled.`);
       }
       if (!externalTransferRules.canCancel(transfer, now)) {
-        throw new TransferRefused(TransferRefusal.NotCancellable, 409, "It's too late to cancel this transfer.");
+        throw new TransferRefused(TransferRefusal.NotCancellable, 409, `It's too late to cancel this ${what}.`);
       }
       const by: IInitiator = { type: AuditActorType.Member, id: memberId };
       if (transfer.holdId) await this.expectEnded(await holdService.release(String(transfer.holdId), by, session, String(transfer._id)));
@@ -151,29 +173,33 @@ class ExternalTransferService {
       ...dates,
       cutoffAt: businessCalendar.cutoff(dates.businessDate).toISOString(),
       delay: externalTransferRules.delayOf(now, dates.businessDate),
-      leftTodayCents: { [TransferKind.ExternalOut]: await left(TransferKind.ExternalOut), [TransferKind.ExternalIn]: await left(TransferKind.ExternalIn) },
+      leftTodayCents: {
+        [TransferKind.ExternalOut]: await left(TransferKind.ExternalOut),
+        [TransferKind.ExternalIn]: await left(TransferKind.ExternalIn),
+        [TransferKind.BillPay]: Math.max(0, config.transfers.billPay.perDayCents - ((await transferRules.usageOn(today, memberId, TransferKind.BillPay))?.sentCents ?? 0)),
+      },
     };
   }
 
   // One state on, only from the state that was read, with its history and
   // audit record. For the steps in steps.ts too.
-  public async move(
-    transfer: IExternalTransfer,
+  public async move<T extends ISteppedTransfer>(
+    transfer: T,
     status: TransferStatus,
-    values: Partial<IExternalTransfer>,
+    values: Partial<ISteppedTransfer>,
     by: IInitiator,
     now: Date,
     session: ClientSession,
     sessionId?: string,
-  ): Promise<IExternalTransfer> {
+  ): Promise<T> {
     const moved = await Transfer.findOneAndUpdate(
       { _id: transfer._id, status: transfer.status, completedAt: null },
       { $set: { status, ...values }, $push: { history: { status, at: now, by: { type: by.type, id: by.id ?? null } } } },
       { session, returnDocument: "after" },
     ).lean();
     if (!moved) throw new Error("The transfer changed inside its own transaction");
-    await this.audit(moved, status, by, session, sessionId);
-    return moved as IExternalTransfer;
+    await this.audit(moved as unknown as T, status, by, session, sessionId);
+    return moved as unknown as T;
   }
 
   public expectEnded(ended: unknown) {
@@ -199,12 +225,12 @@ class ExternalTransferService {
     return Math.max(0, config.transfers.external.perDayCents - sentCents);
   }
 
-  private audit(transfer: ITransfer & { _id: Types.ObjectId }, status: TransferStatus, by: IInitiator, session: ClientSession, sessionId?: string) {
+  private audit(transfer: ISteppedTransfer, status: TransferStatus, by: IInitiator, session: ClientSession, sessionId?: string) {
     const { kind, reference, amountCents, returnCode, failure } = transfer;
     return auditService.record(
       {
         actor: { ...by, ...(by.type === AuditActorType.Member && { role: MEMBER_ROLE }) },
-        action: AUDIT_ACTIONS[status],
+        action: AUDIT_ACTIONS[externalTransferRules.isBillPay(transfer) ? "billpay" : "ach"][status as keyof (typeof AUDIT_ACTIONS)["ach"]],
         outcome: status === TransferStatus.Returned || status === TransferStatus.Failed ? AuditOutcome.Failure : AuditOutcome.Success,
         target: { type: AuditTargetType.Transfer, id: String(transfer._id) },
         sessionId,

@@ -90,6 +90,8 @@ export enum RateLimitBucket {
   PayeeChanges = "payeeChanges",
   PayeeChangesAccount = "payeeChangesAccount",
   Schedules = "schedules",
+  ScheduleChanges = "scheduleChanges",
+  ScheduleChangesAccount = "scheduleChangesAccount",
   Jobs = "jobs",
   AccountSettings = "accountSettings",
   AccountSettingsAccount = "accountSettingsAccount",

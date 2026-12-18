@@ -140,6 +140,8 @@ const config = {
     },
     // To and from another bank, each on its own (D50). Per member.
     external: { perTransferCents: 5_000_00, perDayCents: 10_000_00 },
+    // To payees, counted apart from transfers with other banks (D53).
+    billPay: { perTransferCents: 5_000_00, perDayCents: 10_000_00 },
     maxNoteLength: 100,
     pageSize: 25,
     // How long a found recipient can be paid without looking again (D43).
@@ -153,6 +155,18 @@ const config = {
   payees: {
     max: 25,
     maxNicknameLength: 30,
+  },
+  // Scheduled and recurring transfers (D54).
+  schedules: {
+    // Active at once, per member.
+    max: 25,
+    // The first or next date: from tomorrow up to this many days ahead.
+    maxDaysAhead: 365,
+    // "After a number of dates": 1 to this.
+    maxCount: 120,
+    // Shown on the list and the details.
+    upcomingShown: 5,
+    pageSize: 25,
   },
   jobs: {
     // The host's scheduler shows one of them (architecture.md §8). None
@@ -431,6 +445,9 @@ const config = {
       payeeChanges: { limit: 60, windowMs: 15 * MINUTE_MS },
       payeeChangesAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
       schedules: { limit: 600, windowMs: 15 * MINUTE_MS },
+      // Setting up, changing, skipping and cancelling: money-route checks (D54).
+      scheduleChanges: { limit: 60, windowMs: 15 * MINUTE_MS },
+      scheduleChangesAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
       jobs: { limit: 60, windowMs: 15 * MINUTE_MS },
       accountSettings: { limit: 60, windowMs: 15 * MINUTE_MS },
       accountSettingsAccount: { limit: 30, windowMs: 15 * MINUTE_MS },

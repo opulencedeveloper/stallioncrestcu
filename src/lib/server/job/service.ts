@@ -4,6 +4,7 @@ import { clock } from "../clock/service";
 import config from "../config";
 import { externalTransferSteps } from "../external-transfer/steps";
 import { notificationService } from "../notification/service";
+import { scheduleSteps } from "../schedule/steps";
 import { connectDB } from "../utils/db";
 import { logger } from "../utils/logger";
 import { JobLock, JobRun } from "./entity";
@@ -38,13 +39,14 @@ class JobService {
     try {
       const record = await JobRun.create({ job, trigger, status: JobRunStatus.Running, startedAt });
       let [done, failed] = [0, 0];
-      for (const id of await externalTransferSteps.due(job, startedAt)) {
+      const steps = job === JobName.Schedules ? { due: () => scheduleSteps.due(startedAt), run: (id: string) => scheduleSteps.run(id) } : { due: () => externalTransferSteps.due(job, startedAt), run: (id: string) => externalTransferSteps.run(job, id) };
+      for (const id of await steps.due()) {
         try {
-          if (await externalTransferSteps.run(job, id)) done += 1;
+          if (await steps.run(id)) done += 1;
         } catch (error) {
           // Nothing of it was kept. The next run tries it again.
           failed += 1;
-          logger.error("A job step failed", error, { job, transferId: id });
+          logger.error("A job step failed", error, { job, id });
         }
       }
       const status = failed ? JobRunStatus.PartlyFailed : JobRunStatus.Done;

@@ -1,4 +1,4 @@
-import { HydratedDocument, Types } from "mongoose";
+import { ClientSession, HydratedDocument, Types } from "mongoose";
 import { AccountType } from "../account/enum";
 import { AuditActorType } from "../audit/enum";
 import { ReturnCode, TransferDelay, TransferFailure } from "../external-transfer/enum";
@@ -129,11 +129,26 @@ export interface IP2pTransferBody {
 
 export type ExternalKind = TransferKind.ExternalOut | TransferKind.ExternalIn;
 
-// Who asks, in which session, under which Idempotency-Key.
+// Who asks, in which session, under which Idempotency-Key. On a schedule's
+// date the schedules job asks instead, with no session (D54).
 export interface ITransferContext {
   memberId: string;
-  sessionId: string;
+  sessionId?: string;
   key: string;
+  schedule?: IScheduledRun;
+}
+
+// A schedule's date being made through the same service as the member's
+// own submit (D54). The key is `schedule:<id>:<date>`.
+export interface IScheduledRun {
+  scheduleId: Types.ObjectId;
+  date: string;
+  // To another member: who the schedule was set up for, instead of a
+  // confirmation from a search (D43 was done when it was created).
+  recipientMemberId?: string;
+  // In the same transaction, once the transfer is written: the date's
+  // record and the schedule's next date.
+  record: (transfer: ITransfer & { _id: Types.ObjectId }, session: ClientSession) => Promise<void>;
 }
 
 export interface ITransferAccountDto {
@@ -160,7 +175,19 @@ export interface ITransferDto {
 export interface ITransferRecordDto extends Omit<ITransferDto, "from"> {
   // Null when the money comes from another bank.
   from: ITransferAccountDto | null;
+  // With another bank, and the steps of a bill payment.
   external: IExternalDetailsDto | null;
+  // A bill payment's payee, as it was when the payment was made (D53).
+  payee: IPayeeDetailsDto | null;
+  // Made by a schedule (D54): which one, and for which of its dates.
+  schedule: { id: string | null; date: string } | null;
+}
+
+export interface IPayeeDetailsDto {
+  billerName: string;
+  category: string;
+  maskedNumber: string;
+  nickname: string | null;
 }
 
 // Dates are "YYYY-MM-DD" in New York.

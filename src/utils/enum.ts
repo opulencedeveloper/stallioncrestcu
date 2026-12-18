@@ -67,6 +67,7 @@ export enum TransferKind {
   P2p = "p2p",
   ExternalOut = "external_out",
   ExternalIn = "external_in",
+  BillPay = "billpay",
 }
 
 // What the Move money page offers. The last one is for both directions.
@@ -96,6 +97,7 @@ export enum ReturnCode {
 export enum TransferFailure {
   AccountNotOpen = "account_not_open",
   LinkedAccountGone = "linked_account_gone",
+  PayeeGone = "payee_gone",
 }
 export enum TransferDelay {
   AfterCutoff = "after_cutoff",
@@ -121,4 +123,7 @@ export enum TransactionType {
   AchIn = "ach_in",
   AchSettlement = "ach_settlement",
   AchReturn = "ach_return",
+  Billpay = "billpay",
+  BillpaySettlement = "billpay_settlement",
+  BillpayReturn = "billpay_return",
 }

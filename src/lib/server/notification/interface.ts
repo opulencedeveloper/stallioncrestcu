@@ -23,7 +23,13 @@ export interface INotification {
   email?: IAlertEmail;
 }
 
-export type TransferAlertKind = NotificationKind.TransferReturned | NotificationKind.TransferFailed;
+// Alerts about money: written in the money transaction, emailed by the jobs.
+export type TransferAlertKind =
+  | NotificationKind.TransferReturned
+  | NotificationKind.TransferFailed
+  | NotificationKind.BillPaymentReturned
+  | NotificationKind.BillPaymentFailed
+  | NotificationKind.ScheduleSkipped;
 export type SecurityAlertKind = Exclude<NotificationKind, TransferAlertKind>;
 
 // What an alert may mention: a browser label and a network prefix, never a

@@ -29,7 +29,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("the job runner (D49)", () => {
   it("runs the jobs in order and records each one; nothing due is a run too", async () => {
-    expect(ALL).toEqual(["ach-cutoff", "ach-settlement", "ach-returns", "hold-release"]);
+    expect(ALL).toEqual(["schedules", "ach-cutoff", "ach-settlement", "ach-returns", "hold-release"]);
     const quiet = await runJobs();
     expect(quiet).toEqual(ALL.map((job) => ({ job, status: "done", done: 0, failed: 0 })));
     const runs = await JobRun.find().sort({ _id: 1 }).lean();
@@ -45,10 +45,10 @@ describe("the job runner (D49)", () => {
     const real = externalTransferSteps.run.bind(externalTransferSteps);
     const spy = vi.spyOn(externalTransferSteps, "run").mockImplementation((job, id) => (id === broken ? Promise.reject(new Error("broken")) : real(job, id)));
     await goTo(monday, 16);
-    expect((await runJobs())[0]).toEqual({ job: "ach-cutoff", status: "partly_failed", done: 2, failed: 1 });
+    expect((await runJobs())[1]).toEqual({ job: "ach-cutoff", status: "partly_failed", done: 2, failed: 1 });
     expect(await Promise.all(references.map(async (reference) => (await stored(reference)).status))).toEqual(["processing", "pending", "processing"]);
     spy.mockRestore();
-    expect((await runJobs())[0]).toEqual({ job: "ach-cutoff", status: "done", done: 1, failed: 0 });
+    expect((await runJobs())[1]).toEqual({ job: "ach-cutoff", status: "done", done: 1, failed: 0 });
     expect(await money(who.checking.id)).toEqual({ balanceCents: 970_00, holdsCents: 0, availableCents: 970_00 });
   });
 
@@ -74,8 +74,8 @@ describe("the job runner (D49)", () => {
     await externalTransferSteps.run(JobName.AchCutoff, first);
     // The run that did it never got further: its record stays "running".
     await JobRun.create({ job: JobName.AchCutoff, trigger: "script" as never, status: "running" as never, startedAt: clock.now() });
-    expect((await runJobs())[0]).toMatchObject({ done: 2, failed: 0 });
-    expect((await runJobs())[0]).toMatchObject({ done: 0, failed: 0 });
+    expect((await runJobs())[1]).toMatchObject({ job: "ach-cutoff", done: 2, failed: 0 });
+    expect((await runJobs())[1]).toMatchObject({ job: "ach-cutoff", done: 0, failed: 0 });
     expect(await Journal.countDocuments({ type: /^ach/ })).toBe(3);
   });
 
@@ -85,7 +85,7 @@ describe("the job runner (D49)", () => {
     const incoming = (await submit(who, IN, linked, 30_00)).transfer.reference;
     const today = businessCalendar.after(monday, 6);
     await goTo(today, 8);
-    expect((await runJobs()).map(({ done }) => done)).toEqual([3, 3, 2, 1]);
+    expect((await runJobs()).map(({ done }) => done)).toEqual([0, 3, 3, 2, 1]);
     expect((await stored(good)).status).toBe("posted");
     expect((await stored(bad)).history!.map(({ status, at }) => [status, calendarDate.of(at)])).toEqual([["pending", monday], ["processing", today], ["posted", today], ["returned", today]]);
     expect((await stored(incoming)).completedAt).not.toBeNull();
@@ -120,7 +120,7 @@ describe("/api/internal/jobs/due", () => {
     for (const [method, done] of [["GET", 1], ["POST", 0]] as const) {
       const answer = await due(method, { headers: bearer(SECRET) });
       expect(answer.status).toBe(200);
-      expect(answer.body.data).toEqual({ jobs: ALL.map((job, i) => ({ job, status: "done", done: i ? 0 : done, failed: 0 })) });
+      expect(answer.body.data).toEqual({ jobs: ALL.map((job) => ({ job, status: "done", done: job === "ach-cutoff" ? done : 0, failed: 0 })) });
       expect(answer.res.headers.get("cache-control")).toContain("no-store");
       expect(answer.res.headers.getSetCookie()).toEqual([]);
       expect(JSON.stringify(answer.body)).not.toContain(reference);
@@ -138,7 +138,7 @@ describe("/api/internal/jobs/due", () => {
     expect((await due("GET", { headers: bearer(CRON) })).status).toBe(200);
     expect((await due("POST", { headers: bearer(SECRET) })).status).toBe(200);
     for (const wrong of [`${CRON}x`, CRON.slice(0, -1), `${SECRET} ${CRON}`, `${SECRET}${CRON}`, ""]) expect((await due("GET", { headers: bearer(wrong) })).status, wrong).toBe(401);
-    expect(await runs()).toBe(8);
+    expect(await runs()).toBe(10);
   });
 
   it("each secret is compared in constant time, whichever matches", async () => {

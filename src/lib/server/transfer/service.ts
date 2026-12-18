@@ -56,11 +56,21 @@ type Answer = (transfer: ITransferDto) => IStoredAnswer;
 // again inside the transaction: the review screen decides nothing.
 class TransferService {
   public async sendInternal(body: IInternalTransferBody, context: ITransferContext, answer: Answer) {
-    return this.send(TransferKind.Internal, body, context, answer, (session) => this.planInternal(body, context, session));
+    return ledgerService.transaction((session) => this.sendInternalIn(body, context, answer, session));
   }
 
   public async sendToMember(body: IP2pTransferBody, context: ITransferContext, answer: Answer) {
-    return this.send(TransferKind.P2p, body, context, answer, (session, now, sender) => this.planP2p(body, sender, now, session));
+    return ledgerService.transaction((session) => this.sendToMemberIn(body, context, answer, session));
+  }
+
+  // Inside a transaction: also a schedule's date, with what the job records
+  // in the same transaction (D54).
+  public async sendInternalIn(body: IInternalTransferBody, context: ITransferContext, answer: Answer, session: ClientSession) {
+    return this.send(TransferKind.Internal, body, context, answer, session, () => this.planInternal(body, context, session));
+  }
+
+  public async sendToMemberIn(body: IP2pTransferBody, context: ITransferContext, answer: Answer, session: ClientSession) {
+    return this.send(TransferKind.P2p, body, context, answer, session, (now, sender) => this.planP2p(body, context, sender, now, session));
   }
 
   // Who can be paid under this email or Member number. "own" is the member
@@ -110,18 +120,17 @@ class TransferService {
     body: IInternalTransferBody | IP2pTransferBody,
     context: ITransferContext,
     answer: Answer,
-    plan: (session: ClientSession, now: Date, sender: MemberDocument) => Promise<Plan>,
+    session: ClientSession,
+    plan: (now: Date, sender: MemberDocument) => Promise<Plan>,
   ): Promise<IStoredAnswer> {
     const requestHash = idempotencyService.requestHash(kind, body);
-    return ledgerService.transaction(async (session) => {
-      const earlier = await transferRules.earlierAnswer(context, requestHash, (transfer, own) => answer(this.toDto(transfer, own)), session);
-      if (earlier) return earlier;
-      // One time for the limits and the postings, also at midnight. Taken
-      // after the first read, so no later date can be in this snapshot.
-      const now = clock.now();
-      const sender = await transferRules.activeMember(context.memberId, session);
-      return this.post(await plan(session, now, sender), now, context, requestHash, answer, session);
-    });
+    const earlier = await transferRules.earlierAnswer(context, requestHash, (transfer, own) => answer(this.toDto(transfer, own)), session);
+    if (earlier) return earlier;
+    // One time for the limits and the postings, also at midnight. Taken
+    // after the first read, so no later date can be in this snapshot.
+    const now = clock.now();
+    const sender = await transferRules.activeMember(context.memberId, session);
+    return this.post(await plan(now, sender), now, context, requestHash, answer, session);
   }
 
   private async planInternal({ fromAccountId, toAccountId, amountCents }: IInternalTransferBody, { memberId }: ITransferContext, session: ClientSession): Promise<Plan> {
@@ -140,14 +149,11 @@ class TransferService {
     return { kind: TransferKind.Internal, from, to, amountCents, fromText: `To ${transferRules.nameOf(to)}`, toText: `From ${transferRules.nameOf(from)}` };
   }
 
-  private async planP2p({ fromAccountId, confirmation, amountCents, note }: IP2pTransferBody, sender: MemberDocument, now: Date, session: ClientSession): Promise<Plan> {
+  private async planP2p({ fromAccountId, confirmation, amountCents, note }: IP2pTransferBody, context: ITransferContext, sender: MemberDocument, now: Date, session: ClientSession): Promise<Plan> {
     const memberId: string = sender.id;
     const [from] = await transferRules.ownAccounts(memberId, [fromAccountId], session);
-    const confirmed = await RecipientConfirmation.findOne({ tokenHash: utils.sha256(confirmation) }, null, { session }).lean();
-    if (!confirmed?.recipientMemberId || String(confirmed.memberId) !== memberId || confirmed.expiresAt.getTime() <= Date.now()) {
-      throw new TransferRefused(TransferRefusal.ConfirmationInvalid, 409, CONFIRMATION_OVER, { field: "recipient" });
-    }
-    const recipientId = String(confirmed.recipientMemberId);
+    // A schedule's recipient was confirmed when it was set up (D54).
+    const recipientId = context.schedule?.recipientMemberId ?? (await this.confirmedRecipient(memberId, confirmation, session));
     const [recipient, to] = [
       await memberService.findActiveById(recipientId, session),
       await accountService.findOpenChecking(recipientId, session),
@@ -167,6 +173,15 @@ class TransferService {
       fromText: withNote(`To ${memberService.maskedName(recipient)}`),
       toText: withNote(`From ${memberService.maskedName(sender)}`),
     };
+  }
+
+  // Who a recent search found (D43).
+  public async confirmedRecipient(memberId: string, confirmation: string, session: ClientSession) {
+    const confirmed = await RecipientConfirmation.findOne({ tokenHash: utils.sha256(confirmation) }, null, { session }).lean();
+    if (!confirmed?.recipientMemberId || String(confirmed.memberId) !== memberId || confirmed.expiresAt.getTime() <= Date.now()) {
+      throw new TransferRefused(TransferRefusal.ConfirmationInvalid, 409, CONFIRMATION_OVER, { field: "recipient" });
+    }
+    return String(confirmed.recipientMemberId);
   }
 
   private async checkLimits(memberId: string, recipientMemberId: string, amountCents: number, now: Date, session: ClientSession) {
@@ -195,7 +210,9 @@ class TransferService {
     }
   }
 
-  private async post(plan: Plan, now: Date, { memberId, sessionId, key }: ITransferContext, requestHash: string, answer: Answer, session: ClientSession) {
+  private async post(plan: Plan, now: Date, context: ITransferContext, requestHash: string, answer: Answer, session: ClientSession) {
+    const { memberId, sessionId, key } = context;
+    const initiator = transferRules.initiator(context);
     const { kind, from, to, amountCents, note, recipient } = plan;
     const effectiveDate = calendarDate.of(now);
     const own = await accountService.listForMember(memberId, session);
@@ -207,7 +224,7 @@ class TransferService {
     const journalKey = `transfer:${memberId}:${key}`;
     const move = async (type: JournalType, memo: string, idempotencyKey: string, entries: IPostEntry[]) => {
       const { journal, replayed } = await ledgerService.post(
-        { type, memo, initiator: { type: AuditActorType.Member, id: memberId }, idempotencyKey, effectiveDate, relatedId: transferId.toString(), entries },
+        { type, memo, initiator, idempotencyKey, effectiveDate, relatedId: transferId.toString(), entries },
         session,
       );
       // Can't happen: the transfer with this key would have been found.
@@ -249,6 +266,7 @@ class TransferService {
             journalIds,
             idempotencyKey: key,
             requestHash,
+            ...transferRules.scheduledFields(context),
             createdAt: now,
           },
         ],
@@ -256,10 +274,10 @@ class TransferService {
       ),
     );
     const result = answer(this.toDto(transfer, own));
-    await transferRules.storeAnswer({ memberId, sessionId, key }, requestHash, result, session);
+    await transferRules.storeAnswer(context, requestHash, result, session);
     await auditService.record(
       {
-        actor: { type: AuditActorType.Member, id: memberId, role: MEMBER_ROLE },
+        actor: transferRules.actor(context),
         action: AuditAction.TransferPosted,
         outcome: AuditOutcome.Success,
         target: { type: AuditTargetType.Transfer, id: transferId.toString() },
@@ -268,6 +286,7 @@ class TransferService {
       },
       session,
     );
+    if (context.schedule) await context.schedule.record(transfer.toObject(), session);
     return result;
   }
 

@@ -11,6 +11,10 @@ export enum NotificationKind {
   SessionReuse = "session_reuse",
   TransferReturned = "transfer_returned",
   TransferFailed = "transfer_failed",
+  // Phase 4B: bill payments (D53) and schedule dates that were skipped (D54).
+  BillPaymentReturned = "bill_payment_returned",
+  BillPaymentFailed = "bill_payment_failed",
+  ScheduleSkipped = "schedule_skipped",
 }
 
 // Where the email of an alert about money is (Phase 4B, task 1b).

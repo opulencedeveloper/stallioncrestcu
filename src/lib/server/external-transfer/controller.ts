@@ -19,7 +19,9 @@ class ExternalTransferController {
   }
 
   public async cancel(reference: string, context: ITransferContext) {
-    return transferController.answer(TransferRequestType.Cancel, context, () => externalTransferService.cancel(reference, context, this.answer(200, "The transfer is cancelled. No money moved.")));
+    return transferController.answer(TransferRequestType.Cancel, context, () =>
+      externalTransferService.cancel(reference, context, this.answer(200, (transfer) => `The ${transfer.kind === TransferKind.BillPay ? "payment" : "transfer"} is cancelled. No money moved.`)),
+    );
   }
 
   public async schedule(memberId: string) {
@@ -28,9 +30,9 @@ class ExternalTransferController {
   }
 
   // Stored with the key, so a repeat gets exactly this (D39).
-  private answer = (status: number, description: string) => (transfer: ITransfer, own: AccountDocument[]) => ({
+  private answer = (status: number, description: string | ((transfer: ITransfer) => string)) => (transfer: ITransfer, own: AccountDocument[]) => ({
     status,
-    body: { message: MessageResponse.Success, description, data: { transfer: transferRecords.toRecord(transfer as IExternalTransfer, own) } },
+    body: { message: MessageResponse.Success, description: typeof description === "string" ? description : description(transfer), data: { transfer: transferRecords.toRecord(transfer as IExternalTransfer, own) } },
   });
 }
 

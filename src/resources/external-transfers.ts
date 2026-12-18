@@ -22,10 +22,15 @@ export const transferKindNames: Record<TransferKind, string> = {
   [TransferKind.P2p]: "To another member",
   [Out]: "To another bank",
   [In]: "From another bank",
+  [TransferKind.BillPay]: "Bill payment",
 };
 
 // The server's words (external-transfer/rules.ts; a test compares them).
-export const returnReasons: Record<ExternalKind, Partial<Record<ReturnCode, string>>> = {
+export const returnReasons: Record<ExternalKind | TransferKind.BillPay, Partial<Record<ReturnCode, string>>> = {
+  [TransferKind.BillPay]: {
+    [ReturnCode.AccountClosed]: "the account at the biller is closed",
+    [ReturnCode.NoAccount]: "the biller found no account with that number",
+  },
   [Out]: {
     [ReturnCode.AccountClosed]: "the account there is closed",
     [ReturnCode.NoAccount]: "the other bank found no account there that takes money",
@@ -39,6 +44,7 @@ export const returnReasons: Record<ExternalKind, Partial<Record<ReturnCode, stri
 export const failureReasons: Record<TransferFailure, string> = {
   [TransferFailure.AccountNotOpen]: "your account couldn't be used for transfers when it was due",
   [TransferFailure.LinkedAccountGone]: "the linked account wasn't there any more when it was due",
+  [TransferFailure.PayeeGone]: "the payee was removed before it was due",
 };
 
 // Step two of "To or from another bank", and its dates in words.

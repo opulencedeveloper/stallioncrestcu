@@ -13,14 +13,15 @@ import Notification from "../notification/entity";
 import Payee from "../payee/entity";
 import PendingSignIn from "../pending-sign-in/entity";
 import RateLimit from "../rate-limit/entity";
+import { Schedule, ScheduleDate } from "../schedule/entity";
 import Session from "../session/entity";
 import Staff from "../staff/entity";
 import { P2pRecipient, RecipientConfirmation, Transfer, TransferUsage } from "../transfer/entity";
 
 const MODELS = [
   Account, AuditLog, Device, EmailDay, EmailOutbox, Hold, IdempotencyKey, JobLock, JobRun, Journal, LedgerEntry,
-  LinkedAccount, Member, Notification, Payee, P2pRecipient, PendingSignIn, RateLimit, RecipientConfirmation, Session, SignInLock, Staff,
-  Transfer, TransferUsage,
+  LinkedAccount, Member, Notification, Payee, P2pRecipient, PendingSignIn, RateLimit, RecipientConfirmation, Schedule, ScheduleDate, Session,
+  SignInLock, Staff, Transfer, TransferUsage,
 ];
 
 // Every collection with all its indexes, before the first read or write.

@@ -3,15 +3,20 @@ import { formatCents } from "../../../utils/money";
 import { AccountStatus } from "../account/enum";
 import { AccountDocument } from "../account/interface";
 import { accountService } from "../account/service";
+import { AuditActorType } from "../audit/enum";
 import { IStoredAnswer } from "../idempotency/interface";
+import { JobName } from "../job/enum";
+import { IInitiator } from "../ledger/interface";
 import { idempotencyService } from "../idempotency/service";
 import { onDuplicateRetry } from "../ledger/error";
 import { MemberDocument } from "../member/interface";
 import { memberService } from "../member/service";
+import { Schedule } from "../schedule/entity";
 import { Transfer, TransferUsage } from "./entity";
 import { TransferKind, TransferRefusal } from "./enum";
 import { TransferRefused } from "./error";
 import { ITransfer, ITransferAccountDto, ITransferContext } from "./interface";
+import { MEMBER_ROLE } from "../utils/auth";
 
 // What every transfer needs, between accounts here and with other banks.
 // All of it runs inside the money transaction.
@@ -28,12 +33,33 @@ class TransferRules {
     const stored = await idempotencyService.find(this.scope(memberId), key, session);
     const transfer = stored ? null : await Transfer.findOne({ memberId, idempotencyKey: key }, null, { session }).lean();
     const before = stored ?? transfer;
-    if (!before) return null;
+    if (!before) {
+      // A key a schedule used, long ago, is still taken (D54).
+      const scheduled = await Schedule.exists({ memberId, $or: [{ idempotencyKey: key }, { changeKeys: key }] }).session(session);
+      if (scheduled) throw new TransferRefused(TransferRefusal.KeyMismatch, 422, "This request was already used for a different transfer. Nothing moved.");
+      return null;
+    }
     if (before.requestHash !== requestHash) {
       throw new TransferRefused(TransferRefusal.KeyMismatch, 422, "This request was already used for a different transfer. Nothing moved.");
     }
     if (stored) return { status: stored.responseStatus, body: stored.responseBody };
     return answer(transfer!, await accountService.listForMember(memberId, session));
+  }
+
+  // The member, or the schedules job on a schedule's date (D54).
+  public initiator({ memberId, schedule }: ITransferContext): IInitiator {
+    return schedule ? { type: AuditActorType.Job, id: JobName.Schedules } : { type: AuditActorType.Member, id: memberId };
+  }
+
+  // For the audit record: a member has a role, a job doesn't.
+  public actor(context: ITransferContext) {
+    const by = this.initiator(context);
+    return { ...by, ...(by.type === AuditActorType.Member && { role: MEMBER_ROLE }) };
+  }
+
+  // What a transfer made for a schedule's date keeps (D54).
+  public scheduledFields({ schedule }: ITransferContext) {
+    return schedule ? { scheduleId: schedule.scheduleId, scheduledFor: schedule.date } : {};
   }
 
   public storeAnswer({ memberId, key }: ITransferContext, requestHash: string, answer: IStoredAnswer, session: ClientSession) {

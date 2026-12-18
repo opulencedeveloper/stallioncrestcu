@@ -53,7 +53,7 @@ describe("the member's transfers (D50)", () => {
     expect(await detailsOf(who, member)).toEqual({
       reference: member, kind: "p2p", status: "posted", amountCents: 2_00, overdraftCents: 0, effectiveDate: monday,
       from: { id: who.checking.publicId, type: "checking", maskedNumber: expect.stringMatching(/^••••\d{4}$/) },
-      to: null, recipientName: "Riley E.", note: "Lunch", external: null,
+      to: null, recipientName: "Riley E.", note: "Lunch", external: null, payee: null, schedule: null,
     });
   });
 
@@ -117,7 +117,7 @@ describe("the member's transfers (D50)", () => {
     const day = (count: number) => calendarDate.addDays(monday, count);
     expect(await scheduleFor(who)).toEqual({
       today: monday, businessDate: monday, settlesOn: day(1), returnsOn: day(2), availableOn: day(3), delay: null,
-      cutoffAt: calendarDate.momentOf(monday, 16).toISOString(), leftTodayCents: { external_out: 9_999_00, external_in: 10_000_00 },
+      cutoffAt: calendarDate.momentOf(monday, 16).toISOString(), leftTodayCents: { external_out: 9_999_00, external_in: 10_000_00, billpay: 10_000_00 },
     });
     await goTo(monday, 16);
     expect(await scheduleFor(who)).toMatchObject({ businessDate: day(1), settlesOn: day(2), delay: "after_cutoff" });

@@ -1,5 +1,7 @@
 // In the order in which "due" runs them (architecture.md §8).
 export enum JobName {
+  // First in "due": a date's transfer is made before the cut-off looks (D54).
+  Schedules = "schedules",
   AchCutoff = "ach-cutoff",
   AchSettlement = "ach-settlement",
   AchReturns = "ach-returns",

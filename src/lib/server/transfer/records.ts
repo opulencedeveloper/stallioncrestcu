@@ -4,9 +4,10 @@ import { accountService } from "../account/service";
 import { clock } from "../clock/service";
 import config from "../config";
 import { externalTransferRules } from "../external-transfer/rules";
-import { IExternalTransfer } from "../external-transfer/interface";
+import { ISteppedTransfer } from "../external-transfer/interface";
 import { businessCalendar } from "../utils/business-calendar";
 import { calendarDate } from "../utils/calendar-date";
+import { Schedule } from "../schedule/entity";
 import { Transfer } from "./entity";
 import { TransferKind, TransferStatus } from "./enum";
 import { IExternalDetailsDto, ITransfer, ITransferPageDto, ITransferQuery, ITransferRecordDto } from "./interface";
@@ -27,15 +28,16 @@ class TransferRecords {
       .lean();
     const own = await accountService.listForMember(memberId);
     const page = found.slice(0, limit);
+    const schedules = await this.schedulesOf(page);
     return {
-      transfers: page.map((transfer) => this.toRecord(transfer, own)),
+      transfers: page.map((transfer) => this.toRecord(transfer, own, schedules)),
       nextCursor: found.length > limit ? page[page.length - 1].reference : null,
     };
   }
 
   public async find(memberId: string, reference: string): Promise<ITransferRecordDto | null> {
     const transfer = await Transfer.findOne({ memberId, reference }).lean();
-    return transfer && this.toRecord(transfer, await accountService.listForMember(memberId));
+    return transfer && this.toRecord(transfer, await accountService.listForMember(memberId), await this.schedulesOf([transfer]));
   }
 
   // Why this account's current and available balances differ, and what is
@@ -43,7 +45,7 @@ class TransferRecords {
   public async unfinishedOn(account: AccountDocument): Promise<ITransferRecordDto[]> {
     const memberId = String(account.memberId);
     const side = [{ fromAccountId: account._id }, { toAccountId: account._id }];
-    const found = await Transfer.find({ memberId, linkedAccountId: mongoose.trusted({ $exists: true }), completedAt: null, $or: side }).sort({ _id: -1 }).lean();
+    const found = await Transfer.find({ memberId, businessDate: mongoose.trusted({ $exists: true }), completedAt: null, $or: side }).sort({ _id: -1 }).lean();
     const own = await accountService.listForMember(memberId);
     return found
       .filter(({ status, kind }) => status === TransferStatus.Pending || kind === TransferKind.ExternalIn)
@@ -52,7 +54,7 @@ class TransferRecords {
 
   // For the member who sent it. How the other bank will answer is never in
   // here, only how it did.
-  public toRecord(transfer: ITransfer & { _id: Types.ObjectId }, own: AccountDocument[]): ITransferRecordDto {
+  public toRecord(transfer: ITransfer & { _id: Types.ObjectId }, own: AccountDocument[], schedules = new Map<string, string>()): ITransferRecordDto {
     return {
       reference: transfer.reference,
       kind: transfer.kind,
@@ -64,17 +66,31 @@ class TransferRecords {
       to: transfer.kind === TransferKind.P2p ? null : transferRules.accountDto(transfer.toAccountId, own),
       recipientName: transfer.recipientName ?? null,
       note: transfer.note ?? null,
-      external: externalTransferRules.isExternal(transfer) ? this.externalOf(transfer) : null,
+      external: externalTransferRules.isStepped(transfer) ? this.externalOf(transfer) : null,
+      payee: externalTransferRules.isBillPay(transfer) ? { billerName: transfer.billerName, ...transfer.payeeAccount } : null,
+      // Made by a schedule (D54): its public id, and the date it was for.
+      schedule: transfer.scheduleId ? { id: schedules.get(String(transfer.scheduleId)) ?? null, date: transfer.scheduledFor! } : null,
     };
   }
 
-  private externalOf(transfer: IExternalTransfer): IExternalDetailsDto {
-    const { kind, status, amountCents, businessDate, settlesOn, returnsOn, availableOn, history, completedAt, createdAt } = transfer;
-    const isHeld = kind === TransferKind.ExternalOut ? status === TransferStatus.Pending : !completedAt && status !== TransferStatus.Pending;
+  // The public ids of the schedules that made these transfers.
+  private async schedulesOf(transfers: Pick<ITransfer, "scheduleId">[]) {
+    const ids = transfers.flatMap(({ scheduleId }) => (scheduleId ? [scheduleId] : []));
+    if (!ids.length) return new Map<string, string>();
+    const found = await Schedule.find({ _id: mongoose.trusted({ $in: ids }) }, { publicId: 1 }).lean();
+    return new Map(found.map(({ _id, publicId }) => [String(_id), publicId]));
+  }
+
+  // The steps, for a bill payment too (D53). Its other side is the biller
+  // and the payee's nickname; `payee` has the rest.
+  private externalOf(transfer: ISteppedTransfer): IExternalDetailsDto {
+    const { status, amountCents, businessDate, settlesOn, returnsOn, availableOn, history, completedAt, createdAt } = transfer;
+    const isHeld = externalTransferRules.isOutgoing(transfer) ? status === TransferStatus.Pending : !completedAt && status !== TransferStatus.Pending;
+    const isPayment = externalTransferRules.isBillPay(transfer);
     return {
-      bankName: transfer.bankName,
-      accountName: transfer.otherAccount.name,
-      maskedNumber: transfer.otherAccount.maskedNumber,
+      bankName: isPayment ? transfer.billerName : transfer.bankName,
+      accountName: isPayment ? (transfer.payeeAccount.nickname ?? "") : transfer.otherAccount.name,
+      maskedNumber: isPayment ? transfer.payeeAccount.maskedNumber : transfer.otherAccount.maskedNumber,
       businessDate,
       settlesOn,
       returnsOn,

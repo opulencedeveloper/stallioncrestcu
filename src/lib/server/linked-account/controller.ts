@@ -49,10 +49,11 @@ class LinkedAccountController {
       return await work();
     } catch (error) {
       if (!(error instanceof LinkedAccountRefused)) throw error;
-      const { reason } = error;
+      const { reason, details } = error;
       if (reason === LinkedAccountRefusal.NotFound) return utils.notFound();
       const { status, description } = REFUSALS[reason];
-      return utils.customResponse({ status, message: MessageResponse.Error, description, data: { reason } });
+      const { description: which, ...schedule } = details;
+      return utils.customResponse({ status, message: MessageResponse.Error, description: which ?? description, data: { reason, ...schedule } });
     }
   }
 }

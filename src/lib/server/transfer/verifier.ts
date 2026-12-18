@@ -7,6 +7,8 @@ import AuditLog from "../audit/entity";
 import { externalTransferRules } from "../external-transfer/rules";
 import { ExternalTransferCheck } from "../external-transfer/verifier";
 import { LedgerEntry } from "../ledger/entity";
+import { Schedule } from "../schedule/entity";
+import { ScheduledTransfer, scheduleVerifier } from "../schedule/verifier";
 import { EntrySide, JournalType } from "../ledger/enum";
 import { P2pRecipient, Transfer, TransferUsage } from "./entity";
 import { TransferKind, TransferStatus } from "./enum";
@@ -38,7 +40,15 @@ interface SentBefore {
 // other, within the same transaction.
 const SAME_WRITE_MS = 60_000;
 const TRANSFER_TYPES = [JournalType.InternalTransfer, JournalType.P2pTransfer, JournalType.OverdraftProtection];
-const ACH_TYPES = [JournalType.AchOut, JournalType.AchIn, JournalType.AchSettlement, JournalType.AchReturn];
+const ACH_TYPES = [
+  JournalType.AchOut,
+  JournalType.AchIn,
+  JournalType.AchSettlement,
+  JournalType.AchReturn,
+  JournalType.Billpay,
+  JournalType.BillpaySettlement,
+  JournalType.BillpayReturn,
+];
 
 // The part of ledger:verify about transfers (architecture.md §4 rule 7):
 // transfers against their journals, both ways, and the limit records
@@ -80,11 +90,13 @@ class TransferVerifier {
     const usage = new Map<string, { sentCents: number; count: number }>();
     const pairs = new Map<string, SentBefore[]>();
     let transfers = 0;
+    const scheduled: ScheduledTransfer[] = [];
     for await (const transfer of Transfer.find({}, null, { session }).lean().cursor()) {
       transfers += 1;
+      if (transfer.scheduleId) scheduled.push({ id: String(transfer._id), scheduleId: String(transfer.scheduleId), date: transfer.scheduledFor!, idempotencyKey: transfer.idempotencyKey });
       const name = `Transfer ${transfer.reference}`;
       const ids = transfer.journalIds.map(String);
-      if (externalTransferRules.isExternal(transfer)) {
+      if (externalTransferRules.isStepped(transfer)) {
         const expected = external.check(transfer);
         if (ids.length !== expected.length) problems.push(`${name}: ${ids.length} journals, expected ${expected.length}`);
         expected.forEach(({ type, debit, credit, date }, index) => check(transfer, ids[index], type, transfer.amountCents, date, debit, credit));
@@ -121,10 +133,16 @@ class TransferVerifier {
       pairs.set(pair, [...(pairs.get(pair) ?? []), { id: String(transfer._id), at: transfer.createdAt.getTime(), amountCents: transfer.amountCents }]);
     }
 
+    // A schedule set up with a linked account or payee used it once (D54).
+    for await (const { linkedAccountId, payeeId } of Schedule.find({}, { linkedAccountId: 1, payeeId: 1 }, { session }).lean().cursor()) {
+      if (linkedAccountId ?? payeeId) external.countUse(String(linkedAccountId ?? payeeId));
+    }
+
     for (const [id, { reference, type }] of journals) {
       if ([...TRANSFER_TYPES, ...ACH_TYPES].includes(type) && !claimed.has(id)) problems.push(`Journal ${reference}: a ${type} without its transfer`);
     }
     external.finish();
+    problems.push(...(await scheduleVerifier.run(scheduled, session)).problems);
     const usageRecords = await this.checkUsage(usage, problems, session);
     await this.checkRecipients(pairs, problems, session);
     return { transfers, usageRecords, problems };

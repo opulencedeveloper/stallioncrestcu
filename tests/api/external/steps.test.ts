@@ -85,6 +85,8 @@ describe("E4: to another bank (MOV-007, D50)", () => {
         steps: [{ status: "pending", date: monday }],
         finishedOn: null,
       },
+      payee: null,
+      schedule: null,
     });
 
     // Submit: on hold, nothing posted.
@@ -96,7 +98,7 @@ describe("E4: to another bank (MOV-007, D50)", () => {
     await goTo(monday, 15, 59);
     expect(await runJobs()).toEqual(Object.values(JobName).map((name) => ({ job: name, status: "done", done: 0, failed: 0 })));
     await goTo(monday, 16);
-    expect((await runJobs())[0]).toEqual({ job: "ach-cutoff", status: "done", done: 1, failed: 0 });
+    expect((await runJobs())[1]).toEqual({ job: "ach-cutoff", status: "done", done: 1, failed: 0 });
     expect((await detailsOf(who, reference)).status).toBe("processing");
     expect(await money(who.checking.id)).toEqual({ balanceCents: 900_00, holdsCents: 0, availableCents: 900_00 });
     expect(await holdOf(reference)).toMatchObject({ status: "consumed", endedBy: job("ach-cutoff") });
@@ -178,7 +180,7 @@ describe("E4: to another bank (MOV-007, D50)", () => {
     expect(await holdOf(transfer.reference)).toMatchObject({ status: "released", endedBy: { type: "member", id: who.id } });
     expect(await journalsOf(transfer.reference)).toEqual([]);
     await goTo(monday, 16);
-    expect((await runJobs())[0].done).toBe(0);
+    expect((await runJobs())[1].done).toBe(0);
     expect((await stored(transfer.reference)).status).toBe("cancelled");
   });
 
@@ -304,7 +306,7 @@ describe("dates (MOV-009)", () => {
     const before = await statementService.list(who.checking);
     const today = day(8);
     await goTo(today, 9);
-    expect((await runJobs()).map(({ job: name, done }) => [name, done])).toEqual([["ach-cutoff", 3], ["ach-settlement", 3], ["ach-returns", 2], ["hold-release", 1]]);
+    expect((await runJobs()).map(({ job: name, done }) => [name, done])).toEqual([["schedules", 0], ["ach-cutoff", 3], ["ach-settlement", 3], ["ach-returns", 2], ["hold-release", 1]]);
     for (const [{ transfer }, status, count] of [[out, "posted", 2], [incoming, "posted", 2], [returned, "returned", 3]] as const) {
       const record = await stored(transfer.reference);
       expect([record.status, record.completedAt !== null]).toEqual([status, true]);
@@ -336,11 +338,11 @@ describe("dates (MOV-009)", () => {
     await runThrough(transfer.reference, "settled");
     await Account.collection.updateOne({ _id: who.checking._id }, { $set: { status: "frozen" } });
     await goTo(day(2));
-    expect((await runJobs())[2]).toEqual({ job: "ach-returns", status: "partly_failed", done: 0, failed: 1 });
+    expect((await runJobs())[3]).toEqual({ job: "ach-returns", status: "partly_failed", done: 0, failed: 1 });
     expect((await stored(transfer.reference)).status).toBe("posted");
     expect(await Notification.countDocuments({ kind: NotificationKind.TransferReturned })).toBe(0);
     await Account.collection.updateOne({ _id: who.checking._id }, { $set: { status: "open" } });
-    expect((await runJobs())[2]).toEqual({ job: "ach-returns", status: "done", done: 1, failed: 0 });
+    expect((await runJobs())[3]).toEqual({ job: "ach-returns", status: "done", done: 1, failed: 0 });
     expect((await money(who.checking.id)).availableCents).toBe(1_000_00);
   });
 });

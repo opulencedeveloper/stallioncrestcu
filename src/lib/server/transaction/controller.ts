@@ -27,6 +27,10 @@ const TYPE_LABELS: Record<JournalType, string | Record<TransactionDirection, str
   // Only between the credit union's own accounts: no member has one.
   [JournalType.AchSettlement]: "Settlement",
   [JournalType.AchReturn]: "Returned transfer",
+  [JournalType.Billpay]: "Bill payment",
+  // Only between the credit union's own accounts: no member has one.
+  [JournalType.BillpaySettlement]: "Settlement",
+  [JournalType.BillpayReturn]: "Returned bill payment",
 };
 
 class TransactionController {

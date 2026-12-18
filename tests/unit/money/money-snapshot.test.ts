@@ -8,7 +8,7 @@ const rows = [
   { id: "b", isMember: true, balanceCents: 20_000_00, holdsCents: 0, version: 1 },
   { id: "c", isMember: false, balanceCents: 30_000_00, holdsCents: 0, version: 2 },
 ];
-const counts = { journals: 2, ledgerEntries: 4, accounts: 3, holds: 0, transfers: 0, transferUsage: 0, linkedAccounts: 0, jobRuns: 0 };
+const counts = { journals: 2, ledgerEntries: 4, accounts: 3, holds: 0, transfers: 0, transferUsage: 0, linkedAccounts: 0, payees: 0, schedules: 0, scheduleDates: 0, jobRuns: 0 };
 const take = (accounts = rows) => snapshotOf({ database: "x", counts, contentHash: "0".repeat(64), latestJournalId: null, accounts });
 
 describe("money:snapshot", () => {
@@ -16,6 +16,10 @@ describe("money:snapshot", () => {
     const line = summary(take());
     expect(line).toContain("members' accounts hold $30,000.00 in all");
     expect(line).not.toMatch(/60,?000/);
+  });
+
+  it("counts payees, schedules and their dates (Phase 4B)", () => {
+    expect(summary(take())).toContain("0 payees, 0 schedules, 0 schedule dates");
   });
 
   it("still differs when any account differs, also an internal one", () => {

@@ -5,6 +5,9 @@ import config from "../config";
 import { onDuplicateRetry } from "../ledger/error";
 import { ledgerService } from "../ledger/service";
 import { Transfer } from "../transfer/entity";
+import { Schedule } from "../schedule/entity";
+import { ScheduleStatus } from "../schedule/enum";
+import { scheduleRules } from "../schedule/rules";
 import { randomCode } from "../utils/random-code";
 import { SAMPLE_BANKS } from "./constant";
 import LinkedAccount from "./entity";
@@ -66,6 +69,9 @@ class LinkedAccountService {
       const linked = await LinkedAccount.findOneAndDelete({ publicId, memberId }, { session });
       if (!linked) return false;
       if (await Transfer.exists({ linkedAccountId: linked._id, completedAt: null }).session(session)) throw new LinkedAccountRefused(LinkedAccountRefusal.InUse);
+      // An active schedule uses it (D54): the refusal names which.
+      const schedule = await Schedule.findOne({ linkedAccountId: linked._id, status: ScheduleStatus.Active }, null, { session }).sort({ _id: 1 }).lean();
+      if (schedule) throw new LinkedAccountRefused(LinkedAccountRefusal.InUse, { scheduleId: schedule.publicId, description: `${scheduleRules.describe(schedule)} uses this account. Cancel that schedule first.` });
       await this.audit(AuditAction.LinkedAccountRemoved, linked, memberId, sessionId, session);
       return true;
     });
@@ -74,7 +80,7 @@ class LinkedAccountService {
   // For a transfer being submitted, in its transaction.
   public async use(memberId: string, publicId: string, session: ClientSession) {
     const linked = await LinkedAccount.findOneAndUpdate({ publicId, memberId }, { $inc: { uses: 1 } }, { session, returnDocument: "after" }).lean();
-    return linked && { id: linked._id, ...this.sampleOf(linked) };
+    return linked && { id: linked._id, nickname: linked.nickname, ...this.sampleOf(linked) };
   }
 
   public async exists(id: string, session: ClientSession) {
