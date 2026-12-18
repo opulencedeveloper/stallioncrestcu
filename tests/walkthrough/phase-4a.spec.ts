@@ -926,7 +926,7 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
       const answer = await page.request.get(address, { headers: { authorization: `Bearer ${jobsSecret}` } });
       expect([answer.status(), answer.headers()["cache-control"]]).toEqual([200, expect.stringContaining("no-store")]);
       const { jobs } = ((await answer.json()) as { data: { jobs: Record<string, unknown>[] } }).data;
-      expect(jobs.map(({ job }) => job)).toEqual(["ach-cutoff", "ach-settlement", "ach-returns", "hold-release"]);
+      expect(jobs.map(({ job }) => job)).toEqual(["schedules", "ach-cutoff", "ach-settlement", "ach-returns", "hold-release"]);
       // Counts only.
       expect(jobs.every((job) => Object.entries(job).every(([name, value]) => ["job", "status"].includes(name) || typeof value === "number"))).toBe(true);
       await expectState(page, reference, "Processing", [["pending", day(24)], ["processing", day(24)]]);
