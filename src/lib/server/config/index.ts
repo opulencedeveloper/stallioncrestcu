@@ -150,10 +150,11 @@ const config = {
     maxNicknameLength: 30,
   },
   jobs: {
-    // The host's scheduler shows it (architecture.md §8). Null: the route
-    // doesn't exist. Vercel sets CRON_SECRET's value on its own calls.
-    get secret() {
-      return optionalEnv("JOBS_SECRET") ?? optionalEnv("CRON_SECRET");
+    // The host's scheduler shows one of them (architecture.md §8). None
+    // set: the route doesn't exist. Vercel sends CRON_SECRET's value on its
+    // own calls, so it works also when JOBS_SECRET is set to something else.
+    get secrets() {
+      return [optionalEnv("JOBS_SECRET"), optionalEnv("CRON_SECRET")].filter((secret): secret is string => secret !== null);
     },
     // Overlapping runs skip a job for this long. Nothing depends on it.
     lockMs: 5 * MINUTE_MS,

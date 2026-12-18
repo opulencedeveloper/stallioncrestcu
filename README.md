@@ -42,7 +42,7 @@ npm run jobs:run -- due          # whatever is due now; or one job's name:
 npm run jobs:watch               # the same every minute, until you stop it
 ```
 
-Days without a run are no problem: the next one catches up. A hosted app can have its scheduler call `/api/internal/jobs/due` with `Authorization: Bearer <secret>`. The secret comes from `JOBS_SECRET`, or from `CRON_SECRET` when only that is set; without one the address doesn't exist (404).
+Days without a run are no problem: the next one catches up. A hosted app can have its scheduler call `/api/internal/jobs/due` with `Authorization: Bearer <secret>`. **On Vercel, set `CRON_SECRET`**: Vercel sends it with its own calls. `JOBS_SECRET` is for any other scheduler; when both are set, either one gets in. With neither, the address doesn't exist (404).
 
 Every sample account always answers the same way. Members are never told in advance:
 

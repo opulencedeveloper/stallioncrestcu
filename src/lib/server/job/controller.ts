@@ -9,14 +9,16 @@ const BEARER = /^Bearer (\S+)$/i;
 
 class JobController {
   public isConfigured() {
-    return config.jobs.secret !== null;
+    return config.jobs.secrets.length > 0;
   }
 
   // Only the header counts: a browser adds cookies by itself, never this.
+  // Compared with every secret that is set, always all of them, so the time
+  // doesn't tell which one matched.
   public isAllowed(req: NextRequest) {
     const given = BEARER.exec(req.headers.get("authorization") ?? "")?.[1];
-    const secret = config.jobs.secret;
-    return given !== undefined && secret !== null && utils.safeEqual(given, secret);
+    if (given === undefined) return false;
+    return config.jobs.secrets.map((secret) => utils.safeEqual(given, secret)).includes(true);
   }
 
   public refuse() {

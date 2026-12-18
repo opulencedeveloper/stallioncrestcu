@@ -129,11 +129,35 @@ describe("/api/internal/jobs/due", () => {
     expect((await stored(reference)).status).toBe("processing");
   });
 
-  it("JOBS_SECRET counts when both are set", async () => {
+  // Vercel's own calls carry CRON_SECRET, so a different JOBS_SECRET must
+  // not lock them out.
+  it("both set and different: either one gets in, nothing else does", async () => {
+    const CRON = "another-one-0123456789abcdef";
     vi.stubEnv("JOBS_SECRET", SECRET);
-    vi.stubEnv("CRON_SECRET", "another-one-0123456789abcdef");
-    expect((await due("GET", { headers: bearer("another-one-0123456789abcdef") })).status).toBe(401);
-    expect((await due("GET", { headers: bearer(SECRET) })).status).toBe(200);
+    vi.stubEnv("CRON_SECRET", CRON);
+    expect((await due("GET", { headers: bearer(CRON) })).status).toBe(200);
+    expect((await due("POST", { headers: bearer(SECRET) })).status).toBe(200);
+    for (const wrong of [`${CRON}x`, CRON.slice(0, -1), `${SECRET} ${CRON}`, `${SECRET}${CRON}`, ""]) expect((await due("GET", { headers: bearer(wrong) })).status, wrong).toBe(401);
+    expect(await runs()).toBe(8);
+  });
+
+  it("each secret is compared in constant time, whichever matches", async () => {
+    const CRON = "another-one-0123456789abcdef";
+    vi.stubEnv("JOBS_SECRET", SECRET);
+    vi.stubEnv("CRON_SECRET", CRON);
+    const compared: [string, string][] = [];
+    const { utils } = await import("@/lib/server/utils");
+    const real = utils.safeEqual.bind(utils);
+    const spy = vi.spyOn(utils, "safeEqual").mockImplementation((a: string, b: string) => {
+      compared.push([a, b]);
+      return real(a, b);
+    });
+    for (const given of [SECRET, CRON, "wrong-0123456789abcdef0123456789"]) {
+      compared.length = 0;
+      await due("GET", { headers: bearer(given) });
+      expect(compared, given).toEqual([[given, SECRET], [given, CRON]]);
+    }
+    spy.mockRestore();
   });
 
   it("401 without the secret, with a wrong one, and with only cookies; nothing runs", async () => {
