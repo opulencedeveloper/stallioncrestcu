@@ -6,7 +6,6 @@ import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../a
 import { auditService } from "../audit/service";
 import { clock } from "../clock/service";
 import config from "../config";
-import { emailService } from "../email/service";
 import { HoldReason } from "../hold/enum";
 import { holdService } from "../hold/service";
 import { IStoredAnswer } from "../idempotency/interface";
@@ -15,7 +14,6 @@ import { onDuplicateRetry } from "../ledger/error";
 import { IInitiator } from "../ledger/interface";
 import { ledgerService } from "../ledger/service";
 import { linkedAccountService } from "../linked-account/service";
-import { memberService } from "../member/service";
 import { Transfer } from "../transfer/entity";
 import { TransferKind, TransferRefusal, TransferRequestType, TransferStatus } from "../transfer/enum";
 import { TransferRefused } from "../transfer/error";
@@ -180,20 +178,6 @@ class ExternalTransferService {
 
   public expectEnded(ended: unknown) {
     if (!ended) throw new Error("The hold of this transfer is already over");
-  }
-
-  // After the transactions that returned or failed a transfer. Each email is
-  // taken first and then sent, so two runs never send it twice. One that
-  // can't be sent isn't tried again: the alert stays on the Security page.
-  public async sendDueEmails(): Promise<number> {
-    for (let count = 0; ; count++) {
-      const transfer = await Transfer.findOneAndUpdate({ emailDue: true }, { $unset: { emailDue: 1 } }, { returnDocument: "after" }).lean();
-      if (!transfer || !externalTransferRules.isExternal(transfer)) return count;
-      const member = await memberService.findById(String(transfer.memberId));
-      if (!member) continue;
-      const { title, body } = externalTransferRules.bad(transfer, await this.accountName(transfer));
-      await emailService.sendSecurityAlert(member.email, title, body);
-    }
   }
 
   public async accountName({ memberId, fromAccountId, toAccountId }: ITransfer, session?: ClientSession) {

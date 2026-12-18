@@ -62,8 +62,6 @@ export interface ITransfer {
   completedAt?: Date | null;
   // The Idempotency-Key it was cancelled with.
   cancelKey?: string;
-  // The member still has to get the email about a return or a failure.
-  emailDue?: boolean;
 }
 
 // How much a member sent on one New York day (D40).

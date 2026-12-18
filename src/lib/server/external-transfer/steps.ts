@@ -88,7 +88,7 @@ class ExternalTransferSteps {
     const failure = await this.problem(transfer, session);
     if (failure) {
       if (transfer.holdId) externalTransferService.expectEnded(await holdService.release(String(transfer.holdId), by, session, String(transfer._id)));
-      const failed = await externalTransferService.move(transfer, TransferStatus.Failed, { failure, completedAt: now, emailDue: true }, by, now, session);
+      const failed = await externalTransferService.move(transfer, TransferStatus.Failed, { failure, completedAt: now }, by, now, session);
       return this.alert(failed, NotificationKind.TransferFailed, session);
     }
     if (isOut) {
@@ -126,7 +126,7 @@ class ExternalTransferSteps {
     const [debit, credit] = isOut ? [GlCode.ExternalSettlement, accountId] : [accountId, GlCode.ExternalSettlement];
     const text = `Returned: ${isOut ? "to" : "from"} ${externalTransferRules.otherName(transfer)}`;
     const journalId = await this.post(step, JournalType.AchReturn, text, debit, credit);
-    const values = { returnCode, journalIds: [...transfer.journalIds, journalId], completedAt: now, emailDue: true };
+    const values = { returnCode, journalIds: [...transfer.journalIds, journalId], completedAt: now };
     const returned = await externalTransferService.move(transfer, TransferStatus.Returned, values, by, now, session);
     await this.alert(returned, NotificationKind.TransferReturned, session);
   }

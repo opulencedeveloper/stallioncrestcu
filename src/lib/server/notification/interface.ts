@@ -1,6 +1,15 @@
 import { Types } from "mongoose";
 import { SessionSubjectType } from "../session/enum";
-import { NotificationKind } from "./enum";
+import { AlertEmailState, NotificationKind } from "./enum";
+
+// The email of an alert about money, sent by the job runs after the money
+// transaction that made the alert (task 1b).
+export interface IAlertEmail {
+  state: AlertEmailState;
+  tries: number;
+  // A run that took it for a try holds it until then, by the real time.
+  claimedUntil: Date | null;
+}
 
 export interface INotification {
   subjectType: SessionSubjectType;
@@ -10,6 +19,8 @@ export interface INotification {
   body: string;
   readAt: Date | null;
   createdAt: Date;
+  // Alerts about money only. Security alerts are emailed right away.
+  email?: IAlertEmail;
 }
 
 export type TransferAlertKind = NotificationKind.TransferReturned | NotificationKind.TransferFailed;

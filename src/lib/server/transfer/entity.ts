@@ -49,7 +49,6 @@ const transferSchema = new Schema<ITransfer>(
     history: { type: [stepSchema], default: undefined },
     completedAt: { type: Date },
     cancelKey: { type: String },
-    emailDue: { type: Boolean },
   },
   { versionKey: false, timestamps: { createdAt: true, updatedAt: false }, collection: "transfers" },
 );
@@ -59,7 +58,6 @@ transferSchema.index({ memberId: 1, idempotencyKey: 1 }, { unique: true });
 transferSchema.index({ memberId: 1, _id: -1 });
 transferSchema.index({ status: 1, completedAt: 1 }, { partialFilterExpression: { linkedAccountId: { $exists: true } } });
 transferSchema.index({ linkedAccountId: 1 }, { sparse: true });
-transferSchema.index({ emailDue: 1 }, { partialFilterExpression: { emailDue: true } });
 
 const transferUsageSchema = new Schema<ITransferUsage>(
   {

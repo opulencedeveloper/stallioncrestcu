@@ -2,8 +2,8 @@ import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { clock } from "../clock/service";
 import config from "../config";
-import { externalTransferService } from "../external-transfer/service";
 import { externalTransferSteps } from "../external-transfer/steps";
+import { notificationService } from "../notification/service";
 import { connectDB } from "../utils/db";
 import { logger } from "../utils/logger";
 import { JobLock, JobRun } from "./entity";
@@ -22,8 +22,9 @@ class JobService {
     await connectDB();
     const results: IJobResult[] = [];
     for (const job of jobs) results.push(await this.runOne(job, trigger));
-    // Also those of a run that stopped before it got here.
-    await externalTransferService.sendDueEmails().catch((error) => logger.error("Emails about transfers could not be sent", error));
+    // Also those of a run that stopped before it got here, and those that
+    // couldn't be sent before (at most 3 tries).
+    await notificationService.sendDueEmails().catch((error) => logger.error("Emails about money could not be sent", error));
     return results;
   }
 

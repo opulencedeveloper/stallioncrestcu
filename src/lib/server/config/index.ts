@@ -267,6 +267,16 @@ const config = {
   },
   notifications: {
     maxListed: 50,
+    // Emails about money that didn't move as planned (task 1b).
+    alertEmails: {
+      // Each job run tries every due one once, until one goes out.
+      maxTries: 3,
+      // A run holds the one it tries for this long, by the real time: a
+      // crashed run doesn't keep it from the next. Resend takes at most two
+      // tries of 5 s.
+      claimMs: 2 * MINUTE_MS,
+      perRun: 500,
+    },
   },
   staff: {
     // Who may do what: exactly the table in architecture.md §6 (a test

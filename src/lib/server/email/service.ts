@@ -26,15 +26,17 @@ class EmailService {
     return this.send(to, EmailTemplate.PasswordResetCode, emailTemplates.passwordResetCode(code));
   }
 
-  public sendSecurityAlert(to: string, title: string, body: string) {
-    return this.send(to, EmailTemplate.SecurityAlert, emailTemplates.securityAlert(title, body));
+  // `idempotencyKey`: the same on every try of one alert, so Resend sends it
+  // once whoever tries (task 1b). Without one, each call is its own email.
+  public sendSecurityAlert(to: string, title: string, body: string, idempotencyKey?: string) {
+    return this.send(to, EmailTemplate.SecurityAlert, emailTemplates.securityAlert(title, body), idempotencyKey);
   }
 
   public sendExistingMembershipNotice(to: string) {
     return this.send(to, EmailTemplate.ExistingMembership, emailTemplates.existingMembership());
   }
 
-  private async send(to: string, template: EmailTemplate, content: IEmailContent): Promise<boolean> {
+  private async send(to: string, template: EmailTemplate, content: IEmailContent, idempotencyKey?: string): Promise<boolean> {
     await connectDB();
     const isPractice = config.db.isPractice;
     const transport = isPractice ? EmailTransport.Practice : (config.email.transport ?? EmailTransport.Terminal);
@@ -50,7 +52,7 @@ class EmailService {
       ...(isPractice && { recipient: to, ...content }),
     });
 
-    const outcome = await this.deliver(transport, to, content, record.id);
+    const outcome = await this.deliver(transport, to, content, idempotencyKey ?? record.id);
     const done = { [EmailTransport.Practice]: EmailResult.Kept, [EmailTransport.Terminal]: EmailResult.Printed, [EmailTransport.Resend]: EmailResult.Sent };
     await EmailOutbox.updateOne(
       { _id: record._id },
@@ -62,13 +64,13 @@ class EmailService {
     return outcome.sent;
   }
 
-  private async deliver(transport: EmailTransport, to: string, content: IEmailContent, recordId: string): Promise<EmailSendResult> {
+  private async deliver(transport: EmailTransport, to: string, content: IEmailContent, idempotencyKey: string): Promise<EmailSendResult> {
     if (transport === EmailTransport.Practice) return this.keep();
     if (emailSettingsProblem()) return { sent: false, reason: EmailFailure.Settings };
     if (transport === EmailTransport.Terminal) return this.print(to, content);
     if (this.isReserved(to)) return { sent: false, reason: EmailFailure.ReservedAddress };
     if (!(await this.countToday())) return { sent: false, reason: EmailFailure.DailyLimit };
-    return resend.send(to, content, recordId);
+    return resend.send(to, content, idempotencyKey);
   }
 
   // The walkthrough makes the next email fail by leaving a record here with

@@ -12,3 +12,12 @@ export enum NotificationKind {
   TransferReturned = "transfer_returned",
   TransferFailed = "transfer_failed",
 }
+
+// Where the email of an alert about money is (Phase 4B, task 1b).
+export enum AlertEmailState {
+  // Not sent yet: the next job run tries.
+  Due = "due",
+  Sent = "sent",
+  // Three tries didn't send it. The alert stays on the Security page.
+  GivenUp = "given_up",
+}
