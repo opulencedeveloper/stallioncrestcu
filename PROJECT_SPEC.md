@@ -102,10 +102,10 @@ SECURITY
  
 TESTING STANDARD (every phase)
 - Unit and API tests for every route and service (including permission, isolation and validation tests); ledger worked examples tested field by field.
-- A full walkthrough in Chromium per phase, like a real user: development mode and production mode, each on a phone (390x844) and desktop, all at full network speed (owner-approved 2026-12-15), from a reset of test data, zero failed steps counted from a results file (not only Playwright's summary). Reports in docs/qa/ with timestamps.
+- A full walkthrough in Chromium per phase, like a real user: on the production build only, on a phone (390x844) and desktop, with no development-mode run and no tablet run (owner decision 2026-12-18; single-spec runs while building use the production build too), all at full network speed (owner-approved 2026-12-15), from a reset of test data, zero failed steps counted from a results file (not only Playwright's summary). Reports in docs/qa/ with timestamps.
 - Tests and walkthroughs use their own databases, never the development database holding seeded demo money.
 - Seeded demo money never changed by tests: snapshot before and after.
-- Design checks: axe 0 violations, 48 px targets, no clipped amounts, nothing hidden under the FAB, on phone, tablet and desktop.
+- Design checks: axe 0 violations, 48 px targets, no clipped amounts, nothing hidden under the FAB, on phone and desktop (owner decision 2026-12-18: no tablet run).
 - No speed test in any phase, including Phase 7 (Lighthouse page speed and API timing removed, owner-approved 2026-12-15).
 - feature_list.json is updated only from passing tests and walkthrough steps; the report lists every feature that changed to passing.
  
@@ -133,6 +133,9 @@ CHANGE (owner-approved 2026-12-16): decisions since Phase 3 started. Where an ol
 CHANGE (owner decisions since Phase 4A started, written in with the Phase 4B prompt, dated 2026-12-16). Where an older line in this file says something else, these win.
 - Everything the app uses on Vercel, and with it, must be free: Vercel's free plan (Hobby), the free MongoDB Atlas cluster and Resend's free plan. No paid plan, trial or add-on. Nothing built may need one.
 - The footer line stays everywhere: "Student project. Not a real financial institution."
+
+CHANGE (owner decision 2026-12-18, during Phase 4B). Where an older line in this file says something else, this wins.
+- Walkthroughs run on the production build only, phone (390x844) and desktop (1440x900). No development-mode runs and no tablet run. The final set of a phase is 2 runs, prod-phone and prod-desktop, each with every spec of this phase and the earlier ones; design checks at phone and desktop only. Single-spec runs while building use the production build too. Every other rule stays.
  
 SESSIONS (new session per phase)
 - One phase per Claude Code session. Never switch sessions in the middle of a phase.

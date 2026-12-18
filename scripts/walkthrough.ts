@@ -1,8 +1,8 @@
-// npm run walkthrough [-- --phase 4b] [-- --run dev-desktop] [-- --spec 4b]
+// npm run walkthrough [-- --phase 4b] [-- --run prod-desktop] [-- --spec 4b]
 //
-// The phase walkthrough in Chromium (architecture.md §10): a dev server and
-// a production build, each on a phone (390×844) and a desktop
-// (1440×900), plus a tablet (820×1180) design pass on the production build.
+// The phase walkthrough in Chromium (architecture.md §10): the production
+// build only, on a phone (390×844) and a desktop (1440×900). No dev-mode
+// run and no tablet run (owner decision 2026-12-18).
 // All at full network speed.
 // Every run starts from an empty walkthrough database and goes through the
 // specs of this phase and of every earlier one (regression). Results go to
@@ -41,15 +41,12 @@ assertTestDatabase(walkthroughDb, "_walkthrough");
 
 interface Run {
   mode: "dev" | "prod";
-  project: "phone" | "desktop" | "tablet";
+  project: "phone" | "desktop";
 }
 
 const ALL_RUNS: Run[] = [
-  { mode: "dev", project: "phone" },
-  { mode: "dev", project: "desktop" },
   { mode: "prod", project: "phone" },
   { mode: "prod", project: "desktop" },
-  { mode: "prod", project: "tablet" },
 ];
 const RUNS = ALL_RUNS.filter((r) => !only || `${r.mode}-${r.project}` === only);
 if (!RUNS.length) throw new Error(`Unknown run "${only}". One of: ${ALL_RUNS.map((r) => `${r.mode}-${r.project}`).join(", ")}`);
@@ -197,7 +194,7 @@ function summarize() {
   const lines = [
     `# Phase ${phase.toUpperCase()} walkthrough, ${stamp}`,
     "",
-    "Counted from the results files in this folder (one per run and spec). Steps that did not run count as failed. The tablet run is the design pass; it runs every step too.",
+    "Counted from the results files in this folder (one per run and spec). Steps that did not run count as failed. The production build only, phone and desktop (owner decision 2026-12-18).",
     "",
     "| Run | Mode | Network | Viewport | Started | Ended | Steps planned | Run | Passed | Failed | Not run | Console errors | CSP violations | Page headers checked |",
     "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
