@@ -70,6 +70,11 @@ class TransferValidator extends BaseValidator {
 
   private emptySchema = Joi.object({});
 
+  // The dates of a transfer made on a later day, for a schedule (D54).
+  private datesSchema = Joi.object<{ date?: string }>({
+    date: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).messages({ "string.pattern.base": "Choose a date", "string.empty": "Choose a date" }),
+  });
+
   // No format check: a malformed number is simply not found (D42).
   private recipientSchema = Joi.object<{ recipient: string }>({
     recipient: Joi.string().trim().max(254).required().messages({
@@ -93,6 +98,10 @@ class TransferValidator extends BaseValidator {
 
   validateQuery(data: unknown) {
     return this.validate(this.querySchema, data);
+  }
+
+  validateDatesQuery(data: unknown) {
+    return this.validate(this.datesSchema, data);
   }
 
   // For the requests that take no fields.

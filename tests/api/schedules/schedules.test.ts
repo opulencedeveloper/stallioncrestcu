@@ -78,6 +78,8 @@ describe("E12: a recurring transfer's run (MOV-012, D54)", () => {
       lastDate: null,
       datesRun: 0,
       createdAt: expect.any(String),
+      // Between own accounts: no cut-off, no business days.
+      timing: null,
     });
     // Nothing is held or counted when it is set up.
     expect(await money(who.checking.id)).toEqual({ balanceCents: 1_000_00, holdsCents: 0, availableCents: 1_000_00 });
@@ -183,6 +185,13 @@ describe("each kind on its date (MOV-011)", () => {
     await goTo(startFrom, 9);
     const { schedule } = await createSchedule(who, weekly({ kind: "billpay", fromAccountId: undefined, toAccountId: undefined, accountId: who.checking.publicId, payeeId: payee, startDate: holiday }));
     expect(schedule.otherName).toBe("Electric");
+    // The screens say so when it is set up and in the list: the next
+    // business day, and delivered the one after.
+    const business = businessCalendar.dayFor(calendarDate.momentOf(holiday, 0));
+    const timing = { businessDate: business, settlesOn: businessCalendar.after(business), availableOn: businessCalendar.after(business, 3), delay: "not_business_day" };
+    expect(schedule.timing).toEqual(timing);
+    expect((await schedulesOf(who)).find(({ id }) => id === schedule.id)!.timing).toEqual(timing);
+    expect((await scheduleDetails(who, schedule.id)).schedule.timing).toEqual(timing);
     await goTo(holiday, 7);
     await runJobs();
     const payment = (await Transfer.findOne({ kind: TransferKind.BillPay }).lean())!;

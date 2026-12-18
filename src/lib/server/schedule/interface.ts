@@ -1,5 +1,6 @@
 import { HydratedDocument, Types } from "mongoose";
 import { AuditActorType } from "../audit/enum";
+import { TransferDelay } from "../external-transfer/enum";
 import { TransferKind } from "../transfer/enum";
 import { ITransferAccountDto, ITransferRecordDto } from "../transfer/interface";
 import { LAST_DAY, ScheduleAction, ScheduleDateResult, ScheduleEndType, ScheduleFrequency, ScheduleSkipReason, ScheduleStatus } from "./enum";
@@ -122,6 +123,16 @@ export interface IScheduleDto extends IScheduleRule {
   lastDate: string | null;
   datesRun: number;
   createdAt: string;
+  // With another bank or a payee: when the next date's transfer leaves and
+  // arrives. A date that isn't a business day belongs to the next one.
+  timing: IScheduleTimingDto | null;
+}
+
+export interface IScheduleTimingDto {
+  businessDate: string;
+  settlesOn: string;
+  availableOn: string;
+  delay: TransferDelay | null;
 }
 
 export interface IScheduleDetailsDto extends IScheduleDto {

@@ -124,6 +124,18 @@ describe("the member's transfers (D50)", () => {
     await goTo(day(5));
     expect(await scheduleFor(who)).toMatchObject({ businessDate: day(7), delay: "not_business_day" });
   });
+
+  it("the dates of a schedule's transfer on a later day (D54): made from 00:00, so a weekday is its own business day and a Saturday belongs to Monday", async () => {
+    const day = (count: number) => calendarDate.addDays(monday, count);
+    const on = async (date: string) => (await call(scheduleRoute, `/api/v1/transfers/external/schedule?date=${date}`, { jar: who.jar })).body.data as Record<string, unknown>;
+    // Today's limits, the later day's dates.
+    expect(await on(day(1))).toEqual({
+      today: monday, businessDate: day(1), settlesOn: day(2), returnsOn: day(3), availableOn: day(4), delay: null,
+      cutoffAt: calendarDate.momentOf(day(1), 16).toISOString(), leftTodayCents: { external_out: 10_000_00, external_in: 10_000_00, billpay: 10_000_00 },
+    });
+    expect(await on(day(5))).toMatchObject({ businessDate: day(7), settlesOn: day(8), delay: "not_business_day" });
+    for (const date of ["2027-02-30", "tomorrow", ""]) expect((await call(scheduleRoute, `/api/v1/transfers/external/schedule?date=${date}`, { jar: who.jar })).status).toBe(400);
+  });
 });
 
 describe("each reading route", () => {

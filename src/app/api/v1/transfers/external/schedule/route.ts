@@ -7,7 +7,8 @@ import { connectDB } from "@/lib/server/utils/db";
 import { RateLimitBucket } from "@/lib/server/utils/enum";
 import { rateLimiter } from "@/lib/server/utils/rate-limiter";
 
-// The dates and the limits of a transfer with another bank sent now.
+// The dates and the limits of a transfer with another bank sent now, or the
+// dates of one a schedule makes on a later date (D54).
 async function handler(req: NextRequest) {
   const limit = await rateLimiter.byClient(req, RateLimitBucket.TransferHistory);
   if (!limit.valid) return limit.response;
@@ -17,10 +18,10 @@ async function handler(req: NextRequest) {
   const session = await auth.requireMember(req);
   if (!session.valid) return session.response;
 
-  const validation = transferValidator.validateEmpty(Object.fromEntries(req.nextUrl.searchParams));
+  const validation = transferValidator.validateDatesQuery(Object.fromEntries(req.nextUrl.searchParams));
   if (!validation.valid) return validation.response;
 
-  return externalTransferController.schedule(session.value.memberId);
+  return externalTransferController.schedule(session.value.memberId, validation.value.date);
 }
 
 export const GET = utils.withErrorHandling(handler);

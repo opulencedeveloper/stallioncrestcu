@@ -4,6 +4,7 @@ import { TransferKind, TransferRequestType } from "../transfer/enum";
 import { ITransfer, ITransferContext } from "../transfer/interface";
 import { transferRecords } from "../transfer/records";
 import { utils } from "../utils";
+import { calendarDate } from "../utils/calendar-date";
 import { MessageResponse } from "../utils/enum";
 import { IExternalTransfer, IExternalTransferBody } from "./interface";
 import { externalTransferService } from "./service";
@@ -24,8 +25,9 @@ class ExternalTransferController {
     );
   }
 
-  public async schedule(memberId: string) {
-    const data = await externalTransferService.schedule(memberId);
+  public async schedule(memberId: string, date?: string) {
+    if (date && !calendarDate.isValid(date)) return utils.customResponse({ status: 400, message: MessageResponse.Error, description: "Choose a date", data: [{ field: "date", message: "Choose a date" }] });
+    const data = await externalTransferService.schedule(memberId, date);
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Dates and limits for a transfer sent now.", data });
   }
 

@@ -31,6 +31,12 @@ class ExternalTransferRules {
     return { businessDate, settlesOn, returnsOn: businessCalendar.after(settlesOn), availableOn: businessCalendar.after(settlesOn, 2) };
   }
 
+  // A schedule's transfer on this date (D54), made from 00:00 New York
+  // time: a day that isn't a business day belongs to the next one.
+  public datesOn(date: string): IExternalDates & { delay: TransferDelay | null } {
+    return { ...this.datesFor(calendarDate.momentOf(date, 0)), delay: businessCalendar.isBusinessDay(date) ? null : TransferDelay.NotBusinessDay };
+  }
+
   public delayOf(submittedAt: Date, businessDate: string): TransferDelay | null {
     const date = calendarDate.of(submittedAt);
     if (date === businessDate) return null;

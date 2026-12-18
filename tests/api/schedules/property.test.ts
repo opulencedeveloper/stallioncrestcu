@@ -7,7 +7,7 @@ import { ScheduleStatus } from "@/lib/server/schedule/enum";
 import { Transfer, TransferUsage } from "@/lib/server/transfer/entity";
 import { TransferKind, TransferStatus } from "@/lib/server/transfer/enum";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
-import { cancel, goTo, link, money, OUT, plainMonday, runJobs } from "../../support/external";
+import { cancel, goTo, link, money, plainMonday, runJobs } from "../../support/external";
 import { addPayee, CLOSED_THERE, DELIVERED, NO_ACCOUNT_THERE, payBill } from "../../support/payees";
 import { cancelSchedule, changeSchedule, createSchedule, skipSchedule } from "../../support/schedules";
 import { createPayer, freshRateLimits, sendOwn } from "../../support/transfers";

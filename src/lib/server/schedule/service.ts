@@ -7,6 +7,7 @@ import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../a
 import { auditService } from "../audit/service";
 import { clock } from "../clock/service";
 import config from "../config";
+import { externalTransferRules } from "../external-transfer/rules";
 import { IStoredAnswer } from "../idempotency/interface";
 import { idempotencyService } from "../idempotency/service";
 import { LedgerErrorCode } from "../ledger/enum";
@@ -31,8 +32,10 @@ import { scheduleDates } from "./dates";
 import { Schedule, ScheduleDate } from "./entity";
 import { ScheduleAction, ScheduleDateResult, ScheduleEndType, ScheduleFrequency, ScheduleRefusal, ScheduleSkipReason, ScheduleStatus } from "./enum";
 import { ScheduleRefused } from "./error";
-import { IScheduleBody, IScheduleChangeBody, IScheduleDetailsDto, IScheduleDto, ISchedule, StoredSchedule } from "./interface";
-import { scheduleRules } from "./rules";
+import { IScheduleBody, IScheduleChangeBody, IScheduleDetailsDto, IScheduleDto, ISchedule, IScheduleTimingDto, StoredSchedule } from "./interface";
+
+// The kinds that go through the cut-off and business days.
+const STEPPED = [TransferKind.ExternalOut, TransferKind.ExternalIn, TransferKind.BillPay];
 
 const REQUEST = { create: "schedule", change: "schedule_change", skip: "schedule_skip", cancel: "schedule_cancel" };
 // The per-transfer limit of each kind: checked when a schedule is set up
@@ -143,7 +146,7 @@ class ScheduleService {
 
   // The amount, the next date (and a monthly schedule's day) and the end.
   public async change(publicId: string, body: IScheduleChangeBody, context: ITransferContext): Promise<IStoredAnswer> {
-    return this.act(publicId, REQUEST.change, body, context, "The schedule is changed.", async (schedule, now, session) => {
+    return this.act(publicId, REQUEST.change, body, context, "The schedule is changed.", async (schedule, now) => {
       const today = calendarDate.of(now);
       const rule = {
         frequency: schedule.frequency,
@@ -264,7 +267,13 @@ class ScheduleService {
       lastDate: schedule.nextDate ? scheduleDates.last(schedule, schedule.nextDate, schedule.datesRun) : null,
       datesRun: schedule.datesRun,
       createdAt: schedule.createdAt.toISOString(),
+      timing: schedule.nextDate && STEPPED.includes(schedule.kind) ? this.timingOf(schedule.nextDate) : null,
     };
+  }
+
+  private timingOf(date: string): IScheduleTimingDto {
+    const { businessDate, settlesOn, availableOn, delay } = externalTransferRules.datesOn(date);
+    return { businessDate, settlesOn, availableOn, delay };
   }
 
   // A change, skip or cancel of an active schedule, with its key (D39).

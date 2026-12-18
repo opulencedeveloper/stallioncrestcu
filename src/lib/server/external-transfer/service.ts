@@ -163,16 +163,18 @@ class ExternalTransferService {
 
   // What a transfer sent now would do, for the review step. The server
   // works all of it out again when it is sent.
-  public async schedule(memberId: string): Promise<IExternalScheduleDto> {
+  // With a date: the dates of a schedule's transfer on that day; the limits
+  // are still today's.
+  public async schedule(memberId: string, on?: string): Promise<IExternalScheduleDto> {
     const now = clock.now();
     const today = calendarDate.of(now);
-    const dates = externalTransferRules.datesFor(now);
+    const { delay, ...dates } = on ? externalTransferRules.datesOn(on) : { ...externalTransferRules.datesFor(now), delay: undefined };
     const left = async (kind: ExternalKind) => this.leftCents((await transferRules.usageOn(today, memberId, kind))?.sentCents);
     return {
       today,
       ...dates,
       cutoffAt: businessCalendar.cutoff(dates.businessDate).toISOString(),
-      delay: externalTransferRules.delayOf(now, dates.businessDate),
+      delay: delay === undefined ? externalTransferRules.delayOf(now, dates.businessDate) : delay,
       leftTodayCents: {
         [TransferKind.ExternalOut]: await left(TransferKind.ExternalOut),
         [TransferKind.ExternalIn]: await left(TransferKind.ExternalIn),
