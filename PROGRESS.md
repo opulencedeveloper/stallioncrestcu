@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current state (2026-12-18)
-**Phase 4B (bill pay, scheduled and recurring transfers) is in progress.** Rules: PROJECT_SPEC.md (owner decisions dated 2026-12-16), architecture.md D52 to D54.
+**Phase 4B (bill pay, scheduled and recurring transfers) is in progress: tasks 1 to 6 are done, so continue from the note below.** Rules: PROJECT_SPEC.md (owner decisions dated 2026-12-16), architecture.md D52 to D54.
 
 **Phase 4A was reviewed and approved by the owner on 2026-12-18** (commit 3885e35), with the changes in Phase 4B task 1. D47 to D51 are approved. Accepted as they are: the 24th step of phase-4a.spec.ts; the 1A keyboard step "at least 12 stops"; the useFocusAfterDialog exception in focus.test; a failed notice to an existing member isn't sent again; a return into a frozen account is tried again by each run (an open item for Phase 6, architecture.md §8).
 
@@ -103,8 +103,42 @@ The 54 after 3, minus MEM-010 (dropped), plus MOV-007 and MOV-009. MOV-010 also 
 
 Settled by the owner with the Phase 3 prompt (2026-12-15): D33 to D38 approved; the six feature descriptions that still said "demo" reworded (SAFE-007, ACC-003, CARD-001, CARD-003, MOV-013, OPS-002), and MOV-002 (no usernames, D42); the seed corrects the last name "Demo" of a seeded member.
 
-## Next step: Phase 4B
-4B (bill pay, scheduled and recurring transfers) starts only with the owner's reviewed prompt, after the owner reviews Phase 4A.
+## Continue from here (Phase 4B, written 2026-12-18)
+Follow PHASE_4B_PROMPT.md from Task 7 on. Tasks 1 to 6 are committed and pushed:
+- 4e79211, 9d8670d, 024918c, 47c587a: task 1 a to d.
+- cdf2331: docs (D52 to D54, E11, E12, design.md, the README billers table).
+- 8fe4efa: payees (D52).
+- 5661ceb: bill pay (D53, `POST /api/v1/transfers/billpay`), schedules (D54, `/api/v1/schedules` with `[id]`, `change`, `skip`, `cancel`), the `schedules` job first in `due`, ledger:verify (bill payments, schedules, schedule dates, linked-account and payee uses) and the money snapshot (payees, schedules, schedule_dates).
+
+Tests: 1,535 pass (81 files), up from 1,328.
+
+Notes for the code:
+- The schedule's optimistic counter is called `revision`, not `version`, because the no-balance-writes test forbids writing `version` outside the ledger.
+- Removing a linked account or a payee that an active schedule uses is refused (409), and the answer names `scheduleId`.
+
+Existing tests changed in 4B (for the report):
+- external/records.test.ts: `payee: null` and `schedule: null`; `leftTodayCents` gains `billpay`.
+- external/steps.test.ts: `payee` and `schedule` are null; the runJobs indexes move by one; the catch-up list starts with `["schedules",0]`.
+- ledger/concurrency.test.ts: 43 to 44 accounts.
+- ledger/verify.test.ts: 5 to 6 accounts (BILLPAY_CLEARING).
+- jobs/jobs.test.ts and jobs/jobs-script.test.ts: the job list includes `schedules`; indexes, counts and runs (8 to 10) are adjusted.
+- routes/money-routes.test.ts: bill pay is in MONEY_ROUTES; a new SCHEDULE_ROUTES list gets the same checks; fresh rate limits per field in the 400 test.
+- unit/money/money-snapshot.test.ts: the new counts, plus one new test.
+
+Still to do:
+1. Task 7 screens:
+   - Client types and enum mirrors for schedules.
+   - The "Pay a bill" choice and a "When" option on every choice, with plain-words dates.
+   - The payees page; the schedules list and details, with Change, Skip next and Cancel.
+   - The transfers page: a bill payments filter and links to schedules.
+   - The payee's nickname or biller name on account pages, statements, search and CSV.
+   - States, 320 px wide, nothing shown after sign-out.
+   - Unit tests for all of the above.
+2. phase-4b.spec.ts with 23 steps.
+3. Dev DB: seed, then snapshot before; after the tests and walkthroughs, snapshot after; the two must match. No snapshot has been taken in this session yet. Never run jobs on the dev DB. Leave the third member alone.
+4. The final set: 5 runs × 6 specs from a reset DB on committed code, then the design checks.
+5. feature_list.json: MOV-008, MOV-010, MOV-011 and MOV-012 pass, for 59 of 85.
+6. PROGRESS.md, the report in docs/qa/ (with a secrets check), then STOP.
 
 The dev database holds a third member, created 2026-12-15 04:24 UTC. The owner made it by hand: leave it alone.
 
