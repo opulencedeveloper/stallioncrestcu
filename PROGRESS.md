@@ -1,7 +1,7 @@
 # PROGRESS
 
-## Current state (2026-12-16)
-**Phase 4A (real email, business days, jobs, transfers with other banks) is in progress.** Rules: PROJECT_SPEC.md (change of 2026-12-16) and architecture.md D47 to D51.
+## Current state (2026-12-18)
+**Phase 4A (real email, business days, jobs, transfers with other banks) is done and waits for the owner's review.** Rules: PROJECT_SPEC.md (change of 2026-12-16) and architecture.md D47 to D51. 1,328 unit and API tests (unit 582, API 746); 5 walkthrough runs, each 31 of 31 (1A), 17 of 17 (1B), 18 of 18 (2), 22 of 22 (3) and 24 of 24 (4A) steps, 0 console errors, 0 CSP violations; ledger:verify OK on the test, walkthrough and dev databases; 55 features passing (MEM-010 and OPS-004 dropped).
 
 **Phase 3 (internal money movement) was reviewed and approved by the owner on 2026-12-16** (commit 5bce3bf), with the changes in Phase 4A task 1. D39 to D46 are approved. 1012 unit and API tests; 5 walkthrough runs, each 31 of 31 (1A), 17 of 17 (1B), 18 of 18 (2) and 22 of 22 (3) steps, 0 console errors, 0 CSP violations; ledger:verify OK on the test, walkthrough and dev databases; 54 features passing.
 
@@ -79,13 +79,28 @@ The 30 above and SAFE-008, SAFE-009, ACC-001, ACC-003 to ACC-007, LED-001 to LED
 ## Features passing after 3 (54)
 The 45 above and LED-007, LED-008, MOV-001 to MOV-006, SEC-006.
 
+## Done in 4A (committed and pushed)
+- Task 1: a new recipient gets at most $500.00 in all for 24 hours (36d38d8, D47); a transfer between own accounts checks the member is still active inside the transaction (179d717); recovery codes and form errors get focus as they appear (bcfe5fa); the money snapshot prints what members' accounts hold (b6e6242). Next.js 16.5.1 to 16.5.2, security fixes only (fbbd99e).
+- Email (af4c5b4, D48, SAFE-007): `EMAIL_TRANSPORT` terminal on the laptop, Resend on a host; the terminal is refused on any host or non-local APP_URL; the test and walkthrough databases only store emails, never send or print them; a network guard fails any test that reaches past this computer. The Inbox page, route and cookie are gone (MEM-010 dropped).
+- Clock and calendar (b7f9e59, D49): one clock for money, movable only in the practice databases (`npm run db:walkthrough-clock`); Federal Reserve holidays (K.8); 4:00 PM ET cut-off.
+- Transfers with other banks and linked accounts (71e0c46, 4ecbcc8, D50, D51): invented banks Larkmoor, Tarnwick, Ferrowmere, Osterfell, Brindlecove (0 results in FDIC BankFind and on the web); pending, processing, posted, returned; jobs through `npm run jobs:run` / `jobs:watch` and a route with a secret. Tests: every step, limit, key, race and failure, 50 planted mistakes, six weeks against a ledger kept by hand (c640df4).
+- Found while testing and fixed (failing test or step first): `jobs:run` crashed on start (6e4e3a4); Back after a reload on the review step, and focus after a dialog closes (65a9169).
+- Walkthrough: `tests/walkthrough/phase-4a.spec.ts`, 24 steps over the January 2027 week of Martin Luther King Jr. Day.
+- New scripts: jobs:run, jobs:watch, db:walkthrough-clock, db:walkthrough-email-fault. No new packages.
+- Seed: Member 1, Member 2 and the 3 staff unchanged. Money snapshot the same before and after all tests and walkthroughs ($30,000.00, content 480945f94cf75dab).
+- Walkthrough history: single dev-phone 4A runs while working (test-results only) found the two bugs above. Set 1 `2026-12-18T09-03-51-310Z-phase-4a` on 238c64a, kept as a record: 558 of 560, the 1A landing-page keyboard step failed on both phones (12 stops, one fewer since the Inbox link left; the test now accepts 12, 2f248d9). **Final: `2026-12-18T11-01-59-190Z-phase-4a` on commit 4cda136: 560 of 560 steps, 0 failed, 0 not run, 0 console errors, 0 CSP violations.**
+
+## Features passing after 4A (55)
+The 54 after 3, minus MEM-010 (dropped), plus MOV-007 and MOV-009. MOV-010 also covers bill payments and stays false until 4B.
+
 ## Open for the owner
+- Resend counts its quota by UTC day, our limit of 90 by New York day. A failed member notice at sign-up isn't resent. Emails about returns are tried once. A return into a frozen account fails and is retried by the next job run.
 - The 1A 05:40 dev-phone timeout has no proven cause. If a page-load wait fails again, investigate the request it names; don't just rerun.
 
 Settled by the owner with the Phase 3 prompt (2026-12-15): D33 to D38 approved; the six feature descriptions that still said "demo" reworded (SAFE-007, ACC-003, CARD-001, CARD-003, MOV-013, OPS-002), and MOV-002 (no usernames, D42); the seed corrects the last name "Demo" of a seeded member.
 
-## Next step: finish Phase 4A, then Phase 4B
-4B (bill pay, scheduled and recurring transfers) starts only with the owner's reviewed prompt.
+## Next step: Phase 4B
+4B (bill pay, scheduled and recurring transfers) starts only with the owner's reviewed prompt, after the owner reviews Phase 4A.
 
 The dev database holds a third member, created 2026-12-15 04:24 UTC. The owner made it by hand: leave it alone.
 
