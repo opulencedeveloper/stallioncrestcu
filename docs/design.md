@@ -158,7 +158,7 @@ MUI breakpoints customised to MD3 window classes: `xs` 0, `sm` 600, `md` 840, `l
 | Medium (tablet) | 600–1199 | **Navigation rail** (80 px) on the left with icons + labels | same |
 | Expanded (desktop) | ≥ 1200 | Permanent **sidebar** `Drawer` 280 px: logo, member block (name, masked email), nav list, sign-out at the bottom (reference layout) | same |
 
-**Built so far (Phase 4A):** Home, Accounts, Move money and Security, nothing else. The pages for transfers and linked accounts belong to Move money and keep it marked as current.
+**Built so far (Phase 4B):** Home, Accounts, Move money and Security, nothing else; Phase 4B adds no navigation item. The pages for transfers, linked accounts, payees and schedules belong to Move money and keep it marked as current.
 
 **Floating button (D44):** an extended `Fab` in the heading row of Home, /accounts and /accounts/[id], never in the transfer flow, on statements or on Security. It is part of the page, not fixed to the window, so it never covers the footer line, the bottom navigation, an amount or a button.
 
@@ -228,6 +228,16 @@ No trust claims like "Bank-Level Security" (reference login); nothing that impli
 - `/move-money/linked-accounts`: the list, "Link an account" (bank, then account, then an optional nickname), nickname, and remove with a confirm `Dialog`.
 - `/move-money/transfers`: every transfer, newest first, as a list on all sizes; filters for kind and state; a `Chip` with words for the state: Pending and Processing in `warning`, Posted in `success`, Returned and Failed in `error`, Cancelled in `onSurfaceVariant`, always on a light surface with an outline. `/move-money/transfers/[reference]`: the steps so far with dates, what happens next, the reason of a return, and Cancel with a confirm dialog while that is possible.
 - Account pages: pending transfers above the history, with the amount on hold, so the gap between Current and Available is explained.
+
+### Bill pay and schedules (Phase 4B)
+- Fourth choice on /move-money: "Pay a bill", from checking only, with the same steps and rules (details → review → done; Back, reload, errors, double presses, lost answers and keys as in Phase 3). Without a payee it offers to add one and comes back to the payment.
+- **When**, on every choice: three radio buttons, "Now", "On a date" and "Repeating". On a date: a date field (tomorrow up to 365 days ahead). Repeating: how often (weekly, every 2 weeks, monthly), for monthly the day (1 to 28, or "Last day of the month"), the first date, and the end (never, after a number of payments, on a date). Errors sit under their field.
+- Review and done say in plain words when the money moves, from dates the server worked out: "Every month on the last day, starting Thursday, December 31. The next one: Thursday, December 31." For another bank or a payee also when it leaves and arrives: "Delivered by Friday, January 8." and, when a date isn't a business day, "Saturdays, Sundays and holidays aren't business days: it is sent on the next one."
+- `/move-money/payees`: the list (biller, category, masked account, nickname), "Add a payee" (category, then biller, then one of its sample accounts, then an optional nickname), nickname, and remove with a confirm `Dialog`. A refused removal says which payment or schedule uses it.
+- `/move-money/schedules`: two sections, Active and Finished (finished and cancelled), each a list with the next date, amount, what and to whom, and a `Chip` with words (Active, Finished, Cancelled). `/move-money/schedules/[id]`: the dates so far with their result (Made, with a link to its transfer; Skipped, with the reason), what happens next, and "Change", "Skip next" and "Cancel schedule", each with a confirm `Dialog`. Change is a short form (amount, next date, end) on its own route, `/move-money/schedules/[id]/change`.
+- `/move-money/transfers` also lists bill payments, with "Bill payments" in the kind filter; a transfer made by a schedule says "Made by a schedule" with a link to it. Details of a bill payment show the payee and the "Delivered by" date.
+- Transaction types: "Bill payment" and "Returned bill payment"; account pages, statements, search and CSV show the payee's nickname, or the biller's name.
+- States in words on a light surface with an outline: schedule dates "Made" (`success`), "Skipped" (`warning`, with the reason), "Next" (`onSurfaceVariant`).
 
 ## 12. Conflicts between the reference and our rules
 

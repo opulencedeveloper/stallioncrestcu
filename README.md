@@ -2,7 +2,7 @@
 
 **Student project. Not a real financial institution.**
 
-A portfolio project that behaves like a US credit union's online banking: membership, two-factor sign-in, a double-entry ledger, accounts, history, statements and transfers, also with invented other banks. There is no real money, no real bank connection and no real customer.
+A portfolio project that behaves like a US credit union's online banking: membership, two-factor sign-in, a double-entry ledger, accounts, history, statements, transfers, bill pay and schedules, also with invented other banks and billers. There is no real money, no real bank connection and no real customer.
 
 ## What is simulated, and what is never here
 
@@ -38,7 +38,7 @@ The other banks are invented: a member links one of their sample accounts from a
 
 ```bash
 npm run jobs:run -- due          # whatever is due now; or one job's name:
-                                 # ach-cutoff, ach-settlement, ach-returns, hold-release
+                                 # schedules, ach-cutoff, ach-settlement, ach-returns, hold-release
 npm run jobs:watch               # the same every minute, until you stop it
 ```
 
@@ -52,6 +52,26 @@ Every sample account always answers the same way. Members are never told in adva
 | Ferrowmere Bank, Everyday Checking ••••1174 | works | returned: not enough money (R01) |
 | Osterfell Bank, Basic Checking ••••5508 | returned: account closed (R02) | returned: account closed (R02) |
 | all others | works | works |
+
+### Bill pay and schedules
+
+Payees are invented billers too: a member picks a biller from a list (electricity, water, phone, internet, credit card, insurance, rent), then one of its sample accounts, and may give it a nickname. Nobody types a name, an address or an account number. A bill payment goes from checking through the same steps and jobs as a transfer to another bank, and is delivered on the next business day after the cut-off.
+
+| Biller | Sample accounts | Paying there |
+|---|---|---|
+| Velmorra Electric (electricity) | ••••4410, ••••4427 | delivered |
+| Tolvane Water (water) | ••••2093 | delivered |
+| Corvaline Mobile (phone) | ••••3304 | returned after delivery: no account found (R03) |
+| Corvaline Mobile (phone) | ••••3311 | delivered |
+| Brackenlit Fiber (internet) | ••••7731, ••••7748 | delivered |
+| Ombrevale Card Services (credit card) | ••••5512 | returned after delivery: account closed (R02) |
+| Ombrevale Card Services (credit card) | ••••5529 | delivered |
+| Kestlemere Insurance (insurance) | ••••8806 | delivered |
+| Wrenholt Court Apartments (rent) | ••••1162 | delivered |
+
+Members are never told this in advance. Every name was searched on the web first: none belongs to a real company.
+
+Any transfer or bill payment can also be set up for a later date or to repeat. The `schedules` job, first in `due`, makes each date's transfer from 00:00 New York time, through the same rules as one the member sends; one that can't go (not enough money, a limit, an account that can't be used) is skipped with the reason, an alert and an email, and the schedule goes on.
 
 ## Check it
 

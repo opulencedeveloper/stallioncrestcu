@@ -129,6 +129,10 @@ CHANGE (owner-approved 2026-12-16): decisions since Phase 3 started. Where an ol
 - Hosting is Vercel's free plan with a free MongoDB Atlas cluster, set up in Phase 7. Until then everything runs on the laptop with the local database. Nothing that needs Vercel is built now, but the job routes stay usable from it.
 - Anything that can't be real is simulated on the server, through the ledger, with realistic states. Never only drawn on the screen.
 - The footer line stays everywhere: "Student project. Not a real financial institution."
+
+CHANGE (owner decisions since Phase 4A started, written in with the Phase 4B prompt, dated 2026-12-16). Where an older line in this file says something else, these win.
+- Everything the app uses on Vercel, and with it, must be free: Vercel's free plan (Hobby), the free MongoDB Atlas cluster and Resend's free plan. No paid plan, trial or add-on. Nothing built may need one.
+- The footer line stays everywhere: "Student project. Not a real financial institution."
  
 SESSIONS (new session per phase)
 - One phase per Claude Code session. Never switch sessions in the middle of a phase.

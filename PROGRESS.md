@@ -1,6 +1,10 @@
 # PROGRESS
 
 ## Current state (2026-12-18)
+**Phase 4B (bill pay, scheduled and recurring transfers) is in progress.** Rules: PROJECT_SPEC.md (owner decisions dated 2026-12-16), architecture.md D52 to D54.
+
+**Phase 4A was reviewed and approved by the owner on 2026-12-18** (commit 3885e35), with the changes in Phase 4B task 1. D47 to D51 are approved. Accepted as they are: the 24th step of phase-4a.spec.ts; the 1A keyboard step "at least 12 stops"; the useFocusAfterDialog exception in focus.test; a failed notice to an existing member isn't sent again; a return into a frozen account is tried again by each run (an open item for Phase 6, architecture.md §8).
+
 **Phase 4A (real email, business days, jobs, transfers with other banks) is done and waits for the owner's review.** Rules: PROJECT_SPEC.md (change of 2026-12-16) and architecture.md D47 to D51. 1,328 unit and API tests (unit 582, API 746); 5 walkthrough runs, each 31 of 31 (1A), 17 of 17 (1B), 18 of 18 (2), 22 of 22 (3) and 24 of 24 (4A) steps, 0 console errors, 0 CSP violations; ledger:verify OK on the test, walkthrough and dev databases; 55 features passing (MEM-010 and OPS-004 dropped).
 
 **Phase 3 (internal money movement) was reviewed and approved by the owner on 2026-12-16** (commit 5bce3bf), with the changes in Phase 4A task 1. D39 to D46 are approved. 1012 unit and API tests; 5 walkthrough runs, each 31 of 31 (1A), 17 of 17 (1B), 18 of 18 (2) and 22 of 22 (3) steps, 0 console errors, 0 CSP violations; ledger:verify OK on the test, walkthrough and dev databases; 54 features passing.
