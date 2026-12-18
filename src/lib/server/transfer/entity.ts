@@ -49,6 +49,15 @@ const transferSchema = new Schema<ITransfer>(
     history: { type: [stepSchema], default: undefined },
     completedAt: { type: Date },
     cancelKey: { type: String },
+    // To a payee only (D53): kept as it was, the payee can go later.
+    payeeId: { type: Schema.Types.ObjectId },
+    billerName: { type: String },
+    payeeAccount: {
+      type: new Schema({ category: { type: String, required: true }, maskedNumber: { type: String, required: true }, nickname: { type: String, default: null } }, { _id: false }),
+    },
+    // Made by a schedule, for this date of it (D54).
+    scheduleId: { type: Schema.Types.ObjectId },
+    scheduledFor: date,
   },
   { versionKey: false, timestamps: { createdAt: true, updatedAt: false }, collection: "transfers" },
 );
@@ -58,6 +67,10 @@ transferSchema.index({ memberId: 1, idempotencyKey: 1 }, { unique: true });
 transferSchema.index({ memberId: 1, _id: -1 });
 transferSchema.index({ status: 1, completedAt: 1 }, { partialFilterExpression: { linkedAccountId: { $exists: true } } });
 transferSchema.index({ linkedAccountId: 1 }, { sparse: true });
+transferSchema.index({ payeeId: 1 }, { sparse: true });
+transferSchema.index({ scheduleId: 1, scheduledFor: 1 }, { sparse: true });
+// What the jobs look for: every transfer that goes through steps (D50, D53).
+transferSchema.index({ status: 1, completedAt: 1 }, { partialFilterExpression: { businessDate: { $exists: true } }, name: "stepped_status_completedAt" });
 
 const transferUsageSchema = new Schema<ITransferUsage>(
   {

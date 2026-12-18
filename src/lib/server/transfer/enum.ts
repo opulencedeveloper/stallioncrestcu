@@ -6,6 +6,8 @@ export enum TransferKind {
   // To and from the member's account at another bank (D50).
   ExternalOut = "external_out",
   ExternalIn = "external_in",
+  // To a payee at an invented biller, from checking (D53).
+  BillPay = "billpay",
 }
 
 // The first two kinds are posted at once. The other two go through

@@ -18,6 +18,9 @@ export enum AuditTargetType {
   Hold = "hold",
   Transfer = "transfer",
   LinkedAccount = "linked_account",
+  // Phase 4B.
+  Payee = "payee",
+  Schedule = "schedule",
 }
 
 export enum AuditOutcome {
@@ -84,4 +87,20 @@ export enum AuditAction {
   LinkedAccountAdded = "linked_account.added",
   LinkedAccountRenamed = "linked_account.renamed",
   LinkedAccountRemoved = "linked_account.removed",
+  PayeeAdded = "payee.added",
+  PayeeRenamed = "payee.renamed",
+  PayeeRemoved = "payee.removed",
+  BillPaymentPending = "transfer.billpay.pending",
+  BillPaymentProcessing = "transfer.billpay.processing",
+  BillPaymentPosted = "transfer.billpay.posted",
+  BillPaymentReturned = "transfer.billpay.returned",
+  BillPaymentCancelled = "transfer.billpay.cancelled",
+  BillPaymentFailed = "transfer.billpay.failed",
+  ScheduleCreated = "schedule.created",
+  ScheduleChanged = "schedule.changed",
+  ScheduleSkipped = "schedule.skipped",
+  ScheduleCancelled = "schedule.cancelled",
+  ScheduleFinished = "schedule.finished",
+  ScheduleDateMade = "schedule.date.made",
+  ScheduleDateSkipped = "schedule.date.skipped",
 }

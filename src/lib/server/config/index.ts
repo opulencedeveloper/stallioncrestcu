@@ -149,6 +149,11 @@ const config = {
     max: 10,
     maxNicknameLength: 30,
   },
+  // At invented billers (D52).
+  payees: {
+    max: 25,
+    maxNicknameLength: 30,
+  },
   jobs: {
     // The host's scheduler shows one of them (architecture.md §8). None
     // set: the route doesn't exist. Vercel sends CRON_SECRET's value on its
@@ -422,6 +427,10 @@ const config = {
       linkedAccounts: { limit: 300, windowMs: 15 * MINUTE_MS },
       linkedAccountChanges: { limit: 60, windowMs: 15 * MINUTE_MS },
       linkedAccountChangesAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
+      payees: { limit: 300, windowMs: 15 * MINUTE_MS },
+      payeeChanges: { limit: 60, windowMs: 15 * MINUTE_MS },
+      payeeChangesAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
+      schedules: { limit: 600, windowMs: 15 * MINUTE_MS },
       jobs: { limit: 60, windowMs: 15 * MINUTE_MS },
       accountSettings: { limit: 60, windowMs: 15 * MINUTE_MS },
       accountSettingsAccount: { limit: 30, windowMs: 15 * MINUTE_MS },

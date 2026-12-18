@@ -10,6 +10,7 @@ import LinkedAccount from "../linked-account/entity";
 import SignInLock from "../lockout/entity";
 import Member from "../member/entity";
 import Notification from "../notification/entity";
+import Payee from "../payee/entity";
 import PendingSignIn from "../pending-sign-in/entity";
 import RateLimit from "../rate-limit/entity";
 import Session from "../session/entity";
@@ -18,7 +19,7 @@ import { P2pRecipient, RecipientConfirmation, Transfer, TransferUsage } from "..
 
 const MODELS = [
   Account, AuditLog, Device, EmailDay, EmailOutbox, Hold, IdempotencyKey, JobLock, JobRun, Journal, LedgerEntry,
-  LinkedAccount, Member, Notification, P2pRecipient, PendingSignIn, RateLimit, RecipientConfirmation, Session, SignInLock, Staff,
+  LinkedAccount, Member, Notification, Payee, P2pRecipient, PendingSignIn, RateLimit, RecipientConfirmation, Session, SignInLock, Staff,
   Transfer, TransferUsage,
 ];
 

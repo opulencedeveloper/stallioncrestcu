@@ -62,6 +62,15 @@ export interface ITransfer {
   completedAt?: Date | null;
   // The Idempotency-Key it was cancelled with.
   cancelKey?: string;
+
+  // To a payee (D53), as it was when the payment was made.
+  payeeId?: Types.ObjectId;
+  billerName?: string;
+  payeeAccount?: { category: string; maskedNumber: string; nickname: string | null };
+
+  // Made by a schedule, for that date of it (D54).
+  scheduleId?: Types.ObjectId;
+  scheduledFor?: string;
 }
 
 // How much a member sent on one New York day (D40).
