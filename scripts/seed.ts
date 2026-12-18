@@ -7,8 +7,8 @@
 // as "Opening deposit" journals, also when they were seeded before accounts
 // existed or signed in first (architecture.md D34). Emails and passwords
 // come from SEED_* in .env.local and are never printed. A seeded member from
-// before 2026-12-15 may still have the last name "Demo": it gets the one in
-// its profile (owner, 2026-12-15). Running it again changes nothing.
+// before 2026-12-15 may still have the old last name (OLD_LAST_NAME in
+// seed-members.ts): it gets the one in its profile (owner, 2026-12-15). Running it again changes nothing.
 import config from "../src/lib/server/config";
 import { formatCents } from "../src/utils/money";
 import { connectDB, disconnectDB } from "../src/lib/server/utils/db";

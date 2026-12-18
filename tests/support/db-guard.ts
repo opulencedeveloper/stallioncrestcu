@@ -1,7 +1,7 @@
 // The guard every test run passes before touching a database: Vitest only
 // against a name ending in "_test", Playwright only "_walkthrough"
 // (architecture.md §10). The development database, which holds the seeded
-// demo money, can never be the target.
+// money, can never be the target.
 export function assertTestDatabase(name: string | undefined, suffix: "_test" | "_walkthrough") {
   if (!name || !name.endsWith(suffix)) {
     throw new Error(

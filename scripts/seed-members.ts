@@ -24,8 +24,8 @@ export const PROFILES = [
   },
 ];
 
-// What seeded members were called before 2026-12-15. No one sees "demo" any
-// more, so it is replaced with the name in the profile (owner's decision).
+// The last name seeded members had before 2026-12-15. Members never see
+// that word any more, so it is replaced with the name in the profile (owner's decision).
 const OLD_LAST_NAME = "Demo";
 
 // One seeded member with their accounts, in one transaction. Returns what

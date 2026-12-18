@@ -110,7 +110,7 @@ cat <<'EOF'
   npm run ledger:verify    rebuild check (available from Phase 2)
   npm run jobs:run -- due  take transfers with other banks to their next step
   npm run jobs:watch       the same every minute, until you stop it
-  npm run money:snapshot   snapshot of seeded demo money in the dev database
+  npm run money:snapshot   snapshot of the seeded money in the dev database
 Reports go to docs/qa/<timestamp>-phase-N/.
 EOF
 

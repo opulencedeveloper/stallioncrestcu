@@ -3,7 +3,7 @@
 // Empties the walkthrough database (MONGODB_WALKTHROUGH_DB_NAME) and creates
 // every index, so each walkthrough starts from the same state. Refuses any
 // database whose name does not end in "_walkthrough": the development
-// database with the seeded demo money can never be the target.
+// database with the seeded money can never be the target.
 import mongoose from "mongoose";
 import { assertTestDatabase } from "../tests/support/db-guard";
 

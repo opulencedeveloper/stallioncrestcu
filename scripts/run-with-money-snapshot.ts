@@ -26,7 +26,7 @@ async function main() {
   console.log(`Money snapshot after:  ${summary(after)}`);
 
   const same = sameMoney(before, after);
-  console.log(same ? "Money snapshots match: demo money untouched." : "Money snapshots DIFFER: demo money changed!");
+  console.log(same ? "Money snapshots match: the seeded money is untouched." : "Money snapshots DIFFER: the seeded money changed!");
 
   const used = command[0] === "playwright" ? "walkthrough" : "test";
   const verified = [["--database", used], []].map((args) =>

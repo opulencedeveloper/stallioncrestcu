@@ -118,6 +118,23 @@ describe('the word "demo" is gone from everything users see (owner, 2026-12-15)'
     expect(filesUnder(path.resolve("public")).filter((file) => /demo/i.test(file) || /demo/i.test(fs.readFileSync(file, "latin1")))).toEqual([]);
     expect(filesUnder(path.resolve("src/app")).map((file) => path.relative("src/app", file)).filter((file) => /demo/i.test(file) && !file.startsWith("api/"))).toEqual([]);
   });
+
+  // What the owner reads: every script with its output and comments, the
+  // terminal messages of init.sh, the README and .env.example (Phase 4B,
+  // task 1d). Only code names that stored data uses may stay.
+  it("no script, terminal message, README or .env.example says it", () => {
+    const codeNames = /config\.demo\b|\bdemoId\w*|\b\w+DemoId\w*|\bDEMO_FUNDING\b|\bDemoFunding\b|"DEMO-"|OLD_LAST_NAME = "Demo"/g;
+    const files = [...filesUnder(path.resolve("scripts")), ...["init.sh", "README.md", ".env.example"].map((name) => path.resolve(name))];
+    const found = files.flatMap((file) =>
+      fs
+        .readFileSync(file, "utf8")
+        .split("\n")
+        .map((line, index) => [line.replace(codeNames, ""), `${path.relative(process.cwd(), file)}:${index + 1}`])
+        .filter(([line]) => /demo/i.test(line))
+        .map(([line, where]) => `${where}: ${line.trim()}`),
+    );
+    expect(found).toEqual([]);
+  });
 });
 
 describe("SAFE-006: Member number instead of an SSN (D1)", () => {

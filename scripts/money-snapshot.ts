@@ -1,6 +1,6 @@
 // npm run money:snapshot [-- --out <file>] [-- --compare <a.json> <b.json>]
 //
-// A read-only snapshot of the seeded demo money in the development database
+// A read-only snapshot of the seeded money in the development database
 // (MONEY RULES: tests never change it). Counts journals, ledger entries,
 // accounts, holds, transfers, limit records, linked accounts and job runs, lists every account's cached
 // balance, holds and version, and hashes every one of them in order, so a change
