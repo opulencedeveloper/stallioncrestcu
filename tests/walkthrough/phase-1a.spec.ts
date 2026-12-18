@@ -675,7 +675,9 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await page.keyboard.press("Tab");
       }
       expect(stops.at(-1)?.what).toBe('a "Open an account"');
-      expect(stops.length).toBeGreaterThan(12);
+      // A floor that proves the walk went through the page. On a phone it has 12 stops since the
+      // Inbox link left the menu (D48); a desktop has more.
+      expect(stops.length).toBeGreaterThanOrEqual(12);
       // And back up, where the sticky bars could cover the focused link.
       for (let i = 0; i < stops.length - 1; i++) {
         await page.keyboard.press("Shift+Tab");
