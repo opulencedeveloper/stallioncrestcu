@@ -1,7 +1,9 @@
 # PROGRESS
 
 ## Current state (2026-12-18)
-**Phase 4B (bill pay, scheduled and recurring transfers) is in progress: tasks 1 to 6 are done, so continue from the note below.** Rules: PROJECT_SPEC.md (owner decisions dated 2026-12-16), architecture.md D52 to D54.
+**Phase 4B (bill pay, scheduled and recurring transfers) is done and waits for the owner's review. Next: Phase 5, from the owner's reviewed prompt.** Rules: PROJECT_SPEC.md (owner decisions dated 2026-12-16 and 2026-12-18) and architecture.md D52 to D54. 1,576 unit and API tests (unit 663, API 913) on 430a36e. The final walkthrough set ran on 2f94e42: 2 runs (prod-phone, prod-desktop), each 31 of 31 (1A), 17 of 17 (1B), 18 of 18 (2), 22 of 22 (3), 24 of 24 (4A) and 23 of 23 (4B) steps, with 0 console errors and 0 CSP violations. ledger:verify is OK on the test, walkthrough and dev databases. 59 features pass. Report: docs/qa/2026-12-18T20-25-08-980Z-phase-4b/REPORT.md.
+
+**Owner decision 2026-12-18 (during 4B): walkthroughs run on the production build only, phone and desktop.** No dev-mode runs and no tablet run. The final set is prod-phone and prod-desktop, each with every spec; single-spec runs use the production build too. It is written into PROJECT_SPEC.md, architecture.md §10 and CLAUDE.md.
 
 **Phase 4A was reviewed and approved by the owner on 2026-12-18** (commit 3885e35), with the changes in Phase 4B task 1. D47 to D51 are approved. Accepted as they are: the 24th step of phase-4a.spec.ts; the 1A keyboard step "at least 12 stops"; the useFocusAfterDialog exception in focus.test; a failed notice to an existing member isn't sent again; a return into a frozen account is tried again by each run (an open item for Phase 6, architecture.md §8).
 
@@ -83,6 +85,21 @@ The 30 above and SAFE-008, SAFE-009, ACC-001, ACC-003 to ACC-007, LED-001 to LED
 ## Features passing after 3 (54)
 The 45 above and LED-007, LED-008, MOV-001 to MOV-006, SEC-006.
 
+## Done in 4B (committed and pushed)
+- Task 1: the email limit is counted by the UTC day (4e79211). The job route takes either secret (9d8670d). No "demo" in anything the owner reads (024918c). Emails about returns are retried, at most 3 tries (47c587a). Each has a test that failed first.
+- Design, docs first (cdf2331). Payees at seven invented billers (8fe4efa, D52). Bill pay and schedules with the `schedules` job (5661ceb, D53, D54).
+- A schedule's `timing` and `GET /transfers/external/schedule?date=`, so the screens never compute holidays (7d55907, 06bf941).
+- Screens (cdcebff): Pay a bill; When (now, on a date, repeating); payees; the schedules list and details with Change, Skip next and Cancel; the Bill payments filter; "Made by a schedule" links.
+- Walkthrough: `tests/walkthrough/phase-4b.spec.ts`, 23 steps over the walkthrough clock's year: the last days of February, Memorial Day, June and July, Labor Day, and two weeks with no runs. Six members for it, and the walkthrough-only script `db:walkthrough-account-status` (a2fdadb). The 4A job-route step now expects `schedules` first in the list (430a36e).
+- No new packages. Seed unchanged. Money snapshot (dev) the same before and after ($30,000.00, content 58c5c9664ef1b3c9). No job ran on the dev database.
+- Walkthrough history:
+  - Single runs found only mistakes in the new spec.
+  - A five-run set on 430a36e (`2026-12-18T19-00-32-700Z-phase-4b`) was stopped during prod-phone by the owner's decision, with dev-phone and dev-desktop at 135 of 135 each. It is kept as a record.
+  - **Final: `2026-12-18T20-25-08-980Z-phase-4b` on 2f94e42: 270 of 270 steps, 0 failed, 0 not run, 0 console errors, 0 CSP violations.**
+
+## Features passing after 4B (59)
+The 55 after 4A, plus MOV-008, MOV-010, MOV-011 and MOV-012.
+
 ## Done in 4A (committed and pushed)
 - Task 1: a new recipient gets at most $500.00 in all for 24 hours (36d38d8, D47); a transfer between own accounts checks the member is still active inside the transaction (179d717); recovery codes and form errors get focus as they appear (bcfe5fa); the money snapshot prints what members' accounts hold (b6e6242). Next.js 16.5.1 to 16.5.2, security fixes only (fbbd99e).
 - Email (af4c5b4, D48, SAFE-007): `EMAIL_TRANSPORT` terminal on the laptop, Resend on a host; the terminal is refused on any host or non-local APP_URL; the test and walkthrough databases only store emails, never send or print them; a network guard fails any test that reaches past this computer. The Inbox page, route and cookie are gone (MEM-010 dropped).
@@ -99,48 +116,12 @@ The 54 after 3, minus MEM-010 (dropped), plus MOV-007 and MOV-009. MOV-010 also 
 
 ## Open for the owner
 - Resend counts its quota by UTC day, our limit of 90 by New York day. A failed member notice at sign-up isn't resent. Emails about returns are tried once. A return into a frozen account fails and is retried by the next job run.
+- OPS-005 (Phase 7) still says "phone, tablet and desktop". It isn't reworded, because entries are never reworded, but since 2026-12-18 no tablet run takes place. The owner may want to settle this.
 - The 1A 05:40 dev-phone timeout has no proven cause. If a page-load wait fails again, investigate the request it names; don't just rerun.
 
 Settled by the owner with the Phase 3 prompt (2026-12-15): D33 to D38 approved; the six feature descriptions that still said "demo" reworded (SAFE-007, ACC-003, CARD-001, CARD-003, MOV-013, OPS-002), and MOV-002 (no usernames, D42); the seed corrects the last name "Demo" of a seeded member.
 
-## Continue from here (Phase 4B, written 2026-12-18)
-Follow PHASE_4B_PROMPT.md from Task 7 on. Tasks 1 to 6 are committed and pushed:
-- 4e79211, 9d8670d, 024918c, 47c587a: task 1 a to d.
-- cdf2331: docs (D52 to D54, E11, E12, design.md, the README billers table).
-- 8fe4efa: payees (D52).
-- 5661ceb: bill pay (D53, `POST /api/v1/transfers/billpay`), schedules (D54, `/api/v1/schedules` with `[id]`, `change`, `skip`, `cancel`), the `schedules` job first in `due`, ledger:verify (bill payments, schedules, schedule dates, linked-account and payee uses) and the money snapshot (payees, schedules, schedule_dates).
-
-Tests: 1,535 pass (81 files), up from 1,328.
-
-Notes for the code:
-- The schedule's optimistic counter is called `revision`, not `version`, because the no-balance-writes test forbids writing `version` outside the ledger.
-- Removing a linked account or a payee that an active schedule uses is refused (409), and the answer names `scheduleId`.
-
-Existing tests changed in 4B (for the report):
-- external/records.test.ts: `payee: null` and `schedule: null`; `leftTodayCents` gains `billpay`.
-- external/steps.test.ts: `payee` and `schedule` are null; the runJobs indexes move by one; the catch-up list starts with `["schedules",0]`.
-- ledger/concurrency.test.ts: 43 to 44 accounts.
-- ledger/verify.test.ts: 5 to 6 accounts (BILLPAY_CLEARING).
-- jobs/jobs.test.ts and jobs/jobs-script.test.ts: the job list includes `schedules`; indexes, counts and runs (8 to 10) are adjusted.
-- routes/money-routes.test.ts: bill pay is in MONEY_ROUTES; a new SCHEDULE_ROUTES list gets the same checks; fresh rate limits per field in the 400 test.
-- unit/money/money-snapshot.test.ts: the new counts, plus one new test.
-
-Still to do:
-1. Task 7 screens:
-   - Client types and enum mirrors for schedules.
-   - The "Pay a bill" choice and a "When" option on every choice, with plain-words dates.
-   - The payees page; the schedules list and details, with Change, Skip next and Cancel.
-   - The transfers page: a bill payments filter and links to schedules.
-   - The payee's nickname or biller name on account pages, statements, search and CSV.
-   - States, 320 px wide, nothing shown after sign-out.
-   - Unit tests for all of the above.
-2. phase-4b.spec.ts with 23 steps.
-3. Dev DB: seed, then snapshot before; after the tests and walkthroughs, snapshot after; the two must match. No snapshot has been taken in this session yet. Never run jobs on the dev DB. Leave the third member alone.
-4. The final set: 5 runs × 6 specs from a reset DB on committed code, then the design checks.
-5. feature_list.json: MOV-008, MOV-010, MOV-011 and MOV-012 pass, for 59 of 85.
-6. PROGRESS.md, the report in docs/qa/ (with a secrets check), then STOP.
-
 The dev database holds a third member, created 2026-12-15 04:24 UTC. The owner made it by hand: leave it alone.
 
 ## Decisions
-Approved: D1–D20 (architecture.md §12), C1–C11 (CONVENTIONS.md §17). New in 1A: D21 Phase 1 split, D22 light theme only until Phase 7, D23 CSP style attributes, D24 Cache Components off, D25 demo inbox scope (all in architecture.md §12; D23–D25 approved by the owner 2026-12-15); walkthroughs at full network speed (2026-12-15). New in 1B: D26 (owner decision), D27-D32 (approved 2026-12-15), speed test dropped (owner, 2026-12-15). New in 2: the footer line instead of the banner (owner, 2026-12-15), D33-D38 (approved by the owner 2026-12-15). New in 3: D39-D46 (approved by the owner 2026-12-16). New in 4A: D47-D51 (set by the owner's prompt, details for review).
+Approved: D1–D20 (architecture.md §12), C1–C11 (CONVENTIONS.md §17). New in 1A: D21 Phase 1 split, D22 light theme only until Phase 7, D23 CSP style attributes, D24 Cache Components off, D25 demo inbox scope (all in architecture.md §12; D23–D25 approved by the owner 2026-12-15); walkthroughs at full network speed (2026-12-15). New in 1B: D26 (owner decision), D27-D32 (approved 2026-12-15), speed test dropped (owner, 2026-12-15). New in 2: the footer line instead of the banner (owner, 2026-12-15), D33-D38 (approved by the owner 2026-12-15). New in 3: D39-D46 (approved by the owner 2026-12-16). New in 4A: D47-D51 (approved by the owner with the Phase 4B prompt). New in 4B: D52-D54 (set by the owner's prompt, details for review); walkthroughs on the production build only, phone and desktop (owner, 2026-12-18).
