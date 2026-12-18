@@ -1,6 +1,8 @@
 import { externalContent, transferContent } from "@/resources/external-transfers";
+import { billPayContent } from "@/resources/payees";
 import { accountNames } from "@/resources/accounts";
-import { ExternalDetails, ExternalKind, ExternalTransfer, LinkedAccount, Transfer } from "@/types/transfer";
+import { Payee } from "@/types/payee";
+import { ExternalDetails, ExternalKind, ExternalTransfer, LinkedAccount, PayeeDetails, SteppedKind, Transfer } from "@/types/transfer";
 import { formatDate, formatMoment, formatWeekday } from "./date";
 import { TransferKind, TransferStatus } from "./enum";
 
@@ -16,11 +18,18 @@ export function linkedName({ nickname, bankName, accountName, maskedNumber }: Om
   return nickname ? `${nickname}: ${name}` : name;
 }
 
+// "Electric: Velmorra Electric ••••4410", or without a nickname the biller
+// and the account.
+export function payeeName({ nickname, maskedNumber, ...payee }: (Pick<Payee, "billerName"> | Pick<PayeeDetails, "billerName">) & { nickname: string | null; maskedNumber: string }) {
+  const name = `${payee.billerName} ${maskedNumber}`;
+  return nickname ? `${nickname}: ${name}` : name;
+}
+
 export const hereName = (account: Transfer["from"]) => (account ? `${accountNames[account.type]} ${account.maskedNumber}` : null);
 
 // Both ends of a transfer, as the member knows them.
 export function endsOf(transfer: Transfer): { from: string | null; to: string | null } {
-  const there = isExternal(transfer) ? linkedName(transfer.external) : null;
+  const there = transfer.payee ? payeeName(transfer.payee) : isExternal(transfer) ? linkedName(transfer.external) : null;
   return {
     from: hereName(transfer.from) ?? there,
     to: transfer.recipientName ?? hereName(transfer.to) ?? there,
@@ -36,7 +45,8 @@ export function titleOf(transfer: Transfer) {
 type Dates = Pick<ExternalDetails, "businessDate" | "settlesOn" | "availableOn">;
 
 // The rows of review and done.
-export function externalDates(direction: ExternalKind, { businessDate, settlesOn, availableOn }: Dates): [string, string][] {
+export function externalDates(direction: SteppedKind, { businessDate, settlesOn, availableOn }: Dates): [string, string][] {
+  if (direction === TransferKind.BillPay) return [[rows.leaves, formatDate(businessDate)], [billPayContent.delivered, formatDate(settlesOn)]];
   return direction === TransferKind.ExternalOut
     ? [[rows.leaves, formatDate(businessDate)], [rows.arrives, formatDate(settlesOn)]]
     : [[rows.added, formatDate(businessDate)], [rows.usable, formatDate(availableOn ?? settlesOn)]];
@@ -44,7 +54,7 @@ export function externalDates(direction: ExternalKind, { businessDate, settlesOn
 
 // Each state it reached, and the end of it.
 export function stepsOf({ kind, external }: ExternalTransfer): { key: string; date: string; text: string }[] {
-  const direction = kind as ExternalKind;
+  const direction = kind as SteppedKind;
   const { steps, finishedOn } = external;
   const reached = steps.map(({ status, date }) => ({ key: status as string, date, text: transferContent.steps[direction][status] }));
   const isLastPosted = steps[steps.length - 1]?.status === TransferStatus.Posted;
@@ -58,8 +68,8 @@ export function nextOf({ kind, status, external }: ExternalTransfer, today: stri
   const { canCancel, cutoffAt, businessDate, settlesOn, returnsOn, availableOn, finishedOn } = external;
   if (finishedOn) return [];
   if (status === TransferStatus.Pending && !canCancel) return [t.startsNow];
-  const isOut = kind === TransferKind.ExternalOut;
-  const words = t[isOut ? TransferKind.ExternalOut : TransferKind.ExternalIn];
+  const isOut = kind !== TransferKind.ExternalIn;
+  const words = t[kind as SteppedKind];
   if (status === TransferStatus.Pending) return [words[status](businessDate, today), t.cancelUntil(`${formatWeekday(businessDate)}, ${cutoffTime(cutoffAt)}`)];
   if (status === TransferStatus.Processing) return [words[status](isOut ? settlesOn : availableOn!, today)];
   return status === TransferStatus.Posted ? [words[status](isOut ? returnsOn : availableOn!, today)] : [];

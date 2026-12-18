@@ -10,6 +10,7 @@ import MemberPage from "@/components/dashboard/MemberPage";
 import BackLink from "@/components/shared/BackLink";
 import LoadError from "@/components/shared/LoadError";
 import ChooseTransfer from "@/components/transfers/ChooseTransfer";
+import ScheduleDone from "@/components/transfers/ScheduleDone";
 import TransferDetails from "@/components/transfers/TransferDetails";
 import TransferDone from "@/components/transfers/TransferDone";
 import TransferReview from "@/components/transfers/TransferReview";
@@ -26,8 +27,9 @@ export default function MoveMoneyPage() {
   const at = `${kind}/${step}`;
   const shownAt = useRef(at);
   const isExternal = kind === MoveKind.External;
-  const isReady = accounts && (!isExternal || flow.linkedAccounts);
-  const loadError = flow.loadError ?? (isExternal ? flow.linkedError : null);
+  const isPayment = kind === MoveKind.BillPay;
+  const isReady = accounts && (!isExternal || flow.linkedAccounts) && (!isPayment || flow.payees);
+  const loadError = flow.loadError ?? (isExternal ? flow.linkedError : isPayment ? flow.payeesError : null);
   const hasErrors = Object.keys(errors).length > 0;
 
   // Each new step starts at its heading; an error at its own field.
@@ -39,7 +41,9 @@ export default function MoveMoneyPage() {
     if (!hasErrors) title.current?.focus();
   }, [at, hasErrors]);
 
-  const text = !kind || step === TransferStep.Choose ? t.title : step === TransferStep.Details ? t.detailsTitle[kind] : step === TransferStep.Review ? t.reviewTitle : t.doneTitle[kind];
+  let text = !kind || step === TransferStep.Choose ? t.title : step === TransferStep.Details ? t.detailsTitle[kind] : t.doneTitle[kind];
+  if (kind && step === TransferStep.Review) text = request?.repeat ? t.reviewScheduleTitle : isPayment ? t.reviewPaymentTitle : t.reviewTitle;
+  if (kind && step === TransferStep.Done && done?.schedule) text = t.doneScheduleTitle;
   const heading = (
     <Typography id="move-money-title" ref={title} tabIndex={-1} variant="h1" sx={{ "&:focus": { outline: "none" } }}>
       {text}
@@ -68,6 +72,8 @@ export default function MoveMoneyPage() {
             kind={kind}
             accounts={accounts!}
             linkedAccounts={flow.linkedAccounts}
+            payees={flow.payees}
+            today={flow.today}
             balancesHidden={flow.balancesHidden}
             form={flow.form}
             errors={errors}
@@ -79,7 +85,7 @@ export default function MoveMoneyPage() {
           <Stack spacing={3} sx={{ maxWidth: 560 }}>
             {heading}
             {loadError ? (
-              <LoadError message={loadError} onRetry={accounts ? flow.loadLinked : flow.load} />
+              <LoadError message={loadError} onRetry={!accounts ? flow.load : isPayment ? flow.loadPayees : flow.loadLinked} />
             ) : (
               <Stack spacing={3} role="status" aria-label={t.loading} aria-busy="true">
                 <Skeleton variant="rounded" height={56} />
@@ -93,7 +99,8 @@ export default function MoveMoneyPage() {
         {step === TransferStep.Review && request && (
           <TransferReview heading={heading} today={flow.today} request={request} isLoading={flow.isLoading} onSend={flow.send} onChangeDetails={flow.changeDetails} />
         )}
-        {step === TransferStep.Done && done && (
+        {step === TransferStep.Done && done?.schedule && <ScheduleDone heading={heading} schedule={done.schedule} />}
+        {step === TransferStep.Done && done?.transfer && (
           <TransferDone heading={heading} transfer={done.transfer} reviewedOverdraftCents={done.reviewedOverdraftCents} reviewedBusinessDate={done.reviewedBusinessDate} />
         )}
       </Stack>

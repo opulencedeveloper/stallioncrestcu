@@ -1,5 +1,6 @@
 import AccountBalanceRounded from "@mui/icons-material/AccountBalanceRounded";
 import GroupRounded from "@mui/icons-material/GroupRounded";
+import ReceiptLongRounded from "@mui/icons-material/ReceiptLongRounded";
 import SwapHorizRounded from "@mui/icons-material/SwapHorizRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -11,7 +12,7 @@ import { moveMoneyContent as t } from "@/resources/transfers";
 import { TransferStepProps } from "@/types/transfer";
 import { MoveKind } from "@/utils/enum";
 
-const ICONS = { [MoveKind.Internal]: SwapHorizRounded, [MoveKind.P2p]: GroupRounded, [MoveKind.External]: AccountBalanceRounded };
+const ICONS = { [MoveKind.Internal]: SwapHorizRounded, [MoveKind.P2p]: GroupRounded, [MoveKind.External]: AccountBalanceRounded, [MoveKind.BillPay]: ReceiptLongRounded };
 
 export default function ChooseTransfer({ heading, onChoose }: TransferStepProps & { onChoose: (kind: MoveKind) => void }) {
   return (
@@ -20,7 +21,7 @@ export default function ChooseTransfer({ heading, onChoose }: TransferStepProps 
         {heading}
         <Typography color="textSecondary">{t.intro}</Typography>
       </Stack>
-      <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" } }}>
+      <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" } }}>
         {Object.values(MoveKind).map((kind) => {
           const Icon = ICONS[kind];
           return (
@@ -46,8 +47,10 @@ export default function ChooseTransfer({ heading, onChoose }: TransferStepProps 
           );
         })}
       </Box>
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+      <Stack direction={{ xs: "column", sm: "row" }} useFlexGap spacing={2} sx={{ flexWrap: "wrap" }}>
         <Button variant="outlined" href={ROUTES.TRANSFERS}>{t.yourTransfers}</Button>
+        <Button variant="outlined" href={ROUTES.SCHEDULES}>{t.schedules}</Button>
+        <Button variant="outlined" href={ROUTES.PAYEES}>{t.payees}</Button>
         <Button variant="outlined" href={ROUTES.LINKED_ACCOUNTS}>{t.linkedAccounts}</Button>
       </Stack>
     </Stack>

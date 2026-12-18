@@ -6,6 +6,7 @@ import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Stack from "@mui/material/Stack";
+import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import { useRef } from "react";
 import RowsSkeleton from "@/components/accounts/RowsSkeleton";
@@ -24,8 +25,9 @@ import { useAccounts } from "@/hooks/useAccounts";
 import { useCancelTransfer } from "@/hooks/useCancelTransfer";
 import { useFocusAfterDialog } from "@/hooks/useFocusAfterDialog";
 import { failureReasons, returnReasons, transferContent as t, transferKindNames } from "@/resources/external-transfers";
-import { ExternalKind, Transfer } from "@/types/transfer";
+import { SteppedKind, Transfer } from "@/types/transfer";
 import { formatDate } from "@/utils/date";
+import { TransferKind } from "@/utils/enum";
 import { endsOf, isExternal, nextOf, stepsOf } from "@/utils/external-transfers";
 import { formatCents } from "@/utils/money";
 
@@ -47,7 +49,9 @@ export default function TransferPage({ reference }: { reference: string }) {
   if (isMissing) return <NotFoundMessage />;
 
   const external = transfer && isExternal(transfer) ? transfer : null;
-  const direction = transfer?.kind as ExternalKind;
+  const direction = transfer?.kind as SteppedKind;
+  const isPayment = transfer?.kind === TransferKind.BillPay;
+  const made = transfer?.schedule ?? null;
   const { returnCode, failure, canCancel } = external?.external ?? {};
   const next = external ? nextOf(external, today) : [];
   const ends = transfer && endsOf(transfer);
@@ -60,7 +64,7 @@ export default function TransferPage({ reference }: { reference: string }) {
         {!transfer && !error && <RowsSkeleton label={t.loading} />}
         {transfer && (
           <Stack direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
-            <Typography variant="h1">{t.title}</Typography>
+            <Typography variant="h1">{isPayment ? t.paymentTitle : t.title}</Typography>
             <StatusChip status={transfer.status} />
           </Stack>
         )}
@@ -84,6 +88,18 @@ export default function TransferPage({ reference }: { reference: string }) {
                 [t.rows.fromSavings, transfer.overdraftCents > 0 && <Amount key="savings" cents={transfer.overdraftCents} />],
                 [t.rows.note, transfer.note],
                 [external ? t.rows.submitted : t.rows.date, formatDate(transfer.effectiveDate)],
+                [t.delivered, isPayment && external && formatDate(external.external.settlesOn)],
+                [
+                  t.madeBy,
+                  made &&
+                    (made.id ? (
+                      <Link key="schedule" href={ROUTES.SCHEDULE(made.id)} data-testid="made-by-schedule" sx={{ display: "inline-flex", alignItems: "center", minHeight: 48 }}>
+                        {t.viewSchedule(made.date)}
+                      </Link>
+                    ) : (
+                      t.scheduleGone(made.date)
+                    )),
+                ],
                 [t.rows.reference, <span key="reference" data-testid="transfer-reference" className="tabular">{transfer.reference}</span>],
               ]}
             />
@@ -109,7 +125,7 @@ export default function TransferPage({ reference }: { reference: string }) {
                   )}
                   {canCancel && (
                     <Button variant="outlined" color="error" onClick={cancel.open} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
-                      {t.cancel}
+                      {isPayment ? t.cancelPayment : t.cancel}
                     </Button>
                   )}
                 </Stack>
@@ -121,12 +137,12 @@ export default function TransferPage({ reference }: { reference: string }) {
       {external && (
         <ConfirmDialog
           isOpen={cancel.isOpen}
-          title={t.cancelTitle}
+          title={isPayment ? t.cancelPaymentTitle : t.cancelTitle}
           body={t.cancelBody[direction](formatCents(external.amountCents))}
           warning={cancel.isUnknown ? t.unknown : null}
           error={cancel.error}
           keep={t.keep}
-          confirm={cancel.isLoading ? t.cancelling : cancel.isUnknown ? t.tryAgain : t.confirm}
+          confirm={cancel.isLoading ? t.cancelling : cancel.isUnknown ? t.tryAgain : isPayment ? t.cancelPayment : t.confirm}
           isLoading={cancel.isLoading}
           onClose={cancel.close}
           onConfirm={cancel.confirm}

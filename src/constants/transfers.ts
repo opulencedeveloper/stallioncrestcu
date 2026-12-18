@@ -5,6 +5,7 @@ export const TRANSFER_API = {
   [MoveKind.Internal]: "/transfers/internal",
   [MoveKind.P2p]: "/transfers/member",
   [MoveKind.External]: "/transfers/external",
+  [MoveKind.BillPay]: "/transfers/billpay",
   RECIPIENT: "/transfers/recipient",
   SCHEDULE: "/transfers/external/schedule",
   LIST: "/transfers",
@@ -20,6 +21,8 @@ export const TRANSFER_LIMITS = {
   [MoveKind.P2p]: { perTransferCents: 2_500_00, perDayCents: 5_000_00, newRecipientCents: 500_00 },
   // In each direction.
   [MoveKind.External]: { perTransferCents: 5_000_00, perDayCents: 10_000_00 },
+  // Counted apart from other banks (D53).
+  [MoveKind.BillPay]: { perTransferCents: 5_000_00, perDayCents: 10_000_00 },
 } as const;
 export const MAX_NOTE_LENGTH = 100;
 export const MAX_RECIPIENT_LENGTH = 254;
@@ -44,3 +47,27 @@ export const IDEMPOTENCY_HEADER = "Idempotency-Key";
 
 // The step is in the address; what was typed never is.
 export const MOVE_MONEY_PARAMS = { KIND: "kind", STEP: "step" } as const;
+
+export const PAYEE_API = {
+  LIST: "/payees",
+  BILLERS: "/payees/billers",
+  DETAIL: (id: string) => `/payees/${encodeURIComponent(id)}`,
+} as const;
+
+// Matches config.payees.
+export const MAX_PAYEE_NICKNAME_LENGTH = 30;
+
+export const SCHEDULE_API = {
+  LIST: "/schedules",
+  DETAIL: (id: string) => `/schedules/${encodeURIComponent(id)}`,
+  CHANGE: (id: string) => `/schedules/${encodeURIComponent(id)}/change`,
+  SKIP: (id: string) => `/schedules/${encodeURIComponent(id)}/skip`,
+  CANCEL: (id: string) => `/schedules/${encodeURIComponent(id)}/cancel`,
+} as const;
+
+// Match config.schedules (a test compares them): the first or next date
+// from tomorrow up to this many days ahead, at most this many dates, and
+// the monthly day of "the last day of the month".
+export const SCHEDULE_MAX_DAYS_AHEAD = 365;
+export const SCHEDULE_MAX_COUNT = 120;
+export const LAST_DAY = "last";

@@ -4,7 +4,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import { FormEvent, useState } from "react";
 import { TRANSFER_FILTERS } from "@/constants/transfers";
-import { transferKindNames, transfersContent as t, transferStatusNames } from "@/resources/external-transfers";
+import { transferFilterNames, transfersContent as t, transferStatusNames } from "@/resources/external-transfers";
 import { keepParams } from "@/utils/transaction-filters";
 
 const select = { select: true, slotProps: { inputLabel: { shrink: true }, select: { native: true } } };
@@ -31,7 +31,7 @@ export default function TransferFilters({ query, onApply }: { query: string; onA
     <Box component="form" noValidate onSubmit={onSubmit} aria-label={t.filters} sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" } }}>
       <TextField {...field("kind", t.kind)} {...select}>
         <option value="">{t.anyKind}</option>
-        {options(transferKindNames)}
+        {options(transferFilterNames)}
       </TextField>
       <TextField {...field("status", t.status)} {...select}>
         <option value="">{t.anyStatus}</option>

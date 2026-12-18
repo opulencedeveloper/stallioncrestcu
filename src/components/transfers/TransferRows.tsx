@@ -4,7 +4,7 @@ import Typography from "@mui/material/Typography";
 import Amount from "@/components/shared/Amount";
 import StatusChip from "@/components/transfers/StatusChip";
 import { ROUTES } from "@/constants/routes";
-import { transferKindNames, transfersContent as t } from "@/resources/external-transfers";
+import { transferContent, transferKindNames, transfersContent as t } from "@/resources/external-transfers";
 import { Transfer, TransferRowsProps } from "@/types/transfer";
 import { formatDate } from "@/utils/date";
 import { TransferKind, TransferStatus } from "@/utils/enum";
@@ -34,6 +34,7 @@ export default function TransferRows({ transfers, label }: TransferRowsProps) {
               <Typography component="span" sx={{ display: "block", fontWeight: 500, overflowWrap: "anywhere" }}>{titleOf(transfer)}</Typography>
               <Typography component="span" variant="body2" color="textSecondary" sx={{ display: "block" }}>
                 {formatDate(transfer.effectiveDate)} · {transferKindNames[transfer.kind]}
+                {transfer.schedule && <span data-testid="row-scheduled"> · {transferContent.madeBy}</span>}
               </Typography>
             </Box>
             <Box component="span" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", columnGap: 1.5, rowGap: 0.5, ml: "auto" }}>

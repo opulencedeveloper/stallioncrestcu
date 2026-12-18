@@ -1,11 +1,11 @@
 import { MAX_NICKNAME_LENGTH, TRANSFER_LIMITS } from "@/constants/transfers";
-import { ExternalKind } from "@/types/transfer";
+import { ExternalKind, SteppedKind } from "@/types/transfer";
 import { formatWeekday } from "@/utils/date";
 import { MoveKind, ReturnCode, TransferDelay, TransferFailure, TransferKind, TransferStatus } from "@/utils/enum";
 import { formatCents } from "@/utils/money";
 
 const { perTransferCents, perDayCents } = TRANSFER_LIMITS[MoveKind.External];
-const { ExternalOut: Out, ExternalIn: In } = TransferKind;
+const { ExternalOut: Out, ExternalIn: In, BillPay: Pay } = TransferKind;
 const { Pending, Processing, Posted, Returned, Cancelled, Failed } = TransferStatus;
 
 export const transferStatusNames: Record<TransferStatus, string> = {
@@ -15,6 +15,15 @@ export const transferStatusNames: Record<TransferStatus, string> = {
   [Returned]: "Returned",
   [Cancelled]: "Cancelled",
   [Failed]: "Failed",
+};
+
+// The kind filter on the transfers page: a group of each.
+export const transferFilterNames: Record<TransferKind, string> = {
+  [TransferKind.Internal]: "Between my accounts",
+  [TransferKind.P2p]: "To another member",
+  [TransferKind.ExternalOut]: "To another bank",
+  [TransferKind.ExternalIn]: "From another bank",
+  [TransferKind.BillPay]: "Bill payments",
 };
 
 export const transferKindNames: Record<TransferKind, string> = {
@@ -113,8 +122,16 @@ export const transferContent = {
       [Cancelled]: "You cancelled it. Nothing changed in your account.",
       [Failed]: "It didn't start. Nothing changed in your account.",
     },
-  } as Record<ExternalKind, Record<TransferStatus, string>>,
-  finished: { [Out]: "Finished. It can't come back any more.", [In]: "The hold ended. The money is yours to use." },
+    [Pay]: {
+      [Pending]: "Submitted. The amount went on hold.",
+      [Processing]: "The money left your account.",
+      [Posted]: "Delivered to the biller.",
+      [Returned]: "Returned. The full amount is back in your account.",
+      [Cancelled]: "You cancelled it. The amount is available again.",
+      [Failed]: "It didn't start. The amount is available again.",
+    },
+  } as Record<SteppedKind, Record<TransferStatus, string>>,
+  finished: { [Out]: "Finished. It can't come back any more.", [In]: "The hold ended. The money is yours to use.", [Pay]: "Finished. It can't come back any more." } as Record<SteppedKind, string>,
   next: {
     cancelUntil: (moment: string) => `You can cancel it until ${moment}.`,
     startsNow: "It is about to start and can't be cancelled any more.",
@@ -123,6 +140,11 @@ export const transferContent = {
       [Processing]: (date: string, today: string | null) => `It reaches the other bank ${dayOf(date, today)}.`,
       [Posted]: (date: string, today: string | null) => `If the other bank can't take the money, it comes back ${dayOf(date, today)}.`,
     },
+    [Pay]: {
+      [Pending]: (date: string, today: string | null) => `The amount is on hold and leaves your account ${dayOf(date, today)}.`,
+      [Processing]: (date: string, today: string | null) => `It is delivered to the biller ${dayOf(date, today)}.`,
+      [Posted]: (date: string, today: string | null) => `If the biller can't take the money, it comes back ${dayOf(date, today)}.`,
+    },
     [In]: {
       [Pending]: (date: string, today: string | null) => `The money is added to your account, on hold, ${dayOf(date, today)}.`,
       [Processing]: (date: string, today: string | null) => `The money is in your account and on hold. You can use it ${dayOf(date, today)}, unless the other bank takes it back before that.`,
@@ -130,13 +152,24 @@ export const transferContent = {
     },
   },
   why: { returned: (reason: string) => `It was returned because ${reason}.`, failed: (reason: string) => `It didn't start because ${reason}. No money moved.` },
+  paymentTitle: "Bill payment",
+  delivered: "Delivered by",
+  payeeAccount: "Account at the biller",
+  madeBy: "Made by a schedule",
+  viewSchedule: (date: string) => `For its date ${formatWeekday(date)}: view the schedule`,
+  scheduleGone: (date: string) => `For its date ${formatWeekday(date)}.`,
   cancel: "Cancel transfer",
+  cancelPayment: "Cancel payment",
   cancelTitle: "Cancel this transfer?",
-  cancelBody: { [Out]: (amount: string) => `The ${amount} on hold is available again right away. Nothing is sent.`, [In]: (amount: string) => `The ${amount} won't be brought over. Nothing changes in your account.` },
+  cancelPaymentTitle: "Cancel this payment?",
+  cancelBody: {
+    [Out]: (amount: string) => `The ${amount} on hold is available again right away. Nothing is sent.`,
+    [In]: (amount: string) => `The ${amount} won't be brought over. Nothing changes in your account.`,
+    [Pay]: (amount: string) => `The ${amount} on hold is available again right away, and counts again towards today's bill-pay limit. Nothing is sent.`,
+  } as Record<SteppedKind, (amount: string) => string>,
   keep: "Keep it",
   confirm: "Cancel transfer",
   cancelling: "Cancelling…",
-  cancelled: "The transfer is cancelled. No money moved.",
   unknown: "The connection was lost before we got an answer. Choose “Try again” to see whether it was cancelled.",
   tryAgain: "Try again",
 };

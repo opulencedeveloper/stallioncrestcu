@@ -1,6 +1,8 @@
 import { ReactNode } from "react";
 import { Account } from "@/types/account";
-import { MoveKind, ReturnCode, TransferDelay, TransferFailure, TransferKind, TransferStatus, TransferStep } from "@/utils/enum";
+import { Payee } from "@/types/payee";
+import { Schedule, ScheduleRule, ScheduleTiming } from "@/types/schedule";
+import { MoveKind, MoveWhen, ReturnCode, ScheduleEndType, ScheduleFrequency, TransferDelay, TransferFailure, TransferKind, TransferStatus, TransferStep } from "@/utils/enum";
 
 // Mirrors ITransferDto in src/lib/server/transfer/interface.ts.
 export interface Transfer {
@@ -15,11 +17,26 @@ export interface Transfer {
   to: Pick<Account, "id" | "type" | "maskedNumber"> | null;
   recipientName: string | null;
   note: string | null;
-  // Only with another bank.
+  // With another bank, and the steps of a bill payment.
   external?: ExternalDetails | null;
+  // A bill payment's payee, as it was when the payment was made (D53).
+  payee?: PayeeDetails | null;
+  // Made by a schedule (D54): which one (null once it can't be found), and
+  // the date it was for.
+  schedule?: { id: string | null; date: string } | null;
+}
+
+// Mirrors IPayeeDetailsDto.
+export interface PayeeDetails {
+  billerName: string;
+  category: string;
+  maskedNumber: string;
+  nickname: string | null;
 }
 
 export type ExternalKind = TransferKind.ExternalOut | TransferKind.ExternalIn;
+// Everything that goes through the cut-off and business days.
+export type SteppedKind = ExternalKind | TransferKind.BillPay;
 
 // Mirrors IExternalDetailsDto. Dates are "YYYY-MM-DD" in New York.
 export interface ExternalDetails {
@@ -58,7 +75,7 @@ export interface TransferSchedule {
   availableOn: string;
   cutoffAt: string;
   delay: TransferDelay | null;
-  leftTodayCents: Record<ExternalKind, number>;
+  leftTodayCents: Record<SteppedKind, number>;
 }
 
 // Mirrors ILinkedAccountDto.
@@ -101,8 +118,19 @@ export interface TransferForm {
   direction: ExternalKind;
   linkedId: string;
   recipient: string;
+  payeeId: string;
   amount: string;
   note: string;
+  // When (D54): "YYYY-MM-DD" dates as the date fields give them.
+  when: MoveWhen;
+  date: string;
+  frequency: ScheduleFrequency;
+  // "1" to "28", or LAST_DAY.
+  monthDay: string;
+  startDate: string;
+  endType: ScheduleEndType;
+  endCount: string;
+  endDate: string;
 }
 
 export type TransferErrors = Partial<Record<keyof TransferForm, string>>;
@@ -119,6 +147,11 @@ export interface TransferRequest {
   to: Account | null;
   recipient: Recipient | null;
   external: { direction: ExternalKind; linked: LinkedAccount; schedule: TransferSchedule } | null;
+  // A bill payment's payee, and its dates when it is paid now.
+  payment: { payee: Payee; schedule: TransferSchedule | null } | null;
+  // Set up as a schedule instead of sent now: its dates, and for another
+  // bank or a payee when the first one leaves and arrives.
+  repeat: { rule: ScheduleRule; timing: ScheduleTiming | null } | null;
   amountCents: number;
   overdraftCents: number;
   note: string | null;
@@ -141,6 +174,9 @@ export interface TransferDetailsProps extends TransferStepProps {
   accounts: Account[];
   // Only asked for with another bank; null while they load.
   linkedAccounts: LinkedAccount[] | null;
+  // Only asked for to pay a bill; null while they load.
+  payees: Payee[] | null;
+  today: string | null;
   balancesHidden: boolean;
   form: TransferForm;
   errors: TransferErrors;
@@ -155,6 +191,10 @@ export interface TransferReviewProps extends TransferStepProps {
   isLoading: boolean;
   onSend: () => void;
   onChangeDetails: () => void;
+}
+
+export interface ScheduleDoneProps extends TransferStepProps {
+  schedule: Schedule;
 }
 
 export interface TransferDoneProps extends TransferStepProps {

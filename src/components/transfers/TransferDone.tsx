@@ -6,22 +6,25 @@ import ExternalTiming from "@/components/transfers/ExternalTiming";
 import TransferSummary from "@/components/transfers/TransferSummary";
 import { ROUTES } from "@/constants/routes";
 import { externalContent } from "@/resources/external-transfers";
+import { billPayContent } from "@/resources/payees";
 import { moveMoneyContent as t } from "@/resources/transfers";
-import { ExternalKind, TransferDoneProps } from "@/types/transfer";
+import { ExternalKind, SteppedKind, TransferDoneProps } from "@/types/transfer";
 import { formatDate } from "@/utils/date";
+import { TransferKind } from "@/utils/enum";
 import { endsOf, externalDates, isExternal } from "@/utils/external-transfers";
 
 // Every figure here is the server's answer, not what the review showed.
 export default function TransferDone({ heading, transfer, reviewedOverdraftCents, reviewedBusinessDate }: TransferDoneProps) {
   const { kind, amountCents, overdraftCents, note, effectiveDate, reference } = transfer;
   const external = isExternal(transfer) ? transfer.external : null;
-  const direction = kind as ExternalKind;
+  const direction = kind as SteppedKind;
+  const isPayment = kind === TransferKind.BillPay;
   const ends = endsOf(transfer);
   const here = transfer.from ?? transfer.to!;
   return (
     <Stack spacing={3} sx={{ maxWidth: 560 }}>
       {heading}
-      <Alert severity="success" role="status" data-testid="transfer-done">{external ? externalContent.doneBody[direction] : t.doneBody}</Alert>
+      <Alert severity="success" role="status" data-testid="transfer-done">{isPayment ? billPayContent.doneBody : external ? externalContent.doneBody[direction as ExternalKind] : t.doneBody}</Alert>
       <TransferSummary
         rows={[
           [t.rows.from, ends.from],

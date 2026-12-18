@@ -70,11 +70,65 @@ export enum TransferKind {
   BillPay = "billpay",
 }
 
-// What the Move money page offers. The last one is for both directions.
+// What the Move money page offers. "external" is for both directions.
 export enum MoveKind {
   Internal = "internal",
   P2p = "p2p",
   External = "external",
+  BillPay = "billpay",
+}
+
+// When the money moves: now, once on a later date, or on a repeating
+// schedule (D54).
+export enum MoveWhen {
+  Now = "now",
+  Date = "date",
+  Repeating = "repeating",
+}
+
+// Mirrors BillerCategory in src/lib/server/payee/enum.ts.
+export enum BillerCategory {
+  Electricity = "electricity",
+  Water = "water",
+  Phone = "phone",
+  Internet = "internet",
+  CreditCard = "credit_card",
+  Insurance = "insurance",
+  Rent = "rent",
+}
+
+// Mirror ScheduleFrequency, ScheduleEndType, ScheduleStatus,
+// ScheduleDateResult and ScheduleSkipReason in
+// src/lib/server/schedule/enum.ts.
+export enum ScheduleFrequency {
+  Once = "once",
+  Weekly = "weekly",
+  Biweekly = "biweekly",
+  Monthly = "monthly",
+}
+export enum ScheduleEndType {
+  Never = "never",
+  Count = "count",
+  Date = "date",
+}
+export enum ScheduleStatus {
+  Active = "active",
+  Finished = "finished",
+  Cancelled = "cancelled",
+}
+export enum ScheduleDateResult {
+  Made = "made",
+  Skipped = "skipped",
+}
+export enum ScheduleSkipReason {
+  InsufficientFunds = "insufficient_funds",
+  OverLimit = "over_limit",
+  AccountNotOpen = "account_not_open",
+  RecipientUnavailable = "recipient_unavailable",
+  LinkedAccountGone = "linked_account_gone",
+  PayeeGone = "payee_gone",
+  MemberNotActive = "member_not_active",
+  SkippedByMember = "skipped_by_member",
 }
 
 // Mirrors TransferStatus in src/lib/server/transfer/enum.ts.

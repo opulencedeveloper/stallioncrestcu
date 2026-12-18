@@ -25,8 +25,8 @@ const member = (form: object) => checkForm(MoveKind.P2p, { ...EMPTY_FORM, fromId
 
 describe("the client's copies match the server's", () => {
   it("limits, note length, header and kinds", () => {
-    const { internal, external, p2p: { newRecipientMs, ...p2p }, maxNoteLength } = config.transfers;
-    expect(TRANSFER_LIMITS).toEqual({ internal, p2p, external });
+    const { internal, external, billPay, p2p: { newRecipientMs, ...p2p }, maxNoteLength } = config.transfers;
+    expect(TRANSFER_LIMITS).toEqual({ internal, p2p, external, billpay: billPay });
     expect(newRecipientMs).toBe(24 * 3600_000); // "24 hours" in the messages
     expect(MAX_NOTE_LENGTH).toBe(maxNoteLength);
     expect(IDEMPOTENCY_HEADER.toLowerCase()).toBe(config.idempotency.header.toLowerCase());
@@ -117,7 +117,7 @@ describe("money from savings on the review step (E10)", () => {
 
 describe("the review step", () => {
   const request: TransferRequest = {
-    kind: MoveKind.P2p, details: "", key: "the-key", body: {}, from: account(AccountType.Checking, 5), to: null, external: null, isUnknown: false,
+    kind: MoveKind.P2p, details: "", key: "the-key", body: {}, from: account(AccountType.Checking, 5), to: null, external: null, payment: null, repeat: null, isUnknown: false,
     recipient: { name: "Riley E.", confirmation: "the-confirmation", newRecipient: null, leftTodayCents: 5 },
     amountCents: 12_50, overdraftCents: 3_00, note: '<b>Hi</b> https://example.com',
   };

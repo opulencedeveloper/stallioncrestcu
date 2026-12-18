@@ -1,15 +1,20 @@
 import { MOVE_MONEY_PARAMS, TRANSFER_LIMITS } from "@/constants/transfers";
 import { ROUTES } from "@/constants/routes";
 import { externalContent } from "@/resources/external-transfers";
+import { billPayContent } from "@/resources/payees";
 import { moveMoneyContent as t } from "@/resources/transfers";
 import { Account } from "@/types/account";
+import { Payee } from "@/types/payee";
 import { ExternalKind, LinkedAccount, Recipient, TransferErrors, TransferForm, TransferSchedule, TransferView } from "@/types/transfer";
-import { AccountStatus, AccountType, MoveKind, TransferKind, TransferStep } from "./enum";
+import { AccountStatus, AccountType, MoveKind, MoveWhen, ScheduleEndType, ScheduleFrequency, TransferKind, TransferStep } from "./enum";
 import { parseDollarsToCents } from "./money";
 
 const { KIND, STEP } = MOVE_MONEY_PARAMS;
 
-export const EMPTY_FORM: TransferForm = { fromId: "", toId: "", direction: TransferKind.ExternalOut, linkedId: "", recipient: "", amount: "", note: "" };
+export const EMPTY_FORM: TransferForm = {
+  fromId: "", toId: "", direction: TransferKind.ExternalOut, linkedId: "", recipient: "", payeeId: "", amount: "", note: "",
+  when: MoveWhen.Now, date: "", frequency: ScheduleFrequency.Monthly, monthDay: "1", startDate: "", endType: ScheduleEndType.Never, endCount: "", endDate: "",
+};
 
 // Anything unknown in the address is the first step.
 export function viewOf(query: string): TransferView {
@@ -27,18 +32,32 @@ export function hrefOf({ kind, step }: TransferView): string {
 
 export const openAccounts = (accounts: Account[]) => accounts.filter(({ status }) => status === AccountStatus.Open);
 
-// Until something is chosen: from checking, and to savings.
-export function withDefaults(form: TransferForm, accounts: Account[], linked: LinkedAccount[] | null = null): TransferForm {
+// The accounts a kind can send from: bills from checking only (D53).
+export const fromAccounts = (kind: MoveKind | null, accounts: Account[]) => openAccounts(accounts).filter(({ type }) => kind !== MoveKind.BillPay || type === AccountType.Checking);
+
+// Until something is chosen: from checking, and to savings; the first
+// linked account and payee. Never one that is gone.
+export function withDefaults(form: TransferForm, accounts: Account[], linked: LinkedAccount[] | null = null, payees: Payee[] | null = null, kind: MoveKind | null = null): TransferForm {
   const open = openAccounts(accounts);
   const first = (type: AccountType) => open.find((account) => account.type === type)?.id ?? "";
-  return { ...form, fromId: form.fromId || first(AccountType.Checking) || (open[0]?.id ?? ""), toId: form.toId || first(AccountType.Savings), linkedId: (linked?.find(({ id }) => id === form.linkedId) ?? linked?.[0])?.id ?? "" };
+  const from = fromAccounts(kind, accounts);
+  const fromId = from.some(({ id }) => id === form.fromId) ? form.fromId : first(AccountType.Checking) || (from[0]?.id ?? "");
+  return {
+    ...form,
+    fromId,
+    toId: form.toId || first(AccountType.Savings),
+    linkedId: (linked?.find(({ id }) => id === form.linkedId) ?? linked?.[0])?.id ?? "",
+    payeeId: (payees?.find(({ id }) => id === form.payeeId) ?? payees?.[0])?.id ?? "",
+  };
 }
 
 // What can be said before anyone is asked: the empty and the impossible.
 export function checkForm(kind: MoveKind, form: TransferForm): TransferErrors {
   const errors: TransferErrors = {};
   if (!form.fromId) errors.fromId = kind === MoveKind.External ? externalContent.errors.from : t.errors.from;
-  if (kind === MoveKind.External) {
+  if (kind === MoveKind.BillPay) {
+    if (!form.payeeId) errors.payeeId = billPayContent.errors.payee;
+  } else if (kind === MoveKind.External) {
     if (!form.linkedId) errors.linkedId = externalContent.errors.linked;
   } else if (kind === MoveKind.Internal) {
     if (!form.toId) errors.toId = t.errors.to;
@@ -51,11 +70,15 @@ export function checkForm(kind: MoveKind, form: TransferForm): TransferErrors {
 }
 
 const overLimit = (kind: MoveKind, direction: ExternalKind) =>
-  kind === MoveKind.External ? externalContent.errors.limit[direction] : kind === MoveKind.Internal ? t.errors.ownLimit : t.errors.memberLimit;
+  ({ [MoveKind.External]: externalContent.errors.limit[direction], [MoveKind.Internal]: t.errors.ownLimit, [MoveKind.P2p]: t.errors.memberLimit, [MoveKind.BillPay]: billPayContent.errors.limit })[kind];
 
 // What is left of the day's limit with other banks, in that direction.
 export const checkDayLeft = (amountCents: number, direction: ExternalKind, { leftTodayCents }: TransferSchedule): string | null =>
   amountCents > leftTodayCents[direction] ? externalContent.errors.dayLimit(direction, leftTodayCents[direction]) : null;
+
+// What is left of the day's bill-pay limit.
+export const checkPaymentDayLeft = (amountCents: number, { leftTodayCents }: TransferSchedule): string | null =>
+  amountCents > leftTodayCents[TransferKind.BillPay] ? billPayContent.errors.dayLimit(leftTodayCents[TransferKind.BillPay]) : null;
 
 // The limits that depend on the recipient and the day.
 export function checkRecipientLimits(amountCents: number, { newRecipient, leftTodayCents }: Recipient): string | null {

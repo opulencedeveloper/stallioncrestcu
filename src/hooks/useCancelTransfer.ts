@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { IDEMPOTENCY_HEADER, TRANSFER_API } from "@/constants/transfers";
 import { useHttp } from "@/hooks/useHttp";
-import { transferContent as t } from "@/resources/external-transfers";
 import { AppDispatch } from "@/store/redux";
 import { accountsActions } from "@/store/redux/accounts-slice";
 
@@ -36,7 +35,8 @@ export function useCancelTransfer(reference: string, reload: () => void) {
     };
     await sendHttpRequest({
       requestConfig: { url: TRANSFER_API.CANCEL(reference), method: "POST", headers: { [IDEMPOTENCY_HEADER]: key.current }, body: {} },
-      successRes: () => end(t.cancelled, false),
+      // The server's words: "transfer" or "payment".
+      successRes: (res) => end(res.data.description, false),
       noAnswer: unknown,
       errorRes: ({ status, data }) => {
         if (status >= 500) return unknown();
