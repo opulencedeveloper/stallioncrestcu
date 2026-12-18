@@ -32,7 +32,7 @@ function hosted(env: Record<string, string> = {}) {
   vi.spyOn(config.db, "isPractice", "get").mockReturnValue(false);
   for (const [name, value] of Object.entries({ EMAIL_TRANSPORT: "resend", MAIL_FROM: FROM, RESEND_API_KEY: KEY, ...env })) vi.stubEnv(name, value);
 }
-const record = async () => (await EmailOutbox.findOne().sort({ createdAt: -1 }).lean())!;
+const record = async () => (await EmailOutbox.findOne().sort({ createdAt: -1, _id: -1 }).lean())!;
 
 describe("email through Resend (SAFE-007)", () => {
   let logs: string[];
@@ -127,9 +127,9 @@ describe("email through Resend (SAFE-007)", () => {
     for (const address of ["a@notexample.com", "a@example.community", "a@contest.net"]) expect(await emailService.sendVerificationCode(address, CODE)).toBe(true);
   });
 
-  it("at most 90 a New York day, also all at once, and again the next day", async () => {
+  it("at most 90 a UTC day, also all at once, and again the next day", async () => {
     fakeResend(ok);
-    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+    const day = new Date().toISOString().slice(0, 10);
     await EmailDay.create({ date: day, count: 80 });
     const results = await Promise.all(Array.from({ length: 25 }, () => emailService.sendVerificationCode(TO, CODE)));
     expect(results.filter(Boolean)).toHaveLength(10);
@@ -139,6 +139,24 @@ describe("email through Resend (SAFE-007)", () => {
     expect(await emailService.sendVerificationCode(TO, CODE)).toBe(true);
     vi.useRealTimers();
   });
+  // Resend counts its 100 a day by the UTC day, so ours does too: in New
+  // York both moments below are on the same evening of January 4.
+  it("the day changes at midnight UTC: 23:59:59 counts on the old day, 00:00:00 on the new one", async () => {
+    fakeResend(ok);
+    await EmailDay.create({ date: "2027-01-04", count: 89 });
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-04T23:59:59.000Z") });
+    try {
+      expect(await emailService.sendVerificationCode(TO, CODE)).toBe(true);
+      expect(await emailService.sendVerificationCode(TO, CODE)).toBe(false);
+      expect((await record()).reason).toBe(EmailFailure.DailyLimit);
+      vi.setSystemTime(new Date("2027-01-05T00:00:00.000Z"));
+      expect(await emailService.sendVerificationCode(TO, CODE)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect((await EmailDay.find().sort({ date: 1 }).lean()).map(({ date, count }) => [date, count])).toEqual([["2027-01-04", 90], ["2027-01-05", 1]]);
+  });
+
   it("the first emails of a day, all at once, are all counted", async () => {
     fakeResend(ok);
     await Promise.all(Array.from({ length: 12 }, () => emailService.sendVerificationCode(TO, CODE)));

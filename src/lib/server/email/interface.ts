@@ -24,7 +24,7 @@ export interface IEmailOutbox {
   html?: string;
 }
 
-// How many emails went to Resend on a New York day.
+// How many emails went to Resend on a UTC day, the day Resend counts by.
 export interface IEmailDay {
   date: string;
   count: number;

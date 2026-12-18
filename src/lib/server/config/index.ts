@@ -320,7 +320,8 @@ const config = {
       return HOSTING_VARIABLES.filter((name) => optionalEnv(name) !== null);
     },
     outboxRetentionDays: 30,
-    // For the whole app, per New York day. Resend's free plan allows 100.
+    // For the whole app, per UTC day: Resend's free plan allows 100 a day
+    // and counts them by the UTC day.
     perDay: 90,
     practiceFaults: "practice_email_faults",
     resend: {

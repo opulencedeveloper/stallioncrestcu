@@ -30,7 +30,7 @@ npm run seed         # two made-up members and three staff accounts
 
 On the laptop nothing is emailed: the whole message, with its 6-digit code, is printed in the terminal where the app runs. Look there after signing up or asking for a password reset. That is allowed only while `APP_URL` is localhost and no hosting variable (such as `VERCEL`) is set; anywhere else the app refuses to start that way.
 
-To send real email from a hosted app, set `EMAIL_TRANSPORT` to `resend`, and set `MAIL_FROM` (an address on a domain verified at Resend) and `RESEND_API_KEY`. The app refuses to start while one of them is missing. Reserved example addresses (such as `@example.com`) never get an email, and at most 90 are sent per New York day.
+To send real email from a hosted app, set `EMAIL_TRANSPORT` to `resend`, and set `MAIL_FROM` (an address on a domain verified at Resend) and `RESEND_API_KEY`. The app refuses to start while one of them is missing. Reserved example addresses (such as `@example.com`) never get an email, and at most 90 are sent per UTC day, the day by which Resend counts its free 100.
 
 ### Transfers with other banks
 

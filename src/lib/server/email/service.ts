@@ -10,7 +10,8 @@ import { emailSettingsProblem } from "./settings";
 import { emailTemplates } from "./template";
 
 const DUPLICATE_KEY = 11000;
-const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: config.ledger.timeZone });
+// Resend counts its daily quota by the UTC day, so the limit does too.
+const utcDay = (moment: Date) => moment.toISOString().slice(0, 10);
 
 // Every email goes through here (architecture.md §5.8, D48). The database
 // decides first: in the test and walkthrough databases nothing is ever sent
@@ -98,7 +99,7 @@ class EmailService {
   private async countToday(): Promise<boolean> {
     try {
       await EmailDay.updateOne(
-        { date: DAY.format(new Date()), count: mongoose.trusted({ $lt: config.email.perDay }) },
+        { date: utcDay(new Date()), count: mongoose.trusted({ $lt: config.email.perDay }) },
         { $inc: { count: 1 } },
         { upsert: true },
       );
@@ -107,7 +108,7 @@ class EmailService {
       if ((error as { code?: number }).code !== DUPLICATE_KEY) throw error;
       // Two first emails of a day at once also end here: one more look.
       const result = await EmailDay.updateOne(
-        { date: DAY.format(new Date()), count: mongoose.trusted({ $lt: config.email.perDay }) },
+        { date: utcDay(new Date()), count: mongoose.trusted({ $lt: config.email.perDay }) },
         { $inc: { count: 1 } },
       );
       return result.modifiedCount === 1;
