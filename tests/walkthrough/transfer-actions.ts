@@ -6,10 +6,10 @@ import { settle } from "./support";
 
 // What a member does to move money, and what they should see.
 
-export type Kind = "internal" | "p2p" | "external";
-export const TITLES: Record<Kind, string> = { internal: "Between my accounts", p2p: "To another member", external: "To or from another bank" };
-export const SENT: Record<Kind, string> = { internal: "Money moved", p2p: "Money sent", external: "Transfer submitted" };
-export const MONEY_POST = /\/api\/v1\/transfers\/(internal|member|external)$/;
+export type Kind = "internal" | "p2p" | "external" | "billpay";
+export const TITLES: Record<Kind, string> = { internal: "Between my accounts", p2p: "To another member", external: "To or from another bank", billpay: "Pay a bill" };
+export const SENT: Record<Kind, string> = { internal: "Money moved", p2p: "Money sent", external: "Transfer submitted", billpay: "Payment submitted" };
+export const MONEY_POST = /\/api\/v1\/transfers\/(internal|member|external|billpay)$/;
 
 const DIRECTIONS = { out: "Send to another bank", in: "Bring from another bank" };
 
@@ -32,8 +32,20 @@ export interface Details {
   from?: "Checking" | "Savings";
   to?: "Checking" | "Savings";
   recipient?: string;
+  payee?: string;
   amount?: string;
   note?: string;
+  // When (D54): a date, or a repeating rule.
+  date?: string;
+  repeat?: Repeat;
+}
+
+export interface Repeat {
+  frequency: "weekly" | "biweekly" | "monthly";
+  monthDay?: string;
+  startDate: string;
+  endCount?: number;
+  endDate?: string;
 }
 
 async function choose(page: Page, id: string, name: string) {
@@ -41,7 +53,7 @@ async function choose(page: Page, id: string, name: string) {
   await page.locator(`#transfer-${id}`).selectOption((await option.getAttribute("value"))!);
 }
 
-export async function fillDetails(page: Page, { direction, from, to, linked, recipient, amount, note }: Details) {
+export async function fillDetails(page: Page, { direction, from, to, linked, recipient, payee, amount, note, date, repeat }: Details) {
   if (direction) await page.getByRole("radio", { name: DIRECTIONS[direction] }).check();
   if (from) await choose(page, "fromId", from);
   if (to) await choose(page, "toId", to);
@@ -49,14 +61,36 @@ export async function fillDetails(page: Page, { direction, from, to, linked, rec
   if (recipient !== undefined) await page.locator("#transfer-recipient").fill(recipient);
   if (amount !== undefined) await page.locator("#transfer-amount").fill(amount);
   if (note !== undefined) await page.locator("#transfer-note").fill(note);
+  if (payee) await choose(page, "payeeId", payee);
+  const when = page.getByRole("group", { name: "When" });
+  if (date === undefined && !repeat && (await when.count())) await when.getByRole("radio", { name: "Now" }).check();
+  if (date !== undefined) {
+    await when.getByRole("radio", { name: "On a date" }).check();
+    await page.locator("#transfer-date").fill(date);
+  }
+  if (repeat) {
+    await when.getByRole("radio", { name: "Repeating" }).check();
+    await page.locator("#transfer-frequency").selectOption(repeat.frequency);
+    if (repeat.monthDay) await page.locator("#transfer-monthDay").selectOption(repeat.monthDay);
+    await page.locator("#transfer-startDate").fill(repeat.startDate);
+    const ends = page.getByRole("group", { name: "Ends" });
+    if (repeat.endCount !== undefined) {
+      await ends.getByRole("radio", { name: "After a number of payments" }).check();
+      await page.locator("#transfer-endCount").fill(String(repeat.endCount));
+    } else if (repeat.endDate) {
+      await ends.getByRole("radio", { name: "On a date" }).check();
+      await page.locator("#transfer-endDate").fill(repeat.endDate);
+    }
+  }
 }
 
+export const reviewTitle = ({ date, repeat, payee }: Details) => (date || repeat ? "Review your schedule" : payee ? "Review your payment" : "Review your transfer");
 export const pressReview = (page: Page) => page.getByRole("button", { name: "Review", exact: true }).click();
 
 export async function review(page: Page, details: Details) {
   await fillDetails(page, details);
   await pressReview(page);
-  await expectTitle(page, "Review your transfer");
+  await expectTitle(page, reviewTitle(details));
   await settle(page);
 }
 

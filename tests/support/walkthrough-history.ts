@@ -23,6 +23,14 @@ export interface WalkthroughHistory {
   rowan: PastMember;
   skyler: PastMember;
   emerson: PastMember;
+  // Phase 4B: who pays bills, who sets up schedules, who has too little for
+  // one, who gets paid, and someone else with a payee and a schedule.
+  sloane: PastMember;
+  dakota: PastMember;
+  tatum: PastMember;
+  reese: PastMember;
+  ellis: PastMember;
+  blake: PastMember;
   paidBefore: { date: string; amountCents: number };
 }
 
@@ -77,6 +85,12 @@ export function createWalkthroughHistory(): string {
     rowan: { ...person("Rowan"), openedOn, deposits: { checking: 12_000_00, savings: 900_00 }, transfers: [] },
     skyler: { ...person("Skyler"), openedOn, deposits: { checking: 75_00, savings: 25_00 }, transfers: [] },
     emerson: { ...person("Emerson"), openedOn, deposits: { checking: 640_00, savings: 210_00 }, transfers: [] },
+    sloane: { ...person("Sloane"), openedOn, deposits: { checking: 15_000_00, savings: 1_000_00 }, transfers: [] },
+    dakota: { ...person("Dakota"), openedOn, deposits: { checking: 15_000_00, savings: 3_000_00 }, transfers: [] },
+    tatum: { ...person("Tatum"), openedOn, deposits: { checking: 60_00, savings: 40_00 }, transfers: [] },
+    reese: { ...person("Reese"), openedOn, deposits: { checking: 1_234_56, savings: 789_01 }, transfers: [] },
+    ellis: { ...person("Ellis"), openedOn, deposits: { checking: 2_468_10, savings: 135_79 }, transfers: [] },
+    blake: { ...person("Blake"), openedOn, deposits: { checking: 3_690_12, savings: 470_25 }, transfers: [] },
     paidBefore: { date: openedOn, amountCents: 12_00 },
   };
   const json = JSON.stringify(history);

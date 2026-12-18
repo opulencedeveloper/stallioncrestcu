@@ -11,7 +11,7 @@ process.env.MONGODB_DB_NAME = process.env.MONGODB_WALKTHROUGH_DB_NAME;
 assertTestDatabase(process.env.MONGODB_DB_NAME, "_walkthrough");
 
 async function main() {
-  const { robin, max, jordan, riley, casey, morgan, avery, quinn, harper, rowan, skyler, emerson, paidBefore } = JSON.parse(process.env.WALKTHROUGH_HISTORY ?? "null") as WalkthroughHistory;
+  const { robin, max, jordan, riley, casey, morgan, avery, quinn, harper, rowan, skyler, emerson, sloane, dakota, tatum, reese, ellis, blake, paidBefore } = JSON.parse(process.env.WALKTHROUGH_HISTORY ?? "null") as WalkthroughHistory;
   const { connectDB, disconnectDB } = await import("../src/lib/server/utils/db");
   const { createPastMember } = await import("../tests/support/history");
   const { recordTransfer } = await import("../tests/support/ledger");
@@ -22,7 +22,7 @@ async function main() {
   await connectDB();
   try {
     const { savings } = await createPastMember(robin);
-    for (const member of [max, riley, casey, morgan, quinn, harper, rowan, skyler, emerson]) await createPastMember(member);
+    for (const member of [max, riley, casey, morgan, quinn, harper, rowan, skyler, emerson, sloane, dakota, tatum, reese, ellis, blake]) await createPastMember(member);
     const [sender, known] = [await createPastMember(jordan), await createPastMember(avery)];
     await recordTransfer({
       memberId: sender.memberId,
