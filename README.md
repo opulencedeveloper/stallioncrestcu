@@ -9,7 +9,8 @@ A portfolio project that behaves like a US credit union's online banking: member
 - All money is simulated. Balances only change through ledger journals with an audit trail: no screen, route or staff tool can set or type a balance.
 - Enter made-up details only, apart from an email address that can receive your code. There is no Social Security number field: every member gets a generated Member number. Phone numbers must be fictional (555-0100 to 555-0199).
 - Codes and security alerts go by email. On a laptop every email is printed in the terminal and nothing is sent; only a hosted app sends real email. No page ever shows a code.
-- The routing number is a fixed fake one that no real bank can have: its prefix is outside every valid range and it fails the routing checksum.
+- The routing number is a fixed fake one that no real bank can have: its prefix is outside every valid range and it fails the routing checksum. The sample check for mobile deposit is drawn on an invented bank with a second fake number of the same kind, never Stallion Crest's own.
+- Mobile check deposit takes only the sample check the app draws for you ("SAMPLE · VOID · NOT A REAL CHECK"). Never upload a real check. No check is ever returned (bounced) in this project: an approved check is collected, simulated, two business days after it counts.
 - No transfer ever leaves the project, no card number is usable, and there are no real interest rates or market data.
 - No page is meant for search engines (`noindex` everywhere).
 
@@ -75,6 +76,12 @@ Payees are invented billers too: a member picks a biller from a list (electricit
 | Wrenholt Court Apartments (rent) | ••••1162 | delivered |
 
 Members are never told this in advance. Every name was searched on the web first: none belongs to a real company.
+
+### Share certificates and check deposits
+
+A member can open a 12-month share certificate (Interest rate 3.50%, APY 3.56%) from checking or savings, $500.00 to $25,000.00, at most 5 open at once. At maturity it renews or pays out, as the member chose; closing early costs 90 days of interest. A certificate never takes part in any other transfer.
+
+Mobile check deposit: download the sample check (front and back) for an amount you pick, then deposit its two images. Staff with the review permission approve or reject it in the staff console; an approved deposit's first $275.00 is available on the next business day after the day it counts (approvals from 5:00 PM ET, and on weekends and holidays, count on the next business day), the rest on the second. The sample check's payer, Thornquell Supply Co., is invented, and was searched on the web first.
 
 Any transfer or bill payment can also be set up for a later date or to repeat. The `schedules` job, first in `due`, makes each date's transfer from 00:00 New York time, through the same rules as one the member sends; one that can't go (not enough money, a limit, an account that can't be used) is skipped with the reason, an alert and an email, and the schedule goes on.
 
