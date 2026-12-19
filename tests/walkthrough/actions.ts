@@ -237,7 +237,36 @@ export async function focusStop(page: Page): Promise<FocusStop | null> {
     const rect = el.getBoundingClientRect();
     const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 24));
     const onTop = Boolean(hit) && (el.contains(hit) || Boolean(control?.contains(hit)) || Boolean(hit!.contains(el) && hit !== document.body && hit !== document.documentElement) || Boolean(el.closest(".MuiOutlinedInput-root")?.contains(hit!)));
-    const problems = [!hasRing && "no visible focus ring", !onTop && "hidden or off screen"].filter(Boolean);
+    // Fully clear of the sticky bars (WCAG 2.4.11; owner, 2026-12-19): the
+    // top bar, the footer line and the phone's bottom navigation. What is
+    // measured is what is seen: the round control of a radio, the frame of
+    // an outlined field. Inside a dialog only the footer line is above it.
+    const box = (control ?? el.closest(".MuiOutlinedInput-root") ?? el).getBoundingClientRect();
+    const inDialog = Boolean(el.closest('[role="dialog"]'));
+    const showing = (bar: Element) => {
+      const style = getComputedStyle(bar);
+      const r = bar.getBoundingClientRect();
+      return style.display !== "none" && style.visibility !== "hidden" && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+    };
+    const covered: string[] = [];
+    if (!inDialog) {
+      for (const bar of document.querySelectorAll(".MuiAppBar-root")) {
+        if (bar.contains(el) || !showing(bar) || !["sticky", "fixed"].includes(getComputedStyle(bar).position)) continue;
+        const r = bar.getBoundingClientRect();
+        if (r.top <= 1 && box.top < r.bottom - 0.5 && box.bottom > r.top) covered.push("under the top bar");
+      }
+    }
+    const notice = document.querySelector("[data-testid=site-notice]");
+    const nav = document.querySelector("[data-member-nav]");
+    const bottomBars: [Element | null, string][] = [[notice, "under the footer line"], [inDialog ? null : nav, "under the bottom navigation"]];
+    for (const [bar, name] of bottomBars) {
+      if (!bar || bar.contains(el) || !showing(bar)) continue;
+      const r = bar.getBoundingClientRect();
+      // A desktop side nav runs from the top of the window: beside the page, not over it.
+      if (r.top <= 0) continue;
+      if (box.bottom > r.top + 0.5 && box.top < r.bottom) covered.push(name);
+    }
+    const problems = [!hasRing && "no visible focus ring", !onTop && "hidden or off screen", ...covered].filter(Boolean);
     return {
       what: `${el.tagName.toLowerCase()} "${label}"`,
       id: el.id,

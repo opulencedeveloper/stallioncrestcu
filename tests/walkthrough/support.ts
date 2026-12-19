@@ -392,6 +392,15 @@ export async function safeguardProblems(page: Page) {
 }
 
 async function designCheck(page: Page, state: string): Promise<DesignResult> {
+  // The field that has focus is where the browser keeps it for a keyboard
+  // user: in view, clear of the sticky bars through the page's scroll
+  // padding. Playwright scrolls a field it fills only just into view, which
+  // can leave it under a bar; axe then checks the page as left (owner,
+  // 2026-12-19). Every rule still applies to everything on screen.
+  await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    if (el && el !== document.body && !el.closest('[role="dialog"]')) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     // Next.js's own dev tools button (development only), not our page.
