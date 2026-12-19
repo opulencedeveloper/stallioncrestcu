@@ -9,6 +9,7 @@ import { applyFilters, clearFilters, downloadCsv, openAccount, openFilters, rows
 import { expectHome, focusStop, memberNav, pathOf, ready, requestsDuring, signOut, submitSignIn, visit, type FocusStop } from "./actions";
 import { addDays, dateOf, expectMoney, holidayMonday, link, openTransfer, openTransfers, stepsOn, transferRow, Wallet, weekdayOf, WORKS } from "./external-actions";
 import { emailsTo } from "./mailbox";
+import { openNewest } from "./notification-actions";
 import {
   addPayee, billerName, businessDayOn, CARD_CLOSED, chooseBiller, datesOn, ELECTRIC, ELECTRIC_TOO, expectSchedule, INSURANCE, jobsAt, lastDayOf, memorialDay, nextBusinessDay, openPayees, openSchedule,
   openSchedules, payeeOption, payeeRow, PHONE_RETURNS, pressAddPayee, RENT, scheduleAction, scheduleRow, setClock, setUpSchedule, upcomingOn, WATER,
@@ -76,12 +77,6 @@ test("phase 4b walkthrough", async ({ browser }, info) => {
     return /••••\d{4}/.exec(await page.getByTestId(`account-${type}`).getByRole("link").innerText())![0];
   };
   const timing = (page: Page) => page.getByTestId("external-timing");
-  const alertsOn = async (page: Page) => {
-    await memberNav(page).getByRole("link", { name: "Security" }).click();
-    await expect(page.getByTestId("alerts-list")).toBeVisible();
-    await settle(page);
-    return page.getByTestId("alert-item");
-  };
   const pendingOn = (page: Page) => page.getByTestId("pending-transfers").getByTestId("transfer-row");
   const sendsDuring = (page: Page, body: () => Promise<void>) => requestsDuring(page, MONEY_POST, body);
   const schedulesDuring = (page: Page, body: () => Promise<void>) => requestsDuring(page, SCHEDULE_POST, body);
@@ -400,10 +395,11 @@ test("phase 4b walkthrough", async ({ browser }, info) => {
       await expectPayment(reference, "Returned", [["pending", m(-18)], ["processing", m(-18)], ["posted", m(-17)], ["returned", m(-14)]]);
       await expect(page.getByTestId("transfer-reason")).toHaveText("It was returned because the biller found no account with that number.");
       await w.design(page, "returned payment");
-      const alerts = await alertsOn(page);
-      await expect(alerts.first()).toContainText("Bill payment was returned");
-      await expect(alerts.first()).toContainText(`Your payment of $45.67 from checking ${numbers.checking} to ${billerName(PHONE_RETURNS)} was returned on ${dateOf(m(-14))}`);
-      await w.design(page, "alert about a returned payment");
+      // Since Phase 5A (D55) money alerts are in the notification center; the Security page lists only security events.
+      const alert = await openNewest(page, "bill_payment_returned");
+      await expect(alert.title).toContainText("Bill payment was returned");
+      await expect(alert.body).toContainText(`Your payment of $45.67 from checking ${numbers.checking} to ${billerName(PHONE_RETURNS)} was returned on ${dateOf(m(-14))}`);
+      await w.design(page, "notification about a returned payment");
       await expect.poll(async () => (await emailsTo(sloane.email)).filter(({ subject }) => /returned/i.test(subject)).length).toBe(1);
       const [message] = (await emailsTo(sloane.email)).filter(({ subject }) => /returned/i.test(subject));
       expect(message.text).toContain(reference);
@@ -428,8 +424,7 @@ test("phase 4b walkthrough", async ({ browser }, info) => {
       await expect(page.getByTestId("transfer-reason")).toContainText("It didn't start because");
       await w.design(page, "failed payment");
       await historyIsRight();
-      const alerts = await alertsOn(page);
-      await expect(alerts.first()).toContainText("Bill payment didn't start");
+      await expect((await openNewest(page, "bill_payment_failed")).title).toContainText("Bill payment didn't start");
       await expect.poll(async () => (await emailsTo(sloane.email)).filter(({ subject }) => /didn.t start/i.test(subject)).length).toBe(1);
     });
   });
@@ -545,10 +540,10 @@ test("phase 4b walkthrough", async ({ browser }, info) => {
       await expect(short.getByTestId("skip-reason")).toHaveText("Skipped: there wasn't enough money available in the account.");
       await w.design(short, "a skipped date");
       await expectMoney(short, walletOf(tatum));
-      const alerts = await alertsOn(short);
-      await expect(alerts.first()).toContainText("A scheduled transfer was skipped");
-      await expect(alerts.first()).toContainText(`wasn't made on ${dateOf(j(19))}: there wasn't enough money available in the account`);
-      await w.design(short, "alert about a skipped date");
+      const alert = await openNewest(short, "schedule_skipped");
+      await expect(alert.title).toContainText("A scheduled transfer was skipped");
+      await expect(alert.body).toContainText(`wasn't made on ${dateOf(j(19))}: there wasn't enough money available in the account`);
+      await w.design(short, "notification about a skipped date");
       await expect.poll(async () => (await emailsTo(tatum.email)).filter(({ subject }) => /skipped/i.test(subject)).length).toBe(1);
       const [message] = (await emailsTo(tatum.email)).filter(({ subject }) => /skipped/i.test(subject));
       expect(message.text.trim().endsWith("Student project. Not a real financial institution.")).toBe(true);

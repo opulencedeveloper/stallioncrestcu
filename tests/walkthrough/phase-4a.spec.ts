@@ -13,6 +13,7 @@ import {
   openTransfers, pressCancel, pressLink, runJobs, runJobsAt, stepsOn, submitExternal, transferRow, Wallet, weekdayOf, WORKS,
 } from "./external-actions";
 import { codeSentTo, emailsTo, expectCodeNowhere, failNextEmail } from "./mailbox";
+import { openNewest, openNotifications } from "./notification-actions";
 import { requestReset, submitReset } from "./security-actions";
 import { settle, Walkthrough } from "./support";
 import { errorAt, expectDone, expectTitle, fillDetails, listen, MONEY_POST, openMoveMoney, pressReview, review, send, SENT, summary, TITLES, transfer, watchHeadings } from "./transfer-actions";
@@ -79,12 +80,6 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
   };
   const sendsDuring = (page: Page, body: () => Promise<void>) => requestsDuring(page, MONEY_POST, body);
   const timing = (page: Page) => page.getByTestId("external-timing");
-  const alertsOn = async (page: Page) => {
-    await memberNav(page).getByRole("link", { name: "Security" }).click();
-    await expect(page.getByTestId("alerts-list")).toBeVisible();
-    await settle(page);
-    return page.getByTestId("alert-item");
-  };
   const pendingOn = (page: Page) => page.getByTestId("pending-transfers").getByTestId("transfer-row");
 
   // ── Codes go by email ────────────────────────────────────────────────
@@ -522,10 +517,11 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
       await openAccount(page, "checking");
       expect((await rowsOn(page)).slice(0, 3)).toEqual(has.rows("checking", 3));
       await w.design(page, "after a return");
-      const alerts = await alertsOn(page);
-      await expect(alerts.first()).toContainText("Transfer to another bank was returned");
-      await expect(alerts.first()).toContainText(reference);
-      await w.design(page, "a returned transfer in the alerts");
+      // Since Phase 5A (D55) money alerts are in the notification center; the Security page lists only security events.
+      const alert = await openNewest(page, "transfer_returned");
+      await expect(alert.title).toContainText("Transfer to another bank was returned");
+      await expect(alert.body).toContainText(reference);
+      await w.design(page, "a returned transfer in the notifications");
       const message = (await emailsTo(quinn.email)).find(({ text }) => text.includes(reference))!;
       expect(message.subject).toContain("returned");
       expect(message.text).toContain("found no account there that takes money");
@@ -573,7 +569,7 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
       expect(rows.slice(0, 3)).toEqual(money.rows("checking", 3));
       // No balance in the history is below zero.
       expect(rows.filter((text) => /[−-]\$/.test(text.split(" | ").pop()!))).toEqual([]);
-      await expect((await alertsOn(page)).first()).toContainText("Transfer from another bank was returned");
+      await expect((await openNewest(page, "transfer_returned")).title).toContainText("Transfer from another bank was returned");
     });
   });
 
@@ -1077,8 +1073,8 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
       await at("transfers");
       await openAccount(page, "savings");
       await at("history with returns");
-      await alertsOn(page);
-      await at("alerts about returns");
+      await openNotifications(page);
+      await at("notifications about returns");
       await page.setViewportSize(viewport);
     });
 
