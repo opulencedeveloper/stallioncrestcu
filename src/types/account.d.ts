@@ -14,6 +14,8 @@ export interface Account {
   // Checking only; null on savings.
   overdraftProtection: boolean | null;
   openedOn: string;
+  // Certificates only (D60): when it matures, or the day it closed.
+  certificate: { maturesOn: string; closedOn: string | null } | null;
 }
 
 // Mirrors IInterestSummaryDto in src/lib/server/interest/interface.ts.
@@ -22,6 +24,8 @@ export interface InterestSummary {
   apyBps: number;
   earnedThisMonthCents: number;
   paidThisYearCents: number;
+  // Certificates: every interest posting since it opened (D60).
+  paidSoFarCents: number;
 }
 
 // GET /accounts/[id]: savings also has its interest (D57).

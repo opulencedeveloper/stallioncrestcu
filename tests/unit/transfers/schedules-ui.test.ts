@@ -32,7 +32,7 @@ import { checkForm, checkPaymentDayLeft, coverFor, EMPTY_FORM, fromAccounts, wit
 const text = (element: ReactElement) => renderToStaticMarkup(element).replace(/<style[^>]*>[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 const account = (type: AccountType, availableCents: number, more: Partial<Account> = {}): Account => ({
   id: type, type, maskedNumber: "••••1234", status: AccountStatus.Open, balanceCents: availableCents, holdsCents: 0, availableCents,
-  interestRateBps: null, overdraftProtection: type === AccountType.Checking ? false : null, openedOn: "2026-01-01", ...more,
+  interestRateBps: null, overdraftProtection: type === AccountType.Checking ? false : null, openedOn: "2026-01-01", certificate: null, ...more,
 });
 const PAYEE: Payee = { id: "p1", billerName: "Velmorra Electric", category: BillerCategory.Electricity, maskedNumber: "••••4410", nickname: "Electric" };
 const never = { type: ScheduleEndType.Never };

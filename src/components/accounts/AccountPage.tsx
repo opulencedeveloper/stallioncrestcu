@@ -1,6 +1,7 @@
 "use client";
 
 import DescriptionRounded from "@mui/icons-material/DescriptionRounded";
+import PhotoCameraRounded from "@mui/icons-material/PhotoCameraRounded";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
@@ -13,6 +14,7 @@ import HoldAmount from "@/components/accounts/HoldAmount";
 import InterestSummary from "@/components/accounts/InterestSummary";
 import OverdraftProtection from "@/components/accounts/OverdraftProtection";
 import Transactions from "@/components/accounts/Transactions";
+import CertificatePanel from "@/components/certificates/CertificatePanel";
 import MemberPage from "@/components/dashboard/MemberPage";
 import NotFoundMessage from "@/components/layout/NotFoundMessage";
 import PendingTransfers from "@/components/transfers/PendingTransfers";
@@ -24,6 +26,7 @@ import { ACCOUNT_API } from "@/constants/account";
 import { ROUTES } from "@/constants/routes";
 import { useAccountData } from "@/hooks/useAccountData";
 import { accountNames, accountsContent as t, statusNames } from "@/resources/accounts";
+import { depositContent } from "@/resources/check-deposits";
 import { AccountDetails, AccountIdProps } from "@/types/account";
 import { formatDate } from "@/utils/date";
 import { AccountStatus, AccountType } from "@/utils/enum";
@@ -32,6 +35,7 @@ import { formatRate } from "@/utils/money";
 export default function AccountPage({ accountId }: AccountIdProps) {
   const { data: account, isMissing, error, load } = useAccountData<AccountDetails>(ACCOUNT_API.DETAIL(accountId));
   if (isMissing) return <NotFoundMessage />;
+  const isCertificate = account?.type === AccountType.Certificate;
 
   return (
     <MemberPage>
@@ -44,7 +48,7 @@ export default function AccountPage({ accountId }: AccountIdProps) {
               {accountNames[account.type]} <span className="tabular">{account.maskedNumber}</span>
             </Typography>
             {account.status !== AccountStatus.Open && <Chip label={statusNames[account.status]} />}
-            <MoveMoneyButton />
+            {!isCertificate && <MoveMoneyButton />}
           </Stack>
         )}
       </Stack>
@@ -55,7 +59,13 @@ export default function AccountPage({ accountId }: AccountIdProps) {
           <Skeleton variant="rounded" height={320} />
         </Stack>
       )}
-      {account && (
+      {account && isCertificate && (
+        <>
+          <CertificatePanel accountId={accountId} onChanged={load} />
+          <Transactions accountId={accountId} />
+        </>
+      )}
+      {account && !isCertificate && (
         <>
           <Card>
             <CardContent sx={{ p: { xs: 2, sm: 3 }, "&:last-child": { pb: { xs: 2, sm: 3 } } }}>
@@ -91,6 +101,11 @@ export default function AccountPage({ accountId }: AccountIdProps) {
             </CardContent>
           </Card>
           {account.interest && <InterestSummary interest={account.interest} />}
+          {account.status === AccountStatus.Open && (
+            <Button href={ROUTES.DEPOSIT_CHECK} variant="outlined" startIcon={<PhotoCameraRounded />} sx={{ alignSelf: "flex-start" }} data-testid="deposit-check-link">
+              {depositContent.title}
+            </Button>
+          )}
           {account.type === AccountType.Checking && <CardSummary accountId={accountId} />}
           {account.overdraftProtection !== null && <OverdraftProtection accountId={accountId} isOn={account.overdraftProtection} />}
           <PendingTransfers accountId={accountId} hasHolds={account.holdsCents > 0} />

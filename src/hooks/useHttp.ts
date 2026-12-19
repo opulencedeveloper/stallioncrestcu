@@ -62,7 +62,8 @@ function send({ url, method, params, body, headers }: HttpRequestConfig) {
     signal: WRITE_METHODS.includes(method) ? undefined : reads.signal,
     headers: {
       ...headers,
-      "Content-Type": "application/json",
+      // A photo goes as its own bytes (check deposits, D63); the rest as JSON.
+      "Content-Type": body instanceof Blob ? body.type || "application/octet-stream" : "application/json",
       ...(WRITE_METHODS.includes(method) && { [CSRF.HEADER]: readCsrfToken() ?? "" }),
     },
   });

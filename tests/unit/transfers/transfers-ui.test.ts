@@ -18,7 +18,7 @@ import { checkForm, checkRecipientLimits, coverFor, EMPTY_FORM, hrefOf, viewOf, 
 
 const account = (type: AccountType, availableCents: number, more: Partial<Account> = {}): Account => ({
   id: type, type, maskedNumber: "••••1234", status: AccountStatus.Open, balanceCents: availableCents, holdsCents: 0, availableCents,
-  interestRateBps: null, overdraftProtection: type === AccountType.Checking ? false : null, openedOn: "2026-01-01", ...more,
+  interestRateBps: null, overdraftProtection: type === AccountType.Checking ? false : null, openedOn: "2026-01-01", certificate: null, ...more,
 });
 const own = (form: object) => checkForm(MoveKind.Internal, { ...EMPTY_FORM, fromId: "a", toId: "b", amount: "5", ...form });
 const member = (form: object) => checkForm(MoveKind.P2p, { ...EMPTY_FORM, fromId: "a", recipient: "x", amount: "5", ...form });
