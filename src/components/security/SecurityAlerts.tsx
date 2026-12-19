@@ -15,8 +15,8 @@ import { useHttp } from "@/hooks/useHttp";
 import { announceUnread } from "@/hooks/useUnreadCount";
 import { securityContent as t } from "@/resources/security";
 import { SecurityAlert, SecurityAlertsProps } from "@/types/security";
+import { formatEventTime } from "@/utils/date";
 
-const timeFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
 
 // MEM-008. Everything else is in the notification center (D55).
 export default function SecurityAlerts({ changes }: SecurityAlertsProps) {
@@ -83,7 +83,7 @@ export default function SecurityAlerts({ changes }: SecurityAlertsProps) {
                 {alert.body}
               </Typography>
               <Typography variant="body2" color="textSecondary">
-                {timeFormat.format(new Date(alert.createdAt))}
+                {formatEventTime(alert.createdAt)}
               </Typography>
             </Box>
           ))}

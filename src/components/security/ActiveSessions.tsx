@@ -14,8 +14,8 @@ import { useHttp } from "@/hooks/useHttp";
 import { useSessionEnd } from "@/hooks/useSessionEnd";
 import { securityContent as t } from "@/resources/security";
 import { ActiveSession } from "@/types/security";
+import { formatEventTime } from "@/utils/date";
 
-const timeFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
 
 export default function ActiveSessions() {
   const leave = useSessionEnd();
@@ -103,7 +103,7 @@ export default function ActiveSessions() {
                   {t.network} {session.ipPrefix}
                 </Typography>
                 <Typography variant="body2" color="textSecondary">
-                  {t.lastUsed} {timeFormat.format(new Date(session.lastUsedAt))}
+                  {t.lastUsed} {formatEventTime(session.lastUsedAt)}
                 </Typography>
               </Box>
               <Button variant="outlined" onClick={() => endOne(session)} disabled={isLoading} aria-label={t.signOutOne(session.isCurrent ? t.thisDevice.toLowerCase() : session.label)}>

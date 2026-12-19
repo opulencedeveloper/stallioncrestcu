@@ -18,7 +18,7 @@ import { useHttp } from "@/hooks/useHttp";
 import { announceUnread } from "@/hooks/useUnreadCount";
 import { notificationLinks, notificationsContent as t } from "@/resources/notifications";
 import { MemberNotification } from "@/types/notification";
-import { formatMoment } from "@/utils/date";
+import { formatEventTime } from "@/utils/date";
 import { notificationHref } from "@/utils/notifications";
 
 // One notification (D55). Opening it marks it read; reading it changes
@@ -59,7 +59,7 @@ export default function NotificationDetailPage({ id }: { id: string }) {
         <Card>
           <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
             <Stack spacing={2}>
-              <Typography color="textSecondary">{formatMoment(notification.createdAt)}</Typography>
+              <Typography color="textSecondary">{formatEventTime(notification.createdAt)}</Typography>
               <Typography data-testid="notification-body" sx={{ overflowWrap: "anywhere" }}>
                 {notification.body}
               </Typography>

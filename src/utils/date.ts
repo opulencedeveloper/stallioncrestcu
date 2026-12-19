@@ -17,3 +17,10 @@ export const formatMonth = (period: string) => month.format(new Date(`${period}-
 // minute, so what it promises is true at the time shown.
 const moment = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" });
 export const formatMoment = (iso: string) => `${moment.format(new Date(Math.ceil(Date.parse(iso) / 60_000) * 60_000))} ET`;
+
+// "2026-12-19T05:40:46.602Z" → "Dec 19, 2026, 12:40 AM ET": when something
+// happened (an alert, a notification, a session's last use), in New York
+// time like every other time in the app, never the browser's own zone. The
+// minute it happened in: unlike formatMoment, which rounds up a time that
+// promises something (owner, Phase 5A review).
+export const formatEventTime = (iso: string) => `${moment.format(new Date(Math.floor(Date.parse(iso) / 60_000) * 60_000))} ET`;

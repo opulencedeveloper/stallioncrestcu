@@ -189,6 +189,7 @@ No trust claims like "Bank-Level Security" (reference login); nothing that impli
 - Small and quiet: `caption` (12 px) text in `onSurfaceVariant` on `surfaceContainer` (6.44:1), about 28 px high, centred, with a thin `outlineVariant` line above it.
 - `position: sticky; bottom: 0`, so it is in view at every scroll position and never lies over the end of the page. On phones with the bottom navigation it sits directly above it (`bottom: var(--bottom-nav-height)`). `z-index: 1600`, above MUI's app bar 1100, drawer 1200, modal 1300, snackbar 1400 and tooltip 1500, so nothing covers it. Drawers leave room for it at the bottom; keyboard focus scrolls clear of it (`scroll-padding-bottom`).
 - In print it is the last line of the document. On a statement it is at the foot of **every** printed page: the transaction table ends each page with an empty row of that height, so nothing prints under it. Navigation, links and buttons carry `data-screen-only` and are left out.
+- **The public footer** (logo, "Sign in", "Open an account", "Built with…") is only on the pages of signed-out visitors: the landing pages and the member and staff sign-in pages render it in their layouts. Signed-in member pages, the staff console, and the not-found and error pages show only the footer line (owner, Phase 5A review, 2026-12-19). The root layout lets the page fill the window, so the line sits at the bottom of a short page either way.
 - No full-screen dialogs: phone flows that need a full screen are routes.
 - The word "demo" appears in no visible text, title, label, message or file name. The walkthrough checks that, and the line, on every page.
 
@@ -200,6 +201,7 @@ No trust claims like "Bank-Level Security" (reference login); nothing that impli
 - Two balances on account screens: **Available** (large) and **Ledger** ("Current balance"), with a hold note when they differ.
 - Never clipped: amounts use `white-space: nowrap`, `tabular-nums`, no `text-overflow: ellipsis`; the label wraps or moves above the amount instead. Large balances step down one type size with `clamp()`; tables put amounts in right-aligned columns with `min-width: max-content`. Tested with $99,999,999.99 at 320 px wide; the walkthrough asserts `scrollWidth ≤ clientWidth` on every amount element (`data-amount`).
 - Interest wording: rates are always labeled **"Interest rate"** (e.g. "Interest rate 2.00%"), never "APR". Savings also shows **"Annual percentage yield (APY)"** (2.02%) (owner, 2026-12-19; until then the rule also said never "APY").
+- **Times** are New York time with "ET", never the browser's own zone. A past event (a notification, a Security alert, a session's last use) shows the minute it happened in (`formatEventTime`: "Dec 19, 2026, 12:40 AM ET"); a time that promises something (a limit's end, a cut-off) rounds up to the next whole minute (`formatMoment`) (owner, Phase 5A review, 2026-12-19).
 - Masking: account "••••1234", card "•••• 4821". Balance hide toggle (reference) kept; hidden state shows "••••••" with an accessible label "Balance hidden".
 
 ## 11. Components and states

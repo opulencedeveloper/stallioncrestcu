@@ -20,7 +20,7 @@ import { useHttp } from "@/hooks/useHttp";
 import { announceUnread } from "@/hooks/useUnreadCount";
 import { notificationsContent as t } from "@/resources/notifications";
 import { MemberNotification, NotificationPage } from "@/types/notification";
-import { formatMoment } from "@/utils/date";
+import { formatEventTime } from "@/utils/date";
 
 // The notification center (D55): newest first, 20 at a time.
 export default function NotificationsPage() {
@@ -110,7 +110,7 @@ export default function NotificationsPage() {
                       <Chip size="small" label={item.isRead ? t.read : t.unread} color={item.isRead ? "default" : "secondary"} variant={item.isRead ? "outlined" : "filled"} />
                     </Stack>
                     <Typography component="span" variant="body2" color="textSecondary" sx={{ display: "block", mt: 0.5 }}>
-                      {formatMoment(item.createdAt)}
+                      {formatEventTime(item.createdAt)}
                     </Typography>
                   </ButtonBase>
                 </Box>
