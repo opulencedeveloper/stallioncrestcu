@@ -17,6 +17,7 @@ import Typography from "@mui/material/Typography";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import DepositStatusChip from "@/components/check-deposits/DepositStatusChip";
 import { STAFF_CHECK_API, staffCheckImageHref } from "@/components/staff/check-deposits/api";
+import { otherDeposits } from "@/components/staff/check-deposits/duplicates";
 import Amount from "@/components/shared/Amount";
 import TransferSummary from "@/components/transfers/TransferSummary";
 import { ROUTES } from "@/constants/routes";
@@ -82,18 +83,34 @@ export default function StaffCheckDepositPage({ depositId }: { depositId: string
   );
 
   // Opening claims it, unless someone else has it or it is decided: then it
-  // is read only.
+  // is read only. It is read first, so a deposit that can't be claimed is
+  // not asked for (no needless 409); if someone claims it in between, the
+  // refusal reads it again.
   useEffect(() => {
+    const claim = () =>
+      ask({
+        requestConfig: { url: STAFF_CHECK_API.CLAIM(depositId), method: "POST" },
+        successRes: (res) => setDeposit((res.data.data as { deposit: StaffCheckDetails }).deposit),
+        errorRes: ({ status }) => {
+          if (status === 404) setIsMissing(true);
+          else read();
+          return false;
+        },
+        noAnswer: () => {
+          read();
+          return false;
+        },
+      });
     ask({
-      requestConfig: { url: STAFF_CHECK_API.CLAIM(depositId), method: "POST" },
-      successRes: (res) => setDeposit((res.data.data as { deposit: StaffCheckDetails }).deposit),
-      errorRes: ({ status }) => {
-        if (status === 404) setIsMissing(true);
-        else read();
-        return false;
+      requestConfig: { url: STAFF_CHECK_API.DETAIL(depositId), method: "GET" },
+      successRes: (res) => {
+        const found = (res.data.data as { deposit: StaffCheckDetails }).deposit;
+        setDeposit(found);
+        if (!DECIDED.includes(found.status) && (!found.claim || found.claim.isMine)) claim();
       },
-      noAnswer: () => {
-        read();
+      errorRes: ({ status }) => {
+        if (status !== 404) return;
+        setIsMissing(true);
         return false;
       },
     });
@@ -197,8 +214,8 @@ export default function StaffCheckDepositPage({ depositId }: { depositId: string
               {deposit.duplicates.length > 0 && (
                 <Alert severity="warning" data-testid="staff-duplicate">
                   {t.duplicateWarning}{" "}
-                  {deposit.duplicates.map((other) => (
-                    <Link key={`${other.id}-${other.side}`} href={ROUTES.STAFF_CHECK_DEPOSIT(other.id)} sx={{ display: "inline-flex", alignItems: "center", minHeight: 48, mr: 2 }}>
+                  {otherDeposits(deposit.duplicates).map((other) => (
+                    <Link key={other.id} href={ROUTES.STAFF_CHECK_DEPOSIT(other.id)} sx={{ display: "inline-flex", alignItems: "center", minHeight: 48, mr: 2 }}>
                       {t.duplicateLink(other.sameMember)}
                     </Link>
                   ))}
