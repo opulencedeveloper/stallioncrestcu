@@ -9,6 +9,7 @@ import Chip from "@mui/material/Chip";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import { useState } from "react";
 import CardSummary from "@/components/accounts/CardSummary";
 import HoldAmount from "@/components/accounts/HoldAmount";
 import InterestSummary from "@/components/accounts/InterestSummary";
@@ -34,6 +35,12 @@ import { formatRate } from "@/utils/money";
 
 export default function AccountPage({ accountId }: AccountIdProps) {
   const { data: account, isMissing, error, load } = useAccountData<AccountDetails>(ACCOUNT_API.DETAIL(accountId));
+  // A certificate's close adds entries: the history is loaded again with it.
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const certificateChanged = () => {
+    load();
+    setHistoryVersion((version) => version + 1);
+  };
   if (isMissing) return <NotFoundMessage />;
   const isCertificate = account?.type === AccountType.Certificate;
 
@@ -61,8 +68,8 @@ export default function AccountPage({ accountId }: AccountIdProps) {
       )}
       {account && isCertificate && (
         <>
-          <CertificatePanel accountId={accountId} onChanged={load} />
-          <Transactions accountId={accountId} />
+          <CertificatePanel accountId={accountId} onChanged={certificateChanged} />
+          <Transactions key={historyVersion} accountId={accountId} />
         </>
       )}
       {account && !isCertificate && (
