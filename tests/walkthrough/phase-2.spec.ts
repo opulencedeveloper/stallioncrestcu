@@ -72,7 +72,8 @@ test("phase 2 walkthrough", async ({ browser }, info) => {
       await expectBalances(page, { checking: "$1,000.00", savings: "$2,000.00" });
       await expect(page.getByTestId("account-savings")).toContainText("Interest rate 2.00%");
       // Only what exists.
-      await expect(memberNav(page).getByRole("link")).toHaveText(["Home", "Accounts", "Move money", "Security"]);
+      // Cards joined the navigation in Phase 5A (D56, design.md §7).
+      await expect(memberNav(page).getByRole("link")).toHaveText(["Home", "Accounts", "Move money", "Cards", "Security"]);
       await expect(page.getByText(/pay a bill|deposit a check|order a card/i)).toHaveCount(0);
       await w.design(page, "new member");
     });
@@ -109,7 +110,9 @@ test("phase 2 walkthrough", async ({ browser }, info) => {
       await expect(page.getByTestId("current")).toHaveText(formatCents(current));
       await expect(page.getByTestId("hold")).toContainText(formatCents(robin.savingsHoldCents));
       await expect(page.getByTestId("hold-note")).toBeVisible();
-      await expect(page.locator("main")).toContainText("Interest rate 2.00%");
+      // Since Phase 5A (D57) the savings page shows the rate in its interest summary.
+      await expect(page.getByText("Interest rate", { exact: true })).toBeVisible();
+      await expect(page.getByTestId("interest-rate")).toHaveText("2.00%");
       await expect(page.locator("main")).not.toContainText(/SC\d{10}/);
       await w.design(page, "with a hold");
       addresses.account = await openAccount(page, "checking");
@@ -624,7 +627,7 @@ test("phase 2 walkthrough", async ({ browser }, info) => {
         expect((await submitSignIn(thief, taylor.email, PASSWORD)).status()).toBe(401);
         await signIn(member, taylor, NEW_PASSWORD);
       },
-      { expect: [RESET_400, { path: "/api/v1/auth/sign-in", status: 401 }, { path: "/api/v1/auth/refresh", status: 401 }, ...["/members/me", "/accounts"].map((path) => ({ path: `/api/v1${path}`, status: 401 }))] },
+      { expect: [RESET_400, { path: "/api/v1/auth/sign-in", status: 401 }, { path: "/api/v1/auth/refresh", status: 401 }, ...["/members/me", "/accounts", "/notifications/unread-count"].map((path) => ({ path: `/api/v1${path}`, status: 401 }))] },
     );
 
     await w.step(
@@ -646,7 +649,7 @@ test("phase 2 walkthrough", async ({ browser }, info) => {
         await visit(member, "/dashboard");
         await expectHome(member, taylor);
       },
-      { expect: [RESET_400, { path: "/api/v1/auth/refresh", status: 401 }, ...["/members/me", "/accounts"].map((path) => ({ path: `/api/v1${path}`, status: 401 }))] },
+      { expect: [RESET_400, { path: "/api/v1/auth/refresh", status: 401 }, ...["/members/me", "/accounts", "/notifications/unread-count"].map((path) => ({ path: `/api/v1${path}`, status: 401 }))] },
     );
   });
 

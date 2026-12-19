@@ -248,12 +248,21 @@ export async function focusStop(page: Page): Promise<FocusStop | null> {
       const r = bar.getBoundingClientRect();
       return style.display !== "none" && style.visibility !== "hidden" && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
     };
+    // A bar covers only where it is drawn over the element: the skip link,
+    // for one, is shown above the top bar on purpose.
+    const drawnOver = (bar: Element, r: DOMRect) => {
+      const y = (Math.max(box.top, r.top) + Math.min(box.bottom, r.bottom)) / 2;
+      return [box.left + 2, box.left + box.width / 2, box.right - 2].some((x) => {
+        const hit = document.elementFromPoint(x, y);
+        return Boolean(hit && bar.contains(hit));
+      });
+    };
     const covered: string[] = [];
     if (!inDialog) {
       for (const bar of document.querySelectorAll(".MuiAppBar-root")) {
         if (bar.contains(el) || !showing(bar) || !["sticky", "fixed"].includes(getComputedStyle(bar).position)) continue;
         const r = bar.getBoundingClientRect();
-        if (r.top <= 1 && box.top < r.bottom - 0.5 && box.bottom > r.top) covered.push("under the top bar");
+        if (r.top <= 1 && box.top < r.bottom - 0.5 && box.bottom > r.top && drawnOver(bar, r)) covered.push("under the top bar");
       }
     }
     const notice = document.querySelector("[data-testid=site-notice]");
@@ -264,7 +273,7 @@ export async function focusStop(page: Page): Promise<FocusStop | null> {
       const r = bar.getBoundingClientRect();
       // A desktop side nav runs from the top of the window: beside the page, not over it.
       if (r.top <= 0) continue;
-      if (box.bottom > r.top + 0.5 && box.top < r.bottom) covered.push(name);
+      if (box.bottom > r.top + 0.5 && box.top < r.bottom && drawnOver(bar, r)) covered.push(name);
     }
     const problems = [!hasRing && "no visible focus ring", !onTop && "hidden or off screen", ...covered].filter(Boolean);
     return {

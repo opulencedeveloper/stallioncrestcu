@@ -72,7 +72,7 @@ const SIGN_IN_FAILURE = "Email or password is incorrect.";
 const VERIFY_FAILURE = "That code is incorrect or has expired. Check it, or request a new code.";
 const PUBLIC_PAGES = ["/", "/sign-in", "/sign-up", "/verify-email"];
 // What a step that removes or revokes the access token sets out to cause.
-const EXPIRED_TOKEN = ["/members/me", "/accounts"].map((path) => ({ path: `/api/v1${path}`, status: 401 }));
+const EXPIRED_TOKEN = ["/members/me", "/accounts", "/notifications/unread-count"].map((path) => ({ path: `/api/v1${path}`, status: 401 }));
 
 test("phase 1A walkthrough", async ({ browser }, info) => {
   const viewport = info.project.use.viewport!;

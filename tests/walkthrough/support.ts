@@ -401,6 +401,56 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
     const el = document.activeElement as HTMLElement | null;
     if (el && el !== document.body && !el.closest('[role="dialog"]')) el.scrollIntoView({ block: "nearest", inline: "nearest" });
   });
+  // Then no target is left half under a sticky bar: the page scrolls by the
+  // smallest amount that leaves every target fully clear of the bars or fully
+  // behind them, as a person would scroll to use it (owner, 2026-12-19). If
+  // no such position is found, the page stays and axe reports what it sees.
+  await page.evaluate(() => {
+    const showing = (bar: Element) => {
+      const style = getComputedStyle(bar);
+      const r = bar.getBoundingClientRect();
+      return style.display !== "none" && style.visibility !== "hidden" && r.height > 0;
+    };
+    const bars = () => {
+      const top = [...document.querySelectorAll(".MuiAppBar-root")].filter((bar) => showing(bar) && ["sticky", "fixed"].includes(getComputedStyle(bar).position) && bar.getBoundingClientRect().top <= 1);
+      const bottom = [document.querySelector("[data-testid=site-notice]"), document.querySelector("[data-member-nav]")].filter((bar): bar is Element => Boolean(bar) && showing(bar!) && bar!.getBoundingClientRect().top > 0);
+      return {
+        all: [...top, ...bottom],
+        topEdge: Math.max(0, ...top.map((bar) => bar.getBoundingClientRect().bottom)),
+        bottomEdge: Math.min(window.innerHeight, ...bottom.map((bar) => bar.getBoundingClientRect().top)),
+      };
+    };
+    const targets = () => {
+      const { all } = bars();
+      return [...document.querySelectorAll<HTMLElement>("a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=link], [tabindex]:not([tabindex='-1'])")]
+        .map((el) => (el.matches("input[type=checkbox], input[type=radio]") ? (el.closest(".MuiButtonBase-root") as HTMLElement | null) ?? el : el))
+        .filter((el) => !el.closest('[role="dialog"]') && !all.some((bar) => bar.contains(el)) && el.getClientRects().length > 0);
+    };
+    // Targets half under a bar at this scroll position, with the two ways out.
+    const straddling = () => {
+      const { topEdge, bottomEdge } = bars();
+      const moves: number[] = [];
+      for (const el of targets()) {
+        const r = el.getBoundingClientRect();
+        if (r.height < 1) continue;
+        if (r.top < topEdge - 0.5 && r.bottom > topEdge + 0.5) moves.push(r.top - topEdge, r.bottom - topEdge);
+        if (r.top < bottomEdge - 0.5 && r.bottom > bottomEdge + 0.5) moves.push(r.bottom - bottomEdge, r.top - bottomEdge);
+      }
+      return moves;
+    };
+    const start = window.scrollY;
+    const first = straddling();
+    if (!first.length) return;
+    const tried = new Set<number>();
+    for (const move of [...first].sort((a, b) => Math.abs(a) - Math.abs(b))) {
+      const y = Math.round(start + move + Math.sign(move));
+      if (tried.has(y)) continue;
+      tried.add(y);
+      window.scrollTo(0, y);
+      if (!straddling().length) return;
+    }
+    window.scrollTo(0, start);
+  });
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     // Next.js's own dev tools button (development only), not our page.

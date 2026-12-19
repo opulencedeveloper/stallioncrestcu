@@ -52,7 +52,7 @@ const ROLE_LABELS = { teller: "Teller", support: "Support", compliance_admin: "C
 const SIGN_IN_401 = { path: "/api/v1/auth/sign-in", status: 401 };
 const MFA_400 = { path: "/api/v1/auth/mfa", status: 400 };
 // A session ended elsewhere: the next requests and the silent refresh fail.
-const SESSION_OVER = ["/members/me", "/accounts", "/mfa", "/sessions", "/notifications", "/auth/refresh"].map((path) => ({ path: `/api/v1${path}`, status: 401 }));
+const SESSION_OVER = ["/members/me", "/accounts", "/mfa", "/sessions", "/notifications", "/notifications/unread-count", "/auth/refresh"].map((path) => ({ path: `/api/v1${path}`, status: 401 }));
 
 test("phase 1B walkthrough", async ({ browser }, info) => {
   const viewport = info.project.use.viewport!;
@@ -614,7 +614,7 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
       await expectStaffHome(staffTab, name, "Teller");
       await visit(memberTab, "/dashboard");
       await expectSignedOut(memberTab);
-    }, { expect: [{ path: "/api/v1/members/me", status: 401 }, { path: "/api/v1/accounts", status: 401 }, { path: "/api/v1/staff/me", status: 401 }] });
+    }, { expect: [{ path: "/api/v1/members/me", status: 401 }, { path: "/api/v1/accounts", status: 401 }, { path: "/api/v1/notifications/unread-count", status: 401 }, { path: "/api/v1/staff/me", status: 401 }] });
   });
 
   w.finish();
