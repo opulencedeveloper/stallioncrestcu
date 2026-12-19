@@ -19,6 +19,7 @@
     "db:walkthrough-history": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/create-walkthrough-history.ts",
     "db:walkthrough-hold": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/walkthrough-hold.ts",
     "db:walkthrough-account-status": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/walkthrough-account-status.ts",
+    "db:walkthrough-member": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/create-walkthrough-member.ts",
     "db:walkthrough-email-fault": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/walkthrough-email-fault.ts",
     "money:snapshot": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/money-snapshot.ts",
     "jobs:run": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/jobs-run.ts",
