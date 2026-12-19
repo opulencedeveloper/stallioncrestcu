@@ -32,11 +32,23 @@ export function moveClock(date: string, time: string) {
   execFileSync("npm", ["run", "--silent", "db:walkthrough-clock", "--", moment(date, time).toISOString()], { env: process.env });
 }
 
-// Everything that is due, as the owner runs it.
+// The jobs that move transfers (Phases 4A and 4B), as the owner runs them.
+// The month jobs of Phase 5A (interest and the fee) are left out here: the
+// money these specs keep by hand has no interest or fee in it. The Phase
+// 5A spec runs everything that is due (runAllJobs).
+const TRANSFER_JOBS = ["schedules", "ach-cutoff", "ach-settlement", "ach-returns", "hold-release"];
 export function runJobs() {
-  const printed = execFileSync("npm", ["run", "--silent", "jobs:run", "--", "due", "--database", "walkthrough"], { env: process.env, encoding: "utf8" });
+  const printed = execFileSync("npm", ["run", "--silent", "jobs:run", "--", ...TRANSFER_JOBS, "--database", "walkthrough"], { env: process.env, encoding: "utf8" });
   expect(printed).toContain("ach-cutoff");
   expect(printed).not.toContain("FAILED");
+}
+
+// Everything that is due, the month jobs too (Phase 5A).
+export function runAllJobs() {
+  const printed = execFileSync("npm", ["run", "--silent", "jobs:run", "--", "due", "--database", "walkthrough"], { env: process.env, encoding: "utf8" });
+  expect(printed).toContain("monthly-fee");
+  expect(printed).not.toContain("FAILED");
+  return printed;
 }
 
 export function runJobsAt(date: string, time: string) {

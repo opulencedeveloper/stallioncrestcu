@@ -8,7 +8,9 @@ import Chip from "@mui/material/Chip";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import CardSummary from "@/components/accounts/CardSummary";
 import HoldAmount from "@/components/accounts/HoldAmount";
+import InterestSummary from "@/components/accounts/InterestSummary";
 import OverdraftProtection from "@/components/accounts/OverdraftProtection";
 import Transactions from "@/components/accounts/Transactions";
 import MemberPage from "@/components/dashboard/MemberPage";
@@ -22,13 +24,13 @@ import { ACCOUNT_API } from "@/constants/account";
 import { ROUTES } from "@/constants/routes";
 import { useAccountData } from "@/hooks/useAccountData";
 import { accountNames, accountsContent as t, statusNames } from "@/resources/accounts";
-import { Account, AccountIdProps } from "@/types/account";
+import { AccountDetails, AccountIdProps } from "@/types/account";
 import { formatDate } from "@/utils/date";
-import { AccountStatus } from "@/utils/enum";
+import { AccountStatus, AccountType } from "@/utils/enum";
 import { formatRate } from "@/utils/money";
 
 export default function AccountPage({ accountId }: AccountIdProps) {
-  const { data: account, isMissing, error, load } = useAccountData<Account>(ACCOUNT_API.DETAIL(accountId));
+  const { data: account, isMissing, error, load } = useAccountData<AccountDetails>(ACCOUNT_API.DETAIL(accountId));
   if (isMissing) return <NotFoundMessage />;
 
   return (
@@ -78,7 +80,7 @@ export default function AccountPage({ accountId }: AccountIdProps) {
                     </div>
                   )}
                   <Typography variant="body2" color="textSecondary">
-                    {account.interestRateBps !== null && `${t.interestRate(formatRate(account.interestRateBps))} · `}
+                    {account.interestRateBps !== null && !account.interest && `${t.interestRate(formatRate(account.interestRateBps))} · `}
                     {t.opened(formatDate(account.openedOn))}
                   </Typography>
                 </Stack>
@@ -88,6 +90,8 @@ export default function AccountPage({ accountId }: AccountIdProps) {
               </Stack>
             </CardContent>
           </Card>
+          {account.interest && <InterestSummary interest={account.interest} />}
+          {account.type === AccountType.Checking && <CardSummary accountId={accountId} />}
           {account.overdraftProtection !== null && <OverdraftProtection accountId={accountId} isOn={account.overdraftProtection} />}
           <PendingTransfers accountId={accountId} hasHolds={account.holdsCents > 0} />
           <Transactions accountId={accountId} />

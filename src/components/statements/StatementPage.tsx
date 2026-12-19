@@ -12,6 +12,7 @@ import NotFoundMessage from "@/components/layout/NotFoundMessage";
 import Amount from "@/components/shared/Amount";
 import BackLink from "@/components/shared/BackLink";
 import LoadError from "@/components/shared/LoadError";
+import StatementNotes from "@/components/statements/StatementNotes";
 import { ACCOUNT_API } from "@/constants/account";
 import { ROUTES } from "@/constants/routes";
 import { useAccountData } from "@/hooks/useAccountData";
@@ -75,6 +76,8 @@ export default function StatementPage({ accountId, period }: StatementPageProps)
               </div>
             ))}
           </Box>
+
+          <StatementNotes statement={statement} />
 
           <Typography variant="h2" sx={{ fontSize: "1.375rem", mb: 1 }}>{t.transactions}</Typography>
           {statement.transactions.length ? (

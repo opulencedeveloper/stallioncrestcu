@@ -1,6 +1,7 @@
 "use client";
 
 import AccountBalanceWalletRounded from "@mui/icons-material/AccountBalanceWalletRounded";
+import CreditCardRounded from "@mui/icons-material/CreditCardRounded";
 import HomeRounded from "@mui/icons-material/HomeRounded";
 import ShieldRounded from "@mui/icons-material/ShieldRounded";
 import SwapHorizRounded from "@mui/icons-material/SwapHorizRounded";
@@ -13,9 +14,11 @@ import Typography from "@mui/material/Typography";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import SignOutButton from "@/components/dashboard/SignOutButton";
+import NotificationBell from "@/components/notifications/NotificationBell";
 import Logo from "@/components/shared/Logo";
 import { ROUTES } from "@/constants/routes";
 import { useMemberProfile } from "@/hooks/useMemberProfile";
+import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { memberNavContent as t } from "@/resources/dashboard";
 import { bottomNavHeightPx, shapeTokens, sideNavWidthPx } from "@/theme/tokens";
 import { maskEmail } from "@/utils/form";
@@ -24,6 +27,7 @@ const ITEMS = [
   { ...t.items.home, Icon: HomeRounded },
   { ...t.items.accounts, Icon: AccountBalanceWalletRounded },
   { ...t.items.moveMoney, Icon: SwapHorizRounded },
+  { ...t.items.cards, Icon: CreditCardRounded },
   { ...t.items.security, Icon: ShieldRounded },
 ];
 
@@ -49,6 +53,7 @@ function HomeLink() {
 export default function MemberNav() {
   const pathname = usePathname();
   const { profile, load } = useMemberProfile();
+  const unread = useUnreadCount();
 
   useEffect(() => {
     load();
@@ -77,7 +82,10 @@ export default function MemberNav() {
       >
         <Toolbar disableGutters sx={{ minHeight: 64, px: { xs: 2, sm: 3 }, justifyContent: "space-between" }}>
           <HomeLink />
-          <SignOutButton />
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <NotificationBell count={unread} />
+            <SignOutButton />
+          </Box>
         </Toolbar>
       </AppBar>
 
@@ -114,6 +122,9 @@ export default function MemberNav() {
                 </Typography>
               </>
             )}
+          </Box>
+          <Box sx={{ mt: 1, display: "flex", "& > *": { flex: 1 } }}>
+            <NotificationBell count={unread} wide />
           </Box>
         </Box>
 

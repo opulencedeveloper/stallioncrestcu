@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { AccountStatus, AccountType, TransactionDirection, TransactionType } from "@/utils/enum";
+import { AccountStatus, AccountType, FeeResult, TransactionDirection, TransactionType } from "@/utils/enum";
 
 // Mirrors IAccountDto in src/lib/server/account/interface.ts.
 export interface Account {
@@ -14,6 +14,34 @@ export interface Account {
   // Checking only; null on savings.
   overdraftProtection: boolean | null;
   openedOn: string;
+}
+
+// Mirrors IInterestSummaryDto in src/lib/server/interest/interface.ts.
+export interface InterestSummary {
+  rateBps: number;
+  apyBps: number;
+  earnedThisMonthCents: number;
+  paidThisYearCents: number;
+}
+
+// GET /accounts/[id]: savings also has its interest (D57).
+export interface AccountDetails extends Account {
+  interest: InterestSummary | null;
+}
+
+// Mirrors IStatementInterestDto.
+export interface StatementInterest {
+  earnedCents: number;
+  paidOn: string | null;
+  isPending: boolean;
+}
+
+// Mirrors IStatementFeeDto in src/lib/server/fee/interface.ts.
+export interface StatementFee {
+  result: FeeResult;
+  feeCents: number;
+  averageCents: number;
+  decidedOn: string;
 }
 
 // Mirrors ITransactionDto in src/lib/server/transaction/interface.ts.
@@ -53,6 +81,8 @@ export interface Statement extends StatementSummary {
   account: Pick<Account, "id" | "type" | "maskedNumber">;
   memberName: string;
   transactions: Transaction[];
+  interest: StatementInterest | null;
+  fee: StatementFee | null;
 }
 
 // A transaction on member home, which shows more than one account.

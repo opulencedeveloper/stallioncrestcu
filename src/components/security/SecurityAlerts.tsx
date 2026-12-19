@@ -12,12 +12,13 @@ import { useCallback, useEffect, useState } from "react";
 import SecuritySection from "@/components/security/SecuritySection";
 import { SECURITY_API } from "@/constants/auth";
 import { useHttp } from "@/hooks/useHttp";
+import { announceUnread } from "@/hooks/useUnreadCount";
 import { securityContent as t } from "@/resources/security";
 import { SecurityAlert, SecurityAlertsProps } from "@/types/security";
 
 const timeFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
 
-// MEM-008. The full notification center is Phase 5.
+// MEM-008. Everything else is in the notification center (D55).
 export default function SecurityAlerts({ changes }: SecurityAlertsProps) {
   const { isLoading, error, sendHttpRequest } = useHttp();
   const [alerts, setAlerts] = useState<SecurityAlert[] | null>(null);
@@ -25,7 +26,9 @@ export default function SecurityAlerts({ changes }: SecurityAlertsProps) {
   const refresh = useCallback(
     () =>
       sendHttpRequest({
-        requestConfig: { url: SECURITY_API.ALERTS, method: "GET" },
+        // Only the sign-in and security ones: the rest are in the
+        // notification center (D55).
+        requestConfig: { url: SECURITY_API.ALERTS, method: "GET", params: { scope: "security" } },
         successRes: (res) => setAlerts((res.data.data as { notifications: SecurityAlert[] }).notifications),
       }),
     [sendHttpRequest],
@@ -39,7 +42,13 @@ export default function SecurityAlerts({ changes }: SecurityAlertsProps) {
 
   // Only what is on the screen: an alert that arrives meanwhile stays new.
   const markRead = () =>
-    sendHttpRequest({ requestConfig: { url: SECURITY_API.ALERTS_READ, method: "POST", body: { ids: unread } }, successRes: () => refresh() });
+    sendHttpRequest({
+      requestConfig: { url: SECURITY_API.ALERTS_READ, method: "POST", body: { ids: unread } },
+      successRes: (res) => {
+        announceUnread((res.data.data as { unreadCount: number }).unreadCount);
+        refresh();
+      },
+    });
 
   return (
     <SecuritySection id="alerts" title={t.alertsTitle} intro={t.alertsIntro}>

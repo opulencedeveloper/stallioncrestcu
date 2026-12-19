@@ -14,7 +14,8 @@ export const dashboardContent = {
   retry: "Try again",
 };
 
-// Only what exists (PROJECT_SPEC.md): no cards, bills or menus yet.
+// Only what exists (PROJECT_SPEC.md). Cards from Phase 5A (owner,
+// 2026-12-19: the fifth item, no overflow menu).
 export const memberNavContent = {
   label: "Main",
   homeLabel: "Stallion Crest home",
@@ -22,6 +23,7 @@ export const memberNavContent = {
     home: { label: "Home", href: ROUTES.DASHBOARD },
     accounts: { label: "Accounts", href: ROUTES.ACCOUNTS },
     moveMoney: { label: "Move money", href: ROUTES.MOVE_MONEY },
+    cards: { label: "Cards", href: ROUTES.CARDS },
     security: { label: "Security", href: ROUTES.SECURITY },
   },
 };

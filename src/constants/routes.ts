@@ -23,6 +23,10 @@ export const ROUTES = {
   RESET_PASSWORD: "/reset-password",
   MFA: "/mfa",
   SECURITY: "/security",
+  NOTIFICATIONS: "/notifications",
+  NOTIFICATION: (id: string) => `/notifications/${encodeURIComponent(id)}`,
+  CARDS: "/cards",
+  CARD_PIN: (id: string) => `/cards/${encodeURIComponent(id)}/pin`,
   // Match config.app.staff. Never linked from a public or member page.
   STAFF_HOME: "/staff",
   STAFF_SIGN_IN: "/staff/sign-in",
