@@ -919,7 +919,15 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
         }
       }
       await expectState(page, reference, "Pending", [["pending", day(24)]]);
-      const answer = await page.request.get(address, { headers: { authorization: `Bearer ${jobsSecret}` } });
+      // The transfer jobs only, by name: without a list the route also runs
+      // the 5A month jobs, which would post interest and fees into money this
+      // spec and 4B keep by hand (owner, 2026-12-19; the API tests cover the
+      // route without a list). A list that isn't right runs nothing.
+      const secret = { authorization: `Bearer ${jobsSecret}` };
+      const wrongList = await page.request.get(`${address}?jobs=schedules,payday`, { headers: secret });
+      expect(wrongList.status()).toBe(400);
+      await expectState(page, reference, "Pending", [["pending", day(24)]]);
+      const answer = await page.request.get(`${address}?jobs=schedules,ach-cutoff,ach-settlement,ach-returns,hold-release`, { headers: secret });
       expect([answer.status(), answer.headers()["cache-control"]]).toEqual([200, expect.stringContaining("no-store")]);
       const { jobs } = ((await answer.json()) as { data: { jobs: Record<string, unknown>[] } }).data;
       expect(jobs.map(({ job }) => job)).toEqual(["schedules", "ach-cutoff", "ach-settlement", "ach-returns", "hold-release"]);

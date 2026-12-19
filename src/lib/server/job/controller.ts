@@ -25,8 +25,26 @@ class JobController {
     return utils.customResponse({ status: 401, message: MessageResponse.Error, description: "This address is for the scheduler only.", data: null });
   }
 
-  public async runDue() {
-    const jobs = await jobService.run(Object.values(JobName), JobTrigger.Route);
+  // Without ?jobs= every job runs, as the host's scheduler calls it. With
+  // it, only those named, still in the order of due: the walkthrough runs the
+  // transfer jobs alone while it keeps money by hand (owner, 2026-12-19).
+  // Anything else is refused before a job starts.
+  public jobsFrom(req: NextRequest): JobName[] | null {
+    const given = req.nextUrl.searchParams.getAll("jobs");
+    if (!given.length) return Object.values(JobName);
+    if (given.length > 1 || given[0].length > 200) return null;
+    const names = given[0].split(",");
+    const known: string[] = Object.values(JobName);
+    if (!names.every((name) => known.includes(name)) || new Set(names).size !== names.length) return null;
+    return Object.values(JobName).filter((job) => names.includes(job));
+  }
+
+  public refuseJobs() {
+    return utils.customResponse({ status: 400, message: MessageResponse.Error, description: `jobs must name each job at most once, from: ${Object.values(JobName).join(", ")}.`, data: null });
+  }
+
+  public async runDue(names: JobName[] = Object.values(JobName)) {
+    const jobs = await jobService.run(names, JobTrigger.Route);
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "The jobs ran.", data: { jobs } });
   }
 }

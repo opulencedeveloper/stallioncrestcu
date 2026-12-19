@@ -192,6 +192,40 @@ describe("/api/internal/jobs/due", () => {
     expect(await runs()).toBe(0);
   });
 
+  // The walkthrough runs only the transfer jobs while its money is kept by
+  // hand (owner, 2026-12-19); the host's cron names none and gets them all.
+  const named = (method: "GET" | "POST", query: string, headers: Record<string, string> = bearer(SECRET)) =>
+    (method === "GET" ? GET : POST)(makeRequest(`${URL_PATH}?${query}`, { method, origin: null, csrf: "missing", headers }), undefined as never);
+
+  it("?jobs= runs only the jobs named, in the order of due, and records only those", async () => {
+    vi.stubEnv("JOBS_SECRET", SECRET);
+    for (const method of ["GET", "POST"] as const) {
+      await JobRun.deleteMany({});
+      const answer = await named(method, "jobs=hold-release,schedules,ach-cutoff");
+      expect(answer.status).toBe(200);
+      const { jobs } = ((await answer.json()) as { data: { jobs: { job: string }[] } }).data;
+      expect(jobs.map(({ job }) => job)).toEqual(["schedules", "ach-cutoff", "hold-release"]);
+      expect((await JobRun.find().lean()).map(({ job }) => job).sort()).toEqual(["ach-cutoff", "hold-release", "schedules"]);
+    }
+  });
+
+  it("?jobs= with an unknown name, a repeat, nothing, or twice: 400, and nothing runs", async () => {
+    vi.stubEnv("JOBS_SECRET", SECRET);
+    for (const query of ["jobs=schedules,payday", "jobs=schedules,schedules", "jobs=", "jobs=,", "jobs=schedules&jobs=ach-cutoff", "jobs=SCHEDULES", `jobs=${"x".repeat(500)}`]) {
+      const answer = await named("GET", query);
+      expect(answer.status, query).toBe(400);
+      expect(JSON.stringify(await answer.json()), query).not.toContain(SECRET);
+    }
+    expect(await runs()).toBe(0);
+  });
+
+  it("?jobs= changes nothing about who gets in", async () => {
+    vi.stubEnv("JOBS_SECRET", SECRET);
+    for (const headers of [{}, bearer(`${SECRET}x`)] as Record<string, string>[]) expect((await named("GET", "jobs=schedules", headers)).status).toBe(401);
+    expect((await named("GET", `jobs=schedules&secret=${SECRET}`, {})).status).toBe(401);
+    expect(await runs()).toBe(0);
+  });
+
   it("429 per address, also for guesses, before the secret is looked at", async () => {
     vi.stubEnv("JOBS_SECRET", SECRET);
     await exhaust(RateLimitBucket.Jobs, "192.0.2.60");
