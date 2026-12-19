@@ -36,3 +36,16 @@ describe("theme", () => {
     expect(theme.typography.button.textTransform).toBe("none");
   });
 });
+
+// The theme defines no "info" colour, so MUI's own light blue (#0288D1,
+// 3.9:1 on white) would show: a Frozen card chip failed axe at 320 px in
+// the 5A walkthrough. Alerts keep severity="info": dark text on a light fill.
+describe("no component colours text or outlines with a colour the theme doesn't define", () => {
+  it("never uses info as a color", async () => {
+    const { readdirSync, readFileSync } = await import("node:fs");
+    const path = await import("node:path");
+    const files = (readdirSync("src", { recursive: true }) as string[]).filter((file) => file.endsWith(".tsx"));
+    const found = files.filter((file) => /color=\{?["']info["']|:\s*["']info["']/.test(readFileSync(path.join("src", file), "utf8")));
+    expect(found).toEqual([]);
+  });
+});
