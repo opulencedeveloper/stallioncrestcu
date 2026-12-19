@@ -50,13 +50,13 @@
   { "id": "MOV-011", "phase": 4, "description": "Scheduled (future-dated) transfers", "passes": true },
   { "id": "MOV-012", "phase": 4, "description": "Recurring transfers", "passes": true },
   { "id": "MOV-013", "phase": 5, "description": "Mobile check deposit: upload images of a downloadable sample check; hold, staff review, release; image type/size limits and metadata stripped", "passes": false },
-  { "id": "MOV-014", "phase": 5, "description": "Interest accrual on savings: daily accrual and monthly posting as a scheduled job", "passes": false },
-  { "id": "MOV-015", "phase": 5, "description": "Simple fees as a scheduled job", "passes": false },
+  { "id": "MOV-014", "phase": 5, "description": "Interest accrual on savings: daily accrual and monthly posting as a scheduled job", "passes": true },
+  { "id": "MOV-015", "phase": 5, "description": "Simple fees as a scheduled job", "passes": true },
 
-  { "id": "CARD-001", "phase": 5, "description": "Virtual debit card per checking account, masked fake number only (never a full or Luhn-valid number)", "passes": false },
-  { "id": "CARD-002", "phase": 5, "description": "Freeze and unfreeze a card", "passes": false },
-  { "id": "CARD-003", "phase": 5, "description": "Change PIN flow", "passes": false },
-  { "id": "CARD-004", "phase": 5, "description": "Report a card lost", "passes": false },
+  { "id": "CARD-001", "phase": 5, "description": "Virtual debit card per checking account, masked fake number only (never a full or Luhn-valid number)", "passes": true },
+  { "id": "CARD-002", "phase": 5, "description": "Freeze and unfreeze a card", "passes": true },
+  { "id": "CARD-003", "phase": 5, "description": "Change PIN flow", "passes": true },
+  { "id": "CARD-004", "phase": 5, "description": "Report a card lost", "passes": true },
 
   { "id": "STAFF-001", "phase": 1, "description": "Staff console separate sign-in with roles teller, support, compliance/admin (MFA required)", "passes": true },
   { "id": "STAFF-002", "phase": 6, "description": "Look up members", "passes": false },
@@ -68,8 +68,8 @@
   { "id": "STAFF-008", "phase": 6, "description": "View the audit log", "passes": false },
   { "id": "STAFF-009", "phase": 6, "description": "No balance editing anywhere in the staff console", "passes": false },
 
-  { "id": "NOTIF-001", "phase": 5, "description": "In-app notification center", "passes": false },
-  { "id": "NOTIF-002", "phase": 5, "description": "Email notifications (logged locally in dev)", "passes": false },
+  { "id": "NOTIF-001", "phase": 5, "description": "In-app notification center", "passes": true },
+  { "id": "NOTIF-002", "phase": 5, "description": "Email notifications (logged locally in dev)", "passes": true },
 
   { "id": "DISP-001", "phase": 6, "description": "Member can dispute a transaction", "passes": false },
   { "id": "DISP-002", "phase": 6, "description": "Staff resolve disputes, with provisional credit posted as a ledger entry", "passes": false },
