@@ -401,10 +401,11 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
     const el = document.activeElement as HTMLElement | null;
     if (el && el !== document.body && !el.closest('[role="dialog"]')) el.scrollIntoView({ block: "nearest", inline: "nearest" });
   });
-  // Then no target is left half under a sticky bar: the page scrolls by the
-  // smallest amount that leaves every target fully clear of the bars or fully
-  // behind them, as a person would scroll to use it (owner, 2026-12-19). If
-  // no such position is found, the page stays and axe reports what it sees.
+  // Then no target is left with only a sliver showing beside a sticky bar:
+  // the page scrolls by the smallest amount that leaves every target on
+  // screen usable (at least 24 px showing) or out of sight, as a person would
+  // scroll to use it (owner, 2026-12-19). If no such position is found, the
+  // page stays and axe reports what it sees.
   await page.evaluate(() => {
     const showing = (bar: Element) => {
       const style = getComputedStyle(bar);
@@ -427,19 +428,22 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
         .filter((el) => !el.closest('[role="dialog"]') && !all.some((bar) => bar.contains(el)) && el.getClientRects().length > 0);
     };
     // Targets half under a bar at this scroll position, with the two ways out.
+    // Targets on screen with only a sliver showing: a part axe counts as
+    // uncovered (between the bars, or beyond the window's edge, which axe
+    // counts too) that is more than nothing but under 24 px, or under the
+    // target's own height when it is smaller (owner, 2026-12-19: each target
+    // usable or out of sight). A row with 30 px showing is fine.
     const straddling = () => {
       const { topEdge, bottomEdge } = bars();
-      const moves: number[] = [];
+      const slivers: Element[] = [];
       for (const el of targets()) {
         const r = el.getBoundingClientRect();
-        if (r.height < 1) continue;
-        if (r.top < topEdge - 0.5 && r.bottom > topEdge + 0.5) moves.push(r.top - topEdge, r.bottom - topEdge);
-        if (r.top < bottomEdge - 0.5 && r.bottom > bottomEdge + 0.5) moves.push(r.bottom - bottomEdge, r.top - bottomEdge);
-        // The window's own edges too: axe counts a part beyond them as uncovered.
-        if (r.top < -0.5 && r.bottom > 0.5) moves.push(r.bottom, r.top - topEdge);
-        if (r.top < window.innerHeight - 0.5 && r.bottom > window.innerHeight + 0.5) moves.push(r.top - window.innerHeight, r.bottom - bottomEdge);
+        if (r.height < 1 || r.bottom <= 0 || r.top >= window.innerHeight) continue;
+        const enough = Math.min(24, r.height) - 0.5;
+        const parts = [Math.min(r.bottom, 0) - r.top, Math.min(r.bottom, bottomEdge) - Math.max(r.top, topEdge), r.bottom - Math.max(r.top, window.innerHeight)];
+        if (parts.some((part) => part > 0.5 && part < enough)) slivers.push(el);
       }
-      return moves;
+      return slivers;
     };
     // The nearest position, up or down, 2 px at a time within one window.
     const start = window.scrollY;
@@ -459,6 +463,16 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
     // Next.js's own dev tools button (development only), not our page.
     .exclude("nextjs-portal")
     .analyze();
+  // While working on a finding: axe's own words, in the terminal only, never
+  // in a results file (they can hold what the page shows).
+  if (process.env.WALKTHROUGH_AXE_DETAIL === "1") {
+    for (const v of axe.violations) {
+      for (const n of v.nodes) {
+        const related = [...n.any, ...n.all, ...n.none].flatMap((check) => check.relatedNodes?.map((node) => node.html.slice(0, 160)) ?? []);
+        console.log(`  axe ${v.id} @ ${state}: ${n.html.slice(0, 200)}\n    ${(n.failureSummary ?? "").replace(/\s+/g, " ")}\n    related: ${related.join(" || ")}\n    scrollY ${await page.evaluate(() => window.scrollY)}`);
+      }
+    }
+  }
   const layout = await page.evaluate((min) => {
     const visible = (el: Element) => {
       const style = getComputedStyle(el);
