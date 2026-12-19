@@ -38,10 +38,11 @@ export default function CardsPage() {
   });
   const [isReporting, setIsReporting] = useState(false);
   const shown = useRef<HTMLDivElement>(null);
+  // The notice comes with the card as it now is: "Your new card is ready"
+  // never shows next to the lost card's number (5B final set, 5A step).
   const onDone = (_: CardChange | null, text: string, isError: boolean) => {
     setIsReporting(false);
-    setNotice({ text, isError });
-    load();
+    void load().finally(() => setNotice({ text, isError }));
   };
   const toggle = useCardAction(onDone);
   const report = useCardAction(onDone);
