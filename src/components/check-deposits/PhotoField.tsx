@@ -10,7 +10,8 @@ import { depositContent as t } from "@/resources/check-deposits";
 import { CheckImageSide } from "@/utils/enum";
 
 const COARSE = "(pointer: coarse)";
-const VISUALLY_HIDDEN = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", clipPath: "inset(50%)", whiteSpace: "nowrap", bottom: 0, left: 0 } as const;
+// Strings: in sx a number 1 means 100%.
+const VISUALLY_HIDDEN = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", clipPath: "inset(50%)", whiteSpace: "nowrap", bottom: 0, left: 0 } as const;
 const subscribe = (onChange: () => void) => {
   const query = window.matchMedia(COARSE);
   query.addEventListener("change", onChange);
@@ -42,7 +43,9 @@ export default function PhotoField({ side, preview, hasImage, error, isUploading
       <Button
         component="label"
         // The input inside takes the focus: one stop, read with its name.
+        // The label is only what is pressed, not a second control.
         tabIndex={-1}
+        role={undefined}
         variant={hasImage ? "text" : "outlined"}
         startIcon={isPhone ? <PhotoCameraRounded /> : <UploadFileRounded />}
         disabled={isDisabled}
