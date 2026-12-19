@@ -14,9 +14,9 @@ export const notificationsContent = {
   unread: "Unread",
   read: "Read",
   all: "All notifications",
-  // The bell's name says the count, for screen readers too.
-  bell: (count: number) => (count === 0 ? "Notifications, none unread" : `Notifications, ${count} unread`),
-  bellShort: "Notifications",
+  // The bell's name says the count in words (D55, design.md §7). The
+  // desktop bell shows the same words, so its name is what it shows.
+  bell: (count: number) => (count === 0 ? "No unread notifications" : `${count} unread notification${count === 1 ? "" : "s"}`),
 };
 
 // The one link of a notification to what it is about (D55).

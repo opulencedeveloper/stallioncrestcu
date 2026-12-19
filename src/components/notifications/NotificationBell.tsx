@@ -9,8 +9,9 @@ import { ROUTES } from "@/constants/routes";
 import { notificationsContent as t } from "@/resources/notifications";
 
 // The bell (D55): the unread count in a badge, and the same count in its
-// name. In the top bar it is an icon button; in the desktop sidebar a
-// button with its word (owner, 2026-12-19).
+// name, "3 unread notifications". In the top bar it is an icon button with
+// that name; in the desktop sidebar a button that shows those words, so
+// its name is exactly what it shows (WCAG 2.5.3) (owner, 2026-12-19).
 export default function NotificationBell({ count, wide = false }: { count: number | null; wide?: boolean }) {
   const pathname = usePathname();
   const isCurrent = pathname === ROUTES.NOTIFICATIONS || pathname.startsWith(`${ROUTES.NOTIFICATIONS}/`);
@@ -24,7 +25,6 @@ export default function NotificationBell({ count, wide = false }: { count: numbe
     return (
       <Button
         href={ROUTES.NOTIFICATIONS}
-        aria-label={label}
         aria-current={isCurrent ? "page" : undefined}
         data-testid="notification-bell"
         data-count={count ?? ""}
@@ -33,7 +33,7 @@ export default function NotificationBell({ count, wide = false }: { count: numbe
         startIcon={icon}
         sx={{ justifyContent: "flex-start", minHeight: 48, px: 2, gap: 0.5 }}
       >
-        {t.bellShort}
+        {label}
       </Button>
     );
   }
