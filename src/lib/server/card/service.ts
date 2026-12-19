@@ -35,7 +35,7 @@ class CardService {
   // second current card, aborts the transaction, which runs again.
   public async issue(memberId: string, accountId: Types.ObjectId | string, session: ClientSession, replaces?: StoredCard): Promise<StoredCard> {
     const member = await Member.findById(memberId, { firstName: 1, lastName: 1 }, { session }).lean();
-    const name = member ? `${member.firstName} ${member.lastName}`.trim().toUpperCase().slice(0, config.cards.maxNameLength) : "CARDHOLDER";
+    const name = (member && cardRules.nameOnCard(member.firstName, member.lastName, config.cards.maxNameLength)) || "CARDHOLDER";
     const today = calendarDate.of(clock.now());
     const [year, month] = today.split("-").map(Number);
     const [created] = await onDuplicateRetry("A card with this last 4 or for this account was made first", () =>
