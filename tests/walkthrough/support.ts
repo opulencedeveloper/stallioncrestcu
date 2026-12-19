@@ -435,19 +435,22 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
         if (r.height < 1) continue;
         if (r.top < topEdge - 0.5 && r.bottom > topEdge + 0.5) moves.push(r.top - topEdge, r.bottom - topEdge);
         if (r.top < bottomEdge - 0.5 && r.bottom > bottomEdge + 0.5) moves.push(r.bottom - bottomEdge, r.top - bottomEdge);
+        // The window's own edges too: axe counts a part beyond them as uncovered.
+        if (r.top < -0.5 && r.bottom > 0.5) moves.push(r.bottom, r.top - topEdge);
+        if (r.top < window.innerHeight - 0.5 && r.bottom > window.innerHeight + 0.5) moves.push(r.top - window.innerHeight, r.bottom - bottomEdge);
       }
       return moves;
     };
+    // The nearest position, up or down, 2 px at a time within one window.
     const start = window.scrollY;
-    const first = straddling();
-    if (!first.length) return;
-    const tried = new Set<number>();
-    for (const move of [...first].sort((a, b) => Math.abs(a) - Math.abs(b))) {
-      const y = Math.round(start + move + Math.sign(move));
-      if (tried.has(y)) continue;
-      tried.add(y);
-      window.scrollTo(0, y);
-      if (!straddling().length) return;
+    if (!straddling().length) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    for (let d = 2; d <= window.innerHeight; d += 2) {
+      for (const y of [start - d, start + d]) {
+        if (y < 0 || y > max) continue;
+        window.scrollTo(0, y);
+        if (!straddling().length) return;
+      }
     }
     window.scrollTo(0, start);
   });
