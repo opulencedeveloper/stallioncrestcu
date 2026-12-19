@@ -2,7 +2,6 @@
 
 import LogoutRounded from "@mui/icons-material/LogoutRounded";
 import AppBar from "@mui/material/AppBar";
-import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
@@ -11,6 +10,7 @@ import Link from "@mui/material/Link";
 import Toolbar from "@mui/material/Toolbar";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import CheckDepositsNavItem from "@/components/staff/CheckDepositsNavItem";
 import { STAFF_CHECK_API } from "@/components/staff/check-deposits/api";
 import Logo from "@/components/shared/Logo";
 import { STAFF_API } from "@/constants/auth";
@@ -52,7 +52,7 @@ export default function StaffAppBar() {
       sx={{ top: 0, bgcolor: "background.paper", borderBottom: 1, borderColor: "outlineVariant" }}
     >
       <Container maxWidth="lg">
-        <Toolbar disableGutters sx={{ minHeight: 64, gap: { xs: 1, sm: 2 } }}>
+        <Toolbar disableGutters sx={{ minHeight: 64, gap: { xs: 1, sm: 2 }, flexWrap: { xs: "wrap", md: "nowrap" }, py: { xs: 1, md: 0 } }}>
           <Link
             underline="none"
             href={ROUTES.STAFF_HOME}
@@ -62,23 +62,12 @@ export default function StaffAppBar() {
             <Logo size="small" />
           </Link>
           <Chip label={t.chip} color="primary" size="small" data-testid="staff-chip" />
-          <Box component="nav" aria-label={t.navLabel} sx={{ display: "flex", gap: { xs: 0, sm: 1 }, minWidth: 0 }}>
+          {/* On phones and tablets the destinations take a row of their own, below the logo and Sign out. */}
+          <Box component="nav" aria-label={t.navLabel} sx={{ display: "flex", flexWrap: "wrap", gap: { xs: 0, sm: 1 }, minWidth: 0, order: { xs: 3, md: 0 }, width: { xs: "100%", md: "auto" } }}>
             <Button href={ROUTES.STAFF_HOME} aria-current={pathname === ROUTES.STAFF_HOME ? "page" : undefined} sx={{ px: { xs: 1, sm: 2 }, fontWeight: pathname === ROUTES.STAFF_HOME ? 700 : 500 }}>
               {d.home}
             </Button>
-            {waiting !== null && (
-              <Button
-                href={ROUTES.STAFF_CHECK_DEPOSITS}
-                aria-current={pathname.startsWith(ROUTES.STAFF_CHECK_DEPOSITS) ? "page" : undefined}
-                aria-label={d.navWaiting(waiting)}
-                data-testid="staff-nav-deposits"
-                sx={{ px: { xs: 1, sm: 2 }, fontWeight: pathname.startsWith(ROUTES.STAFF_CHECK_DEPOSITS) ? 700 : 500 }}
-              >
-                <Badge badgeContent={waiting} color="error" max={99} sx={{ "& .MuiBadge-badge": { right: -10 } }}>
-                  <span>{d.nav}</span>
-                </Badge>
-              </Button>
-            )}
+            {waiting !== null && <CheckDepositsNavItem waiting={waiting} isCurrent={pathname.startsWith(ROUTES.STAFF_CHECK_DEPOSITS)} />}
           </Box>
           <Button variant="outlined" startIcon={<LogoutRounded />} onClick={signOut} disabled={isLoading} sx={{ ml: "auto", px: { xs: 1.5, sm: 3 } }}>
             {isLoading ? t.signingOut : t.signOut}
