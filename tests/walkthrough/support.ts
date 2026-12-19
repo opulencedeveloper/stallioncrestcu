@@ -406,7 +406,7 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
   // screen usable (at least 24 px showing) or out of sight, as a person would
   // scroll to use it (owner, 2026-12-19). If no such position is found, the
   // page stays and axe reports what it sees.
-  await page.evaluate(() => {
+  const scrolled = await page.evaluate(() => {
     const showing = (bar: Element) => {
       const style = getComputedStyle(bar);
       const r = bar.getBoundingClientRect();
@@ -434,30 +434,52 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
     // target's own height when it is smaller (owner, 2026-12-19: each target
     // usable or out of sight). A row with 30 px showing is fine.
     const straddling = () => {
-      const { topEdge, bottomEdge } = bars();
+      const { topEdge, bottomEdge, all } = bars();
+      const barTargets = all.flatMap((bar) => [...bar.querySelectorAll("a[href], button, [role=button], [tabindex]:not([tabindex='-1'])")]);
       const slivers: Element[] = [];
       for (const el of targets()) {
         const r = el.getBoundingClientRect();
         if (r.height < 1 || r.bottom <= 0 || r.top >= window.innerHeight) continue;
         const enough = Math.min(24, r.height) - 0.5;
         const parts = [Math.min(r.bottom, 0) - r.top, Math.min(r.bottom, bottomEdge) - Math.max(r.top, topEdge), r.bottom - Math.max(r.top, window.innerHeight)];
-        if (parts.some((part) => part > 0.5 && part < enough)) slivers.push(el);
+        if (parts.some((part) => part > 0.5 && part < enough)) {
+          slivers.push(el);
+          continue;
+        }
+        // As axe measures it: only the bars' own links and buttons cover a
+        // target, not their background, so a target behind a bar is "partly
+        // covered" by them. The largest strip they leave must reach 24 px.
+        const covers = barTargets.map((bar) => bar.getBoundingClientRect()).filter((b) => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top);
+        if (!covers.length) continue;
+        const cuts = [r.top, r.bottom, ...covers.flatMap((b) => [Math.max(r.top, b.top), Math.min(r.bottom, b.bottom)])].sort((a, b) => a - b);
+        let free = 0;
+        for (let i = 0; i < cuts.length - 1; i++) {
+          const mid = (cuts[i] + cuts[i + 1]) / 2;
+          if (!covers.some((b) => b.top <= mid && b.bottom >= mid)) free = Math.max(free, cuts[i + 1] - cuts[i]);
+        }
+        if (free < enough) slivers.push(el);
       }
       return slivers;
     };
     // The nearest position, up or down, 2 px at a time within one window.
     const start = window.scrollY;
-    if (!straddling().length) return;
+    const name = (el: Element) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} "${(el.textContent ?? "").trim().slice(0, 20)}"`;
+    const first = straddling();
+    const { topEdge, bottomEdge } = bars();
+    const seen = `at ${start}, bars ${Math.round(topEdge)}/${Math.round(bottomEdge)}, slivers: ${first.map(name).join(", ") || "none"}`;
+    if (!first.length) return seen;
     const max = document.documentElement.scrollHeight - window.innerHeight;
     for (let d = 2; d <= window.innerHeight; d += 2) {
       for (const y of [start - d, start + d]) {
         if (y < 0 || y > max) continue;
         window.scrollTo(0, y);
-        if (!straddling().length) return;
+        if (!straddling().length) return `${seen}; clear at ${window.scrollY}`;
       }
     }
     window.scrollTo(0, start);
+    return `${seen}; no position found`;
   });
+  if (process.env.WALKTHROUGH_AXE_DETAIL === "1") console.log(`  scroll @ ${state}: ${scrolled}`);
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     // Next.js's own dev tools button (development only), not our page.
