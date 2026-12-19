@@ -132,13 +132,15 @@ export const theme = createTheme({
       },
     },
     MuiTextField: { defaultProps: { variant: "outlined", fullWidth: true } },
+    // A two-line text box would be 46 px: every one is a 48 px target.
+    MuiInputBase: { styleOverrides: { multiline: { "& textarea": { minHeight: minTargetPx } } } },
     MuiOutlinedInput: {
       styleOverrides: {
         root: { minHeight: 56, "& .MuiOutlinedInput-notchedOutline": { borderColor: c.outline } },
         input: { fontSize: "1rem" },
       },
     },
-    MuiCheckbox: { styleOverrides: { root: { padding: 12 } } },
+    MuiCheckbox: { styleOverrides: { root: { padding: 12, "&.Mui-focusVisible": { outline: `3px solid ${c.secondary}`, outlineOffset: -3 } } } },
     MuiRadio: { styleOverrides: { root: { padding: 12, "&.Mui-focusVisible": { outline: `3px solid ${c.secondary}`, outlineOffset: -3 } } } },
     // The knob's round target is 48 px (MUI's is 38).
     MuiSwitch: {

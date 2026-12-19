@@ -35,6 +35,22 @@ describe("theme", () => {
     expect(button.minHeight).toBe(minTargetPx);
     expect(theme.typography.button.textTransform).toBe("none");
   });
+
+  // The 5B keyboard walkthrough: the certificate terms box showed no focus.
+  // A checkbox shows a ring when focused from the keyboard, as a radio.
+  it("shows a focus ring on checkboxes and radios", () => {
+    for (const name of ["MuiCheckbox", "MuiRadio"] as const) {
+      const root = theme.components?.[name]?.styleOverrides?.root as Record<string, Record<string, unknown>>;
+      expect(String(root["&.Mui-focusVisible"]?.outline), name).toMatch(/^3px solid /);
+    }
+  });
+
+  // A two-line text box is 46 px tall: the 5B walkthrough found the staff
+  // note at 320 px. Every multiline field is a 48 px target at least.
+  it("makes every multiline text box at least 48 px tall", () => {
+    const multiline = theme.components?.MuiInputBase?.styleOverrides?.multiline as Record<string, Record<string, unknown>> | undefined;
+    expect(multiline?.["& textarea"]?.minHeight).toBe(minTargetPx);
+  });
 });
 
 // The theme defines no "info" colour, so MUI's own light blue (#0288D1,
