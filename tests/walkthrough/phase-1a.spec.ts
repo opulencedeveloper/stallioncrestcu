@@ -50,7 +50,7 @@ const S = {
   wrongCode: "Verify: a wrong code shows the generic message",
   resend: "Verify: resend is disabled with a countdown, then sends a new code by email",
   verify: "Verify with the new code and land on member home (greeting, Member number, checking $1,000.00 and savings $2,000.00)",
-  signedInPages: "Signed in: the sign-in and sign-up pages redirect to member home",
+  signedInPages: "Signed in: only the footer line, no public footer; the sign-in and sign-up pages redirect to member home",
   signOut: "Sign out",
   redirectTo: "Signed-out member home goes to sign-in with redirectTo, and signing in returns to the original page",
   openRedirect: "A redirectTo of //evil.example or https://evil.example lands on member home",
@@ -330,14 +330,12 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
     });
 
     await w.step(S.signedInPages, async () => {
-      // From the footer first, as this tab came here from a signed-out page:
-      // links fetched ahead back then must not bring the old answer.
-      for (const path of ["/sign-in", "/sign-up"]) {
-        await page.locator(`footer a[href="${path}"]`).click();
-        await page.waitForTimeout(1000);
-        await settle(page);
-        await expectHome(page, avery);
-      }
+      // Owner, Phase 5A review: signed-in pages show only the footer line, so
+      // there is no public footer, and no link to sign in or open an account,
+      // to follow from here (until then this step followed the footer's).
+      await expect(page.locator("footer")).toHaveCount(0);
+      await expect(page.locator('a[href="/sign-in"], a[href="/sign-up"]')).toHaveCount(0);
+      await expect(page.getByText("Student project. Not a real financial institution.", { exact: true })).toBeVisible();
       for (const path of ["/sign-in", "/sign-up"]) {
         await visit(page, path);
         await expectHome(page, avery);

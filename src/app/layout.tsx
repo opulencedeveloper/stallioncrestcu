@@ -2,7 +2,6 @@ import Box from "@mui/material/Box";
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { headers } from "next/headers";
-import SiteFooter from "@/components/layout/SiteFooter";
 import SiteNotice from "@/components/layout/SiteNotice";
 import ClientProvider from "@/components/shared/ClientProvider";
 import SkipLink from "@/components/shared/SkipLink";
@@ -43,8 +42,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <ClientProvider>
             <SkipLink />
             <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100dvh", pl: `var(${sideNavWidthVar})`, "@media print": { minHeight: 0 } }}>
-              {children}
-              <SiteFooter />
+              {/* The page fills the window, so the footer line sits at the
+                  bottom of a short page too. The public footer, with "Sign in"
+                  and "Open an account", is only on the pages of signed-out
+                  visitors (their layouts render it; owner, Phase 5A review). */}
+              <Box sx={{ flex: "1 0 auto", display: "flex", flexDirection: "column" }}>
+                {children}
+              </Box>
               <SiteNotice />
             </Box>
           </ClientProvider>

@@ -6,8 +6,11 @@ import Typography from "@mui/material/Typography";
 import Logo from "@/components/shared/Logo";
 import { footerContent } from "@/resources/layout";
 
-// Links at the end of every page (root layout). The safeguard line below it
-// is SiteNotice.
+// Links at the end of the pages of signed-out visitors: the landing pages
+// and the member and staff sign-in pages render it in their layouts.
+// Signed-in, not-found and error pages show only the safeguard line,
+// SiteNotice, which the root layout renders after every page (owner, Phase
+// 5A review).
 export default function SiteFooter() {
   return (
     <Box

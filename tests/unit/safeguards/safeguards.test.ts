@@ -80,7 +80,9 @@ describe("SAFE-001/002: the footer line", () => {
     expect(top).toContain(siteNotice);
   });
   it("is in the root layout, last, and on the page that replaces a failed root layout", () => {
-    expect(fs.readFileSync(path.resolve("src/app/layout.tsx"), "utf8")).toMatch(/<SiteFooter \/>\s*<SiteNotice \/>\s*<\/Box>/);
+    // Last in the root layout, after the page (and after the public footer,
+    // which only the pages of signed-out visitors render; owner, Phase 5A review).
+    expect(fs.readFileSync(path.resolve("src/app/layout.tsx"), "utf8")).toMatch(/\{children\}\s*<\/Box>\s*<SiteNotice \/>\s*<\/Box>/);
     const html = renderToStaticMarkup(createElement(GlobalError, { error: new Error("secret detail"), retry: () => undefined }));
     expect(html).toContain(`${siteNotice}</p></body>`);
     expect(html).toContain('content="noindex, nofollow"');
