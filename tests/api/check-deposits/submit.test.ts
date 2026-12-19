@@ -131,6 +131,18 @@ describe("submitting a mobile check deposit (MOV-013, D63)", () => {
 });
 
 describe("the sample check (D63)", () => {
+  // Each file of each deposit is compared with every other (the duplicate
+  // warning, D63): a back that was the same picture for all of a member's
+  // checks made every second deposit a "Possible duplicate" (5B walkthrough).
+  it("each download is a different picture, the back too", async () => {
+    const payer = await createPayer("Avery", "Sample");
+    for (const side of ["front", "back"]) {
+      const [one, two] = [await sample(payer, `?side=${side}&amountCents=120000`), await sample(payer, `?side=${side}&amountCents=120000`)];
+      expect([one.status, two.status]).toEqual([200, 200]);
+      expect(Buffer.compare(one.bytes, two.bytes), side).not.toBe(0);
+    }
+  });
+
   it("a PNG drawn for the member: front and back, $0.01 to $5,000.00, a download, never cached", async () => {
     const payer = await createPayer("Avery", "Sample");
     for (const side of ["front", "back"]) {

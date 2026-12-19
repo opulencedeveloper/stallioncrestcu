@@ -99,7 +99,11 @@ class SampleCheck {
 </svg>`;
   }
 
+  // Its own random number, as the front's check number: every file is
+  // compared with every other for the duplicate warning, and a back that
+  // was the same for all of a member's checks would match each time.
   private back({ name }: ISampleCheck): string {
+    const number = String(crypto.randomInt(10_000_000, 99_999_999));
     return `<svg xmlns="${SVG_NAMESPACE}" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
   <rect width="${WIDTH}" height="${HEIGHT}" fill="#f6f8f7"/>
   <rect x="12" y="12" width="${WIDTH - 24}" height="${HEIGHT - 24}" fill="none" stroke="#2f5d50" stroke-width="3"/>
@@ -112,6 +116,7 @@ class SampleCheck {
     <line x1="48" y1="228" x2="520" y2="228" stroke="#1b2b26"/>
     <text x="48" y="270" font-size="16">DO NOT WRITE, STAMP OR SIGN BELOW THIS LINE</text>
     <line x1="48" y1="280" x2="520" y2="280" stroke="#1b2b26" stroke-width="2"/>
+    <text x="48" y="516" font-size="14">Sample back no. ${number}</text>
     <text x="${WIDTH - 48}" y="516" font-size="14" text-anchor="end">${FOOTER}</text>
   </g>
   ${this.watermark()}
