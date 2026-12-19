@@ -1,6 +1,15 @@
+import { randomUUID } from "node:crypto";
+import mongoose from "mongoose";
 import { describe, expect, it } from "vitest";
 import Account from "@/lib/server/account/entity";
-import { GlCode } from "@/lib/server/account/enum";
+import { AccountStatus, CertificateAction, GlCode } from "@/lib/server/account/enum";
+import { certificateService } from "@/lib/server/certificate/service";
+import { CheckDeposit, CheckImage } from "@/lib/server/check-deposit/entity";
+import { CheckDepositStatus, CheckImageSide, CheckRejectReason } from "@/lib/server/check-deposit/enum";
+import { checkDepositService } from "@/lib/server/check-deposit/service";
+import { StaffRole } from "@/lib/server/staff/enum";
+import { TransferRefusal } from "@/lib/server/transfer/enum";
+import { businessCalendar } from "@/lib/server/utils/business-calendar";
 import Card from "@/lib/server/card/entity";
 import { CardStatus } from "@/lib/server/card/enum";
 import { cardService } from "@/lib/server/card/service";
@@ -8,14 +17,18 @@ import config from "@/lib/server/config";
 import FeeDecision from "@/lib/server/fee/entity";
 import { FeeResult } from "@/lib/server/fee/enum";
 import { InterestAccrual, InterestPosting } from "@/lib/server/interest/entity";
+import { InterestPostingKind } from "@/lib/server/interest/enum";
 import { JobLock } from "@/lib/server/job/entity";
 import { JobName } from "@/lib/server/job/enum";
 import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import Notification from "@/lib/server/notification/entity";
 import { NotificationKind } from "@/lib/server/notification/enum";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
-import { goTo, runJobs } from "../../support/external";
+import { photo } from "../../support/checks";
+import { glBalance, goTo, runJobs } from "../../support/external";
 import { account, openAccounts, recordTransfer } from "../../support/ledger";
+import { createStaff } from "../../support/security";
+import { createPayer, type Payer } from "../../support/transfers";
 
 // mulberry32: the same numbers every run.
 function random(seed: number) {
@@ -191,4 +204,518 @@ describe("14 months of random transfers, card changes and month jobs (fixed seed
     expect(tally.cardChanges).toBeGreaterThan(3);
     expect(tally.transfers).toBeGreaterThan(100);
   }, 600_000);
+});
+
+// ----- Phase 5B: certificates and check deposits added (D60 to D66) -----
+
+type Side = "checking" | "savings";
+
+interface HandAccount {
+  id: string;
+  publicId: string;
+  kind: Side | "certificate";
+  openedOn: string;
+  // End-of-day balances kept by hand, by date.
+  days: Map<string, number>;
+  now: number;
+  holds: number;
+  accrued: Map<string, number>;
+  accruedDays: number;
+  carry: number;
+  postedThrough: string | null;
+  accruedThrough: string | null;
+}
+
+interface HandTerm {
+  term: number;
+  startedOn: string;
+  maturesOn: string;
+  rateBps: number;
+  startingCents: number;
+}
+
+interface HandCertificate extends HandAccount {
+  terms: HandTerm[];
+  graceEndsOn: string | null;
+  choice: { action: CertificateAction; to: HandAccount | null };
+  open: boolean;
+  noticedTerm: number;
+}
+
+interface Holder {
+  payer: Payer;
+  checking: HandAccount;
+  savings: HandAccount;
+  certificates: HandCertificate[];
+  decidedThrough: string | null;
+  // Deposits counted per New York day of the submit.
+  usage: Map<string, number>;
+  // Never moves money: only the jobs touch it (the fee).
+  quiet: boolean;
+}
+
+interface HandDeposit {
+  id: string;
+  owner: Holder;
+  to: HandAccount;
+  amountCents: number;
+  submittedOn: string;
+  status: "submitted" | "approved" | "rejected";
+  secondReleaseOn: string | null;
+  collected: boolean;
+}
+
+interface HandHold {
+  on: HandAccount;
+  amountCents: number;
+  releaseOn: string;
+  released: boolean;
+}
+
+const SAVINGS_BPS = 200;
+const CERTIFICATE_BPS = 350;
+const ANSWER = (data: object) => ({ status: 201, body: { data } });
+
+const handAccount = (id: string, publicId: string, kind: HandAccount["kind"], openedOn: string, cents: number): HandAccount => ({
+  id,
+  publicId,
+  kind,
+  openedOn,
+  days: new Map([[openedOn, cents]]),
+  now: cents,
+  holds: 0,
+  accrued: new Map(),
+  accruedDays: 0,
+  carry: 0,
+  postedThrough: null,
+  accruedThrough: null,
+});
+const add = (a: HandAccount, day: string, cents: number) => {
+  a.now += cents;
+  a.days.set(day, a.now);
+};
+const endOfDay = (a: HandAccount, date: string) => {
+  for (let d = date; d >= a.openedOn; d = calendarDate.addDays(d, -1)) if (a.days.has(d)) return a.days.get(d)!;
+  return 0;
+};
+const availableOf = (a: HandAccount) => a.now - a.holds;
+const termOn = (c: HandCertificate, date: string) => [...c.terms].filter(({ startedOn }) => startedOn <= date).pop()!;
+const termOf = (c: HandCertificate) => c.terms.at(-1)!;
+// The same day number 12 months later, or that month's last day (D60).
+const maturityOf = (start: string) => {
+  const month = `${Number(start.slice(0, 4)) + 1}-${start.slice(5, 7)}`;
+  return `${month}-${String(Math.min(Number(start.slice(8)), calendarDate.daysInMonth(month))).padStart(2, "0")}`;
+};
+const penaltyOf = (startingCents: number, rateBps: number) => Number((BigInt(startingCents) * BigInt(rateBps) * BigInt(90)) / BigInt(10_000 * 365));
+const inGrace = (c: HandCertificate, today: string) => c.graceEndsOn !== null && today <= c.graceEndsOn;
+
+// Every day from the next one not accrued up to the day before `before`,
+// from its own end-of-day balance, at the rate of the term the day belongs
+// to (D57, D60).
+function accrueByHand(a: HandAccount, before: string) {
+  for (let d = a.accruedThrough ? calendarDate.addDays(a.accruedThrough, 1) : a.openedOn; d < before; d = calendarDate.addDays(d, 1)) {
+    const balance = endOfDay(a, d);
+    const rate = a.kind === "certificate" ? termOn(a as HandCertificate, d).rateBps : SAVINGS_BPS;
+    const micros = balance > 0 ? Number((BigInt(balance) * BigInt(rate)) / BigInt(calendarDate.daysInYear(d))) : 0;
+    const month = calendarDate.monthOf(d);
+    a.accrued.set(month, (a.accrued.get(month) ?? 0) + micros);
+    a.accruedThrough = d;
+    a.accruedDays += 1;
+  }
+}
+
+// What a certificate's final posting pays: every accrual no monthly posting
+// paid, plus the carry, rounded down; the rest is not paid (D62).
+function finalByHand(c: HandCertificate) {
+  let total = c.carry;
+  for (const [month, micros] of c.accrued) if (!c.postedThrough || month > c.postedThrough) total += micros;
+  return { paidCents: Math.floor(total / 10_000), notPaidMicros: total % 10_000 };
+}
+
+// The 5A sequence again, with share certificates and check deposits: 14
+// months of random own transfers, certificates opened, changed, closed
+// early (in and out of a grace period), renewed and paid out, deposits
+// submitted, refused over the day's limit, approved before and after 5:00
+// PM, rejected and collected, with every job of `due` at random gaps of up
+// to 40 days (check-images every day, as the host's cron would). After
+// every day ledger:verify finds nothing and every balance and hold is what
+// a ledger kept by hand says.
+describe("14 months of random transfers, certificates, check deposits and every job (fixed seed, D57 to D66)", () => {
+  it("every balance, hold, accrual, posting, penalty, payout, deposit and collection is what a ledger kept by hand says, and ledger:verify passes after each day", async () => {
+    const next = random(20261220);
+    const pick = (max: number) => Math.floor(next() * max);
+    const START = "2027-01-15";
+    const END = "2028-03-20";
+    await goTo(START, 8);
+    const holders: Holder[] = [];
+    for (const [first, money] of [
+      ["Avery", { checking: 2_000_00, savings: 30_000_00 }],
+      ["Jordan", { checking: 450_00, savings: 8_000_00 }],
+      ["Riley", { checking: 12_000_00, savings: 1_00 }],
+      ["Quinn", { checking: 100_00, savings: 100_00 }],
+    ] as const) {
+      const payer = await createPayer(first, "Sample", money);
+      holders.push({
+        payer,
+        checking: handAccount(payer.checking.id, payer.checking.publicId!, "checking", START, money.checking),
+        savings: handAccount(payer.savings.id, payer.savings.publicId!, "savings", START, money.savings),
+        certificates: [],
+        decidedThrough: null,
+        usage: new Map(),
+        quiet: first === "Quinn",
+      });
+    }
+    const teller = await createStaff(StaffRole.Teller);
+    const staff = { staffId: teller.id, sessionId: "property", role: StaffRole.Teller, name: "Casey Placeholder" };
+    const deposits: HandDeposit[] = [];
+    const holds: HandHold[] = [];
+    const tally = {
+      transfers: 0,
+      runs: 0,
+      paid: 0,
+      fees: 0,
+      penalties: 0,
+      interestNotes: 0,
+      feeNotes: 0,
+      opened: 0,
+      sixthRefused: 0,
+      choiceChanges: 0,
+      closedEarly: 0,
+      closedInGrace: 0,
+      closedAfterMaturity: 0,
+      renewals: 0,
+      payouts: 0,
+      notices: 0,
+      submitted: 0,
+      overLimitRefused: 0,
+      approved: 0,
+      approvedCents: 0,
+      afterFive: 0,
+      rejected: 0,
+      collectedCents: 0,
+    };
+    const context = (h: Holder) => ({ memberId: h.payer.id, sessionId: "property", key: randomUUID() });
+    const sideOf = (h: Holder, side: Side) => (side === "checking" ? h.checking : h.savings);
+    const coin = (h: Holder) => sideOf(h, next() < 0.5 ? "checking" : "savings");
+    const everyAccount = () => holders.flatMap((h) => [h.checking, h.savings, ...h.certificates]);
+
+    // One run of every job of `due` on `today`, by hand, in its order.
+    const runByHand = (today: string) => {
+      // check-collection, then hold-release (D64, D65).
+      for (const d of deposits) {
+        if (d.status === "approved" && !d.collected && d.secondReleaseOn! <= today) {
+          d.collected = true;
+          tally.collectedCents += d.amountCents;
+        }
+      }
+      for (const hold of holds) {
+        if (!hold.released && hold.releaseOn <= today) {
+          hold.released = true;
+          hold.on.holds -= hold.amountCents;
+        }
+      }
+      // interest-accrual: a certificate's days from its maturity date wait
+      // for the maturity job (D61).
+      for (const h of holders) {
+        accrueByHand(h.savings, today);
+        for (const c of h.certificates) if (c.open) accrueByHand(c, today < termOf(c).maturesOn ? today : termOf(c).maturesOn);
+      }
+      // certificate-maturity.
+      for (const h of holders) {
+        for (const c of h.certificates) {
+          const term = termOf(c);
+          if (!c.open || term.maturesOn > today) continue;
+          if (c.choice.action === CertificateAction.Move) {
+            const { paidCents } = finalByHand(c);
+            add(c, today, paidCents);
+            tally.paid += paidCents;
+            const payout = c.now;
+            add(c, today, -payout);
+            add(c.choice.to!, today, payout);
+            c.open = false;
+            tally.payouts += 1;
+          } else {
+            c.terms.push({
+              term: term.term + 1,
+              startedOn: term.maturesOn,
+              maturesOn: maturityOf(term.maturesOn),
+              rateBps: CERTIFICATE_BPS,
+              startingCents: endOfDay(c, calendarDate.addDays(term.maturesOn, -1)),
+            });
+            c.graceEndsOn = calendarDate.addDays(term.maturesOn, 9);
+            tally.renewals += 1;
+          }
+        }
+      }
+      // certificate-notice: 30 days before, never once the date has come.
+      for (const h of holders) {
+        for (const c of h.certificates) {
+          const term = termOf(c);
+          if (c.open && c.noticedTerm < term.term && term.maturesOn > today && calendarDate.addDays(term.maturesOn, -30) <= today) {
+            c.noticedTerm = term.term;
+            tally.notices += 1;
+          }
+        }
+      }
+      // interest-posting: each finished month whose days are all accrued.
+      const thisMonth = calendarDate.monthOf(today);
+      for (const h of holders) {
+        for (const a of [h.savings, ...h.certificates.filter(({ open }) => open)]) {
+          for (
+            let month = a.postedThrough ? calendarDate.nextMonth(a.postedThrough) : calendarDate.monthOf(a.openedOn);
+            month < thisMonth && a.accruedThrough !== null && a.accruedThrough >= calendarDate.lastDay(month);
+            month = calendarDate.nextMonth(month)
+          ) {
+            const total = (a.accrued.get(month) ?? 0) + a.carry;
+            const paid = Math.floor(total / 10_000);
+            a.carry = total % 10_000;
+            a.postedThrough = month;
+            if (paid) {
+              add(a, today, paid);
+              tally.paid += paid;
+              tally.interestNotes += 1;
+            }
+          }
+        }
+      }
+      // monthly-fee: never more than is available (D58).
+      for (const h of holders) {
+        for (let month = h.decidedThrough ? calendarDate.nextMonth(h.decidedThrough) : calendarDate.monthOf(START); month < thisMonth; month = calendarDate.nextMonth(month)) {
+          h.decidedThrough = month;
+          if (month === calendarDate.monthOf(START)) continue;
+          let sum = 0;
+          for (let d = calendarDate.firstDay(month); d <= calendarDate.lastDay(month); d = calendarDate.addDays(d, 1)) sum += endOfDay(h.checking, d);
+          if (sum >= 50_000 * calendarDate.daysInMonth(month) || availableOf(h.checking) < config.fees.monthlyCents) continue;
+          add(h.checking, today, -config.fees.monthlyCents);
+          tally.fees += config.fees.monthlyCents;
+          tally.feeNotes += 1;
+        }
+      }
+    };
+
+    const ALL_JOBS = [
+      JobName.CheckCollection,
+      JobName.HoldRelease,
+      JobName.InterestAccrual,
+      JobName.CertificateMaturity,
+      JobName.CertificateNotice,
+      JobName.InterestPosting,
+      JobName.MonthlyFee,
+      JobName.CheckImages,
+    ];
+    let sinceRun = 0;
+    for (let day = START; day <= END; day = calendarDate.addDays(day, 1)) {
+      await goTo(day, 9);
+      for (const a of everyAccount()) if (a.kind !== "certificate" || (a as HandCertificate).open) a.days.set(day, a.now);
+
+      for (const h of holders) {
+        if (h.quiet) continue;
+        // An own transfer, from what is available.
+        if (next() < 0.25) {
+          const from = coin(h);
+          const to = from === h.checking ? h.savings : h.checking;
+          const amount = Math.min(availableOf(from), 1 + pick(80_000));
+          if (amount > 0) {
+            await recordTransfer({ memberId: h.payer.id, fromId: from.id, toId: to.id, amountCents: amount });
+            add(from, day, -amount);
+            add(to, day, amount);
+            tally.transfers += 1;
+          }
+        }
+
+        // Open a certificate: more often in the first two months, so some
+        // reach their maturity inside the 14 months.
+        if (next() < (day < "2027-03-15" ? 0.25 : 0.02)) {
+          const from = coin(h);
+          const room = Math.min(availableOf(from), config.certificates.maxOpenCents);
+          const action = next() < 0.5 ? CertificateAction.Renew : CertificateAction.Move;
+          const to = action === CertificateAction.Move ? coin(h) : null;
+          if (room >= config.certificates.minOpenCents) {
+            const amount = config.certificates.minOpenCents + pick(room - config.certificates.minOpenCents + 1);
+            const body = { fromAccountId: from.publicId, amountCents: amount, maturity: { action, ...(to && { toAccountId: to.publicId }) }, termsAccepted: true };
+            if (h.certificates.filter(({ open }) => open).length >= config.certificates.maxOpen) {
+              await expect(certificateService.open(body, context(h), (certificate) => ANSWER({ certificate }))).rejects.toMatchObject({ reason: TransferRefusal.TooManyCertificates });
+              tally.sixthRefused += 1;
+            } else {
+              const answer = await certificateService.open(body, context(h), (certificate) => ANSWER({ certificate }));
+              const publicId = (answer.body as { data: { certificate: { id: string } } }).data.certificate.id;
+              const stored = (await Account.findOne({ publicId }).lean())!;
+              add(from, day, -amount);
+              h.certificates.push({
+                ...handAccount(String(stored._id), publicId, "certificate", day, amount),
+                terms: [{ term: 1, startedOn: day, maturesOn: maturityOf(day), rateBps: CERTIFICATE_BPS, startingCents: amount }],
+                graceEndsOn: null,
+                choice: { action, to },
+                open: true,
+                noticedTerm: 0,
+              });
+              expect(stored.certificate!.maturesOn).toBe(maturityOf(day));
+              tally.opened += 1;
+            }
+          }
+        }
+
+        for (const c of h.certificates) {
+          if (!c.open) continue;
+          // Change the choice, until the day before maturity.
+          if (next() < 0.01 && day < termOf(c).maturesOn) {
+            const action = next() < 0.5 ? CertificateAction.Renew : CertificateAction.Move;
+            const to = action === CertificateAction.Move ? coin(h) : null;
+            await certificateService.changeChoice(h.payer.id, c.publicId, { action, ...(to && { toAccountId: to.publicId }) }, "property");
+            c.choice = { action, to };
+            tally.choiceChanges += 1;
+          }
+          // Close it: often in a grace period, now and then otherwise.
+          if (next() < (inGrace(c, day) ? 0.3 : 0.0015)) {
+            const to = coin(h);
+            const term = termOf(c);
+            const quote = (await certificateService.closeQuote(h.payer.id, c.publicId))!;
+            const hasMatured = day >= term.maturesOn;
+            accrueByHand(c, hasMatured ? term.maturesOn : day);
+            const { paidCents } = finalByHand(c);
+            const balance = c.now + paidCents;
+            const penalty = hasMatured || inGrace(c, day) ? 0 : Math.min(balance, penaltyOf(term.startingCents, term.rateBps));
+            // The confirm dialog's figures are exactly what moves (D62).
+            expect(quote, `${day} close quote`).toMatchObject({ interestCents: paidCents, penaltyCents: penalty, payoutCents: balance - penalty });
+            await certificateService.close(c.publicId, { toAccountId: to.publicId }, context(h), (certificate) => ANSWER({ certificate }));
+            add(c, day, paidCents);
+            tally.paid += paidCents;
+            add(c, day, -penalty);
+            tally.penalties += penalty;
+            add(c, day, -(balance - penalty));
+            add(to, day, balance - penalty);
+            c.open = false;
+            if (hasMatured) tally.closedAfterMaturity += 1;
+            else if (inGrace(c, day)) tally.closedInGrace += 1;
+            else tally.closedEarly += 1;
+          }
+        }
+
+        // Submit a check deposit; now and then one over a limit (the
+        // check's, or the day's when less than a check is left), refused
+        // with nothing submitted (its images go after 24 hours).
+        if (next() < 0.07) {
+          const to = coin(h);
+          const { perCheckCents } = config.checkDeposits;
+          const left = config.checkDeposits.perDayCents - (h.usage.get(day) ?? 0);
+          const tryOver = next() < 0.15;
+          const overDay = left < perCheckCents;
+          const amount = tryOver ? (overDay ? left + 1 : perCheckCents + 1) : 1 + pick(Math.min(perCheckCents, left));
+          if (tryOver || left > 0) {
+            const front = await checkDepositService.upload(h.payer.id, "property", CheckImageSide.Front, await photo());
+            const back = await checkDepositService.upload(h.payer.id, "property", CheckImageSide.Back, await photo());
+            const body = { accountId: to.publicId, amountCents: amount, frontImageId: front.id, backImageId: back.id };
+            if (tryOver) {
+              await expect(checkDepositService.submit(body, context(h), (deposit) => ANSWER({ deposit }))).rejects.toMatchObject({
+                reason: overDay ? TransferRefusal.OverDailyLimit : TransferRefusal.OverTransferLimit,
+              });
+              tally.overLimitRefused += 1;
+            } else {
+              const answer = await checkDepositService.submit(body, context(h), (deposit) => ANSWER({ deposit }));
+              const id = (answer.body as { data: { deposit: { id: string } } }).data.deposit.id;
+              deposits.push({ id, owner: h, to, amountCents: amount, submittedOn: day, status: "submitted", secondReleaseOn: null, collected: false });
+              h.usage.set(day, (h.usage.get(day) ?? 0) + amount);
+              tally.submitted += 1;
+            }
+          }
+        }
+      }
+
+      // The jobs at ten: every one on random days, never more than 40 days
+      // apart; check-images every day.
+      sinceRun += 1;
+      await goTo(day, 10);
+      await JobLock.deleteMany({});
+      // Most maturity days get a run, so some renewals start their grace
+      // period on time.
+      const maturesToday = holders.some(({ certificates }) => certificates.some((c) => c.open && termOf(c).maturesOn === day));
+      if (next() < 0.12 || (maturesToday && next() < 0.7) || sinceRun >= 40 || day === END) {
+        sinceRun = 0;
+        const results = await runJobs(ALL_JOBS);
+        expect(results.every(({ failed }) => failed === 0), day).toBe(true);
+        runByHand(day);
+        tally.runs += 1;
+      } else {
+        const results = await runJobs([JobName.CheckImages]);
+        expect(results.every(({ failed }) => failed === 0), day).toBe(true);
+      }
+
+      // A teller decides some waiting deposits at a random time from 10:30
+      // AM to 7:59 PM: before 5:00 PM on a business day it counts that day.
+      const waiting = deposits.filter(({ status }) => status === "submitted");
+      if (waiting.length) {
+        const hour = 10 + pick(10);
+        const minute = hour === 10 ? 30 + pick(30) : pick(60);
+        await goTo(day, hour, minute);
+        for (const d of waiting) {
+          if (next() >= 0.5) continue;
+          await checkDepositService.claim(staff, d.id);
+          if (next() < 0.8) {
+            await checkDepositService.approve(staff, d.id, { amountCents: d.amountCents }, randomUUID(), (deposit) => ANSWER({ deposit }));
+            const bankingDay = businessCalendar.isBusinessDay(day) && hour < 17 ? day : businessCalendar.after(day);
+            const first = Math.min(d.amountCents, 275_00);
+            holds.push({ on: d.to, amountCents: first, releaseOn: businessCalendar.after(bankingDay, 1), released: false });
+            if (d.amountCents > first) holds.push({ on: d.to, amountCents: d.amountCents - first, releaseOn: businessCalendar.after(bankingDay, 2), released: false });
+            d.to.holds += d.amountCents;
+            add(d.to, day, d.amountCents);
+            d.status = "approved";
+            d.secondReleaseOn = businessCalendar.after(bankingDay, 2);
+            expect((await CheckDeposit.findOne({ publicId: d.id }).lean())!.bankingDay, `${day} ${hour}:${minute}`).toBe(bankingDay);
+            tally.approved += 1;
+            tally.approvedCents += d.amountCents;
+            if (hour >= 17) tally.afterFive += 1;
+          } else {
+            await checkDepositService.reject(staff, d.id, { reason: CheckRejectReason.ImageUnreadable, note: "Blurry" });
+            d.status = "rejected";
+            d.owner.usage.set(d.submittedOn, d.owner.usage.get(d.submittedOn)! - d.amountCents);
+            tally.rejected += 1;
+          }
+        }
+      }
+
+      // After each day: ledger:verify finds nothing, and every balance and
+      // hold is the hand's, never below zero.
+      const { problems } = await ledgerVerifier.run();
+      expect(problems, day).toEqual([]);
+      for (const a of everyAccount()) {
+        const stored = await account(a.id);
+        expect(stored.balanceCents, `${day} ${a.kind} ${a.publicId}`).toBe(a.now);
+        expect(stored.holdsCents, `${day} ${a.kind} holds`).toBe(a.holds);
+        expect(availableOf(a), `${day} ${a.kind} available`).toBeGreaterThanOrEqual(0);
+      }
+    }
+
+    for (const a of everyAccount()) {
+      if (a.kind === "checking") continue;
+      expect(await InterestAccrual.countDocuments({ accountId: a.id }), `${a.kind} accruals`).toBe(a.accruedDays);
+      const monthly = await InterestPosting.find({ accountId: a.id, kind: InterestPostingKind.Monthly }).sort({ month: 1 }).lean();
+      for (const { month, accruedMicros } of monthly) expect(accruedMicros, `${a.kind} ${month}`).toBe(a.accrued.get(month) ?? 0);
+      if (monthly.length) expect(monthly.at(-1)!.carryOutMicros, `${a.kind} carry`).toBe(a.carry);
+    }
+    for (const c of holders.flatMap(({ certificates }) => certificates)) {
+      const stored = (await Account.findById(c.id).lean())!;
+      expect(stored.status, c.publicId).toBe(c.open ? AccountStatus.Open : AccountStatus.Closed);
+      expect(stored.certificate!.terms.map(({ startedOn, maturesOn, startingBalanceCents }) => [startedOn, maturesOn, startingBalanceCents])).toEqual(
+        c.terms.map(({ startedOn, maturesOn, startingCents }) => [startedOn, maturesOn, startingCents]),
+      );
+    }
+    expect(await glBalance(GlCode.InterestExpense)).toBe(tally.paid);
+    expect(-(await glBalance(GlCode.FeeIncome))).toBe(tally.fees + tally.penalties);
+    expect(await glBalance(GlCode.CheckClearing)).toBe(tally.approvedCents - tally.collectedCents);
+    expect(await glBalance(GlCode.ExternalSettlement)).toBe(tally.collectedCents);
+    expect(await Notification.countDocuments({ kind: NotificationKind.InterestPaid })).toBe(tally.interestNotes);
+    expect(await Notification.countDocuments({ kind: NotificationKind.FeeCharged })).toBe(tally.feeNotes);
+    expect(await Notification.countDocuments({ kind: NotificationKind.CertificateMaturing })).toBe(tally.notices);
+    expect(await Notification.countDocuments({ kind: NotificationKind.CertificateRenewed })).toBe(tally.renewals);
+    expect(await Notification.countDocuments({ kind: NotificationKind.CertificatePaidOut })).toBe(tally.payouts);
+    expect(await CheckDeposit.countDocuments({ status: CheckDepositStatus.Approved })).toBe(tally.approved);
+    expect(await CheckDeposit.countDocuments({ status: CheckDepositStatus.Rejected })).toBe(tally.rejected);
+    expect(await CheckImage.countDocuments({ deletedAt: mongoose.trusted({ $ne: null }) })).toBeGreaterThan(0);
+    // The sequence did what it is for.
+    console.info(`property 5B: ${JSON.stringify(tally)}`);
+    for (const key of ["opened", "choiceChanges", "closedEarly", "closedInGrace", "renewals", "payouts", "notices", "penalties", "approved", "afterFive", "rejected", "collectedCents", "overLimitRefused", "fees"] as const) {
+      expect(tally[key], key).toBeGreaterThan(0);
+    }
+    expect(tally.runs).toBeGreaterThan(15);
+  }, 1_800_000);
 });
