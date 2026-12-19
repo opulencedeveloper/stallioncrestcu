@@ -41,4 +41,26 @@ describe("the bell's accessible name (NOTIF-001)", () => {
       expect(text(html).trim()).toBe("");
     }
   });
+
+  // axe reads the badge's text even under aria-hidden: at 0 a hidden "0"
+  // didn't match "No unread notifications" (5A walkthrough, all read).
+  it("holds no text, hidden or not, that its name doesn't contain", () => {
+    for (const wide of [false, true]) {
+      for (const count of [0, 1, 3, 120]) {
+        const html = renderToStaticMarkup(createElement(NotificationBell, { count, wide }));
+        const all = html.replace(/<style[^>]*>[\s\S]*?<\/style>/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, " ");
+        const words = all.split(/\s+/).filter(Boolean);
+        expect(words.filter((word) => !t.bell(count).split(" ").includes(word)), `${wide ? "wide" : "top bar"} ${count}`).toEqual([]);
+      }
+    }
+  });
+
+  // MUI keeps the last count inside a badge while it fades out, so a badge
+  // at 0 can still hold "2". With nothing unread there is no badge at all.
+  it("has no badge when nothing is unread", () => {
+    for (const wide of [false, true]) {
+      expect(renderToStaticMarkup(createElement(NotificationBell, { count: 0, wide }))).not.toContain("MuiBadge");
+      expect(renderToStaticMarkup(createElement(NotificationBell, { count: 2, wide }))).toContain("MuiBadge");
+    }
+  });
 });

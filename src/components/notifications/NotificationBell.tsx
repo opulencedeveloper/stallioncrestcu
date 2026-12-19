@@ -16,10 +16,15 @@ export default function NotificationBell({ count, wide = false }: { count: numbe
   const pathname = usePathname();
   const isCurrent = pathname === ROUTES.NOTIFICATIONS || pathname.startsWith(`${ROUTES.NOTIFICATIONS}/`);
   const label = t.bell(count ?? 0);
-  const icon = (
-    <Badge badgeContent={count ?? 0} color="error" max={99} overlap="circular" aria-hidden="true">
+  // Every word the bell holds is in its name (axe reads text under
+  // aria-hidden too): the whole count, never "99+", and no badge at 0,
+  // because MUI keeps the last count in a badge while it fades out.
+  const icon = count ? (
+    <Badge badgeContent={count} color="error" max={Number.MAX_SAFE_INTEGER} overlap="circular" aria-hidden="true">
       <NotificationsRounded />
     </Badge>
+  ) : (
+    <NotificationsRounded aria-hidden="true" />
   );
   if (wide) {
     return (
