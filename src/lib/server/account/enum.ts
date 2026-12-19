@@ -6,6 +6,8 @@ export enum AccountKind {
 export enum AccountType {
   Checking = "checking",
   Savings = "savings",
+  // A 12-month share certificate (D60). Never part of any other transfer.
+  Certificate = "certificate",
   Gl = "gl",
 }
 
@@ -23,6 +25,8 @@ export enum GlCode {
   // Savings interest paid to members (D57) and monthly fees (D58).
   InterestExpense = "INTEREST_EXPENSE",
   FeeIncome = "FEE_INCOME",
+  // Approved check deposits until they are collected (D65).
+  CheckClearing = "CHECK_CLEARING",
 }
 
 export enum NormalSide {
@@ -34,4 +38,18 @@ export enum AccountStatus {
   Open = "open",
   Frozen = "frozen",
   Closed = "closed",
+}
+
+// What happens when a certificate's term ends (D61).
+export enum CertificateAction {
+  Renew = "renew",
+  Move = "move",
+}
+
+// How a term ended (D61, D62).
+export enum CertificateTermResult {
+  Renewed = "renewed",
+  PaidOut = "paid_out",
+  ClosedEarly = "closed_early",
+  ClosedInGrace = "closed_in_grace",
 }

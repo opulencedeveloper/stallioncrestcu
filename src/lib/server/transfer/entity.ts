@@ -1,7 +1,7 @@
 import mongoose, { Schema } from "mongoose";
 import { AuditActorType } from "../audit/enum";
 import { ReturnCode, TransferFailure } from "../external-transfer/enum";
-import { TransferKind, TransferStatus } from "./enum";
+import { TransferKind, TransferStatus, UsageKind } from "./enum";
 import { IP2pRecipient, IRecipientConfirmation, ITransfer, ITransferUsage } from "./interface";
 
 const id = { type: Schema.Types.ObjectId, required: true };
@@ -75,7 +75,7 @@ transferSchema.index({ status: 1, completedAt: 1 }, { partialFilterExpression: {
 const transferUsageSchema = new Schema<ITransferUsage>(
   {
     memberId: id,
-    kind: { type: String, enum: Object.values(TransferKind), required: true },
+    kind: { type: String, enum: [...Object.values(TransferKind), ...Object.values(UsageKind)], required: true },
     date: { type: String, required: true },
     sentCents: cents,
     count: cents,

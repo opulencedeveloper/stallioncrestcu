@@ -28,6 +28,15 @@ export enum NotificationKind {
   CardPinChanged = "card_pin_changed",
   InterestPaid = "interest_paid",
   FeeCharged = "fee_charged",
+  // Phase 5B: certificates (D60-D62) and check deposits (D63-D66).
+  CertificateOpened = "certificate_opened",
+  CertificateMaturing = "certificate_maturing",
+  CertificateRenewed = "certificate_renewed",
+  CertificatePaidOut = "certificate_paid_out",
+  CertificateClosed = "certificate_closed",
+  CheckDepositSubmitted = "check_deposit_submitted",
+  CheckDepositApproved = "check_deposit_approved",
+  CheckDepositRejected = "check_deposit_rejected",
 }
 
 // What a notification is about, for its link (D55).
@@ -39,6 +48,8 @@ export enum NotificationLinkType {
   // id: "<account public id>/<YYYY-MM>"
   Statement = "statement",
   Security = "security",
+  // Phase 5B: a check deposit, by its public id.
+  CheckDeposit = "check_deposit",
 }
 
 // Which list asks: the notification center, or the Security page's own.

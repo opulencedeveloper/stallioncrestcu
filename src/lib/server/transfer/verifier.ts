@@ -54,7 +54,14 @@ const ACH_TYPES = [
 // transfers against their journals, both ways, and the limit records
 // against the transfers. Reads only, from the caller's snapshot.
 class TransferVerifier {
-  public async run(accounts: Map<string, VerifiedAccount>, journals: Map<string, VerifiedJournal>, session: ClientSession) {
+  // `deposits`: what the check deposit check worked out (D63, D65): each
+  // day's deposit usage, and the collections EXTERNAL_SETTLEMENT_SIM paid.
+  public async run(
+    accounts: Map<string, VerifiedAccount>,
+    journals: Map<string, VerifiedJournal>,
+    session: ClientSession,
+    deposits: { usage: Map<string, { sentCents: number; count: number }>; collectedCents: number } = { usage: new Map(), collectedCents: 0 },
+  ) {
     const problems: string[] = [];
     const moves = await this.movesOf(journals, session);
     const audited = new Set<string>();
@@ -141,7 +148,8 @@ class TransferVerifier {
     for (const [id, { reference, type }] of journals) {
       if ([...TRANSFER_TYPES, ...ACH_TYPES].includes(type) && !claimed.has(id)) problems.push(`Journal ${reference}: a ${type} without its transfer`);
     }
-    external.finish();
+    external.finish(deposits.collectedCents);
+    for (const [key, used] of deposits.usage) usage.set(key, used);
     problems.push(...(await scheduleVerifier.run(scheduled, session)).problems);
     const usageRecords = await this.checkUsage(usage, problems, session);
     await this.checkRecipients(pairs, problems, session);

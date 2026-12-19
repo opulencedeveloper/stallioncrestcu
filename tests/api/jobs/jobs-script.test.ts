@@ -21,7 +21,7 @@ describe("npm run jobs:run", () => {
     await goTo(monday, 16);
     const cutoff = script("due");
     expect(cutoff.stderr).not.toContain("jobs failed");
-    expect(cutoff.stdout).toMatch(/ach-cutoff 1 done; ach-settlement 0 done; ach-returns 0 done; hold-release 0 done/);
+    expect(cutoff.stdout).toMatch(/ach-cutoff 1 done; ach-settlement 0 done; ach-returns 0 done; check-collection 0 done; hold-release 0 done/);
     expect(cutoff.status).toBe(0);
     expect((await stored(reference)).status).toBe("processing");
     await runThrough(reference, "settled");
@@ -48,7 +48,7 @@ describe("npm run jobs:run", () => {
   it("a name that isn't a job is refused with the names, and runs nothing", async () => {
     const wrong = script("payday");
     expect(wrong.status).toBe(1);
-    expect(wrong.stderr).toContain("Name a job: due, schedules, ach-cutoff, ach-settlement, ach-returns, hold-release");
+    expect(wrong.stderr).toContain("Name a job: due, schedules, ach-cutoff, ach-settlement, ach-returns, check-collection, hold-release, interest-accrual, certificate-maturity, certificate-notice, interest-posting, monthly-fee, check-images");
     expect(await JobRun.countDocuments()).toBe(0);
   }, 30_000);
 });

@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import { InterestPostingKind } from "./enum";
 import { IInterestAccrual, IInterestPosting } from "./interface";
 
 const whole = { type: Number, required: true, validate: Number.isSafeInteger };
@@ -32,6 +33,11 @@ const postingSchema = new Schema<IInterestPosting>(
     carryOutMicros: { ...whole, min: 0 },
     journalId: { type: Schema.Types.ObjectId, default: null },
     postedOn: { type: String, required: true },
+    // Phase 5B: a certificate's last posting (D62). Records from before
+    // have none and are monthly.
+    kind: { type: String, enum: Object.values(InterestPostingKind), default: InterestPostingKind.Monthly },
+    term: { type: Number, default: null },
+    notPaidMicros: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },
     createdAt: { type: Date, required: true },
   },
   { versionKey: false, collection: "interest_postings" },

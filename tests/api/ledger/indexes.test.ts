@@ -21,7 +21,7 @@ describe("collections and unique indexes exist before the first request", () => 
       else process.env.NEXT_RUNTIME = before;
     }
     await connectDB();
-    expect(await uniqueIndexes("accounts")).toEqual(["accountNumber", "glCode", "memberId+type", "publicId"]);
+    expect(await uniqueIndexes("accounts")).toEqual(["accountNumber", "glCode", "memberId+certificate.openKey", "memberId+certificate.slot", "memberId+type", "publicId"]);
     expect(await uniqueIndexes("journals")).toEqual(["idempotencyKey", "reference", "reversesJournalId"]);
     expect(await uniqueIndexes("ledger_entries")).toEqual(["accountId+accountVersion"]);
     expect(await uniqueIndexes("audit_logs")).toEqual(["seq"]);

@@ -24,3 +24,8 @@ export const formatMoment = (iso: string) => `${moment.format(new Date(Math.ceil
 // minute it happened in: unlike formatMoment, which rounds up a time that
 // promises something (owner, Phase 5A review).
 export const formatEventTime = (iso: string) => `${moment.format(new Date(Math.floor(Date.parse(iso) / 60_000) * 60_000))} ET`;
+
+// "2028-01-31" → "Monday, January 31, 2028": a date that matters on its
+// own, such as a certificate's maturity (D60).
+const longDate = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+export const formatLongDate = (date: string) => longDate.format(new Date(`${date}T00:00:00Z`));

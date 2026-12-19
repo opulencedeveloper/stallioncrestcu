@@ -3,6 +3,7 @@ import { AccountStatus, AccountType, TransactionDirection, TransactionType } fro
 export const accountNames: Record<AccountType, string> = {
   [AccountType.Checking]: "Checking",
   [AccountType.Savings]: "Savings",
+  [AccountType.Certificate]: "Certificate",
 };
 
 export const statusNames: Record<AccountStatus, string> = {
@@ -29,6 +30,12 @@ export const transactionTypeNames: Record<TransactionType, string> = {
   [TransactionType.BillpayReturn]: "Returned bill payment",
   [TransactionType.Interest]: "Interest",
   [TransactionType.Fee]: "Monthly service fee",
+  [TransactionType.CertificateOpen]: "Certificate opened",
+  [TransactionType.CertificatePenalty]: "Early withdrawal penalty",
+  [TransactionType.CertificatePayout]: "Certificate paid out",
+  [TransactionType.CheckDeposit]: "Mobile check deposit",
+  // Never on a member's account.
+  [TransactionType.CheckCollection]: "Check collected",
 };
 
 // One transaction. The same words as the CSV file
@@ -45,7 +52,7 @@ export const directionNames: Record<TransactionDirection, string> = {
 
 export const accountsContent = {
   title: "Accounts",
-  intro: "Your checking and savings accounts.",
+  intro: "Your checking, savings and certificates.",
   loading: "Loading your accounts",
   // Accounts open with the verified email, or at the next sign-in for
   // members who joined before there were any.

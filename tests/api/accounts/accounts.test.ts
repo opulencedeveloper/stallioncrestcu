@@ -51,8 +51,8 @@ const go = async (route: (typeof ROUTES)[number], id: string, options: { jar?: C
 describe("GET /accounts (ACC-001, ACC-003, ACC-004)", () => {
   it("lists checking and savings with a masked number and nothing internal", async () => {
     expect(accounts).toEqual([
-      { id: expect.stringMatching(/^[a-z2-9]{20}$/), type: "checking", maskedNumber: expect.stringMatching(/^••••\d{4}$/), status: "open", balanceCents: 487655, holdsCents: 0, availableCents: 487655, interestRateBps: null, overdraftProtection: false, openedOn: "2026-01-10" },
-      { id: expect.stringMatching(/^[a-z2-9]{20}$/), type: "savings", maskedNumber: expect.stringMatching(/^••••\d{4}$/), status: "open", balanceCents: 1012345, holdsCents: 0, availableCents: 1012345, interestRateBps: 200, overdraftProtection: null, openedOn: "2026-01-10" },
+      { id: expect.stringMatching(/^[a-z2-9]{20}$/), type: "checking", maskedNumber: expect.stringMatching(/^••••\d{4}$/), status: "open", balanceCents: 487655, holdsCents: 0, availableCents: 487655, interestRateBps: null, overdraftProtection: false, openedOn: "2026-01-10", certificate: null },
+      { id: expect.stringMatching(/^[a-z2-9]{20}$/), type: "savings", maskedNumber: expect.stringMatching(/^••••\d{4}$/), status: "open", balanceCents: 1012345, holdsCents: 0, availableCents: 1012345, interestRateBps: 200, overdraftProtection: null, openedOn: "2026-01-10", certificate: null },
     ]);
   });
 

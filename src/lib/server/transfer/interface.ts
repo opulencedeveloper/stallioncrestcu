@@ -2,7 +2,7 @@ import { ClientSession, HydratedDocument, Types } from "mongoose";
 import { AccountType } from "../account/enum";
 import { AuditActorType } from "../audit/enum";
 import { ReturnCode, TransferDelay, TransferFailure } from "../external-transfer/enum";
-import { TransferKind, TransferStatus } from "./enum";
+import { TransferKind, TransferStatus, UsageKind } from "./enum";
 
 // One state a transfer with another bank reached, and who or what did it.
 export interface ITransferStep {
@@ -76,7 +76,7 @@ export interface ITransfer {
 // How much a member sent on one New York day (D40).
 export interface ITransferUsage {
   memberId: Types.ObjectId;
-  kind: TransferKind;
+  kind: TransferKind | UsageKind;
   date: string;
   sentCents: number;
   count: number;

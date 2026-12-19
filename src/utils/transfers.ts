@@ -30,7 +30,9 @@ export function hrefOf({ kind, step }: TransferView): string {
   return `${ROUTES.MOVE_MONEY}?${new URLSearchParams({ [KIND]: kind, ...(step !== TransferStep.Details && { [STEP]: step }) })}`;
 }
 
-export const openAccounts = (accounts: Account[]) => accounts.filter(({ status }) => status === AccountStatus.Open);
+// The accounts money can move between: open checking and savings. A
+// certificate never appears in a picker (D60).
+export const openAccounts = (accounts: Account[]) => accounts.filter(({ status, type }) => status === AccountStatus.Open && type !== AccountType.Certificate);
 
 // The accounts a kind can send from: bills from checking only (D53).
 export const fromAccounts = (kind: MoveKind | null, accounts: Account[]) => openAccounts(accounts).filter(({ type }) => kind !== MoveKind.BillPay || type === AccountType.Checking);

@@ -46,6 +46,22 @@ export enum MfaStep {
 export enum AccountType {
   Checking = "checking",
   Savings = "savings",
+  // Phase 5B (D60).
+  Certificate = "certificate",
+}
+
+// Mirrors CertificateAction in src/lib/server/account/enum.ts.
+export enum CertificateAction {
+  Renew = "renew",
+  Move = "move",
+}
+
+// Mirrors CertificateTermResult in src/lib/server/account/enum.ts.
+export enum CertificateTermResult {
+  Renewed = "renewed",
+  PaidOut = "paid_out",
+  ClosedEarly = "closed_early",
+  ClosedInGrace = "closed_in_grace",
 }
 
 // Mirrors AccountStatus in src/lib/server/account/enum.ts.
@@ -182,6 +198,11 @@ export enum TransactionType {
   BillpayReturn = "billpay_return",
   Interest = "interest",
   Fee = "fee",
+  CertificateOpen = "certificate_open",
+  CertificatePenalty = "certificate_penalty",
+  CertificatePayout = "certificate_payout",
+  CheckDeposit = "check_deposit",
+  CheckCollection = "check_collection",
 }
 
 // Mirrors CardStatus in src/lib/server/card/enum.ts.
@@ -199,6 +220,7 @@ export enum NotificationLinkType {
   Account = "account",
   Statement = "statement",
   Security = "security",
+  CheckDeposit = "check_deposit",
 }
 
 // Mirrors FeeResult in src/lib/server/fee/enum.ts.
@@ -208,4 +230,35 @@ export enum FeeResult {
   OpeningMonth = "opening_month",
   NotEnoughAvailable = "not_enough_available",
   AccountNotOpen = "account_not_open",
+}
+
+// Mirrors CheckDepositStatus in src/lib/server/check-deposit/enum.ts.
+export enum CheckDepositStatus {
+  Submitted = "submitted",
+  InReview = "in_review",
+  Approved = "approved",
+  Rejected = "rejected",
+}
+
+// Mirrors CheckImageSide.
+export enum CheckImageSide {
+  Front = "front",
+  Back = "back",
+}
+
+// Mirrors CheckRejectReason.
+export enum CheckRejectReason {
+  ImageUnreadable = "image_unreadable",
+  AmountMismatch = "amount_mismatch",
+  NotEndorsed = "not_endorsed",
+  NotSample = "not_sample",
+  Duplicate = "duplicate",
+  Other = "other",
+}
+
+// The steps of opening a certificate and of depositing a check.
+export enum FlowStep {
+  Details = "details",
+  Review = "review",
+  Done = "done",
 }

@@ -108,4 +108,15 @@ export enum RateLimitBucket {
   StaffMfaSetup = "staffMfaSetup",
   StaffRefresh = "staffRefresh",
   StaffMe = "staffMe",
+  // Phase 5B: certificates (D60) and check deposits (D63, D66).
+  Certificates = "certificates",
+  CertificateChanges = "certificateChanges",
+  CertificateChangesAccount = "certificateChangesAccount",
+  CheckDeposits = "checkDeposits",
+  CheckSample = "checkSample",
+  CheckUpload = "checkUpload",
+  CheckUploadAccount = "checkUploadAccount",
+  StaffCheckDeposits = "staffCheckDeposits",
+  StaffCheckReview = "staffCheckReview",
+  StaffCheckReviewAccount = "staffCheckReviewAccount",
 }

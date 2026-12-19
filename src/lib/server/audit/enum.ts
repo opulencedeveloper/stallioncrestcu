@@ -24,6 +24,9 @@ export enum AuditTargetType {
   // Phase 5A.
   Card = "card",
   Notification = "notification",
+  // Phase 5B.
+  CheckDeposit = "check_deposit",
+  CheckImage = "check_image",
 }
 
 export enum AuditOutcome {
@@ -116,4 +119,22 @@ export enum AuditAction {
   CardPinFailure = "card.pin.failure",
   FeeDecided = "fee.monthly.decided",
   NotificationLinked = "notification.linked",
+  // Phase 5B: certificates (D60-D62) and check deposits (D63-D66).
+  CertificateOpened = "certificate.opened",
+  CertificateRefused = "certificate.refused",
+  CertificateChoiceChanged = "certificate.choice.changed",
+  CertificateNoticeSent = "certificate.notice.sent",
+  CertificateRenewed = "certificate.renewed",
+  CertificatePaidOut = "certificate.paid_out",
+  CertificateClosedEarly = "certificate.closed_early",
+  CheckImageUploaded = "check_deposit.image.uploaded",
+  CheckImageRefused = "check_deposit.image.refused",
+  CheckImagesDeleted = "check_deposit.images.deleted",
+  CheckDepositSubmitted = "check_deposit.submitted",
+  CheckDepositRefused = "check_deposit.refused",
+  CheckDepositClaimed = "check_deposit.claimed",
+  CheckDepositApproved = "check_deposit.approved",
+  CheckDepositApproveRefused = "check_deposit.approve_refused",
+  CheckDepositRejected = "check_deposit.rejected",
+  CheckDepositCollected = "check_deposit.collected",
 }

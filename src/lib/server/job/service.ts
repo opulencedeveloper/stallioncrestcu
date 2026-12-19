@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
+import { certificateService } from "../certificate/service";
+import { checkDepositService } from "../check-deposit/service";
 import { clock } from "../clock/service";
 import config from "../config";
 import { externalTransferSteps } from "../external-transfer/steps";
@@ -70,6 +72,20 @@ class JobService {
         return { due: () => interestService.duePostings(now), run: (id) => interestService.post(id) };
       case JobName.MonthlyFee:
         return { due: () => feeService.due(now), run: (id) => feeService.run(id) };
+      case JobName.CertificateMaturity:
+        return { due: () => certificateService.dueMaturities(now), run: (id) => certificateService.mature(id) };
+      case JobName.CheckCollection:
+        return { due: () => checkDepositService.dueCollections(now), run: (id) => checkDepositService.collect(id) };
+      case JobName.CheckImages:
+        return { due: () => checkDepositService.dueImages(now), run: (id) => checkDepositService.deleteImage(id) };
+      // Transfers with other banks, then check deposits' holds (D64).
+      case JobName.HoldRelease:
+        return {
+          due: async () => [...(await externalTransferSteps.due(job, now)), ...(await checkDepositService.dueHoldReleases(now)).map((id) => `check-hold:${id}`)],
+          run: (id) => (id.startsWith("check-hold:") ? checkDepositService.releaseHold(id.slice("check-hold:".length)) : externalTransferSteps.run(job, id)),
+        };
+      case JobName.CertificateNotice:
+        return { due: () => certificateService.dueNotices(now), run: (id) => certificateService.notice(id) };
       default:
         return { due: () => externalTransferSteps.due(job, now), run: (id) => externalTransferSteps.run(job, id) };
     }

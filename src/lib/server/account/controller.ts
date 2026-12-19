@@ -49,6 +49,7 @@ class AccountController {
       interestRateBps: account.interestRateBps ?? null,
       overdraftProtection: account.type === AccountType.Checking ? Boolean(account.overdraftProtection) : null,
       openedOn: account.openedOn,
+      certificate: account.certificate ? { maturesOn: account.certificate.maturesOn, closedOn: account.certificate.closedOn } : null,
     };
   }
 }

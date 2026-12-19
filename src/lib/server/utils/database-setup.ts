@@ -32,5 +32,17 @@ const MODELS = [
 // idempotency key, one reversal), so a failure here stops the connection.
 export async function prepareDatabase() {
   await Promise.all(MODELS.map((model) => model.createCollection()));
+  await replaceOnePerTypeIndex();
   await Promise.all(MODELS.map((model) => model.createIndexes()));
+}
+
+// Phase 5B: the one-checking-and-one-savings index leaves certificates out
+// (D60). A database made before it has the same keys without the type
+// filter, which would refuse a member's second certificate; it is dropped
+// once, and createIndexes builds the new one. The index is gone only
+// between the two statements, before the app takes any request.
+async function replaceOnePerTypeIndex() {
+  const indexes = await Account.collection.indexes();
+  const old = indexes.find(({ name, partialFilterExpression }) => name === "memberId_1_type_1" && !partialFilterExpression?.type);
+  if (old) await Account.collection.dropIndex("memberId_1_type_1");
 }

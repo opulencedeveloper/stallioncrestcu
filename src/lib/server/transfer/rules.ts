@@ -1,6 +1,6 @@
 import { ClientSession, Types } from "mongoose";
 import { formatCents } from "../../../utils/money";
-import { AccountStatus } from "../account/enum";
+import { AccountStatus, AccountType } from "../account/enum";
 import { AccountDocument } from "../account/interface";
 import { accountService } from "../account/service";
 import { AuditActorType } from "../audit/enum";
@@ -13,10 +13,12 @@ import { MemberDocument } from "../member/interface";
 import { memberService } from "../member/service";
 import { Schedule } from "../schedule/entity";
 import { Transfer, TransferUsage } from "./entity";
-import { TransferKind, TransferRefusal } from "./enum";
+import { TransferKind, TransferRefusal, UsageKind } from "./enum";
 import { TransferRefused } from "./error";
 import { ITransfer, ITransferAccountDto, ITransferContext } from "./interface";
 import { MEMBER_ROLE } from "../utils/auth";
+
+export const CERTIFICATE_REFUSED = "A certificate can't be used for this. Money moves in or out of a certificate only by opening or closing it. Nothing moved.";
 
 // What every transfer needs, between accounts here and with other banks.
 // All of it runs inside the money transaction.
@@ -73,11 +75,18 @@ class TransferRules {
   }
 
   // Someone else's account, an internal one and an unknown id: one 404.
-  public async ownAccounts(memberId: string, ids: string[], session: ClientSession) {
+  // A certificate takes part in no transfer, payment, schedule or deposit
+  // (D60): only its own opening and closing name one, through
+  // certificateService.
+  // `fields`: the request's field for each id, named in a refusal.
+  public async ownAccounts(memberId: string, ids: string[], session: ClientSession, fields?: string[]) {
     const own = await accountService.listForMember(memberId, session);
-    return ids.map((id) => {
+    return ids.map((id, index) => {
       const account = own.find(({ publicId }) => publicId === id);
       if (!account) throw new TransferRefused(TransferRefusal.AccountNotFound, 404, "We couldn't find that.");
+      if (account.type === AccountType.Certificate) {
+        throw new TransferRefused(TransferRefusal.CertificateNotAllowed, 422, CERTIFICATE_REFUSED, { field: fields?.[index] ?? (ids.length > 1 && index > 0 ? "toAccountId" : "fromAccountId") });
+      }
       return account;
     });
   }
@@ -102,13 +111,13 @@ class TransferRules {
     return `${account.type} ${accountService.maskedNumber(account)}`;
   }
 
-  public usageOn(date: string, memberId: string, kind: TransferKind, session?: ClientSession) {
+  public usageOn(date: string, memberId: string, kind: TransferKind | UsageKind, session?: ClientSession) {
     return TransferUsage.findOne({ memberId, kind, date }, null, { session }).lean();
   }
 
   // A transfer that ran at the same time makes this one start over on the
   // new number (D40).
-  public async countOn(date: string, memberId: string, kind: TransferKind, amountCents: number, session: ClientSession) {
+  public async countOn(date: string, memberId: string, kind: TransferKind | UsageKind, amountCents: number, session: ClientSession) {
     const usage = await this.usageOn(date, memberId, kind, session);
     await onDuplicateRetry("Another transfer counted towards the limit first", async () => {
       if (!usage) {
@@ -121,7 +130,7 @@ class TransferRules {
   }
 
   // A cancelled transfer gives its amount back to the day it was sent.
-  public async giveBackOn(date: string, memberId: string, kind: TransferKind, amountCents: number, session: ClientSession) {
+  public async giveBackOn(date: string, memberId: string, kind: TransferKind | UsageKind, amountCents: number, session: ClientSession) {
     const usage = await this.usageOn(date, memberId, kind, session);
     if (!usage || usage.sentCents < amountCents) throw new Error("The day's usage doesn't hold this transfer");
     await TransferUsage.updateOne({ _id: usage._id }, { $inc: { sentCents: -amountCents, count: -1 } }, { session });

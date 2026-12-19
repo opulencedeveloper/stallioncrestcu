@@ -26,6 +26,12 @@ export enum JournalType {
   // Phase 5A: savings interest (D57) and the checking monthly fee (D58).
   Interest = "interest",
   Fee = "fee",
+  // Phase 5B: share certificates (D60-D62) and check deposits (D63-D65).
+  CertificateOpen = "certificate_open",
+  CertificatePenalty = "certificate_penalty",
+  CertificatePayout = "certificate_payout",
+  CheckDeposit = "check_deposit",
+  CheckCollection = "check_collection",
 }
 
 export enum LedgerErrorCode {

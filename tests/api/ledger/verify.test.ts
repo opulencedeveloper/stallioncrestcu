@@ -87,8 +87,8 @@ const MISTAKES: Record<string, { plant: () => Promise<unknown>; says: () => stri
 
 describe("ledger:verify (LED-005)", () => {
   it("finds nothing wrong with a ledger that is right, and counts what it read", async () => {
-    // Phase 5A: two more internal accounts, the card issued with checking.
-    expect(await ledgerVerifier.run()).toEqual({ accounts: 8, journals: 4, entries: 8, activeHolds: 1, transfers: 2, usageRecords: 0, auditRecords: 9, cards: 1, moneyNotifications: 0, problems: [], notes: [] });
+    // Phase 5A: two more internal accounts, the card issued with checking; 5B: CHECK_CLEARING.
+    expect(await ledgerVerifier.run()).toEqual({ accounts: 9, journals: 4, entries: 8, activeHolds: 1, transfers: 2, usageRecords: 0, auditRecords: 9, cards: 1, moneyNotifications: 0, certificates: 0, checkDeposits: 0, problems: [], notes: [] });
   });
 
   it.each(Object.keys(MISTAKES))("catches %s", async (name) => {
@@ -104,7 +104,7 @@ describe("ledger:verify (LED-005)", () => {
     const script = () =>
       spawnSync("node", ["--conditions=react-server", "--import", "tsx", "scripts/ledger-verify.ts"], { env: process.env, encoding: "utf8" });
     const good = script();
-    expect(good.stdout).toMatch(/ledger:verify \S+_test: OK \(accounts 8, journals 4, entries 8/);
+    expect(good.stdout).toMatch(/ledger:verify \S+_test: OK \(accounts 9, journals 4, entries 8/);
     expect(good.status).toBe(0);
     await MISTAKES["a wrong cached balance"].plant();
     const before = await raw("accounts").find().toArray();

@@ -82,6 +82,9 @@ const config = {
     // Prefix 99 is outside every valid ABA range and the number fails the
     // ABA checksum, so it can never be a real bank's (architecture.md D3).
     routingNumber: "990000001",
+    // The sample check's paying bank (owner, 2026-12-19): the same kind of
+    // number, prefix 97 and checksum 78, never Stallion Crest's own (D63).
+    sampleCheckRoutingNumber: "970000002",
     // The Member number, "XXXX-XXXX": letters and digits, never a 9-digit
     // SSN-shaped number (architecture.md D1). Members from before
     // 2026-12-15 are stored with this prefix and shown without it.
@@ -195,6 +198,46 @@ const config = {
     savingsRates: [{ from: "2020-01-01", rateBps: 200, apyBps: 202 }] as readonly { from: string; rateBps: number; apyBps: number }[],
     // Millionths of a dollar in a cent.
     microsPerCent: 10_000,
+  },
+  // Share certificates (D60-D62). Rates in basis points from their date
+  // (New York), locked on a term when it starts. The APY is 3.50%
+  // compounded monthly; a unit test checks it with Regulation DD's formula.
+  certificates: {
+    rates: [{ from: "2020-01-01", rateBps: 350, apyBps: 356 }] as readonly { from: string; rateBps: number; apyBps: number }[],
+    termMonths: 12,
+    minOpenCents: 500_00,
+    // The own-account limit (config.transfers.internal).
+    maxOpenCents: 25_000_00,
+    maxOpen: 5,
+    // 90 days of interest on the term's starting balance (D62).
+    penaltyDays: 90,
+    penaltyDaysInYear: 365,
+    // A renewed term's first days, the first one included (D61).
+    graceDays: 10,
+    noticeDays: 30,
+  },
+  // Mobile check deposit (D63-D66).
+  checkDeposits: {
+    perCheckCents: 5_000_00,
+    perDayCents: 10_000_00,
+    // 2 MB = 2,097,152 bytes, refused before the body is read whole.
+    maxImageBytes: 2 * 1024 * 1024,
+    maxImageSide: 4000,
+    // Against decompression bombs: sharp refuses more pixels than this.
+    maxImagePixels: 16_000_000,
+    unsubmittedImageMs: 24 * 60 * MINUTE_MS,
+    decidedImageDays: 30,
+    uploadsPerHour: 20,
+    claimMs: 30 * MINUTE_MS,
+    // Regulation CC's next-day amount since 2025-07-01 (Q18, D64).
+    firstReleaseCents: 275_00,
+    // An approval at or after this hour, New York time, counts on the next
+    // business day (D64).
+    bankingDayCutoffHour: 17,
+    pageSize: 20,
+    recentShown: 5,
+    publicIdLength: 16,
+    maxNoteLength: 500,
   },
   // Checking monthly fee (D58). No NSF or overdraft fees, ever.
   fees: {
@@ -488,6 +531,19 @@ const config = {
       staffMfaSetup: { limit: 30, windowMs: 15 * MINUTE_MS },
       staffRefresh: { limit: 60, windowMs: 15 * MINUTE_MS },
       staffMe: { limit: 600, windowMs: 15 * MINUTE_MS },
+      // Phase 5B: certificates (D60) and check deposits (D63, D66). Opening,
+      // closing and submitting also count as money writes per member.
+      certificates: { limit: 300, windowMs: 15 * MINUTE_MS },
+      certificateChanges: { limit: 60, windowMs: 15 * MINUTE_MS },
+      certificateChangesAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
+      checkDeposits: { limit: 300, windowMs: 15 * MINUTE_MS },
+      checkSample: { limit: 60, windowMs: 15 * MINUTE_MS },
+      checkUpload: { limit: 60, windowMs: 60 * MINUTE_MS },
+      // At most 20 uploads an hour per member (D63).
+      checkUploadAccount: { limit: 20, windowMs: 60 * MINUTE_MS },
+      staffCheckDeposits: { limit: 600, windowMs: 15 * MINUTE_MS },
+      staffCheckReview: { limit: 120, windowMs: 15 * MINUTE_MS },
+      staffCheckReviewAccount: { limit: 60, windowMs: 15 * MINUTE_MS },
     },
     // Each argon2 hash takes 19 MiB; more at once wait their turn.
     maxConcurrentHashes: 4,

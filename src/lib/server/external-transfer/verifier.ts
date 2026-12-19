@@ -107,8 +107,9 @@ export class ExternalTransferCheck {
     this.uses.set(id, (this.uses.get(id) ?? 0) + 1);
   }
 
-  // After the last transfer.
-  public finish() {
+  // After the last transfer. `collectedCents`: checks collected through
+  // EXTERNAL_SETTLEMENT_SIM (D65).
+  public finish(collectedCents = 0) {
     for (const { relatedId } of this.holds.values()) this.problems.push(`A hold for a transfer with another bank has no transfer (${relatedId ? "it names one" : "it names none"})`);
     for (const [what, records] of [["A linked account", this.links], ["A payee", this.payees]] as const) {
       for (const [id, { uses }] of records) {
@@ -116,7 +117,7 @@ export class ExternalTransferCheck {
         if (uses !== count) this.problems.push(`${what} was used ${uses} times, and has ${count} transfers and schedules`);
       }
     }
-    const expectations = [...Object.entries(this.expectedClearing), [GlCode.ExternalSettlement, this.expectedOutside]] as const;
+    const expectations = [...Object.entries(this.expectedClearing), [GlCode.ExternalSettlement, this.expectedOutside + collectedCents]] as const;
     for (const [code, expected] of expectations) {
       const balanceCents = this.gl[code]?.balanceCents ?? 0;
       if (balanceCents !== expected) this.problems.push(`Internal account ${code}: ${balanceCents} cents, the transfers add up to ${expected}`);

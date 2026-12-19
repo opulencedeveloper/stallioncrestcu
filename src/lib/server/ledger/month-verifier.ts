@@ -1,6 +1,6 @@
 import mongoose, { ClientSession } from "mongoose";
 import config from "../config";
-import { AccountKind, AccountType, GlCode } from "../account/enum";
+import { AccountKind, AccountStatus, AccountType, GlCode } from "../account/enum";
 import { IAccount } from "../account/interface";
 import { AuditAction } from "../audit/enum";
 import AuditLog from "../audit/entity";
@@ -9,7 +9,9 @@ import { CardStatus } from "../card/enum";
 import FeeDecision from "../fee/entity";
 import { FeeResult } from "../fee/enum";
 import { feeRules } from "../fee/rules";
+import { certificateRules } from "../certificate/rules";
 import { InterestAccrual, InterestPosting } from "../interest/entity";
+import { InterestPostingKind } from "../interest/enum";
 import { interestRules } from "../interest/rules";
 import Notification from "../notification/entity";
 import { NotificationKind } from "../notification/enum";
@@ -48,12 +50,14 @@ const MONEY_KINDS = [
 // journals of money notifications. Everything is worked out again from the
 // entries. Reads only, from the caller's snapshot.
 class MonthVerifier {
-  public async run(accounts: Map<string, MonthAccount>, journals: Map<string, MonthJournal>, moves: Map<string, Move[]>, series: DaySeries, session: ClientSession) {
+  // `penaltyCents`: the early withdrawal penalties the certificate check
+  // worked out, which FEE_INCOME holds too (D62).
+  public async run(accounts: Map<string, MonthAccount>, journals: Map<string, MonthJournal>, moves: Map<string, Move[]>, series: DaySeries, session: ClientSession, penaltyCents = 0) {
     const problems: string[] = [];
     const notes: string[] = [];
     const glId = (code: GlCode) => [...accounts].find(([, { account }]) => account.glCode === code)?.[0];
     await this.interest(accounts, journals, moves, series, glId(GlCode.InterestExpense), problems, notes, session);
-    await this.fees(accounts, journals, moves, series, glId(GlCode.FeeIncome), problems, session);
+    await this.fees(accounts, journals, moves, series, glId(GlCode.FeeIncome), problems, session, penaltyCents);
     const cards = await this.cards(accounts, problems, notes, session);
     const moneyNotifications = await this.notifications(journals, problems, session);
     return { problems, notes, cards, moneyNotifications };
@@ -76,12 +80,16 @@ class MonthVerifier {
       const id = String(accrual.accountId);
       const known = accounts.get(id);
       const where = `${known?.name ?? "An unknown account"}, interest for ${accrual.date}`;
-      if (!known || !this.isSavings(known.account)) {
-        problems.push(`${where}: accrued on an account that isn't a member's savings`);
+      if (!known || !this.earns(known.account)) {
+        problems.push(`${where}: accrued on an account that isn't a member's savings or certificate`);
         continue;
       }
       const balanceCents = this.balanceOn(series.get(id), accrual.date);
-      const expected = interestRules.accrualOn(balanceCents, accrual.date);
+      const expected = this.accrualOn(known.account, balanceCents, accrual.date);
+      if (!expected) {
+        problems.push(`${where}: accrued outside the certificate's terms`);
+        continue;
+      }
       if (accrual.endOfDayCents !== balanceCents) problems.push(`${where}: the balance used is ${accrual.endOfDayCents}, the end of that day was ${balanceCents}`);
       if (accrual.rateBps !== expected.rateBps || accrual.daysInYear !== expected.daysInYear) problems.push(`${where}: the rate or the days in the year are wrong`);
       if (accrual.accruedMicros !== expected.accruedMicros) problems.push(`${where}: accrued ${accrual.accruedMicros}, the balance gives ${expected.accruedMicros}`);
@@ -109,25 +117,50 @@ class MonthVerifier {
     // Days that are over and not accrued yet wait for the next run of
     // interest-accrual: not a mistake, but said.
     for (const [id, { name, account }] of accounts) {
-      if (!this.isSavings(account)) continue;
+      if (!this.earns(account) || account.status === AccountStatus.Closed) continue;
       const from = dates.get(id)?.length ? calendarDate.addDays(dates.get(id)!.at(-1)!, 1) : account.openedOn;
+      // A certificate's days from its maturity wait for certificate-maturity.
+      const until = account.certificate && account.certificate.maturesOn < today ? account.certificate.maturesOn : today;
       let waiting = 0;
-      for (let date = from; date < today; date = calendarDate.addDays(date, 1)) waiting += 1;
+      for (let date = from; date < until; date = calendarDate.addDays(date, 1)) waiting += 1;
       if (waiting) notes.push(`${name}: ${waiting} day(s) waiting for interest-accrual`);
     }
 
     const posted = new Set<string>();
     let paidTotal = 0;
-    let previous: { id: string; month: string; carryOutMicros: number } | null = null;
-    for await (const posting of InterestPosting.find({}, null, { session }).sort({ accountId: 1, month: 1 }).lean().cursor()) {
+    let previous: { id: string; month: string; carryOutMicros: number; isFinal: boolean } | null = null;
+    for await (const posting of InterestPosting.find({}, null, { session }).sort({ accountId: 1, month: 1, kind: -1 }).lean().cursor()) {
       const id = String(posting.accountId);
       const known = accounts.get(id);
       const where = `${known?.name ?? "An unknown account"}, interest for ${posting.month}`;
-      if (!known || !this.isSavings(known.account)) {
-        problems.push(`${where}: posted to an account that isn't a member's savings`);
+      if (!known || !this.earns(known.account)) {
+        problems.push(`${where}: posted to an account that isn't a member's savings or certificate`);
         continue;
       }
       const isFirst: boolean = previous?.id !== id;
+      if (!isFirst && previous!.isFinal) problems.push(`${where}: posted after the final interest`);
+      // A certificate's final posting (D62): every accrual after the last
+      // month posted, with its carry; what isn't a whole cent is recorded,
+      // not paid.
+      if (posting.kind === InterestPostingKind.Final) {
+        const certificate = known.account.certificate;
+        if (!certificate) problems.push(`${where}: a final posting on savings`);
+        else if (certificate.closedOn && posting.month !== calendarDate.monthOf(certificate.closedOn)) problems.push(`${where}: the final posting is filed under ${posting.month}, closed ${certificate.closedOn}`);
+        const after = isFirst ? "" : previous!.month;
+        let sum = 0;
+        for (const [month, micros] of accrued.get(id) ?? []) if (month > after) sum += micros;
+        const carryIn = isFirst ? 0 : previous!.carryOutMicros;
+        if (posting.accruedMicros !== sum) problems.push(`${where}: ${posting.accruedMicros} accrued at the close, the days add up to ${sum}`);
+        if (posting.carryInMicros !== carryIn) problems.push(`${where}: carried in ${posting.carryInMicros}, the month before left ${carryIn}`);
+        const pay = interestRules.pay(posting.accruedMicros, posting.carryInMicros);
+        if (posting.paidCents !== pay.paidCents || (posting.notPaidMicros ?? 0) !== pay.carryOutMicros || posting.carryOutMicros !== 0) {
+          problems.push(`${where}: the final posting paid ${posting.paidCents} and left ${posting.notPaidMicros} unpaid, expected ${pay.paidCents} and ${pay.carryOutMicros}`);
+        }
+        this.checkJournal(where, posting.journalId, posting.paidCents, JournalType.Interest, id, EntrySide.Credit, journals, moves, posted, problems);
+        paidTotal += posting.paidCents;
+        previous = { id, month: posting.month, carryOutMicros: 0, isFinal: true };
+        continue;
+      }
       const expectedMonth: string = isFirst ? calendarDate.monthOf(known.account.openedOn) : calendarDate.nextMonth(previous!.month);
       if (posting.month !== expectedMonth) problems.push(`${where}: expected the month ${expectedMonth} next`);
       const carryIn = isFirst ? 0 : previous!.carryOutMicros;
@@ -139,7 +172,7 @@ class MonthVerifier {
       if (!known.account.closedThrough || known.account.closedThrough < calendarDate.lastDay(posting.month)) problems.push(`${where}: posted before its last day was closed`);
       this.checkJournal(where, posting.journalId, posting.paidCents, JournalType.Interest, id, EntrySide.Credit, journals, moves, posted, problems);
       paidTotal += posting.paidCents;
-      previous = { id, month: posting.month, carryOutMicros: posting.carryOutMicros };
+      previous = { id, month: posting.month, carryOutMicros: posting.carryOutMicros, isFinal: false };
     }
     this.checkUnmatched(JournalType.Interest, "no month's interest record", journals, posted, problems);
     this.checkGl(GlCode.InterestExpense, expenseId, EntrySide.Debit, paidTotal, "the interest paid", moves, problems);
@@ -153,6 +186,7 @@ class MonthVerifier {
     incomeId: string | undefined,
     problems: string[],
     session: ClientSession,
+    penaltyCents: number,
   ) {
     const audited = new Set<string>();
     for await (const record of AuditLog.find({ action: AuditAction.FeeDecided }, { details: 1 }, { session }).lean().cursor()) {
@@ -196,7 +230,7 @@ class MonthVerifier {
       previous = { id, month: decision.month };
     }
     this.checkUnmatched(JournalType.Fee, "no fee decision", journals, charged, problems);
-    this.checkGl(GlCode.FeeIncome, incomeId, EntrySide.Credit, feeTotal, "the fees charged", moves, problems);
+    this.checkGl(GlCode.FeeIncome, incomeId, EntrySide.Credit, feeTotal + penaltyCents, "the fees charged and the certificate penalties", moves, problems);
   }
 
   // One current card for each open checking account; a lost card has
@@ -295,8 +329,20 @@ class MonthVerifier {
     if (net !== expected) problems.push(`Internal account ${code}: moved ${net}, ${what} add up to ${expected}`);
   }
 
-  private isSavings(account: IAccount) {
-    return account.kind === AccountKind.Member && account.type === AccountType.Savings;
+  // Savings, and share certificates (D60).
+  private earns(account: IAccount) {
+    return account.kind === AccountKind.Member && (account.type === AccountType.Savings || account.type === AccountType.Certificate);
+  }
+
+  // Savings: the rate table on that day. A certificate: the locked rate of
+  // the term the day belongs to, never a day from that term's maturity on
+  // while it waits, nor a day from its close.
+  private accrualOn(account: IAccount, balanceCents: number, date: string) {
+    if (!account.certificate) return interestRules.accrualOn(balanceCents, date);
+    const term = certificateRules.termOn(account.certificate, date);
+    if (!term || date >= term.maturesOn || (account.certificate.closedOn && date >= account.certificate.closedOn)) return null;
+    const daysInYear = calendarDate.daysInYear(date);
+    return { rateBps: term.rateBps, daysInYear, accruedMicros: interestRules.accrual(balanceCents, term.rateBps, daysInYear) };
   }
 
   // The end-of-day balance: after the last entry dated that day or before.

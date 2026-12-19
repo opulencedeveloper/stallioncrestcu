@@ -1,8 +1,53 @@
 import { HydratedDocument, Types } from "mongoose";
-import { AccountKind, AccountStatus, AccountType, GlCode, NormalSide } from "./enum";
+import { AccountKind, AccountStatus, AccountType, CertificateAction, CertificateTermResult, GlCode, NormalSide } from "./enum";
 
 export type MemberAccountType = AccountType.Checking | AccountType.Savings;
+// Accounts that earn interest (D57, D60).
+export type InterestAccountType = AccountType.Savings | AccountType.Certificate;
 export type OpeningDeposits = Record<MemberAccountType, number>;
+
+export interface ICertificateTerm {
+  term: number;
+  startedOn: string;
+  maturesOn: string;
+  rateBps: number;
+  apyBps: number;
+  startingBalanceCents: number;
+  // Set when the term ends.
+  endedOn?: string | null;
+  result?: CertificateTermResult | null;
+  // Why it renewed against the member's choice, when it did.
+  note?: string | null;
+}
+
+// A share certificate's own fields (D60-D62). The current term's are
+// repeated at the top, so a query can find what is due.
+export interface ICertificate {
+  termMonths: number;
+  term: number;
+  // 1 to 5 while open; removed at the close (unique per member).
+  slot?: number | null;
+  startedOn: string;
+  maturesOn: string;
+  rateBps: number;
+  apyBps: number;
+  startingBalanceCents: number;
+  // Renewed terms only: the last day of the grace period.
+  graceEndsOn: string | null;
+  choice: { action: CertificateAction; toAccountId: Types.ObjectId | null };
+  // The last term whose 30-day notice was sent.
+  noticedTerm: number;
+  // Where the opening money came from.
+  fromAccountId: Types.ObjectId;
+  openKey: string;
+  openRequestHash: string;
+  closeKey?: string | null;
+  closeRequestHash?: string | null;
+  // Raised by every change, close and maturity.
+  revision: number;
+  terms: ICertificateTerm[];
+  closedOn: string | null;
+}
 
 export interface IAccount {
   kind: AccountKind;
@@ -19,6 +64,8 @@ export interface IAccount {
   interestRateBps?: number;
   // Checking only: cover a transfer to another member from savings (E10).
   overdraftProtection?: boolean;
+  // Certificates only (D60).
+  certificate?: ICertificate;
   // Calendar dates in New York (D36).
   openedOn: string;
   lastEffectiveDate: string | null;
@@ -48,4 +95,6 @@ export interface IAccountDto {
   // Null on an account that can't have it.
   overdraftProtection: boolean | null;
   openedOn: string;
+  // Certificates only (D60): the list shows when it matures, or closed.
+  certificate: { maturesOn: string; closedOn: string | null } | null;
 }

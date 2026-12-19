@@ -5,12 +5,20 @@ export enum JobName {
   AchCutoff = "ach-cutoff",
   AchSettlement = "ach-settlement",
   AchReturns = "ach-returns",
+  // Phase 5B: approved checks collected, simulated (D65).
+  CheckCollection = "check-collection",
   HoldRelease = "hold-release",
   // Phase 5A: savings interest (D57) and the checking monthly fee (D58).
   // Accrual first, so a month's last day is there before its posting.
   InterestAccrual = "interest-accrual",
+  // Phase 5B: certificates mature after their last day is accrued and
+  // before the month is posted (D61).
+  CertificateMaturity = "certificate-maturity",
+  CertificateNotice = "certificate-notice",
   InterestPosting = "interest-posting",
   MonthlyFee = "monthly-fee",
+  // Phase 5B: check images past their keeping date (D63).
+  CheckImages = "check-images",
 }
 
 export enum JobTrigger {

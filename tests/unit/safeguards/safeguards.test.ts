@@ -172,7 +172,8 @@ describe("SAFE-007: only the app itself talks to the outside, and only to Resend
       for (const [address] of fs.readFileSync(file, "utf8").matchAll(/\b(?:https?|wss?|smtps?|ftps?|sftp):\/\/[^\s"'`)]+/g)) found.push(`${path.relative(process.cwd(), file)} ${address}`);
     }
     // app.invalid: the base for reading a relative path; nothing is asked of it.
-    const inert = /^src\/lib\/server\/utils\/index\.ts https:\/\/app\.invalid$|^\S+ https?:\/\/(localhost|127\.0\.0\.1)\b|^src\/lib\/server\/email\/resend\.ts https:\/\/resend\.com\/docs\//;
+    // The SVG namespace of the sample check (D63) is a name, not an address.
+    const inert = /^src\/lib\/server\/utils\/index\.ts https:\/\/app\.invalid$|^src\/lib\/server\/check-deposit\/sample\.ts http:\/\/www\.w3\.org\/2000\/svg$|^\S+ https?:\/\/(localhost|127\.0\.0\.1)\b|^src\/lib\/server\/email\/resend\.ts https:\/\/resend\.com\/docs\//;
     expect(found.filter((line) => !inert.test(line))).toEqual(["src/lib/server/config/index.ts https://api.resend.com/emails"]);
   });
   it("server code calls fetch in one file, and opens no other connection", () => {

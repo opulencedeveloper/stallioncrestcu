@@ -1,12 +1,14 @@
 import mongoose from "mongoose";
 import Account from "../account/entity";
-import { AccountKind, NormalSide } from "../account/enum";
+import { AccountKind, AccountType, NormalSide } from "../account/enum";
 import { IAccount } from "../account/interface";
 import { AuditAction } from "../audit/enum";
 import AuditLog from "../audit/entity";
 import { auditService } from "../audit/service";
 import Hold from "../hold/entity";
 import { HoldStatus } from "../hold/enum";
+import { certificateVerifier } from "../certificate/verifier";
+import { checkDepositVerifier } from "../check-deposit/verifier";
 import { connectDB } from "../utils/db";
 import { transferVerifier } from "../transfer/verifier";
 import { Journal, LedgerEntry } from "./entity";
@@ -23,6 +25,8 @@ export interface LedgerReport {
   auditRecords: number;
   cards: number;
   moneyNotifications: number;
+  certificates: number;
+  checkDeposits: number;
   problems: string[];
   // Not mistakes: things that are waiting, such as a card issued at the
   // next sign-in.
@@ -36,6 +40,9 @@ interface Running {
   balanceCents: number;
   lastDate: string | null;
 }
+
+// Journals whose every entry the later checks need, on any account.
+const TRACKED = new Set([JournalType.Interest, JournalType.Fee, JournalType.CertificateOpen, JournalType.CertificatePenalty, JournalType.CertificatePayout, JournalType.CheckDeposit, JournalType.CheckCollection]);
 
 // The rebuild check (architecture.md §4 rule 7): works every balance out
 // again from the entries alone and compares. Reads only, from one moment in
@@ -106,7 +113,7 @@ class LedgerVerifier {
           days.push({ date: entry.effectiveDate, balanceCents: entry.balanceAfterCents });
           series.set(accountId, days);
         }
-        if (journal && (journal.type === JournalType.Interest || journal.type === JournalType.Fee || running.account.glCode)) {
+        if (journal && (TRACKED.has(journal.type) || running.account.glCode || running.account.type === AccountType.Certificate)) {
           const journalId = String(entry.journalId);
           moves.set(journalId, [...(moves.get(journalId) ?? []), { accountId, side: entry.side, amountCents: entry.amountCents }]);
         }
@@ -142,17 +149,23 @@ class LedgerVerifier {
       }
       for (const [id, journal] of journals) if (!audited.has(id)) problems.push(`Journal ${journal.reference}: no audit record`);
 
-      const { problems: transferProblems, transfers, usageRecords } = await transferVerifier.run(accounts, journals, session);
+      const deposits = await checkDepositVerifier.run(accounts, journals, moves, session);
+      problems.push(...deposits.problems);
+
+      const { problems: transferProblems, transfers, usageRecords } = await transferVerifier.run(accounts, journals, session, deposits);
       problems.push(...transferProblems);
 
-      const month = await monthVerifier.run(accounts, journals, moves, series, session);
+      const certificates = await certificateVerifier.run(accounts, journals, moves, series, session);
+      problems.push(...certificates.problems);
+
+      const month = await monthVerifier.run(accounts, journals, moves, series, session, certificates.penaltyCents);
       problems.push(...month.problems);
 
       const auditRecords = await AuditLog.countDocuments({}, { session });
       const brokenAt = await auditService.verifyChain(session);
       if (brokenAt !== null) problems.push(`Audit chain: broken at record ${brokenAt}`);
 
-      return { accounts: accounts.size, journals: journals.size, entries, activeHolds, transfers, usageRecords, auditRecords, cards: month.cards, moneyNotifications: month.moneyNotifications, problems, notes: month.notes };
+      return { accounts: accounts.size, journals: journals.size, entries, activeHolds, transfers, usageRecords, auditRecords, cards: month.cards, moneyNotifications: month.moneyNotifications, certificates: certificates.certificates, checkDeposits: deposits.deposits, problems, notes: [...month.notes, ...deposits.notes] };
     } finally {
       await session.endSession();
     }

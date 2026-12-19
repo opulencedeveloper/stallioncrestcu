@@ -278,7 +278,7 @@ One service, `email.send()`, with a fixed set of templates. `EMAIL_TRANSPORT` de
 | Own accounts, history, transfers, cards, disputes | ✓ (own only) | | | |
 | Look up members, view balances and history (read-only) | | ✓ | ✓ | ✓ |
 | Place / release holds | | ✓ | | ✓ |
-| Review check deposits (approve/reject): `CheckDepositsReview` (Phase 5B, D66) | | ✓ | | ✓ |
+| Review check deposits (approve/reject) | | ✓ | | ✓ |
 | Lock / unlock member sign-in | | | ✓ | ✓ |
 | Revoke a member's sessions | | | ✓ | ✓ |
 | Request a reversal | | ✓ | | ✓ |
@@ -288,7 +288,7 @@ One service, `email.send()`, with a fixed set of templates. `EMAIL_TRANSPORT` de
 | Open the staff console and view own staff profile (D29) | | ✓ | ✓ | ✓ |
 | Set or edit any balance | ✗ never | ✗ never | ✗ never | ✗ never |
 
-Enforced by `auth.requireStaff(req, Permission.X)` on every staff route (a `Permission` enum and a role → permissions map in config; a test compares the map with this table). Members: every query is scoped by `memberId` from the session; another member's resource answers **404** (not 403). Tests with two members and every role on every route.
+Enforced by `auth.requireStaff(req, Permission.X)` on every staff route (a `Permission` enum and a role → permissions map in config; a test compares the map with this table; check deposit review is `CheckDepositsReview`, Phase 5B, D66). Members: every query is scoped by `memberId` from the session; another member's resource answers **404** (not 403). Tests with two members and every role on every route.
 
 ## 7. Money flows
 

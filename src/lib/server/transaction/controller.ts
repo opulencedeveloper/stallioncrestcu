@@ -34,6 +34,13 @@ const TYPE_LABELS: Record<JournalType, string | Record<TransactionDirection, str
   // Phase 5A (D57, D58).
   [JournalType.Interest]: "Interest",
   [JournalType.Fee]: "Monthly service fee",
+  // Phase 5B (D60-D65).
+  [JournalType.CertificateOpen]: "Certificate opened",
+  [JournalType.CertificatePenalty]: "Early withdrawal penalty",
+  [JournalType.CertificatePayout]: "Certificate paid out",
+  [JournalType.CheckDeposit]: "Mobile check deposit",
+  // Only between the credit union's own accounts: no member has one.
+  [JournalType.CheckCollection]: "Check collected",
 };
 
 class TransactionController {

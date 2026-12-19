@@ -43,6 +43,8 @@ export interface CallOptions {
   method?: string;
   body?: unknown;
   rawBody?: string;
+  // Bytes as they are (a photo of a check).
+  binaryBody?: Uint8Array;
   jar?: CookieJar;
   ip?: string;
   csrf?: "valid" | "missing" | "wrong";
@@ -54,7 +56,7 @@ export interface CallOptions {
 
 let csrfCounter = 0;
 
-export function makeRequest(path: string, { method = "GET", body, rawBody, jar, ip = "198.51.100.10", csrf = "valid", origin = APP_URL, headers = {} }: CallOptions = {}) {
+export function makeRequest(path: string, { method = "GET", body, rawBody, binaryBody, jar, ip = "198.51.100.10", csrf = "valid", origin = APP_URL, headers = {} }: CallOptions = {}) {
   const requestHeaders = new Headers({ "user-agent": "Mozilla/5.0 (Macintosh; Mac OS X 10_15_7) Chrome/160.0 Safari/537.36", "x-forwarded-for": ip, ...headers });
   if (origin) requestHeaders.set("origin", origin);
   if (!requestHeaders.has("sec-fetch-site")) requestHeaders.set("sec-fetch-site", origin && origin !== APP_URL ? "cross-site" : "same-origin");
@@ -66,6 +68,10 @@ export function makeRequest(path: string, { method = "GET", body, rawBody, jar, 
     if (!jar) requestHeaders.set("cookie", `sc_csrf=${token}`);
   }
   if (jar && jar.header()) requestHeaders.set("cookie", jar.header());
+  if (binaryBody) {
+    if (!requestHeaders.has("content-type")) requestHeaders.set("content-type", "application/octet-stream");
+    return new NextRequest(new URL(path, APP_URL), { method, headers: requestHeaders, body: binaryBody as BodyInit });
+  }
   const payload = rawBody ?? (body === undefined ? undefined : JSON.stringify(body));
   if (payload !== undefined) requestHeaders.set("content-type", "application/json");
   return new NextRequest(new URL(path, APP_URL), { method, headers: requestHeaders, body: payload });

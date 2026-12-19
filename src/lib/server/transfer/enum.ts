@@ -27,6 +27,17 @@ export enum TransferRequestType {
   Cancel = "cancel",
   // Setting up, changing, skipping and cancelling a schedule (D54).
   Schedule = "schedule",
+  // Phase 5B: opening and closing a certificate (D60, D62), and a check
+  // deposit (D63).
+  Certificate = "certificate",
+  CertificateClose = "certificate_close",
+  CheckDeposit = "check_deposit",
+}
+
+// Daily limits that aren't a kind of transfer (transfer_usage).
+export enum UsageKind {
+  // Mobile check deposits, counted at submit (D63).
+  CheckDeposit = "check_deposit",
 }
 
 // Why a transfer was refused. In the audit log, and in the answer so the
@@ -48,4 +59,15 @@ export enum TransferRefusal {
   NotCancellable = "not_cancellable",
   // Bills are paid from checking only (D53).
   NotChecking = "not_checking",
+  // Phase 5B: a certificate takes part in no other money movement (D60).
+  CertificateNotAllowed = "certificate_not_allowed",
+  UnderMinimum = "under_minimum",
+  TooManyCertificates = "too_many_certificates",
+  TermsNotAccepted = "terms_not_accepted",
+  NotCertificate = "not_certificate",
+  CertificateNotOpen = "certificate_not_open",
+  ChoiceLocked = "choice_locked",
+  // Check deposits (D63).
+  ImageMissing = "image_missing",
+  ImageUsed = "image_used",
 }

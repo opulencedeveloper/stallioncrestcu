@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import ts from "typescript";
 import { beforeEach, describe, expect, it } from "vitest";
+import { CheckDeposit } from "@/lib/server/check-deposit/entity";
 import config from "@/lib/server/config";
 import Hold from "@/lib/server/hold/entity";
 import { HoldStatus } from "@/lib/server/hold/enum";
@@ -12,6 +13,8 @@ import { Schedule } from "@/lib/server/schedule/entity";
 import { Transfer } from "@/lib/server/transfer/entity";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
 import { RateLimitBucket } from "@/lib/server/utils/enum";
+import { openCertificate } from "../../support/certificates";
+import { photo, upload } from "../../support/checks";
 import { link, OUT, submit } from "../../support/external";
 import { call, CookieJar, type CallOptions } from "../../support/http";
 import { moneyState } from "../../support/ledger";
@@ -35,6 +38,10 @@ const OPENING_DEPOSITS_ONLY = ["v1/auth/mfa", "v1/auth/sign-in", "v1/auth/verify
 // twice. Its own checks are in tests/api/jobs.
 const JOBS_ONLY = ["internal/jobs/due"];
 
+// Staff money routes: held to their own checks in tests/api/check-deposits
+// (staff session, CheckDepositsReview, CSRF, Idempotency-Key per staff).
+const STAFF_MONEY = ["v1/staff/check-deposits/[id]/approve"];
+
 // One valid request per money route. A new money route fails until it is
 // added here, and then has to pass every check below.
 interface MoneyRoute {
@@ -53,6 +60,12 @@ const MONEY_ROUTES: Record<string, MoneyRoute> = {
   "v1/transfers/[reference]/cancel": {
     body: async () => ({}),
     params: async (who) => ({ reference: (await submit(who, OUT, (await link(who)).linked.id, 100)).transfer.reference }),
+    works: 200,
+  },
+  "v1/certificates": { body: async (who) => ({ fromAccountId: who.savings.publicId, amountCents: 500_00, maturity: { action: "renew" }, termsAccepted: true }) },
+  "v1/certificates/[id]/close": {
+    body: async (who) => ({ toAccountId: who.savings.publicId }),
+    params: async (who) => ({ id: (await openCertificate(who, 500_00, { action: "renew" })).certificate!.id }),
     works: 200,
   },
 };
@@ -163,7 +176,7 @@ describe("every route that can move money", () => {
 
   it("is one of the known ones", () => {
     const found = routes.filter(({ source }) => reachesMoney(source)).map(({ name }) => name).sort();
-    expect(found).toEqual([...OPENING_DEPOSITS_ONLY, ...JOBS_ONLY, ...Object.keys(MONEY_ROUTES)].sort());
+    expect(found).toEqual([...OPENING_DEPOSITS_ONLY, ...JOBS_ONLY, ...STAFF_MONEY, ...Object.keys(MONEY_ROUTES)].sort());
   });
 
   it("no GET among them", () => {
@@ -171,7 +184,20 @@ describe("every route that can move money", () => {
   });
 });
 
-const ALL_ROUTES = { ...MONEY_ROUTES, ...SCHEDULE_ROUTES };
+// Submitting a check deposit moves no money yet, but counts towards the
+// day's limit: the same checks, by name (D63).
+const DEPOSIT_ROUTES: Record<string, MoneyRoute> = {
+  "v1/check-deposits": {
+    body: async (who) => ({
+      accountId: who.checking.publicId,
+      amountCents: 100,
+      frontImageId: (await upload(who, "front", await photo())).image!.id,
+      backImageId: (await upload(who, "back", await photo())).image!.id,
+    }),
+  },
+};
+
+const ALL_ROUTES = { ...MONEY_ROUTES, ...SCHEDULE_ROUTES, ...DEPOSIT_ROUTES };
 
 describe.each(Object.keys(ALL_ROUTES))("POST %s has every check (SEC-006, LED-007)", (name) => {
   let who: Payer;
@@ -186,6 +212,7 @@ describe.each(Object.keys(ALL_ROUTES))("POST %s has every check (SEC-006, LED-00
       await Transfer.countDocuments(),
       await Hold.countDocuments({ status: HoldStatus.Active }),
       await Schedule.find({}, { history: 0 }).sort({ _id: 1 }).lean(),
+      await CheckDeposit.countDocuments(),
     ]);
   const send = (options: Partial<CallOptions> = {}, key: string | null = randomUUID()) =>
     call(handler, `/api/${name}`, { method: "POST", body, params, jar: who.jar, ip: who.ip, ...options, headers: { ...(key && { "idempotency-key": key }), ...options.headers } });

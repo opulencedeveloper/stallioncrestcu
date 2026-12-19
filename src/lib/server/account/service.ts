@@ -11,7 +11,7 @@ import { calendarDate } from "../utils/calendar-date";
 import { randomCode } from "../utils/random-code";
 import Account from "./entity";
 import { AccountKind, AccountStatus, AccountType, GlCode, NormalSide } from "./enum";
-import { AccountDocument, MemberAccountType, OpeningDeposits } from "./interface";
+import { AccountDocument, ICertificate, InterestAccountType, MemberAccountType, OpeningDeposits } from "./interface";
 
 const DUPLICATE_KEY = 11000;
 const MASK = "••••";
@@ -60,6 +60,7 @@ class AccountService {
     const deposits = config.accounts.openingDeposits.seed;
     if (await this.open(memberId, deposits, session)) return;
     for (const account of await this.listForMember(memberId, session)) {
+      if (!MEMBER_TYPES.includes(account.type as MemberAccountType)) continue;
       const type = account.type as MemberAccountType;
       const missingCents = deposits[type] - (await this.openingDepositedCents(account, session));
       if (missingCents > 0) await this.deposit(account.id, missingCents, `opening-seed:${memberId}:${type}`, session);
@@ -67,7 +68,10 @@ class AccountService {
   }
 
   public async listForMember(memberId: string, session?: ClientSession): Promise<AccountDocument[]> {
-    return Account.find({ memberId, kind: AccountKind.Member }, null, { session }).select("+accountNumber").sort({ type: 1 });
+    // Checking, savings, then certificates oldest first (D60).
+    const accounts = await Account.find({ memberId, kind: AccountKind.Member }, null, { session }).select("+accountNumber").sort({ _id: 1 });
+    const order = (account: AccountDocument) => [AccountType.Checking, AccountType.Savings, AccountType.Certificate].indexOf(account.type);
+    return accounts.sort((a, b) => order(a) - order(b));
   }
 
   // Scoped to the member: anyone else's account, an internal one and one
@@ -90,23 +94,27 @@ class AccountService {
 
   // For the month jobs (D57, D58): accounts of a type opened before a date,
   // in id order.
-  public async idsOpenedBefore(type: MemberAccountType, date: string): Promise<string[]> {
-    const found = await Account.find({ kind: AccountKind.Member, type, openedOn: mongoose.trusted({ $lt: date }) }, { _id: 1 }).sort({ _id: 1 }).lean();
+  public async idsOpenedBefore(type: MemberAccountType | InterestAccountType, date: string): Promise<string[]> {
+    const open = type === AccountType.Certificate ? { status: AccountStatus.Open } : {};
+    const found = await Account.find({ kind: AccountKind.Member, type, ...open, openedOn: mongoose.trusted({ $lt: date }) }, { _id: 1 }).sort({ _id: 1 }).lean();
     return found.map(({ _id }) => String(_id));
   }
 
   // For the accrual (D57): accounts of a type whose day close is before a
   // date, or that have none yet, in id order.
-  public async idsClosedBefore(type: MemberAccountType, date: string): Promise<string[]> {
-    const found = await Account.find({ kind: AccountKind.Member, type, $or: [{ closedThrough: null }, { closedThrough: mongoose.trusted({ $lt: date }) }] }, { _id: 1 })
+  public async idsClosedBefore(type: MemberAccountType | InterestAccountType, date: string): Promise<string[]> {
+    // A closed certificate has nothing left to accrue (D62).
+    const open = type === AccountType.Certificate ? { status: AccountStatus.Open } : {};
+    const found = await Account.find({ kind: AccountKind.Member, type, ...open, $or: [{ closedThrough: null }, { closedThrough: mongoose.trusted({ $lt: date }) }] }, { _id: 1 })
       .sort({ _id: 1 })
       .lean();
     return found.map(({ _id }) => String(_id));
   }
 
   // One member account of a type, inside a job's transaction.
-  public async findForJob(id: string, type: MemberAccountType, session: ClientSession): Promise<AccountDocument | null> {
-    return Account.findOne({ _id: id, kind: AccountKind.Member, type }, null, { session }).select("+accountNumber");
+  public async findForJob(id: string, type: MemberAccountType | InterestAccountType | InterestAccountType[], session: ClientSession): Promise<AccountDocument | null> {
+    const types = Array.isArray(type) ? mongoose.trusted({ $in: type }) : type;
+    return Account.findOne({ _id: id, kind: AccountKind.Member, type: types }, null, { session }).select("+accountNumber");
   }
 
   // The day close (D59), the only place it is written: a job that has read
@@ -119,6 +127,71 @@ class AccountService {
     if (account.closedThrough && account.closedThrough >= through) return;
     const { modifiedCount } = await Account.updateOne({ _id: account._id, closedThrough: account.closedThrough ?? null }, { $set: { closedThrough: through } }, { session });
     if (modifiedCount !== 1) throw new LedgerError(LedgerErrorCode.VersionConflict, "The account's day close moved at the same moment");
+    account.closedThrough = through;
+  }
+
+  // Any account by its id, with its number (for a name or a masked number).
+  public async findById(id: string | Types.ObjectId, session?: ClientSession): Promise<AccountDocument | null> {
+    return Account.findById(id, null, { session }).select("+accountNumber");
+  }
+
+  // A member's own open account by its id (a certificate's "move" choice).
+  public async findOwnOpenById(memberId: string | Types.ObjectId, id: string | Types.ObjectId, session: ClientSession): Promise<AccountDocument | null> {
+    return Account.findOne({ _id: id, memberId, kind: AccountKind.Member, status: AccountStatus.Open }, null, { session }).select("+accountNumber");
+  }
+
+  // Certificates (D60, D61). The certificate service decides; the accounts
+  // collection is read and written here only.
+  public async findCertificate(memberId: string, publicId: string, session?: ClientSession): Promise<AccountDocument | null> {
+    return Account.findOne({ publicId, memberId, kind: AccountKind.Member, type: AccountType.Certificate }, null, { session }).select("+accountNumber");
+  }
+
+  public async findCertificateByOpenKey(memberId: string, key: string, session: ClientSession): Promise<AccountDocument | null> {
+    return Account.findOne({ memberId, "certificate.openKey": key }, null, { session }).select("+accountNumber");
+  }
+
+  // The slots of the member's open certificates (1 to 5).
+  public async certificateSlots(memberId: string, session?: ClientSession): Promise<number[]> {
+    const open = await Account.find({ memberId, kind: AccountKind.Member, type: AccountType.Certificate, status: AccountStatus.Open }, { "certificate.slot": 1 }, { session }).lean();
+    return open.map((account) => account.certificate?.slot ?? 0);
+  }
+
+  // Open certificates whose maturity date has come, oldest first.
+  public async dueCertificateMaturities(today: string): Promise<string[]> {
+    const found = await Account.find({ type: AccountType.Certificate, status: AccountStatus.Open, "certificate.maturesOn": mongoose.trusted({ $lte: today }) }, { _id: 1 }).sort({ _id: 1 }).lean();
+    return found.map(({ _id }) => String(_id));
+  }
+
+  // Open certificates maturing in (today, lastDay] whose notice for this
+  // term isn't sent.
+  public async dueCertificateNotices(today: string, lastDay: string): Promise<string[]> {
+    const found = await Account.find(
+      {
+        type: AccountType.Certificate,
+        status: AccountStatus.Open,
+        "certificate.maturesOn": mongoose.trusted({ $gt: today, $lte: lastDay }),
+        $expr: mongoose.trusted({ $lt: ["$certificate.noticedTerm", "$certificate.term"] }),
+      },
+      { _id: 1 },
+    )
+      .sort({ _id: 1 })
+      .lean();
+    return found.map(({ _id }) => String(_id));
+  }
+
+  // A change to an open certificate, only from the revision that was read,
+  // raising it: a change, a close and a maturity at the same moment can't
+  // both win. `closing` also asks for $0.00, closes it and frees its slot.
+  public async changeCertificate(account: AccountDocument, set: Record<string, unknown>, closing: boolean, session: ClientSession): Promise<void> {
+    const certificate = account.certificate!;
+    const filter = { _id: account._id, status: AccountStatus.Open, "certificate.revision": certificate.revision, ...(closing ? { balanceCents: 0 } : {}) };
+    const update = closing
+      ? { $set: { ...set, status: AccountStatus.Closed }, $unset: { "certificate.slot": "" }, $inc: { "certificate.revision": 1 } }
+      : { $set: set, $inc: { "certificate.revision": 1 } };
+    const { modifiedCount } = await Account.updateOne(filter, update, { session });
+    if (modifiedCount !== 1) throw new LedgerError(LedgerErrorCode.VersionConflict, "The certificate changed at the same moment");
+    certificate.revision += 1;
+    if (closing) account.status = AccountStatus.Closed;
   }
 
   public async isOpen(id: string, session: ClientSession): Promise<boolean> {
@@ -185,6 +258,35 @@ class AccountService {
       return total + (value > 9 ? value - 9 : value);
     }, 0);
     return String((10 - (sum % 10)) % 10);
+  }
+
+  // A share certificate (D60), inside its opening transaction. A slot or a
+  // number taken at the same moment starts the whole transaction over.
+  public async createCertificate(memberId: string, certificate: ICertificate, openedOn: string, session: ClientSession): Promise<AccountDocument> {
+    try {
+      const [account] = await Account.create(
+        [
+          {
+            kind: AccountKind.Member,
+            type: AccountType.Certificate,
+            normalSide: NormalSide.Credit,
+            memberId,
+            accountNumber: this.generateNumber(),
+            publicId: randomCode(config.accounts.publicIdAlphabet, config.accounts.publicIdLength),
+            openedOn,
+            interestRateBps: certificate.rateBps,
+            certificate,
+          },
+        ],
+        { session },
+      );
+      return account;
+    } catch (error) {
+      if ((error as { code?: number }).code === DUPLICATE_KEY) {
+        throw new LedgerError(LedgerErrorCode.VersionConflict, "A certificate with this slot, key or number was created first");
+      }
+      throw error;
+    }
   }
 
   private async create(memberId: string, type: MemberAccountType, openedOn: string, session: ClientSession) {

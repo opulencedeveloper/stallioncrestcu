@@ -31,7 +31,20 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("the job runner (D49)", () => {
   it("runs the jobs in order and records each one; nothing due is a run too", async () => {
-    expect(ALL).toEqual(["schedules", "ach-cutoff", "ach-settlement", "ach-returns", "hold-release", "interest-accrual", "interest-posting", "monthly-fee"]);
+    expect(ALL).toEqual([
+      "schedules",
+      "ach-cutoff",
+      "ach-settlement",
+      "ach-returns",
+      "check-collection",
+      "hold-release",
+      "interest-accrual",
+      "certificate-maturity",
+      "certificate-notice",
+      "interest-posting",
+      "monthly-fee",
+      "check-images",
+    ]);
     const quiet = await runJobs(ALL);
     expect(quiet).toEqual(ALL.map((job) => ({ job, status: "done", done: 0, failed: 0 })));
     const runs = await JobRun.find().sort({ _id: 1 }).lean();
