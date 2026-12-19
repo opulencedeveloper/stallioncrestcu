@@ -1,6 +1,5 @@
 "use client";
 
-import DownloadRounded from "@mui/icons-material/DownloadRounded";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
 import Box from "@mui/material/Box";
@@ -13,12 +12,13 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { FormEvent, useLayoutEffect, useState } from "react";
 import PhotoField from "@/components/check-deposits/PhotoField";
+import SampleCheckDownloads from "@/components/check-deposits/SampleCheckDownloads";
 import MemberPage from "@/components/dashboard/MemberPage";
 import Amount from "@/components/shared/Amount";
 import BackLink from "@/components/shared/BackLink";
 import LoadError from "@/components/shared/LoadError";
 import TransferSummary from "@/components/transfers/TransferSummary";
-import { CHECK_LIMITS, sampleCheckHref } from "@/constants/check-deposit";
+import { CHECK_LIMITS } from "@/constants/check-deposit";
 import { ROUTES } from "@/constants/routes";
 import { useDepositCheck } from "@/hooks/useDepositCheck";
 import { useHeadingFocus } from "@/hooks/useFlowSteps";
@@ -82,21 +82,7 @@ export default function DepositCheckPage() {
                     slotProps={{ htmlInput: { inputMode: "decimal", autoComplete: "off", maxLength: 20 } }}
                     sx={{ maxWidth: 320 }}
                   />
-                  <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                    {SIDES.map((side) => (
-                      <Button
-                        key={side}
-                        variant="outlined"
-                        startIcon={<DownloadRounded />}
-                        href={sampleOk ? sampleCheckHref(side, sampleCents!) : undefined}
-                        disabled={!sampleOk}
-                        data-testid={`sample-${side}`}
-                        {...{ download: "" }}
-                      >
-                        {side === CheckImageSide.Front ? t.sampleFront : t.sampleBack}
-                      </Button>
-                    ))}
-                  </Stack>
+                  <SampleCheckDownloads amountCents={sampleOk ? sampleCents : null} />
                 </Stack>
               </CardContent>
             </Card>
