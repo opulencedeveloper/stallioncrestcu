@@ -21,7 +21,7 @@
   { "id": "MEM-010", "phase": 1, "description": "Inbox: shows only the emails for sign-ups started in this browser (short-lived httpOnly cookie), plus reset codes and security emails for accounts this browser has signed in to; never lists or reveals other addresses or messages", "passes": false, "dropped": "owner-approved 2026-12-16" },
 
   { "id": "ACC-001", "phase": 2, "description": "Checking and savings account types", "passes": true },
-  { "id": "ACC-002", "phase": 5, "description": "Share certificate (CD) account type", "passes": false },
+  { "id": "ACC-002", "phase": 5, "description": "Share certificate (CD) account type", "passes": true },
   { "id": "ACC-003", "phase": 2, "description": "Account numbers generated in this project's own format and masked in the UI", "passes": true },
   { "id": "ACC-004", "phase": 2, "description": "Ledger balance vs available balance (holds for pending items)", "passes": true },
   { "id": "ACC-005", "phase": 2, "description": "Transaction history with search, filters and running balance", "passes": true },
@@ -49,7 +49,7 @@
   { "id": "MOV-010", "phase": 4, "description": "Simulated returns of external transfers and bill payments", "passes": true },
   { "id": "MOV-011", "phase": 4, "description": "Scheduled (future-dated) transfers", "passes": true },
   { "id": "MOV-012", "phase": 4, "description": "Recurring transfers", "passes": true },
-  { "id": "MOV-013", "phase": 5, "description": "Mobile check deposit: upload images of a downloadable sample check; hold, staff review, release; image type/size limits and metadata stripped", "passes": false },
+  { "id": "MOV-013", "phase": 5, "description": "Mobile check deposit: upload images of a downloadable sample check; hold, staff review, release; image type/size limits and metadata stripped", "passes": true },
   { "id": "MOV-014", "phase": 5, "description": "Interest accrual on savings: daily accrual and monthly posting as a scheduled job", "passes": true },
   { "id": "MOV-015", "phase": 5, "description": "Simple fees as a scheduled job", "passes": true },
 
@@ -62,7 +62,7 @@
   { "id": "STAFF-002", "phase": 6, "description": "Look up members", "passes": false },
   { "id": "STAFF-003", "phase": 6, "description": "View (not edit) member balances and history", "passes": false },
   { "id": "STAFF-004", "phase": 6, "description": "Place and release holds", "passes": false },
-  { "id": "STAFF-005", "phase": 6, "description": "Review check deposits", "passes": false },
+  { "id": "STAFF-005", "phase": 6, "description": "Review check deposits", "passes": true },
   { "id": "STAFF-006", "phase": 6, "description": "Reverse a posted transaction with a reversing entry, a required reason, and a second approver for large amounts", "passes": false },
   { "id": "STAFF-007", "phase": 6, "description": "Lock and unlock members", "passes": false },
   { "id": "STAFF-008", "phase": 6, "description": "View the audit log", "passes": false },
