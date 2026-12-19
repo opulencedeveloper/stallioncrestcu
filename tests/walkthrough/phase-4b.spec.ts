@@ -360,6 +360,11 @@ test("phase 4b walkthrough", async ({ browser }, info) => {
       await page.getByTestId("confirm").click();
       await expect(page.getByTestId("cancel-notice")).toBeVisible();
       await expect(page.getByTestId("transfer-status")).toHaveText("Cancelled");
+      // Its steps with their dates: pending, then cancelled (put back in 5A).
+      // While the dialog fades out the rest of the page is hidden from
+      // assistive technology, so the steps are read once it has gone.
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      expect(await stepsOn(page)).toEqual([`pending ${dateOf(m(-19))}`, `cancelled ${dateOf(m(-19))}`]);
       await w.design(page, "cancelled payment");
       has.held.checking -= 5_000_00;
       await expectMoney(page, has);
