@@ -18,7 +18,7 @@ import { cookies } from "../utils/cookies";
 import { CookieName, MessageResponse } from "../utils/enum";
 import { logger } from "../utils/logger";
 import { password } from "../utils/password";
-import { StaffStatus } from "./enum";
+import { Permission, StaffStatus } from "./enum";
 import { IStaffProfileDto, IStaffSignInInput, StaffDocument } from "./interface";
 import { staffService } from "./service";
 
@@ -116,7 +116,7 @@ class StaffController {
   }
 
   public async me(session: StaffSession) {
-    const data: IStaffProfileDto = { name: session.name, role: session.role };
+    const data: IStaffProfileDto = { name: session.name, role: session.role, reviewsCheckDeposits: staffService.can(session.role, Permission.CheckDepositsReview) };
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Profile found.", data });
   }
 

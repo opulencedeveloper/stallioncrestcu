@@ -14,7 +14,7 @@ import Notification from "@/lib/server/notification/entity";
 import { EmailTemplate } from "@/lib/server/email/enum";
 import Session from "@/lib/server/session/entity";
 import Staff from "@/lib/server/staff/entity";
-import { StaffRole, StaffStatus } from "@/lib/server/staff/enum";
+import { Permission, StaffRole, StaffStatus } from "@/lib/server/staff/enum";
 import { password } from "@/lib/server/utils/password";
 import { call, CookieJar } from "../../support/http";
 import { createVerifiedMember } from "../../support/members";
@@ -47,7 +47,7 @@ describe("first staff sign-in (STAFF-001, SEC-008)", () => {
     expect((done.body.data as { recoveryCodes: string[] }).recoveryCodes).toHaveLength(10);
     expect(jar.get("sc_staff_setup")).toBeUndefined();
     const { status, body } = await meWith(jar);
-    expect([status, body.data]).toEqual([200, { name: "Casey Placeholder", role: "support" }]);
+    expect([status, body.data]).toEqual([200, { name: "Casey Placeholder", role: "support", reviewsCheckDeposits: false }]);
     const raw = await Staff.collection.findOne({ email });
     expect(JSON.stringify(raw)).not.toContain(key);
     expect((await Session.findOne().lean())!.mfaVerifiedAt).not.toBeNull();
@@ -75,6 +75,18 @@ describe("first staff sign-in (STAFF-001, SEC-008)", () => {
       const { jar } = await createSignedInStaff(role);
       expect((await meWith(jar)).body.data).toMatchObject({ role });
     }
+  });
+
+  // The top bar asks for the check deposit count only when the role reviews
+  // them: a support user's pages made a 403 each (5B walkthrough).
+  it("says whether the role reviews check deposits", async () => {
+    for (const role of Object.values(StaffRole)) {
+      const { jar } = await createSignedInStaff(role);
+      const reviews = config.staff.rolePermissions[role].includes(Permission.CheckDepositsReview);
+      expect((await meWith(jar)).body.data).toMatchObject({ role, reviewsCheckDeposits: reviews });
+    }
+    expect(config.staff.rolePermissions[StaffRole.Support].includes(Permission.CheckDepositsReview)).toBe(false);
+    expect(config.staff.rolePermissions[StaffRole.Teller].includes(Permission.CheckDepositsReview)).toBe(true);
   });
 });
 

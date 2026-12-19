@@ -34,4 +34,6 @@ export interface IStaffSignInInput {
 export interface IStaffProfileDto {
   name: string;
   role: StaffRole;
+  // The top bar shows Check deposits, and asks for the count, only then.
+  reviewsCheckDeposits: boolean;
 }

@@ -18,25 +18,39 @@ import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
 import { staffDepositContent as d } from "@/resources/check-deposits";
 import { staffHomeContent as t } from "@/resources/staff";
+import { StaffProfile } from "@/types/security";
 
 // The staff console's top bar, with the destinations that exist: Home, and
 // Check deposits for staff who review them (design.md §7, Phase 5B).
 export default function StaffAppBar() {
   const { isLoading, sendHttpRequest } = useHttp();
+  const { sendHttpRequest: askProfile } = useHttp();
   const { sendHttpRequest: askWaiting } = useHttp();
   const pathname = usePathname() ?? "";
+  // Whether this staff member reviews check deposits: only then is the
+  // count asked for (a support user would get a 403 on every page).
+  const [reviews, setReviews] = useState(false);
   // Null: not shown (no permission, or not known yet).
   const [waiting, setWaiting] = useState<number | null>(null);
 
   useEffect(() => {
-    askWaiting({
-      requestConfig: { url: STAFF_CHECK_API.WAITING, method: "GET" },
-      successRes: (res) => setWaiting((res.data.data as { waiting: number }).waiting),
-      // 403: this role doesn't review check deposits; no item, no message.
+    askProfile({
+      requestConfig: { url: STAFF_API.ME, method: "GET" },
+      successRes: (res) => setReviews((res.data.data as StaffProfile).reviewsCheckDeposits),
       errorRes: () => false,
       noAnswer: () => false,
     });
-  }, [askWaiting, pathname]);
+  }, [askProfile]);
+
+  useEffect(() => {
+    if (!reviews) return;
+    askWaiting({
+      requestConfig: { url: STAFF_CHECK_API.WAITING, method: "GET" },
+      successRes: (res) => setWaiting((res.data.data as { waiting: number }).waiting),
+      errorRes: () => false,
+      noAnswer: () => false,
+    });
+  }, [askWaiting, pathname, reviews]);
 
   const signOut = () => {
     // Ends only the staff session: a member signed in here stays signed in.

@@ -37,6 +37,7 @@ export interface SecurityAlert {
 export interface StaffProfile {
   name: string;
   role: StaffRole;
+  reviewsCheckDeposits: boolean;
 }
 
 export interface RealmProps {
