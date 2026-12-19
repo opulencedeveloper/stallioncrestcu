@@ -102,7 +102,7 @@ SECURITY
  
 TESTING STANDARD (every phase)
 - Unit and API tests for every route and service (including permission, isolation and validation tests); ledger worked examples tested field by field.
-- A full walkthrough in Chromium per phase, like a real user: on the production build only, on a phone (390x844) and desktop, with no development-mode run and no tablet run (owner decision 2026-12-18; single-spec runs while building use the production build too), all at full network speed (owner-approved 2026-12-15), from a reset of test data, zero failed steps counted from a results file (not only Playwright's summary). Reports in docs/qa/ with timestamps.
+- A full walkthrough in Chromium per phase, like a real user: on the production build only, on a phone (390x844) and desktop, the final set being 2 runs (prod-phone and prod-desktop), with no development-mode run and no tablet run (owner decision 2026-12-18; single-spec runs while building use the production build too), all at full network speed (owner-approved 2026-12-15), from a reset of test data, zero failed steps counted from a results file (not only Playwright's summary). Reports in docs/qa/ with timestamps.
 - Tests and walkthroughs use their own databases, never the development database holding seeded demo money.
 - Seeded demo money never changed by tests: snapshot before and after.
 - Design checks: axe 0 violations, 48 px targets, no clipped amounts, nothing hidden under the FAB, on phone and desktop (owner decision 2026-12-18: no tablet run).
@@ -131,11 +131,19 @@ CHANGE (owner-approved 2026-12-16): decisions since Phase 3 started. Where an ol
 - The footer line stays everywhere: "Student project. Not a real financial institution."
 
 CHANGE (owner decisions since Phase 4A started, written in with the Phase 4B prompt, dated 2026-12-16). Where an older line in this file says something else, these win.
-- Everything the app uses on Vercel, and with it, must be free: Vercel's free plan (Hobby), the free MongoDB Atlas cluster and Resend's free plan. No paid plan, trial or add-on. Nothing built may need one.
+- Everything the app uses on Vercel, and with it, must be free: Vercel's free plan (Hobby), the free MongoDB Atlas cluster and Resend's free plan. No paid plan, trial or add-on. Nothing built may need one. (Hosting changed by the owner on 2026-12-18: see the note of that date below.)
 - The footer line stays everywhere: "Student project. Not a real financial institution."
 
 CHANGE (owner decision 2026-12-18, during Phase 4B). Where an older line in this file says something else, this wins.
 - Walkthroughs run on the production build only, phone (390x844) and desktop (1440x900). No development-mode runs and no tablet run. The final set of a phase is 2 runs, prod-phone and prod-desktop, each with every spec of this phase and the earlier ones; design checks at phone and desktop only. Single-spec runs while building use the production build too. Every other rule stays.
+ 
+CHANGE (owner decisions since Phase 4B started, written in with the Phase 5A prompt, dated 2026-12-18). Where an older line in this file says something else, these win.
+- Hosting (2026-12-18): the app will run on cPanel's Node.js hosting (Setup Node.js App, run by Phusion Passenger), not on Vercel. The hosting is paid for one month only, around the presentation; this is the owner's one exception to the free-only rule of 2026-12-16. MongoDB Atlas (free cluster) and Resend (free plan) stay free; no other paid plan, trial or add-on. Node.js 22 on the host, otherwise 24; never 20 or an odd-numbered version.
+- Phase 5 is split in two (2026-12-19), each its own session, review and STOP:
+  5A. Notification center, cards, savings interest and the checking monthly fee as scheduled jobs.
+  5B. Share certificate (CD) and mobile check deposit, including the staff review a deposit needs to finish.
+- Walkthroughs (2026-12-18): the final set of a phase is 2 runs, prod-phone and prod-desktop, with design checks on phone and desktop only (the note of 2026-12-18 above).
+- The footer line stays everywhere: "Student project. Not a real financial institution."
  
 SESSIONS (new session per phase)
 - One phase per Claude Code session. Never switch sessions in the middle of a phase.

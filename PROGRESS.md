@@ -1,6 +1,13 @@
 # PROGRESS
 
-## Current state (2026-12-18)
+## Current state (2026-12-19)
+**Phase 5A (notification center, cards, savings interest, monthly fee) is in progress.** Phase 5 is split into 5A and 5B (owner, 2026-12-19; PROJECT_SPEC.md).
+
+**Phase 4B was reviewed and approved by the owner on 2026-12-19** (commit 2c8a04c), with the changes in Phase 5A task 1: 1,576 tests, 270 of 270 walkthrough steps, 59 features passing. D52 to D54 are approved. Accepted as they are: code names that still contain "demo" (config.demo, the demoId settings, oldDemoIdPrefix, the member field demoId, DEMO_FUNDING, the seed's old last name), because stored data uses them and users never see them; the walkthrough-only script that freezes an account (status only, never a balance); the 4B steps that can't happen from a page and are covered by API tests, as disclosed. Still open: the 1A 05:40 dev-phone timeout (no proven cause); a return into a frozen account is retried each run (Phase 6 decides); real Resend sending is unproven until Phase 7.
+
+**Owner decisions 2026-12-18 and 2026-12-19** (PROJECT_SPEC.md): hosting on cPanel's Node.js hosting with Passenger, paid for one month (the one exception to free-only), Node.js 22 (else 24); Phase 5 split into 5A and 5B. Answers at the start of 5A (2026-12-19): show the APY next to the interest rate; D57 replaces D11, E6 and E7; day close by a `closedThrough` date on the account itself (D59); card statuses active, frozen, lost; on desktop the bell sits in the sidebar, at other sizes in the top bar.
+
+## State at the end of Phase 4B (2026-12-18)
 **Phase 4B (bill pay, scheduled and recurring transfers) is done and waits for the owner's review. Next: Phase 5, from the owner's reviewed prompt.** Rules: PROJECT_SPEC.md (owner decisions dated 2026-12-16 and 2026-12-18) and architecture.md D52 to D54. 1,576 unit and API tests (unit 663, API 913) on 430a36e. The final walkthrough set ran on 2f94e42: 2 runs (prod-phone, prod-desktop), each 31 of 31 (1A), 17 of 17 (1B), 18 of 18 (2), 22 of 22 (3), 24 of 24 (4A) and 23 of 23 (4B) steps, with 0 console errors and 0 CSP violations. ledger:verify is OK on the test, walkthrough and dev databases. 59 features pass. Report: docs/qa/2026-12-18T20-25-08-980Z-phase-4b/REPORT.md.
 
 **Owner decision 2026-12-18 (during 4B): walkthroughs run on the production build only, phone and desktop.** No dev-mode runs and no tablet run. The final set is prod-phone and prod-desktop, each with every spec; single-spec runs use the production build too. It is written into PROJECT_SPEC.md, architecture.md §10 and CLAUDE.md.
