@@ -23,9 +23,10 @@ class StatementController {
     const member = statement && (await memberService.findById(memberId));
     if (!account || !statement || !member) return utils.notFound();
     const { id, type, maskedNumber } = accountController.toDto(account);
-    // What the month earned in interest (savings, D57) or its fee decision
-    // (checking, D58).
-    const interest = type === AccountType.Savings ? await interestService.forStatement(account, period) : null;
+    // What the month earned in interest (savings, D57; a certificate the
+    // same, with its final posting in the month it closed, D62) or its fee
+    // decision (checking, D58).
+    const interest = type === AccountType.Savings || type === AccountType.Certificate ? await interestService.forStatement(account, period) : null;
     const fee = type === AccountType.Checking ? await feeService.forStatement(account, period) : null;
     const data: IStatementDto = { ...statement, account: { id, type, maskedNumber }, memberName: `${member.firstName} ${member.lastName}`, interest, fee };
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Statement found.", data });
