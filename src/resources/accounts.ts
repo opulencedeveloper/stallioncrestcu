@@ -27,6 +27,8 @@ export const transactionTypeNames: Record<TransactionType, string> = {
   // Never on a member's account.
   [TransactionType.BillpaySettlement]: "Settlement",
   [TransactionType.BillpayReturn]: "Returned bill payment",
+  [TransactionType.Interest]: "Interest",
+  [TransactionType.Fee]: "Monthly service fee",
 };
 
 // One transaction. The same words as the CSV file
@@ -51,6 +53,18 @@ export const accountsContent = {
   available: "Available balance",
   current: "Current balance",
   interestRate: (rate: string) => `Interest rate ${rate}`,
+  // Savings (D57; design.md §11, Phase 5A).
+  interestTitle: "Interest",
+  interestRateLabel: "Interest rate",
+  apyLabel: "Annual percentage yield (APY)",
+  earnedThisMonth: "Interest earned this month, not yet paid",
+  paidThisYear: "Interest paid this year",
+  interestNote: "Interest is worked out on each day's ending balance and paid on the first day of the next month.",
+  // Checking: its card (D56).
+  cardTitle: "Debit card",
+  cardLine: (masked: string, expiry: string) => `${masked} · Expires ${expiry}`,
+  cardManage: "Manage card",
+  cardWaiting: "Your debit card is issued the next time you sign in.",
   opened: (date: string) => `Opened ${date}`,
   onHold: "on hold",
   holdNote: "This money is in your current balance, but you can't use it until the hold ends.",
@@ -120,4 +134,15 @@ export const statementsContent = {
   noActivity: "No transactions this month.",
   print: "Print or save as PDF",
   all: "All statements",
+  // Savings (D57) and checking (D58).
+  interestTitle: "Interest",
+  interestPaid: (month: string, amount: string, date: string) => `Interest earned in ${month}: ${amount}, paid on ${date}.`,
+  interestPending: (month: string, amount: string) => `Interest earned in ${month}: ${amount}, paid on the first day of the next month.`,
+  interestNone: (month: string) => `Interest earned in ${month}: less than one cent so far, paid with a later month.`,
+  feeTitle: "Monthly service fee",
+  feeCharged: (amount: string, date: string, average: string) => `Monthly service fee: ${amount}, charged on ${date}. Average daily balance ${average}.`,
+  feeBalanceMet: "No monthly service fee: the average daily balance was $500.00 or more.",
+  feeOpeningMonth: "No monthly service fee for the month the account opened.",
+  feeNotEnough: (date: string) => `No monthly service fee: less than $5.00 was available on ${date}.`,
+  feeNotOpen: (date: string) => `No monthly service fee: the account wasn't open on ${date}.`,
 };

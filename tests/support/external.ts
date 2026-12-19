@@ -92,7 +92,12 @@ export function plainMonday() {
 // That New York day at that hour and minute.
 export const at = (date: string, hour = 10, minute = 0) => new Date(calendarDate.momentOf(date, hour).getTime() + minute * 60_000);
 export const goTo = (date: string, hour = 10, minute = 0) => clock.moveTo(at(date, hour, minute));
-export const runJobs = (jobs: JobName[] = Object.values(JobName)) => jobService.run(jobs, JobTrigger.Script);
+// The jobs that move transfers (Phases 4A and 4B). The month jobs of Phase
+// 5A (interest and the fee) depend on the calendar day a test runs, so a
+// test about transfers leaves them out; their own tests run them on dates
+// they choose.
+export const TRANSFER_JOBS = [JobName.Schedules, JobName.AchCutoff, JobName.AchSettlement, JobName.AchReturns, JobName.HoldRelease];
+export const runJobs = (jobs: JobName[] = TRANSFER_JOBS) => jobService.run(jobs, JobTrigger.Script);
 
 // One run right after the cut-off, and one in the morning of each of the
 // transfer's other days.

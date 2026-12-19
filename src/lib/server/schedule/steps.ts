@@ -9,7 +9,7 @@ import { JobName } from "../job/enum";
 import { IInitiator } from "../ledger/interface";
 import { ledgerService } from "../ledger/service";
 import LinkedAccount from "../linked-account/entity";
-import { NotificationKind } from "../notification/enum";
+import { NotificationKind, NotificationLinkType } from "../notification/enum";
 import { notificationService } from "../notification/service";
 import Payee from "../payee/entity";
 import { TransferKind, TransferRefusal } from "../transfer/enum";
@@ -127,7 +127,7 @@ class ScheduleSteps {
       const after = scheduleService.afterDate(current, date);
       const moved = await scheduleService.move(current, { ...after, action: ScheduleAction.Missed, date }, BY, now, session);
       await scheduleService.audit(AuditAction.ScheduleDateSkipped, moved, BY, session, undefined, { reason, details: { date } });
-      await notificationService.alertAboutTransfer(String(current.memberId), NotificationKind.ScheduleSkipped, scheduleRules.skipped(current, date, reason, moved.nextDate), session);
+      await notificationService.alertAboutTransfer(String(current.memberId), NotificationKind.ScheduleSkipped, scheduleRules.skipped(current, date, reason, moved.nextDate), { type: NotificationLinkType.Schedule, id: current.publicId }, session);
       return true;
     });
   }

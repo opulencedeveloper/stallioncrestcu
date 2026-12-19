@@ -5,13 +5,17 @@ import { IAuditActor } from "../audit/interface";
 import { auditService } from "../audit/service";
 import { deviceService } from "../device/service";
 import { SignInAttempt } from "../lockout/interface";
+import { lockoutService } from "../lockout/service";
+import { MemberDocument } from "../member/interface";
 import { memberService } from "../member/service";
+import { mfaService } from "../mfa/service";
 import { NotificationKind } from "../notification/enum";
 import { AlertDetails, SecurityAlertKind } from "../notification/interface";
 import { notificationService } from "../notification/service";
 import { SessionSubjectType } from "../session/enum";
 import { utils } from "../utils";
 import { MEMBER_ROLE } from "../utils/auth";
+import { password } from "../utils/password";
 
 interface AuditOptions {
   // Signed in as this person; otherwise the actor is anonymous.
@@ -45,6 +49,27 @@ class AuthService {
       details: opts.details ?? null,
     };
     return auditService.record(record, session);
+  }
+
+  // The password again, and a code when one is asked for (the two-factor
+  // settings, and from Phase 5A a card PIN). Wrong tries count toward the
+  // sign-in lock (D27), so a borrowed session can't be used to guess either
+  // of them. A right try is given back, not a reason to clear. `reason`
+  // says why it failed, for the caller's audit record.
+  public async confirmMember(memberId: string, candidate: string, code: string | null, req: NextRequest): Promise<{ member: MemberDocument | null; reason: "not_confirmed" | "locked" | null }> {
+    const member = await memberService.findActiveWithPassword(memberId);
+    // No active member behind the session: nothing to count or audit.
+    if (!member) return { member: null, reason: null };
+    const attempt = await lockoutService.begin(SessionSubjectType.Member, member.email);
+    const isPasswordValid = await password.verify(candidate, member.passwordHash);
+    const isAllowed = attempt.allowed && isPasswordValid;
+    const isConfirmed = isAllowed && (code === null || (await mfaService.useCode(SessionSubjectType.Member, member.id, code)) !== null);
+    if (isConfirmed) {
+      await lockoutService.release(attempt);
+      return { member, reason: null };
+    }
+    await this.attemptFailed(SessionSubjectType.Member, attempt, member.email, member, req);
+    return { member: null, reason: attempt.allowed ? "not_confirmed" : "locked" };
   }
 
   // Enough of a hash to link records about one unknown email, never the

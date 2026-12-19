@@ -3,7 +3,6 @@ import { AuditAction, AuditOutcome } from "../audit/enum";
 import { CONFIRM_FAILURE_MESSAGE } from "../auth/constant";
 import { authService } from "../auth/service";
 import config from "../config";
-import { lockoutService } from "../lockout/service";
 import { MemberDocument } from "../member/interface";
 import { memberService } from "../member/service";
 import { NotificationKind } from "../notification/enum";
@@ -12,7 +11,6 @@ import { SessionSubjectType } from "../session/enum";
 import { utils } from "../utils";
 import { MemberSession } from "../utils/auth";
 import { MessageResponse } from "../utils/enum";
-import { password } from "../utils/password";
 import { IMfaCodeInput, IMfaSetupDto, IMfaStatusDto, IPasswordAndCodeInput, IPasswordInput } from "./interface";
 import { mfaService } from "./service";
 
@@ -74,19 +72,9 @@ class MfaController {
   // toward the sign-in lock (D27), so a borrowed session can't be used to
   // guess either of them. A right try is given back, not a reason to clear.
   private async confirmMember(session: MemberSession, candidate: string, code: string | null, req: NextRequest): Promise<MemberDocument | null> {
-    const member = await memberService.findActiveWithPassword(session.memberId);
-    if (!member) return null;
-    const attempt = await lockoutService.begin(MEMBER, member.email);
-    const isPasswordValid = await password.verify(candidate, member.passwordHash);
-    const isAllowed = attempt.allowed && isPasswordValid;
-    const isConfirmed = isAllowed && (code === null || (await mfaService.useCode(MEMBER, member.id, code)) !== null);
-    if (isConfirmed) {
-      await lockoutService.release(attempt);
-      return member;
-    }
-    await this.audit(AuditAction.MfaFailure, AuditOutcome.Failure, session, attempt.allowed ? "not_confirmed" : "locked");
-    await authService.attemptFailed(MEMBER, attempt, member.email, member, req);
-    return null;
+    const { member, reason } = await authService.confirmMember(session.memberId, candidate, code, req);
+    if (!member && reason) await this.audit(AuditAction.MfaFailure, AuditOutcome.Failure, session, reason);
+    return member;
   }
 
   private async alert(kind: SecurityAlertKind, session: MemberSession, req: NextRequest) {

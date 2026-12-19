@@ -2,7 +2,8 @@
 //
 // A read-only snapshot of the seeded money in the development database
 // (MONEY RULES: tests never change it). Counts journals, ledger entries,
-// accounts, holds, transfers, limit records, linked accounts, payees, schedules, schedule dates and job runs, lists every account's cached
+// accounts, holds, transfers, limit records, linked accounts, payees, schedules, schedule dates, job runs, and from Phase 5A cards, interest
+// accruals and postings and fee decisions, lists every account's cached
 // balance, holds and version, and hashes every one of them in order, so a change
 // to any field of any of them shows. Prints the database name, counts and
 // the hash only, never the connection string.
@@ -17,7 +18,7 @@ import { formatCents } from "../src/utils/money";
 export interface MoneySnapshot {
   takenAt: string;
   database: string;
-  counts: { journals: number; ledgerEntries: number; accounts: number; holds: number; transfers: number; transferUsage: number; linkedAccounts: number; payees: number; schedules: number; scheduleDates: number; jobRuns: number };
+  counts: { journals: number; ledgerEntries: number; accounts: number; holds: number; transfers: number; transferUsage: number; linkedAccounts: number; payees: number; schedules: number; scheduleDates: number; jobRuns: number; cards: number; interestAccruals: number; interestPostings: number; feeDecisions: number };
   // SHA-256 over every document of every collection in HASHED, in order.
   contentHash: string;
   // Members only: the internal accounts hold the same money from the other side.
@@ -26,7 +27,7 @@ export interface MoneySnapshot {
   accounts: { id: string; isMember: boolean; balanceCents: number; holdsCents: number; version: number }[];
 }
 
-const HASHED = ["journals", "ledger_entries", "holds", "transfers", "transfer_usage", "p2p_recipients", "linked_accounts", "payees", "schedules", "schedule_dates", "job_runs"];
+const HASHED = ["journals", "ledger_entries", "holds", "transfers", "transfer_usage", "p2p_recipients", "linked_accounts", "payees", "schedules", "schedule_dates", "job_runs", "cards", "interest_accruals", "interest_postings", "fee_decisions"];
 
 export function snapshotOf(read: Omit<MoneySnapshot, "takenAt" | "membersBalanceCents">): MoneySnapshot {
   const membersBalanceCents = read.accounts.filter(({ isMember }) => isMember).reduce((sum, { balanceCents }) => sum + balanceCents, 0);
@@ -73,7 +74,7 @@ export async function takeMoneySnapshot(): Promise<MoneySnapshot> {
     }));
     return snapshotOf({
       database,
-      counts: { journals: await count("journals"), ledgerEntries: await count("ledger_entries"), accounts: rows.length, holds: await count("holds"), transfers: await count("transfers"), transferUsage: await count("transfer_usage"), linkedAccounts: await count("linked_accounts"), payees: await count("payees"), schedules: await count("schedules"), scheduleDates: await count("schedule_dates"), jobRuns: await count("job_runs") },
+      counts: { journals: await count("journals"), ledgerEntries: await count("ledger_entries"), accounts: rows.length, holds: await count("holds"), transfers: await count("transfers"), transferUsage: await count("transfer_usage"), linkedAccounts: await count("linked_accounts"), payees: await count("payees"), schedules: await count("schedules"), scheduleDates: await count("schedule_dates"), jobRuns: await count("job_runs"), cards: await count("cards"), interestAccruals: await count("interest_accruals"), interestPostings: await count("interest_postings"), feeDecisions: await count("fee_decisions") },
       contentHash: await hashMoney(db),
       latestJournalId: latest ? String(latest._id) : null,
       accounts: rows,
@@ -90,7 +91,7 @@ export function sameMoney(a: MoneySnapshot, b: MoneySnapshot) {
 }
 
 export function summary(s: MoneySnapshot) {
-  return `${s.database}: ${s.counts.journals} journals, ${s.counts.ledgerEntries} ledger entries, ${s.counts.accounts} accounts, ${s.counts.holds} holds, ${s.counts.transfers} transfers, ${s.counts.transferUsage} limit records, ${s.counts.linkedAccounts} linked accounts, ${s.counts.payees} payees, ${s.counts.schedules} schedules, ${s.counts.scheduleDates} schedule dates, ${s.counts.jobRuns} job runs, members' accounts hold ${formatCents(s.membersBalanceCents)} in all, latest journal ${s.latestJournalId ?? "none"}, content ${s.contentHash.slice(0, 16)}`;
+  return `${s.database}: ${s.counts.journals} journals, ${s.counts.ledgerEntries} ledger entries, ${s.counts.accounts} accounts, ${s.counts.holds} holds, ${s.counts.transfers} transfers, ${s.counts.transferUsage} limit records, ${s.counts.linkedAccounts} linked accounts, ${s.counts.payees} payees, ${s.counts.schedules} schedules, ${s.counts.scheduleDates} schedule dates, ${s.counts.jobRuns} job runs, ${s.counts.cards} cards, ${s.counts.interestAccruals} interest accruals, ${s.counts.interestPostings} interest postings, ${s.counts.feeDecisions} fee decisions, members' accounts hold ${formatCents(s.membersBalanceCents)} in all, latest journal ${s.latestJournalId ?? "none"}, content ${s.contentHash.slice(0, 16)}`;
 }
 
 async function main() {

@@ -76,6 +76,22 @@ class CalendarDate {
     return months;
   }
 
+  // 366 in a leap year (D57).
+  public daysInYear(date: string): number {
+    const year = Number(date.slice(0, 4));
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 366 : 365;
+  }
+
+  public daysInMonth(month: string): number {
+    const [year, number] = month.split("-").map(Number);
+    return this.daysIn(year, number);
+  }
+
+  // "November"
+  public monthName(month: string): string {
+    return new Date(`${month}-15T12:00:00Z`).toLocaleString("en-US", { month: "long", timeZone: "UTC" });
+  }
+
   private daysIn(year: number, month: number) {
     // Day 0 of the next month; UTC, so no time zone is involved.
     return new Date(Date.UTC(year, month, 0)).getUTCDate();

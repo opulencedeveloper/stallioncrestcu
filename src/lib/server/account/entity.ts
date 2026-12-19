@@ -18,6 +18,8 @@ const accountSchema = new Schema<IAccount>(
     overdraftProtection: { type: Boolean },
     openedOn: { type: String, required: true },
     lastEffectiveDate: { type: String, default: null },
+    // The last day whose end-of-day balance a job has read (D59).
+    closedThrough: { type: String, default: null },
     balanceCents: cents,
     holdsCents: { ...cents, min: 0 },
     version: { ...cents, min: 0 },

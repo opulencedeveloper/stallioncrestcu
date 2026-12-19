@@ -20,6 +20,9 @@ export enum GlCode {
   ExternalSettlement = "EXTERNAL_SETTLEMENT_SIM",
   // Bill payments between their cut-off and their delivery (D53).
   BillpayClearing = "BILLPAY_CLEARING",
+  // Savings interest paid to members (D57) and monthly fees (D58).
+  InterestExpense = "INTEREST_EXPENSE",
+  FeeIncome = "FEE_INCOME",
 }
 
 export enum NormalSide {

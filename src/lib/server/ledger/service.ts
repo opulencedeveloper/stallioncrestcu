@@ -161,6 +161,12 @@ class LedgerService {
     if (account.lastEffectiveDate && effectiveDate < account.lastEffectiveDate) {
       throw new LedgerError(LedgerErrorCode.InvalidDate, `The effective date ${effectiveDate} is before the account's latest one`);
     }
+    // A job read this day's end-of-day balance already (D59). A posting
+    // that lost the race to it comes back here on its retry with the
+    // clock's new date; one asked for that date can't be posted.
+    if (account.closedThrough && effectiveDate <= account.closedThrough) {
+      throw new LedgerError(LedgerErrorCode.DayClosed, `The day ${effectiveDate} is closed for this account`);
+    }
     const isIncrease = String(side) === String(account.normalSide);
     const deltaCents = isIncrease ? amountCents : -amountCents;
     if (!Number.isSafeInteger(account.balanceCents + deltaCents)) {
@@ -176,6 +182,9 @@ class LedgerService {
         _id: account._id,
         version: account.version,
         status: AccountStatus.Open,
+        // The close writes this same document, so of the two transactions
+        // one is aborted and starts over (D59).
+        closedThrough: account.closedThrough ?? null,
         ...(isMemberDebit && {
           $expr: mongoose.trusted({ $gte: [{ $subtract: ["$balanceCents", "$holdsCents"] }, amountCents] }),
         }),

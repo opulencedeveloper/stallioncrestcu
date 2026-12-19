@@ -2,6 +2,18 @@ import config from "../config";
 import { NotificationKind } from "./enum";
 import { AlertDetails, SecurityAlertKind } from "./interface";
 
+// The Security page's own events (D55).
+export const SECURITY_KINDS: NotificationKind[] = [
+  NotificationKind.NewDevice,
+  NotificationKind.SignInLocked,
+  NotificationKind.PasswordChanged,
+  NotificationKind.MfaEnabled,
+  NotificationKind.MfaDisabled,
+  NotificationKind.RecoveryCodeUsed,
+  NotificationKind.RecoveryCodesReplaced,
+  NotificationKind.SessionReuse,
+];
+
 const lockMinutes = config.lockout.lockMs / 60_000;
 const from = (d: AlertDetails) => `${d.deviceLabel} (network ${d.ipPrefix})`;
 const NOT_YOU = "If this wasn't you, reset your password and sign out your other devices.";

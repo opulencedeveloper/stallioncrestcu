@@ -35,6 +35,16 @@ describe("npm run jobs:run", () => {
     expect(await JobRun.countDocuments({ trigger: JobTrigger.Script })).toBeGreaterThan(4);
   }, 60_000);
 
+  it("runs several jobs named, in the order of due, and only those (the 4A and 4B walkthroughs leave the month jobs out)", async () => {
+    const named = script("hold-release", "ach-cutoff");
+    expect(named.status).toBe(0);
+    expect(named.stdout).toMatch(/: ach-cutoff 0 done; hold-release 0 done\n/);
+    expect((await JobRun.find().sort({ _id: 1 }).lean()).map(({ job }) => job)).toEqual(["ach-cutoff", "hold-release"]);
+    const mixed = script("ach-cutoff", "payday");
+    expect(mixed.status).toBe(1);
+    expect(await JobRun.countDocuments()).toBe(2);
+  }, 30_000);
+
   it("a name that isn't a job is refused with the names, and runs nothing", async () => {
     const wrong = script("payday");
     expect(wrong.status).toBe(1);

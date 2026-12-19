@@ -70,6 +70,15 @@ class ScheduleRules {
   }
 
   // The alert and email about a skipped date.
+  // D55: the last date came, made or skipped.
+  public finished(schedule: Pick<ISchedule, "kind" | "amountCents"> & { otherName?: string | null }) {
+    const isPayment = schedule.kind === TransferKind.BillPay;
+    return {
+      title: isPayment ? "A scheduled bill payment finished" : "A scheduled transfer finished",
+      body: `Your ${this.what(schedule)} of ${formatCents(schedule.amountCents)} had its last date. Nothing more will be made.`,
+    };
+  }
+
   public skipped(schedule: Pick<ISchedule, "kind" | "amountCents" | "frequency" | "startDate"> & { otherName?: string | null }, date: string, reason: ScheduleSkipReason, next: string | null) {
     const isPayment = schedule.kind === TransferKind.BillPay;
     const after = next ? `The next one is on ${formatDate(next)}.` : "That was its last date.";

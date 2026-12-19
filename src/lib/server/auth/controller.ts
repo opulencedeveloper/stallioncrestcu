@@ -1,6 +1,7 @@
 import { ClientSession } from "mongoose";
 import { NextRequest } from "next/server";
 import { accountService } from "../account/service";
+import { cardService } from "../card/service";
 import config from "../config";
 import { AuditAction, AuditOutcome } from "../audit/enum";
 import { deviceService } from "../device/service";
@@ -501,7 +502,11 @@ class AuthController {
       return this.error(401, SIGN_IN_FAILURE_MESSAGE);
     }
     // Members verified before accounts existed get them now (D34).
-    if (!options.isEmailVerification) await accountService.openIfMissing(member.id);
+    // Members whose checking existed before cards get theirs now (D56).
+    if (!options.isEmailVerification) {
+      await accountService.openIfMissing(member.id);
+      await cardService.issueIfMissing(member.id);
+    }
     return response;
   }
 

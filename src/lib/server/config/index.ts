@@ -42,7 +42,7 @@ const config = {
     signInPath: "/sign-in",
     redirectToParam: "redirectTo",
     // Pages only signed-in members can open (see src/proxy.ts).
-    memberPaths: ["/dashboard", "/accounts", "/move-money", "/security"],
+    memberPaths: ["/dashboard", "/accounts", "/move-money", "/security", "/notifications", "/cards"],
     // The code step of a member's sign-in: opens only with a pending one.
     mfaPath: "/mfa",
     // The staff console. Everything under /staff needs a staff session,
@@ -180,6 +180,28 @@ const config = {
     keepRunsDays: 90,
     watchEveryMs: MINUTE_MS,
   },
+  // Virtual debit cards (D56). No full number is ever made.
+  cards: {
+    yearsValid: 4,
+    // New York days.
+    maxLostReportsPerDay: 3,
+    publicIdLength: 16,
+    maxNameLength: 26,
+  },
+  // Savings interest (D57). Rates in basis points, each from its date (New
+  // York), so a later change applies from that day. The APY is 2.00%
+  // compounded monthly; a unit test checks it with Regulation DD's formula.
+  interest: {
+    savingsRates: [{ from: "2020-01-01", rateBps: 200, apyBps: 202 }] as readonly { from: string; rateBps: number; apyBps: number }[],
+    // Millionths of a dollar in a cent.
+    microsPerCent: 10_000,
+  },
+  // Checking monthly fee (D58). No NSF or overdraft fees, ever.
+  fees: {
+    monthlyCents: 500,
+    // Not charged when the average daily balance is at least this.
+    minimumAverageCents: 50_000,
+  },
   idempotency: {
     header: "idempotency-key",
     // How long the first answer is kept (D39).
@@ -286,6 +308,8 @@ const config = {
   },
   notifications: {
     maxListed: 50,
+    // The notification center, a page at a time (D55).
+    pageSize: 20,
     // Emails about money that didn't move as planned (task 1b).
     alertEmails: {
       // Each job run tries every due one once, until one goes out.
@@ -449,6 +473,12 @@ const config = {
       scheduleChanges: { limit: 60, windowMs: 15 * MINUTE_MS },
       scheduleChangesAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
       jobs: { limit: 60, windowMs: 15 * MINUTE_MS },
+      // Cards (D56). Setting a PIN: at most 5 tries an hour per member.
+      cards: { limit: 600, windowMs: 15 * MINUTE_MS },
+      cardChanges: { limit: 60, windowMs: 15 * MINUTE_MS },
+      cardChangesAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
+      cardPin: { limit: 20, windowMs: 60 * MINUTE_MS },
+      cardPinAccount: { limit: 5, windowMs: 60 * MINUTE_MS },
       accountSettings: { limit: 60, windowMs: 15 * MINUTE_MS },
       accountSettingsAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
       staffSignIn: { limit: 20, windowMs: 15 * MINUTE_MS },

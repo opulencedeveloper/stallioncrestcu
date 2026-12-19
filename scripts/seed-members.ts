@@ -1,4 +1,5 @@
 import { accountService } from "../src/lib/server/account/service";
+import { cardService } from "../src/lib/server/card/service";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../src/lib/server/audit/enum";
 import { auditService } from "../src/lib/server/audit/service";
 import { ledgerService } from "../src/lib/server/ledger/service";
@@ -37,6 +38,8 @@ export function seedMember(profile: (typeof PROFILES)[number], { email, password
     if (existing && existing.status !== MemberStatus.Active) return "not active, left unchanged";
     const member = existing ?? (await memberService.createVerified({ ...profile, email, passwordHash }, session));
     await accountService.openSeeded(member.id, session);
+    // A seeded member whose checking existed before cards gets one (D56).
+    const card = (await cardService.issueIfMissing(member.id, session)) ? ", card issued" : "";
     const audit = (action: AuditAction, details?: Record<string, unknown>) =>
       auditService.record(
         { actor: { type: AuditActorType.System }, action, outcome: AuditOutcome.Success, target: { type: AuditTargetType.Member, id: member.id }, details: details ?? null },
@@ -48,8 +51,8 @@ export function seedMember(profile: (typeof PROFILES)[number], { email, password
     }
     if (await memberService.replaceLastName(member.id, OLD_LAST_NAME, profile.lastName, session)) {
       await audit(AuditAction.SeedMemberLastNameCorrected, { field: "lastName" });
-      return "already present, last name corrected";
+      return `already present, last name corrected${card}`;
     }
-    return "already present, profile left unchanged";
+    return `already present, profile left unchanged${card}`;
   });
 }

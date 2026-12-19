@@ -19,18 +19,20 @@ let linked: string;
 let monday: string;
 const ALL = Object.values(JobName);
 
+// The accounts open on the Monday itself, so the month jobs of Phase 5A
+// have nothing due on it whatever day the tests run.
 beforeEach(async () => {
-  who = await createPayer("Jordan", "Sample", { checking: 1_000_00 });
-  linked = (await link(who)).linked.id;
   monday = plainMonday();
   await goTo(monday);
+  who = await createPayer("Jordan", "Sample", { checking: 1_000_00 });
+  linked = (await link(who)).linked.id;
 });
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the job runner (D49)", () => {
   it("runs the jobs in order and records each one; nothing due is a run too", async () => {
-    expect(ALL).toEqual(["schedules", "ach-cutoff", "ach-settlement", "ach-returns", "hold-release"]);
-    const quiet = await runJobs();
+    expect(ALL).toEqual(["schedules", "ach-cutoff", "ach-settlement", "ach-returns", "hold-release", "interest-accrual", "interest-posting", "monthly-fee"]);
+    const quiet = await runJobs(ALL);
     expect(quiet).toEqual(ALL.map((job) => ({ job, status: "done", done: 0, failed: 0 })));
     const runs = await JobRun.find().sort({ _id: 1 }).lean();
     expect(runs.map(({ job, trigger, status, done, failed }) => [job, trigger, status, done, failed])).toEqual(ALL.map((job) => [job, "script", "done", 0, 0]));
@@ -138,7 +140,7 @@ describe("/api/internal/jobs/due", () => {
     expect((await due("GET", { headers: bearer(CRON) })).status).toBe(200);
     expect((await due("POST", { headers: bearer(SECRET) })).status).toBe(200);
     for (const wrong of [`${CRON}x`, CRON.slice(0, -1), `${SECRET} ${CRON}`, `${SECRET}${CRON}`, ""]) expect((await due("GET", { headers: bearer(wrong) })).status, wrong).toBe(401);
-    expect(await runs()).toBe(10);
+    expect(await runs()).toBe(2 * ALL.length);
   });
 
   it("each secret is compared in constant time, whichever matches", async () => {

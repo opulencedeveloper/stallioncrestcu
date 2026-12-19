@@ -8,7 +8,7 @@ import { jobService } from "@/lib/server/job/service";
 import { ledgerService } from "@/lib/server/ledger/service";
 import { memberService } from "@/lib/server/member/service";
 import Notification from "@/lib/server/notification/entity";
-import { NotificationKind } from "@/lib/server/notification/enum";
+import { NotificationKind, NotificationLinkType } from "@/lib/server/notification/enum";
 import { notificationService } from "@/lib/server/notification/service";
 import { goTo, link, NO_ACCOUNT, OUT, plainMonday, runThrough, submit } from "../../support/external";
 import { createVerifiedMember, emailsTo } from "../../support/members";
@@ -69,7 +69,7 @@ describe("emails about money through Resend", () => {
     await createVerifiedMember(new CookieJar(), { email: TO });
     const member = (await memberService.findByEmail(TO))!;
     await ledgerService.transaction((session) =>
-      notificationService.alertAboutTransfer(member.id, NotificationKind.TransferReturned, { title: "Transfer to another bank was returned", body: "Your transfer was returned." }, session),
+      notificationService.alertAboutTransfer(member.id, NotificationKind.TransferReturned, { title: "Transfer to another bank was returned", body: "Your transfer was returned." }, { type: NotificationLinkType.Transfer, id: "ABC123" }, session),
     );
     alertId = String((await Notification.findOne({ kind: NotificationKind.TransferReturned }).lean())!._id);
     vi.spyOn(config.db, "isPractice", "get").mockReturnValue(false);

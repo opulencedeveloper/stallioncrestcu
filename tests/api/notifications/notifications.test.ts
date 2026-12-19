@@ -24,11 +24,11 @@ describe("security alerts (MEM-008)", () => {
     const { jar } = await memberWithAlerts(2);
     const alerts = await alertsOf(jar);
     expect(alerts).toHaveLength(2);
-    expect(Object.keys(alerts[0]).sort()).toEqual(["body", "createdAt", "id", "isRead", "title"]);
+    expect(Object.keys(alerts[0]).sort()).toEqual(["body", "createdAt", "id", "isRead", "kind", "link", "title"]);
     expect(alerts[0].createdAt >= alerts[1].createdAt).toBe(true);
     expect(alerts.map((a) => a.isRead)).toEqual([false, false]);
-    expect((await read(jar, [alerts[1].id])).body.data).toEqual({ marked: 1 });
-    expect((await read(jar, [alerts[1].id])).body.data).toEqual({ marked: 0 });
+    expect((await read(jar, [alerts[1].id])).body.data).toMatchObject({ marked: 1 });
+    expect((await read(jar, [alerts[1].id])).body.data).toMatchObject({ marked: 0 });
     expect((await alertsOf(jar)).map((a) => a.isRead)).toEqual([false, true]);
   });
 
@@ -37,7 +37,7 @@ describe("security alerts (MEM-008)", () => {
     const b = await memberWithAlerts(1);
     const [foreign] = await alertsOf(b.jar);
     expect((await alertsOf(a.jar)).map((x) => x.id)).not.toContain(foreign.id);
-    expect((await read(a.jar, [foreign.id])).body.data).toEqual({ marked: 0 });
+    expect((await read(a.jar, [foreign.id])).body.data).toMatchObject({ marked: 0 });
     expect((await alertsOf(b.jar))[0].isRead).toBe(false);
   });
 

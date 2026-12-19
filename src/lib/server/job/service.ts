@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 import { clock } from "../clock/service";
 import config from "../config";
 import { externalTransferSteps } from "../external-transfer/steps";
+import { feeService } from "../fee/service";
+import { interestService } from "../interest/service";
 import { notificationService } from "../notification/service";
 import { scheduleSteps } from "../schedule/steps";
 import { connectDB } from "../utils/db";
@@ -39,7 +41,7 @@ class JobService {
     try {
       const record = await JobRun.create({ job, trigger, status: JobRunStatus.Running, startedAt });
       let [done, failed] = [0, 0];
-      const steps = job === JobName.Schedules ? { due: () => scheduleSteps.due(startedAt), run: (id: string) => scheduleSteps.run(id) } : { due: () => externalTransferSteps.due(job, startedAt), run: (id: string) => externalTransferSteps.run(job, id) };
+      const steps = this.stepsOf(job, startedAt);
       for (const id of await steps.due()) {
         try {
           if (await steps.run(id)) done += 1;
@@ -54,6 +56,22 @@ class JobService {
       return { job, status, done, failed };
     } finally {
       await JobLock.deleteOne({ _id: job, holder });
+    }
+  }
+
+  // What is due for a job, and the step that does one of them.
+  private stepsOf(job: JobName, now: Date): { due: () => Promise<string[]>; run: (id: string) => Promise<boolean> } {
+    switch (job) {
+      case JobName.Schedules:
+        return { due: () => scheduleSteps.due(now), run: (id) => scheduleSteps.run(id) };
+      case JobName.InterestAccrual:
+        return { due: () => interestService.dueAccruals(now), run: (id) => interestService.accrue(id) };
+      case JobName.InterestPosting:
+        return { due: () => interestService.duePostings(now), run: (id) => interestService.post(id) };
+      case JobName.MonthlyFee:
+        return { due: () => feeService.due(now), run: (id) => feeService.run(id) };
+      default:
+        return { due: () => externalTransferSteps.due(job, now), run: (id) => externalTransferSteps.run(job, id) };
     }
   }
 

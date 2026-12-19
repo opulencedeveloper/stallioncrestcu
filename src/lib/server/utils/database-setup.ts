@@ -1,8 +1,11 @@
 import AuditLog from "../audit/entity";
+import Card from "../card/entity";
 import Account from "../account/entity";
 import Device from "../device/entity";
 import EmailOutbox, { EmailDay } from "../email/entity";
+import FeeDecision from "../fee/entity";
 import Hold from "../hold/entity";
+import { InterestAccrual, InterestPosting } from "../interest/entity";
 import { JobLock, JobRun } from "../job/entity";
 import { Journal, LedgerEntry } from "../ledger/entity";
 import IdempotencyKey from "../idempotency/entity";
@@ -19,7 +22,7 @@ import Staff from "../staff/entity";
 import { P2pRecipient, RecipientConfirmation, Transfer, TransferUsage } from "../transfer/entity";
 
 const MODELS = [
-  Account, AuditLog, Device, EmailDay, EmailOutbox, Hold, IdempotencyKey, JobLock, JobRun, Journal, LedgerEntry,
+  Account, AuditLog, Card, Device, EmailDay, EmailOutbox, FeeDecision, Hold, InterestAccrual, InterestPosting, IdempotencyKey, JobLock, JobRun, Journal, LedgerEntry,
   LinkedAccount, Member, Notification, Payee, P2pRecipient, PendingSignIn, RateLimit, RecipientConfirmation, Schedule, ScheduleDate, Session,
   SignInLock, Staff, Transfer, TransferUsage,
 ];

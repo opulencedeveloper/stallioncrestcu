@@ -21,6 +21,9 @@ export enum AuditTargetType {
   // Phase 4B.
   Payee = "payee",
   Schedule = "schedule",
+  // Phase 5A.
+  Card = "card",
+  Notification = "notification",
 }
 
 export enum AuditOutcome {
@@ -103,4 +106,14 @@ export enum AuditAction {
   ScheduleFinished = "schedule.finished",
   ScheduleDateMade = "schedule.date.made",
   ScheduleDateSkipped = "schedule.date.skipped",
+  // Phase 5A: cards (D56), fees (D58) and the seed's notification links (D55).
+  CardIssued = "card.issued",
+  CardFrozen = "card.frozen",
+  CardUnfrozen = "card.unfrozen",
+  CardReportedLost = "card.reported_lost",
+  CardPinSet = "card.pin.set",
+  CardPinChanged = "card.pin.changed",
+  CardPinFailure = "card.pin.failure",
+  FeeDecided = "fee.monthly.decided",
+  NotificationLinked = "notification.linked",
 }

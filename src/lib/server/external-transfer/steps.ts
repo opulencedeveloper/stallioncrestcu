@@ -10,7 +10,7 @@ import { EntrySide, JournalType } from "../ledger/enum";
 import { IInitiator, IPostEntry } from "../ledger/interface";
 import { ledgerService } from "../ledger/service";
 import { linkedAccountService } from "../linked-account/service";
-import { NotificationKind } from "../notification/enum";
+import { NotificationKind, NotificationLinkType } from "../notification/enum";
 import { notificationService } from "../notification/service";
 import { payeeService } from "../payee/service";
 import { Transfer } from "../transfer/entity";
@@ -114,7 +114,20 @@ class ExternalTransferSteps {
     const { clearing, settlement } = this.kindOf(transfer);
     const [debit, credit] = externalTransferRules.isOutgoing(transfer) ? [clearing, GlCode.ExternalSettlement] : [GlCode.ExternalSettlement, clearing];
     const journalId = await this.post(step, settlement, undefined, debit, credit);
-    await externalTransferService.move(transfer, TransferStatus.Posted, { journalIds: [...transfer.journalIds, journalId] }, by, now, session);
+    const posted = await externalTransferService.move(transfer, TransferStatus.Posted, { journalIds: [...transfer.journalIds, journalId] }, by, now, session);
+    // D55: in the app only, with its journal.
+    const name = await externalTransferService.accountName(posted, session);
+    const isPayment = externalTransferRules.isBillPay(posted);
+    await notificationService.notify(
+      {
+        memberId: String(posted.memberId),
+        kind: isPayment ? NotificationKind.BillPaymentDelivered : NotificationKind.TransferPosted,
+        ...externalTransferRules.good(posted, name),
+        link: { type: NotificationLinkType.Transfer, id: posted.reference },
+        journalId: String(journalId),
+      },
+      session,
+    );
   }
 
   // The day on which the other bank's answer can come. Without one, money
@@ -189,7 +202,8 @@ class ExternalTransferSteps {
       ? isReturned ? NotificationKind.BillPaymentReturned : NotificationKind.BillPaymentFailed
       : isReturned ? NotificationKind.TransferReturned : NotificationKind.TransferFailed;
     const name = await externalTransferService.accountName(transfer, session);
-    await notificationService.alertAboutTransfer(String(transfer.memberId), kind, externalTransferRules.bad(transfer, name), session);
+    const journalId = isReturned ? String(transfer.journalIds[transfer.journalIds.length - 1]) : null;
+    await notificationService.alertAboutTransfer(String(transfer.memberId), kind, externalTransferRules.bad(transfer, name), { type: NotificationLinkType.Transfer, id: transfer.reference }, session, journalId);
   }
 
   private accountOf({ fromAccountId, toAccountId }: ISteppedTransfer) {

@@ -73,6 +73,20 @@ class ExternalTransferRules {
     return `${transfer.bankName} ${transfer.otherAccount.name} ${transfer.otherAccount.maskedNumber}`;
   }
 
+  // D55: it arrived (in the app only).
+  public good(transfer: ISteppedTransfer, accountName: string) {
+    const { kind, amountCents, reference } = transfer;
+    const amount = formatCents(amountCents);
+    if (this.isBillPay(transfer)) {
+      return { title: "Bill payment delivered", body: `Your payment of ${amount} from ${accountName} to ${transfer.billerName} ${transfer.payeeAccount.maskedNumber} was delivered. Reference ${reference}.` };
+    }
+    const isOut = kind === TransferKind.ExternalOut;
+    const other = this.otherName(transfer);
+    return isOut
+      ? { title: "Transfer to another bank posted", body: `Your transfer of ${amount} from ${accountName} to ${other} has arrived there. Reference ${reference}.` }
+      : { title: "Transfer from another bank posted", body: `Your transfer of ${amount} from ${other} to ${accountName} has arrived. It stays on hold until the date shown on the transfer. Reference ${reference}.` };
+  }
+
   // What the member is told when it didn't work, as an alert and by email.
   public bad(transfer: ISteppedTransfer, accountName: string) {
     if (this.isBillPay(transfer)) return this.badPayment(transfer, accountName);

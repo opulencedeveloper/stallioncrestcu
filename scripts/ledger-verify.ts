@@ -20,8 +20,9 @@ async function main() {
   const { ledgerVerifier } = await import("../src/lib/server/ledger/verifier");
   await connectDB({ prepare: false });
   try {
-    const { problems, ...counts } = await ledgerVerifier.run();
+    const { problems, notes, ...counts } = await ledgerVerifier.run();
     for (const problem of problems) console.log(`  ✗ ${problem}`);
+    for (const note of notes) console.log(`  · ${note}`);
     const summary = Object.entries(counts).map(([name, count]) => `${name} ${count}`).join(", ");
     console.log(`ledger:verify ${config.db.name}: ${problems.length ? `FAILED, ${problems.length} problem(s)` : "OK"} (${summary})`);
     return problems.length ? 1 : 0;

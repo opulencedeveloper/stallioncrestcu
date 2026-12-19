@@ -162,7 +162,8 @@ describe("a failure after each write (D33, D39)", () => {
         writes = seen.length;
         expect(seen.length).toBe(failAfter - 1);
         // Each part of the transfer was one of the places it stopped.
-        expect(new Set(seen)).toEqual(new Set(["accounts", "journals", "ledger_entries", "audit_logs", "transfer_usage", "p2p_recipients", "transfers", "idempotency_keys"]));
+        // Phase 5A (D55): the recipient's "money received" commits with the money.
+        expect(new Set(seen)).toEqual(new Set(["accounts", "journals", "ledger_entries", "audit_logs", "transfer_usage", "p2p_recipients", "transfers", "idempotency_keys", "notifications"]));
         break;
       }
       expect(result.status, `after write ${failAfter}`).toBe(500);

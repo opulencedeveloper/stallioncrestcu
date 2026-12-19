@@ -1,5 +1,8 @@
 import { accountController } from "../account/controller";
+import { AccountType } from "../account/enum";
 import { accountService } from "../account/service";
+import { feeService } from "../fee/service";
+import { interestService } from "../interest/service";
 import { memberService } from "../member/service";
 import { utils } from "../utils";
 import { MessageResponse } from "../utils/enum";
@@ -20,7 +23,11 @@ class StatementController {
     const member = statement && (await memberService.findById(memberId));
     if (!account || !statement || !member) return utils.notFound();
     const { id, type, maskedNumber } = accountController.toDto(account);
-    const data: IStatementDto = { ...statement, account: { id, type, maskedNumber }, memberName: `${member.firstName} ${member.lastName}` };
+    // What the month earned in interest (savings, D57) or its fee decision
+    // (checking, D58).
+    const interest = type === AccountType.Savings ? await interestService.forStatement(account, period) : null;
+    const fee = type === AccountType.Checking ? await feeService.forStatement(account, period) : null;
+    const data: IStatementDto = { ...statement, account: { id, type, maskedNumber }, memberName: `${member.firstName} ${member.lastName}`, interest, fee };
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Statement found.", data });
   }
 }

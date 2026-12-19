@@ -1,9 +1,9 @@
 // npm run jobs:run -- due [--database walkthrough]
-// npm run jobs:run -- ach-cutoff | ach-settlement | ach-returns | hold-release
+// npm run jobs:run -- <job> [<job> ...] [--database walkthrough]
 // npm run jobs:watch
 //
 // The scheduled jobs (architecture.md §8), on the laptop: whatever is due,
-// one job by its name, or what is due every minute until it is stopped
+// the jobs named (in the order of "due"), or what is due every minute until it is stopped
 // (Ctrl+C). The development database, unless the walkthrough asks for its
 // own. Prints counts only, and exits 1 when a step failed. Emails about
 // transfers that came back are printed here (README.md).
@@ -26,7 +26,9 @@ async function main() {
 
   const all = Object.values(JobName);
   const isWatching = args[0] === "watch";
-  const jobs = isWatching || args[0] === "due" ? all : all.filter((job) => job === args[0]);
+  const names = args.filter((arg, index) => !arg.startsWith("--") && args[index - 1] !== "--database");
+  const jobs = isWatching || names[0] === "due" ? all : all.filter((job) => names.includes(job));
+  if (names.some((name) => name !== "due" && name !== "watch" && !all.includes(name as never))) throw new Error(`Name a job: due, ${all.join(", ")}`);
   if (!jobs.length) throw new Error(`Name a job: due, ${all.join(", ")}`);
   const problem = emailSettingsProblem();
   if (problem) throw new Error(problem);

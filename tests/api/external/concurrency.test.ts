@@ -176,7 +176,8 @@ describe("a failure after each write of each step (D33, D49)", () => {
     expect((await stored(reference)).status).toBe("processing");
 
     await goTo(settlesOn!);
-    expect((await stopEverywhere(job(JobName.AchSettlement))).collections).toEqual(new Set(["accounts", "journals", "ledger_entries", "audit_logs", "transfers"]));
+    // Phase 5A (D55): the "posted" notification commits with the money.
+    expect((await stopEverywhere(job(JobName.AchSettlement))).collections).toEqual(new Set(["accounts", "journals", "ledger_entries", "audit_logs", "transfers", "notifications"]));
     await goTo(returnsOn!);
     const returned = await stopEverywhere(job(JobName.AchReturns));
     expect(returned.collections.has("notifications")).toBe(true);

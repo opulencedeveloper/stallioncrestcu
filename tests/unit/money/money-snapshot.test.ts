@@ -8,7 +8,7 @@ const rows = [
   { id: "b", isMember: true, balanceCents: 20_000_00, holdsCents: 0, version: 1 },
   { id: "c", isMember: false, balanceCents: 30_000_00, holdsCents: 0, version: 2 },
 ];
-const counts = { journals: 2, ledgerEntries: 4, accounts: 3, holds: 0, transfers: 0, transferUsage: 0, linkedAccounts: 0, payees: 0, schedules: 0, scheduleDates: 0, jobRuns: 0 };
+const counts = { journals: 2, ledgerEntries: 4, accounts: 3, holds: 0, transfers: 0, transferUsage: 0, linkedAccounts: 0, payees: 0, schedules: 0, scheduleDates: 0, jobRuns: 0, cards: 1, interestAccruals: 0, interestPostings: 0, feeDecisions: 0 };
 const take = (accounts = rows) => snapshotOf({ database: "x", counts, contentHash: "0".repeat(64), latestJournalId: null, accounts });
 
 describe("money:snapshot", () => {
@@ -20,6 +20,10 @@ describe("money:snapshot", () => {
 
   it("counts payees, schedules and their dates (Phase 4B)", () => {
     expect(summary(take())).toContain("0 payees, 0 schedules, 0 schedule dates");
+  });
+
+  it("counts cards, interest accruals and postings, and fee decisions (Phase 5A)", () => {
+    expect(summary(take())).toContain("1 cards, 0 interest accruals, 0 interest postings, 0 fee decisions");
   });
 
   it("still differs when any account differs, also an internal one", () => {

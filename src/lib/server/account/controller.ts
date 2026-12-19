@@ -1,3 +1,4 @@
+import { interestService } from "../interest/service";
 import { utils } from "../utils";
 import { calendarDate } from "../utils/calendar-date";
 import { MessageResponse } from "../utils/enum";
@@ -20,7 +21,9 @@ class AccountController {
   public async get(memberId: string, accountId: string) {
     const account = await accountService.findForMember(memberId, accountId);
     if (!account) return utils.notFound();
-    return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Account found.", data: this.toDto(account) });
+    // Savings also has its interest (D57).
+    const interest = account.type === AccountType.Savings ? await interestService.summary(account) : null;
+    return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Account found.", data: { ...this.toDto(account), interest } });
   }
 
   public async setOverdraftProtection(memberId: string, sessionId: string, accountId: string, enabled: boolean) {

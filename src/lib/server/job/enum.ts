@@ -6,6 +6,11 @@ export enum JobName {
   AchSettlement = "ach-settlement",
   AchReturns = "ach-returns",
   HoldRelease = "hold-release",
+  // Phase 5A: savings interest (D57) and the checking monthly fee (D58).
+  // Accrual first, so a month's last day is there before its posting.
+  InterestAccrual = "interest-accrual",
+  InterestPosting = "interest-posting",
+  MonthlyFee = "monthly-fee",
 }
 
 export enum JobTrigger {

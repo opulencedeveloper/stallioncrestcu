@@ -24,6 +24,9 @@ import { ITransferContext } from "../transfer/interface";
 import { transferRecords } from "../transfer/records";
 import { transferRules } from "../transfer/rules";
 import { transferService } from "../transfer/service";
+import { NotificationKind, NotificationLinkType } from "../notification/enum";
+import { notificationService } from "../notification/service";
+import { scheduleRules } from "./rules";
 import { MEMBER_ROLE } from "../utils/auth";
 import { calendarDate } from "../utils/calendar-date";
 import { MessageResponse } from "../utils/enum";
@@ -212,7 +215,11 @@ class ScheduleService {
       { session, returnDocument: "after" },
     ).lean();
     if (!moved) throw new LedgerError(LedgerErrorCode.VersionConflict, "The schedule changed at the same moment");
-    if (update.finished) await this.audit(AuditAction.ScheduleFinished, moved, by, session);
+    if (update.finished) {
+      await this.audit(AuditAction.ScheduleFinished, moved, by, session);
+      const text = scheduleRules.finished(moved);
+      await notificationService.notify({ memberId: String(moved.memberId), kind: NotificationKind.ScheduleFinished, ...text, link: { type: NotificationLinkType.Schedule, id: moved.publicId } }, session);
+    }
     return moved;
   }
 

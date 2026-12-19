@@ -158,7 +158,8 @@ describe("E11: a bill payment (MOV-008, D53)", () => {
       ["transfer.billpay.processing", "job"],
       ["transfer.billpay.posted", "job"],
     ]);
-    expect(await Notification.countDocuments()).toBe(0);
+    // Phase 5A (D55): delivered is told in the app, linked to the payment, with its journal.
+    expect(await Notification.find({}, { kind: 1, link: 1, _id: 0 }).lean()).toEqual([{ kind: NotificationKind.BillPaymentDelivered, link: { type: "transfer", id: reference } }]);
     expect((await ledgerVerifier.run()).problems).toEqual([]);
   });
 

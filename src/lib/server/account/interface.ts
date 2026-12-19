@@ -22,6 +22,8 @@ export interface IAccount {
   // Calendar dates in New York (D36).
   openedOn: string;
   lastEffectiveDate: string | null;
+  // D59: no posting dated on or before it can commit.
+  closedThrough?: string | null;
   // Cached from the ledger. Written only by the ledger and hold services.
   balanceCents: number;
   holdsCents: number;

@@ -89,6 +89,12 @@ export enum RateLimitBucket {
   Payees = "payees",
   PayeeChanges = "payeeChanges",
   PayeeChangesAccount = "payeeChangesAccount",
+  // Phase 5A (D56).
+  Cards = "cards",
+  CardChanges = "cardChanges",
+  CardChangesAccount = "cardChangesAccount",
+  CardPin = "cardPin",
+  CardPinAccount = "cardPinAccount",
   Schedules = "schedules",
   ScheduleChanges = "scheduleChanges",
   ScheduleChangesAccount = "scheduleChangesAccount",

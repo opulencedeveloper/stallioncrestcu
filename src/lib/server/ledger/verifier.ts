@@ -11,6 +11,7 @@ import { connectDB } from "../utils/db";
 import { transferVerifier } from "../transfer/verifier";
 import { Journal, LedgerEntry } from "./entity";
 import { EntrySide, JournalType } from "./enum";
+import { DaySeries, Move, monthVerifier } from "./month-verifier";
 
 export interface LedgerReport {
   accounts: number;
@@ -20,7 +21,12 @@ export interface LedgerReport {
   transfers: number;
   usageRecords: number;
   auditRecords: number;
+  cards: number;
+  moneyNotifications: number;
   problems: string[];
+  // Not mistakes: things that are waiting, such as a card issued at the
+  // next sign-in.
+  notes: string[];
 }
 
 interface Running {
@@ -58,6 +64,8 @@ class LedgerVerifier {
         });
       }
 
+      const series: DaySeries = new Map();
+      const moves = new Map<string, Move[]>();
       let entries = 0;
       let trialBalance = BigInt(0);
       for await (const entry of LedgerEntry.find({}, null, { session }).sort({ accountId: 1, accountVersion: 1 }).lean().cursor()) {
@@ -92,6 +100,16 @@ class LedgerVerifier {
         }
         if (running.lastDate && entry.effectiveDate < running.lastDate) problems.push(`${where}: dated ${entry.effectiveDate}, before the entry it follows`);
         running.lastDate = entry.effectiveDate;
+        const accountId = String(entry.accountId);
+        if (running.account.kind === AccountKind.Member) {
+          const days = series.get(accountId) ?? [];
+          days.push({ date: entry.effectiveDate, balanceCents: entry.balanceAfterCents });
+          series.set(accountId, days);
+        }
+        if (journal && (journal.type === JournalType.Interest || journal.type === JournalType.Fee || running.account.glCode)) {
+          const journalId = String(entry.journalId);
+          moves.set(journalId, [...(moves.get(journalId) ?? []), { accountId, side: entry.side, amountCents: entry.amountCents }]);
+        }
       }
 
       for (const journal of journals.values()) {
@@ -127,11 +145,14 @@ class LedgerVerifier {
       const { problems: transferProblems, transfers, usageRecords } = await transferVerifier.run(accounts, journals, session);
       problems.push(...transferProblems);
 
+      const month = await monthVerifier.run(accounts, journals, moves, series, session);
+      problems.push(...month.problems);
+
       const auditRecords = await AuditLog.countDocuments({}, { session });
       const brokenAt = await auditService.verifyChain(session);
       if (brokenAt !== null) problems.push(`Audit chain: broken at record ${brokenAt}`);
 
-      return { accounts: accounts.size, journals: journals.size, entries, activeHolds, transfers, usageRecords, auditRecords, problems };
+      return { accounts: accounts.size, journals: journals.size, entries, activeHolds, transfers, usageRecords, auditRecords, cards: month.cards, moneyNotifications: month.moneyNotifications, problems, notes: month.notes };
     } finally {
       await session.endSession();
     }

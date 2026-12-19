@@ -23,6 +23,9 @@ export enum JournalType {
   Billpay = "billpay",
   BillpaySettlement = "billpay_settlement",
   BillpayReturn = "billpay_return",
+  // Phase 5A: savings interest (D57) and the checking monthly fee (D58).
+  Interest = "interest",
+  Fee = "fee",
 }
 
 export enum LedgerErrorCode {
@@ -35,6 +38,8 @@ export enum LedgerErrorCode {
   IdempotencyMismatch = "idempotency_mismatch",
   JournalNotFound = "journal_not_found",
   AlreadyReversed = "already_reversed",
+  // A job already read the end-of-day balance of this date (D59).
+  DayClosed = "day_closed",
   // Someone else wrote first. ledgerService.transaction tries again.
   VersionConflict = "version_conflict",
 }

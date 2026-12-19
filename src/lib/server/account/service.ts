@@ -2,6 +2,7 @@ import { ClientSession } from "mongoose";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../audit/enum";
 import { auditService } from "../audit/service";
 import config from "../config";
+import { cardService } from "../card/service";
 import { LedgerEntry } from "../ledger/entity";
 import { EntrySide, JournalType, LedgerErrorCode } from "../ledger/enum";
 import { LedgerError } from "../ledger/error";
@@ -26,6 +27,8 @@ class AccountService {
     if (await Account.exists({ memberId }).session(session)) return false;
     const accounts: AccountDocument[] = [];
     for (const type of MEMBER_TYPES) accounts.push(await this.create(memberId, type, openedOn ?? calendarDate.today(), session));
+    // Its debit card, in the same transaction (D56).
+    await cardService.issue(memberId, accounts[0]._id, session);
     await auditService.record(
       {
         actor: SYSTEM,

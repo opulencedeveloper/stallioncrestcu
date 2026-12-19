@@ -60,10 +60,11 @@ describe("SAFE-003: no regulator names, logos or claims", () => {
   });
 });
 
-describe("interest wording (owner answer Q15)", () => {
-  it("never says APR or APY anywhere in the app", () => {
+// "APY" is shown on savings from Phase 5A (owner, 2026-12-19); "APR" never.
+describe("interest wording (owner answer Q15, and 2026-12-19)", () => {
+  it("never says APR anywhere in the app", () => {
     for (const file of filesUnder(path.resolve("src"))) {
-      expect(/\bAP[RY]\b/.test(fs.readFileSync(file, "utf8")), file).toBe(false);
+      expect(/\bAPR\b/.test(fs.readFileSync(file, "utf8")), file).toBe(false);
     }
   });
 });

@@ -37,8 +37,9 @@ To send real email from a hosted app, set `EMAIL_TRANSPORT` to `resend`, and set
 The other banks are invented: a member links one of their sample accounts from a list, and nobody types an account number. A transfer goes through its steps on business days (Monday to Friday without Federal Reserve holidays, cut-off 4:00 PM New York time), and a job takes it from one to the next:
 
 ```bash
-npm run jobs:run -- due          # whatever is due now; or one job's name:
-                                 # schedules, ach-cutoff, ach-settlement, ach-returns, hold-release
+npm run jobs:run -- due          # whatever is due now; or one or more job names:
+                                 # schedules, ach-cutoff, ach-settlement, ach-returns, hold-release,
+                                 # interest-accrual, interest-posting, monthly-fee
 npm run jobs:watch               # the same every minute, until you stop it
 ```
 
@@ -52,6 +53,10 @@ Every sample account always answers the same way. Members are never told in adva
 | Ferrowmere Bank, Everyday Checking ••••1174 | works | returned: not enough money (R01) |
 | Osterfell Bank, Basic Checking ••••5508 | returned: account closed (R02) | returned: account closed (R02) |
 | all others | works | works |
+
+### Cards
+
+Every checking account has one virtual debit card of our own design: the last 4 digits, an expiry and the name, and nothing more. No full card number is ever made, there is no CVV, and no card network is named. No card payments exist in this project, so freezing a card and reporting it lost change its status only. A lost card is replaced at once.
 
 ### Bill pay and schedules
 

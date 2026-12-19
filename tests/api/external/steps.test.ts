@@ -12,7 +12,7 @@ import Notification from "@/lib/server/notification/entity";
 import { statementService } from "@/lib/server/statement/service";
 import { businessCalendar } from "@/lib/server/utils/business-calendar";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
-import { cancel, clearing, CLOSED, detailsOf, goTo, IN, link, money, NO_ACCOUNT, NO_MONEY, OUT, plainMonday, runJobs, runThrough, stored, submit, unlink, WORKS } from "../../support/external";
+import { cancel, clearing, CLOSED, detailsOf, goTo, IN, link, money, NO_ACCOUNT, NO_MONEY, OUT, plainMonday, runJobs, runThrough, stored, submit, TRANSFER_JOBS, unlink, WORKS } from "../../support/external";
 import { accountsOf } from "../../support/ledger";
 import { emailsTo } from "../../support/members";
 import { createPayer, rowsOf, setBalance, type Payer } from "../../support/transfers";
@@ -96,7 +96,7 @@ describe("E4: to another bank (MOV-007, D50)", () => {
 
     // Not a second before the cut-off.
     await goTo(monday, 15, 59);
-    expect(await runJobs()).toEqual(Object.values(JobName).map((name) => ({ job: name, status: "done", done: 0, failed: 0 })));
+    expect(await runJobs()).toEqual(TRANSFER_JOBS.map((name) => ({ job: name, status: "done", done: 0, failed: 0 })));
     await goTo(monday, 16);
     expect((await runJobs())[1]).toEqual({ job: "ach-cutoff", status: "done", done: 1, failed: 0 });
     expect((await detailsOf(who, reference)).status).toBe("processing");
@@ -124,7 +124,10 @@ describe("E4: to another bank (MOV-007, D50)", () => {
     const after = await stored(reference);
     expect([after.status, after.history!.map(({ status }) => status), after.completedAt !== null]).toEqual(["posted", ["pending", "processing", "posted"], true]);
     expect(await money(who.checking.id)).toEqual({ balanceCents: 900_00, holdsCents: 0, availableCents: 900_00 });
-    expect(await Notification.countDocuments({ kind: /transfer/ })).toBe(0);
+    // Phase 5A (D55): "posted" is told once, in the app only, linked to the transfer, with its journal.
+    const told = await Notification.find({ kind: /transfer/ }).lean();
+    expect(told.map(({ kind, link, email }) => ({ kind, link, email }))).toEqual([{ kind: "transfer_posted", link: { type: "transfer", id: reference }, email: undefined }]);
+    expect(told[0].journalId).not.toBeNull();
   });
 
   it.each([

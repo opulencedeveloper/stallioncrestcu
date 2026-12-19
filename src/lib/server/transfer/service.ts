@@ -20,6 +20,8 @@ import { memberService } from "../member/service";
 import { utils } from "../utils";
 import { calendarDate } from "../utils/calendar-date";
 import { MEMBER_ROLE } from "../utils/auth";
+import { NotificationKind, NotificationLinkType } from "../notification/enum";
+import { notificationService } from "../notification/service";
 import { P2pRecipient, RecipientConfirmation, Transfer } from "./entity";
 import { TransferKind, TransferRefusal, TransferRequestType, TransferStatus } from "./enum";
 import { TransferRefused } from "./error";
@@ -286,6 +288,20 @@ class TransferService {
       },
       session,
     );
+    // D55: the recipient is told in the same transaction, with the journal.
+    if (recipient) {
+      await notificationService.notify(
+        {
+          memberId: recipient.id,
+          kind: NotificationKind.MoneyReceived,
+          title: "Money received",
+          body: `${formatCents(amountCents)} arrived in your ${transferRules.nameOf(to)}. ${plan.toText}.`,
+          link: { type: NotificationLinkType.Account, id: to.publicId },
+          journalId: String(main._id),
+        },
+        session,
+      );
+    }
     if (context.schedule) await context.schedule.record(transfer.toObject(), session);
     return result;
   }

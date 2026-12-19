@@ -8,7 +8,10 @@
 // existed or signed in first (architecture.md D34). Emails and passwords
 // come from SEED_* in .env.local and are never printed. A seeded member from
 // before 2026-12-15 may still have the old last name (OLD_LAST_NAME in
-// seed-members.ts): it gets the one in its profile (owner, 2026-12-15). Running it again changes nothing.
+// seed-members.ts): it gets the one in its profile (owner, 2026-12-15).
+// Seeded members get their debit card when their checking had none (D56),
+// and alerts from before Phase 5A get their link (D55). Running it again
+// changes nothing.
 import config from "../src/lib/server/config";
 import { formatCents } from "../src/utils/money";
 import { connectDB, disconnectDB } from "../src/lib/server/utils/db";
@@ -19,6 +22,7 @@ import { staffService } from "../src/lib/server/staff/service";
 import { accountService } from "../src/lib/server/account/service";
 import { auditService } from "../src/lib/server/audit/service";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../src/lib/server/audit/enum";
+import { notificationBackfill } from "../src/lib/server/notification/backfill";
 import { PROFILES, seedMember } from "./seed-members";
 
 const STAFF_NAMES: Record<StaffRole, string> = {
@@ -57,6 +61,11 @@ async function main() {
       const balances = await balancesOf(email);
       console.log(`Member ${i + 1}: ${result}; ${balances}`);
     }
+    // Alerts from before Phase 5A stay where they are and get their link
+    // (D55). Only the seeded members': one made by hand is left alone.
+    const seeded = await Promise.all(credentials.map(async ({ email }) => (await memberService.findByEmail(email))?.id));
+    const { linked, unmatched } = await notificationBackfill.run(seeded.filter((id): id is string => Boolean(id)));
+    console.log(`Notifications: none moved; ${linked} linked to what they are about, ${unmatched} left without a link`);
     // Read after the members, so a missing staff variable doesn't stop them.
     const staffCredentials = config.seed.staff;
     staffCredentials.forEach((c) => checkPassword(c.password, `${c.prefix}_PASSWORD`));

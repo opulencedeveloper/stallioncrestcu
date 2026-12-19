@@ -16,10 +16,10 @@ async function handler(req: NextRequest) {
   const session = await auth.requireMember(req);
   if (!session.valid) return session.response;
 
-  const validation = notificationValidator.validateEmpty(Object.fromEntries(req.nextUrl.searchParams));
+  const validation = notificationValidator.validateList(Object.fromEntries(req.nextUrl.searchParams));
   if (!validation.valid) return validation.response;
 
-  return notificationController.list(session.value.memberId);
+  return notificationController.list(session.value.memberId, validation.value);
 }
 
 export const GET = utils.withErrorHandling(handler);

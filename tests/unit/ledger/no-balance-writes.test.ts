@@ -78,16 +78,23 @@ describe("only the ledger and hold services write balances (SAFE-008)", () => {
     expect(files.length).toBeGreaterThan(100);
     const writers = files.filter((file) => writesIn(fs.readFileSync(file, "utf8")).length).map((file) => path.relative(ROOT, file));
     // The check itself only adds up in memory, in objects of its own.
-    expect(writers.filter((file) => file !== "src/lib/server/ledger/verifier.ts")).toEqual(WRITERS);
-    const verifier = fs.readFileSync("src/lib/server/ledger/verifier.ts", "utf8");
-    expect(verifier).not.toMatch(/\.(create|insert\w*|update\w*|replace\w*|delete\w*|findOneAnd\w*|bulk\w*|save)\(/);
+    expect(writers.filter((file) => !["src/lib/server/ledger/verifier.ts", "src/lib/server/ledger/month-verifier.ts"].includes(file))).toEqual(WRITERS);
+    // Its Phase 5A part too (D55 to D59).
+    for (const file of ["src/lib/server/ledger/verifier.ts", "src/lib/server/ledger/month-verifier.ts"]) {
+      expect(fs.readFileSync(file, "utf8"), file).not.toMatch(/\.(create|insert\w*|update\w*|replace\w*|delete\w*|findOneAnd\w*|bulk\w*|save)\(/);
+    }
   });
 
   it("only the server's own modules touch the accounts collection by its model", () => {
     const users = sources(path.resolve("src")).filter((file) => /from "(\.\.?\/)+(account\/)?entity"/.test(fs.readFileSync(file, "utf8")) && /\bAccount\b/.test(fs.readFileSync(file, "utf8")));
     expect(users.map((file) => path.relative(ROOT, file)).filter((file) => /import Account from/.test(fs.readFileSync(file, "utf8"))).sort()).toEqual([
       "src/lib/server/account/service.ts",
+      // Phase 5A: reads only (the checking account a card belongs to).
+      "src/lib/server/card/service.ts",
+      // Phase 5A: read accounts, and write only the day close (D59), never a balance.
+      "src/lib/server/fee/service.ts",
       "src/lib/server/hold/service.ts",
+      "src/lib/server/interest/service.ts",
       "src/lib/server/ledger/service.ts",
       "src/lib/server/ledger/verifier.ts",
       "src/lib/server/utils/database-setup.ts",

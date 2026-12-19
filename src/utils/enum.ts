@@ -180,4 +180,32 @@ export enum TransactionType {
   Billpay = "billpay",
   BillpaySettlement = "billpay_settlement",
   BillpayReturn = "billpay_return",
+  Interest = "interest",
+  Fee = "fee",
+}
+
+// Mirrors CardStatus in src/lib/server/card/enum.ts.
+export enum CardStatus {
+  Active = "active",
+  Frozen = "frozen",
+  Lost = "lost",
+}
+
+// Mirrors NotificationLinkType in src/lib/server/notification/enum.ts.
+export enum NotificationLinkType {
+  Transfer = "transfer",
+  Schedule = "schedule",
+  Card = "card",
+  Account = "account",
+  Statement = "statement",
+  Security = "security",
+}
+
+// Mirrors FeeResult in src/lib/server/fee/enum.ts.
+export enum FeeResult {
+  Charged = "charged",
+  BalanceMet = "balance_met",
+  OpeningMonth = "opening_month",
+  NotEnoughAvailable = "not_enough_available",
+  AccountNotOpen = "account_not_open",
 }
