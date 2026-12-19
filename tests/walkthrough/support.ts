@@ -622,7 +622,7 @@ function designProblems(d: DesignResult) {
 }
 
 // Account ids are random: named, not shown, in the results.
-const withoutIds = (pathname: string) => pathname.replace(/\/accounts\/[^/]+/, "/accounts/[id]").replace(/\/\d{4}-\d{2}$/, "/[period]").replace(/\/transfers\/(?!internal|member|external|recipient|billpay)[^/]+/, "/transfers/[reference]").replace(/\/linked-accounts\/(?!new|banks)[^/]+/, "/linked-accounts/[id]").replace(/\/payees\/(?!new|billers)[^/]+/, "/payees/[id]").replace(/\/schedules\/[^/]+/, "/schedules/[id]").replace(/\/notifications\/(?!read$|read-all$|unread-count$)[^/]+/, "/notifications/[id]").replace(/\/cards\/[^/]+/, "/cards/[id]");
+const withoutIds = (pathname: string) => pathname.replace(/\/accounts\/(?!certificates\/)[^/]+/, "/accounts/[id]").replace(/\/certificates\/(?!new$|terms$|quote$)[^/]+/, "/certificates/[id]").replace(/\/check-deposits\/(?!images$|sample$|waiting$)[^/]+/, "/check-deposits/[id]").replace(/\/\d{4}-\d{2}$/, "/[period]").replace(/\/transfers\/(?!internal|member|external|recipient|billpay)[^/]+/, "/transfers/[reference]").replace(/\/linked-accounts\/(?!new|banks)[^/]+/, "/linked-accounts/[id]").replace(/\/payees\/(?!new|billers)[^/]+/, "/payees/[id]").replace(/\/schedules\/[^/]+/, "/schedules/[id]").replace(/\/notifications\/(?!read$|read-all$|unread-count$)[^/]+/, "/notifications/[id]").replace(/\/cards\/[^/]+/, "/cards/[id]");
 const designName = (page: Page) => withoutIds(new URL(page.url()).pathname);
 
 function safePath(url: string) {
