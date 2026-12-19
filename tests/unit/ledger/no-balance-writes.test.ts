@@ -18,7 +18,7 @@ function sources(dir: string): string[] {
 // Every place that could write one of the fields: inside the arguments of a
 // model's write call, inside a $set, $inc or other update operator, through
 // doc.set("field"), or by assigning to a property.
-function writesIn(code: string) {
+function writesIn(code: string, fields = FIELDS) {
   const file = ts.createSourceFile("x.tsx", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const found: string[] = [];
   const WRITE_CALL = /^(create|insertMany|insertOne|updateOne|updateMany|update|findOneAndUpdate|findByIdAndUpdate|replaceOne|findOneAndReplace|bulkWrite|bulkSave|set|overwrite|inc|\$inc|assign)$/;
@@ -31,7 +31,7 @@ function writesIn(code: string) {
         // The first argument of an update is its filter, not a write.
         const skip = /^(update|find|replace)/.test(method) && node.arguments.length > 1 ? 1 : 0;
         node.arguments.forEach((argument, index) => {
-          if (method === "set" && index === 0 && FIELDS.test(nameOf(argument))) found.push(nameOf(argument));
+          if (method === "set" && index === 0 && fields.test(nameOf(argument))) found.push(nameOf(argument));
           visit(argument, index >= skip);
         });
         visit(node.expression, inWrite);
@@ -41,12 +41,12 @@ function writesIn(code: string) {
     if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
       const name = nameOf(node.name);
       if (/^\$(set|inc|mul|min|max|setOnInsert|unset)$/.test(name)) write = true;
-      else if (write && FIELDS.test(name)) found.push(name);
+      else if (write && fields.test(name)) found.push(name);
     }
     if (ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
       const target = node.left;
       const name = ts.isPropertyAccessExpression(target) ? target.name.text : ts.isElementAccessExpression(target) ? nameOf(target.argumentExpression) : "";
-      if (FIELDS.test(name)) found.push(name);
+      if (fields.test(name)) found.push(name);
     }
     ts.forEachChild(node, (child) => visit(child, write));
   };
@@ -89,16 +89,20 @@ describe("only the ledger and hold services write balances (SAFE-008)", () => {
     const users = sources(path.resolve("src")).filter((file) => /from "(\.\.?\/)+(account\/)?entity"/.test(fs.readFileSync(file, "utf8")) && /\bAccount\b/.test(fs.readFileSync(file, "utf8")));
     expect(users.map((file) => path.relative(ROOT, file)).filter((file) => /import Account from/.test(fs.readFileSync(file, "utf8"))).sort()).toEqual([
       "src/lib/server/account/service.ts",
-      // Phase 5A: reads only (the checking account a card belongs to).
-      "src/lib/server/card/service.ts",
-      // Phase 5A: read accounts, and write only the day close (D59), never a balance.
-      "src/lib/server/fee/service.ts",
       "src/lib/server/hold/service.ts",
-      "src/lib/server/interest/service.ts",
       "src/lib/server/ledger/service.ts",
       "src/lib/server/ledger/verifier.ts",
       "src/lib/server/utils/database-setup.ts",
     ]);
+  });
+
+  // D59 (owner, Phase 5A review): the day close is written only through the
+  // account service, so the jobs that read a day's balance never hold the
+  // Account model themselves.
+  it("only the account service writes the day close (D59)", () => {
+    expect(writesIn("Account.updateOne({ _id, closedThrough: null }, { $set: { closedThrough: date } }, { session })", /^closedThrough$/)).toEqual(["closedThrough"]);
+    const writers = sources(path.resolve("src")).filter((file) => writesIn(fs.readFileSync(file, "utf8"), /^closedThrough$/).length).map((file) => path.relative(ROOT, file));
+    expect(writers).toEqual(["src/lib/server/account/service.ts"]);
   });
 
   it("no account route changes money: every one is a GET, but for the overdraft protection switch", () => {

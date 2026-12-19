@@ -26,7 +26,7 @@ The session got too long mid-phase and stopped at a safe point: everything below
 - tests/api/external/steps.test.ts and tests/api/billpay/steps.test.ts: "no notification" became exactly one `transfer_posted` / `bill_payment_delivered`, linked, with its journal, no email (D55).
 - tests/api/external/concurrency.test.ts and tests/api/transfers/concurrency.test.ts: the money's transaction also writes `notifications` (D55).
 - tests/api/ledger/concurrency.test.ts: accounts 44 to 46, cards 20.
-- tests/unit/ledger/no-balance-writes.test.ts: the card, fee and interest services may import the Account model (reads; fee and interest write only `closedThrough`); month-verifier is checked read-only too. The accrual's stored balance is named `endOfDayCents` so the balance-write guard stays strict.
+- tests/unit/ledger/no-balance-writes.test.ts: month-verifier is checked read-only too, like the verifier, and a new check allows only the account service to write `closedThrough` (D59). The accrual's stored balance is named `endOfDayCents` so the balance-write guard stays strict. (aa83b32 had also let the card, fee and interest services import the Account model; the owner refused that at the 5A review, so they now go through `accountService` (`findChecking`, `idsOpenedBefore`, `idsClosedBefore`, `findForJob`, `closeDay`) and the list is as it was before 5A.)
 - tests/unit/safeguards/safeguards.test.ts: "never APR or APY" became "never APR" (owner, 2026-12-19: show the APY).
 - tests/walkthrough/external-actions.ts: runJobs() runs the five transfer jobs by name instead of "due" (the 4A and 4B money kept by hand has no interest or fee); runAllJobs() added for 5A.
 

@@ -1,4 +1,4 @@
-import { ClientSession } from "mongoose";
+import mongoose, { ClientSession, Types } from "mongoose";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../audit/enum";
 import { auditService } from "../audit/service";
 import config from "../config";
@@ -80,6 +80,45 @@ class AccountService {
   // Asked the same way for someone who doesn't exist.
   public async findOpenChecking(memberId: string, session?: ClientSession): Promise<AccountDocument | null> {
     return Account.findOne({ memberId, kind: AccountKind.Member, type: AccountType.Checking, status: AccountStatus.Open }, null, { session }).select("+accountNumber");
+  }
+
+  // The member's checking account whatever its status: the account a card
+  // belongs to (D56).
+  public async findChecking(memberId: string | Types.ObjectId, session?: ClientSession): Promise<{ _id: Types.ObjectId } | null> {
+    return Account.findOne({ memberId, kind: AccountKind.Member, type: AccountType.Checking }, { _id: 1 }, { session }).lean();
+  }
+
+  // For the month jobs (D57, D58): accounts of a type opened before a date,
+  // in id order.
+  public async idsOpenedBefore(type: MemberAccountType, date: string): Promise<string[]> {
+    const found = await Account.find({ kind: AccountKind.Member, type, openedOn: mongoose.trusted({ $lt: date }) }, { _id: 1 }).sort({ _id: 1 }).lean();
+    return found.map(({ _id }) => String(_id));
+  }
+
+  // For the accrual (D57): accounts of a type whose day close is before a
+  // date, or that have none yet, in id order.
+  public async idsClosedBefore(type: MemberAccountType, date: string): Promise<string[]> {
+    const found = await Account.find({ kind: AccountKind.Member, type, $or: [{ closedThrough: null }, { closedThrough: mongoose.trusted({ $lt: date }) }] }, { _id: 1 })
+      .sort({ _id: 1 })
+      .lean();
+    return found.map(({ _id }) => String(_id));
+  }
+
+  // One member account of a type, inside a job's transaction.
+  public async findForJob(id: string, type: MemberAccountType, session: ClientSession): Promise<AccountDocument | null> {
+    return Account.findOne({ _id: id, kind: AccountKind.Member, type }, null, { session }).select("+accountNumber");
+  }
+
+  // The day close (D59), the only place it is written: a job that has read
+  // an account's end-of-day balance up to `through` moves `closedThrough`
+  // there in the same transaction. It only moves forward, and only from what
+  // the job read: if it moved meanwhile, the whole transaction starts over.
+  // Every posting requires its date to be after it (ledgerService), and
+  // both write this document, so one of two racing transactions aborts.
+  public async closeDay(account: Pick<AccountDocument, "_id" | "closedThrough">, through: string, session: ClientSession): Promise<void> {
+    if (account.closedThrough && account.closedThrough >= through) return;
+    const { modifiedCount } = await Account.updateOne({ _id: account._id, closedThrough: account.closedThrough ?? null }, { $set: { closedThrough: through } }, { session });
+    if (modifiedCount !== 1) throw new LedgerError(LedgerErrorCode.VersionConflict, "The account's day close moved at the same moment");
   }
 
   public async isOpen(id: string, session: ClientSession): Promise<boolean> {

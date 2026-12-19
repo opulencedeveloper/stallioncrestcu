@@ -1,7 +1,5 @@
 import crypto from "node:crypto";
 import mongoose, { ClientSession, Types } from "mongoose";
-import Account from "../account/entity";
-import { AccountKind, AccountType } from "../account/enum";
 import { accountService } from "../account/service";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../audit/enum";
 import { auditService } from "../audit/service";
@@ -83,13 +81,13 @@ class CardService {
   // account that ever had a card has one that isn't lost.
   public async issueIfMissing(memberId: string, session?: ClientSession): Promise<boolean> {
     const work = async (inner: ClientSession) => {
-      const checking = await Account.findOne({ memberId, kind: AccountKind.Member, type: AccountType.Checking }, { _id: 1 }, { session: inner }).lean();
+      const checking = await accountService.findChecking(memberId, inner);
       if (!checking || (await Card.exists({ accountId: checking._id }).session(inner))) return false;
       await this.issue(memberId, checking._id, inner);
       return true;
     };
     if (session) return work(session);
-    const checking = await Account.findOne({ memberId, kind: AccountKind.Member, type: AccountType.Checking }, { _id: 1 }).lean();
+    const checking = await accountService.findChecking(memberId);
     if (!checking || (await Card.exists({ accountId: checking._id }))) return false;
     return ledgerService.transaction(work);
   }

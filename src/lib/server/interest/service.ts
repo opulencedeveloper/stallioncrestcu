@@ -1,6 +1,5 @@
 import mongoose, { ClientSession, Types } from "mongoose";
-import Account from "../account/entity";
-import { AccountKind, AccountType, GlCode } from "../account/enum";
+import { AccountType, GlCode } from "../account/enum";
 import { AccountDocument } from "../account/interface";
 import { accountService } from "../account/service";
 import { AuditActorType } from "../audit/enum";
@@ -8,8 +7,8 @@ import { clock } from "../clock/service";
 import { JobName } from "../job/enum";
 import { dayBalances } from "../ledger/day-balances";
 import { Journal, LedgerEntry } from "../ledger/entity";
-import { EntrySide, JournalType, LedgerErrorCode } from "../ledger/enum";
-import { LedgerError, onDuplicateRetry } from "../ledger/error";
+import { EntrySide, JournalType } from "../ledger/enum";
+import { onDuplicateRetry } from "../ledger/error";
 import { ledgerService } from "../ledger/service";
 import { NotificationKind, NotificationLinkType } from "../notification/enum";
 import { notificationService } from "../notification/service";
@@ -20,7 +19,6 @@ import { IInterestSummaryDto, IStatementInterestDto } from "./interface";
 import { interestRules } from "./rules";
 
 const MEMO = "Interest";
-const savingsFilter = { kind: AccountKind.Member, type: AccountType.Savings };
 
 // Savings interest (D57, D59): the jobs `interest-accrual` and
 // `interest-posting`, and what the screens show. Each account and day, and
@@ -30,8 +28,7 @@ class InterestService {
   // Savings accounts with a day that is over and not accrued.
   public async dueAccruals(now: Date): Promise<string[]> {
     const yesterday = calendarDate.addDays(calendarDate.of(now), -1);
-    const found = await Account.find({ ...savingsFilter, $or: [{ closedThrough: null }, { closedThrough: mongoose.trusted({ $lt: yesterday }) }] }, { _id: 1 }).sort({ _id: 1 }).lean();
-    return found.map(({ _id }) => String(_id));
+    return accountService.idsClosedBefore(AccountType.Savings, yesterday);
   }
 
   // Each missed day once, in date order, each from its own end-of-day
@@ -49,7 +46,7 @@ class InterestService {
   // balance.
   private async accrueDay(id: string): Promise<boolean> {
     return ledgerService.transaction(async (session) => {
-      const account = await Account.findOne({ _id: id, ...savingsFilter }, null, { session }).lean();
+      const account = await accountService.findForJob(id, AccountType.Savings, session);
       // After the first read, so no later date can be in this snapshot.
       const today = calendarDate.of(clock.now());
       if (!account) return false;
@@ -63,8 +60,7 @@ class InterestService {
           { session },
         ),
       );
-      const { modifiedCount } = await Account.updateOne({ _id: account._id, closedThrough: account.closedThrough ?? null }, { $set: { closedThrough: date } }, { session });
-      if (modifiedCount !== 1) throw new LedgerError(LedgerErrorCode.VersionConflict, "The account's day close moved at the same moment");
+      await accountService.closeDay(account, date, session);
       return true;
     });
   }
@@ -72,9 +68,9 @@ class InterestService {
   // Savings accounts with a finished month not posted yet.
   public async duePostings(now: Date): Promise<string[]> {
     const thisMonth = calendarDate.monthOf(calendarDate.of(now));
-    const accounts = await Account.find({ ...savingsFilter, openedOn: mongoose.trusted({ $lt: calendarDate.firstDay(thisMonth) }) }, { _id: 1 }).sort({ _id: 1 }).lean();
+    const accounts = await accountService.idsOpenedBefore(AccountType.Savings, calendarDate.firstDay(thisMonth));
     const due: string[] = [];
-    for (const { _id } of accounts) {
+    for (const _id of accounts) {
       const last = await InterestPosting.findOne({ accountId: _id }, { month: 1 }).sort({ month: -1 }).lean();
       if (!last || calendarDate.nextMonth(last.month) < thisMonth) due.push(String(_id));
     }
@@ -93,7 +89,7 @@ class InterestService {
   // whatever it paid.
   private async postMonth(id: string): Promise<boolean> {
     return ledgerService.transaction(async (session) => {
-      const account = await Account.findOne({ _id: id, ...savingsFilter }, null, { session }).select("+accountNumber");
+      const account = await accountService.findForJob(id, AccountType.Savings, session);
       const today = calendarDate.of(clock.now());
       if (!account) return false;
       const last = await InterestPosting.findOne({ accountId: account._id }, null, { session }).sort({ month: -1 }).lean();

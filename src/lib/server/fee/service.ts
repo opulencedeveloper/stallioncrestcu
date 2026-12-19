@@ -1,6 +1,5 @@
-import mongoose, { ClientSession, Types } from "mongoose";
-import Account from "../account/entity";
-import { AccountKind, AccountStatus, AccountType, GlCode } from "../account/enum";
+import { ClientSession, Types } from "mongoose";
+import { AccountStatus, AccountType, GlCode } from "../account/enum";
 import { AccountDocument } from "../account/interface";
 import { accountService } from "../account/service";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../audit/enum";
@@ -9,8 +8,8 @@ import { clock } from "../clock/service";
 import config from "../config";
 import { JobName } from "../job/enum";
 import { dayBalances } from "../ledger/day-balances";
-import { EntrySide, JournalType, LedgerErrorCode } from "../ledger/enum";
-import { LedgerError, onDuplicateRetry } from "../ledger/error";
+import { EntrySide, JournalType } from "../ledger/enum";
+import { onDuplicateRetry } from "../ledger/error";
 import { ledgerService } from "../ledger/service";
 import { NotificationKind, NotificationLinkType } from "../notification/enum";
 import { notificationService } from "../notification/service";
@@ -22,7 +21,6 @@ import { IStatementFeeDto } from "./interface";
 import { feeRules } from "./rules";
 
 const BY = { type: AuditActorType.Job, id: JobName.MonthlyFee };
-const checkingFilter = { kind: AccountKind.Member, type: AccountType.Checking };
 
 // The checking monthly fee (D58): the job `monthly-fee`. One decision per
 // account and month, in its own transaction with the day close (D59), the
@@ -32,9 +30,9 @@ class FeeService {
   // Checking accounts with a finished month not decided yet.
   public async due(now: Date): Promise<string[]> {
     const thisMonth = calendarDate.monthOf(calendarDate.of(now));
-    const accounts = await Account.find({ ...checkingFilter, openedOn: mongoose.trusted({ $lt: calendarDate.firstDay(thisMonth) }) }, { _id: 1 }).sort({ _id: 1 }).lean();
+    const accounts = await accountService.idsOpenedBefore(AccountType.Checking, calendarDate.firstDay(thisMonth));
     const due: string[] = [];
-    for (const { _id } of accounts) {
+    for (const _id of accounts) {
       const last = await FeeDecision.findOne({ accountId: _id }, { month: 1 }).sort({ month: -1 }).lean();
       if (!last || calendarDate.nextMonth(last.month) < thisMonth) due.push(String(_id));
     }
@@ -50,7 +48,7 @@ class FeeService {
 
   private async decideMonth(id: string): Promise<boolean> {
     return ledgerService.transaction(async (session) => {
-      const account = await Account.findOne({ _id: id, ...checkingFilter }, null, { session }).select("+accountNumber");
+      const account = await accountService.findForJob(id, AccountType.Checking, session);
       const today = calendarDate.of(clock.now());
       if (!account) return false;
       const last = await FeeDecision.findOne({ accountId: account._id }, null, { session }).sort({ month: -1 }).lean();
@@ -62,7 +60,7 @@ class FeeService {
       if (!isOpeningMonth) {
         // The month's end-of-day balances are read: no posting dated in it
         // can commit after this (D59).
-        await this.close(account, calendarDate.lastDay(month), session);
+        await accountService.closeDay(account, calendarDate.lastDay(month), session);
         const balances = await dayBalances.between(account._id, calendarDate.firstDay(month), calendarDate.lastDay(month), session);
         balanceSumCents = balances.reduce((sum, day) => sum + day.balanceCents, 0);
       }
@@ -90,13 +88,6 @@ class FeeService {
       );
       return true;
     });
-  }
-
-  // closedThrough only moves forward, and only from what was read.
-  private async close(account: AccountDocument, through: string, session: ClientSession) {
-    if (account.closedThrough && account.closedThrough >= through) return;
-    const { modifiedCount } = await Account.updateOne({ _id: account._id, closedThrough: account.closedThrough ?? null }, { $set: { closedThrough: through } }, { session });
-    if (modifiedCount !== 1) throw new LedgerError(LedgerErrorCode.VersionConflict, "The account's day close moved at the same moment");
   }
 
   // The ledger checks the available balance again inside its update: a
