@@ -7,6 +7,8 @@
 
 **Owner decisions 2026-12-18 and 2026-12-19** (PROJECT_SPEC.md): hosting on cPanel's Node.js hosting with Passenger, paid for one month (the one exception to free-only), Node.js 22 (else 24); Phase 5 split into 5A and 5B. Answers at the start of 5A (2026-12-19): show the APY next to the interest rate; D57 replaces D11, E6 and E7; day close by a `closedThrough` date on the account itself (D59); card statuses active, frozen, lost; on desktop the bell sits in the sidebar, at other sizes in the top bar.
 
+**Features 5A should make pass (8):** NOTIF-001 (notification center), NOTIF-002 (email notifications), CARD-001, CARD-002, CARD-003, CARD-004 (cards), MOV-014 (savings interest), MOV-015 (monthly fee). Expected total after 5A: 67 of 85 (83 counted, with OPS-004 and MEM-010 dropped). **Left for 5B:** ACC-002 (share certificate) and MOV-013 (mobile check deposit, which needs the staff review). STAFF-005 (review check deposits) stays Phase 6 unless 5B's staff review meets it whole.
+
 ## State at the end of Phase 4B (2026-12-18)
 **Phase 4B (bill pay, scheduled and recurring transfers) is done and waits for the owner's review. Next: Phase 5, from the owner's reviewed prompt.** Rules: PROJECT_SPEC.md (owner decisions dated 2026-12-16 and 2026-12-18) and architecture.md D52 to D54. 1,576 unit and API tests (unit 663, API 913) on 430a36e. The final walkthrough set ran on 2f94e42: 2 runs (prod-phone, prod-desktop), each 31 of 31 (1A), 17 of 17 (1B), 18 of 18 (2), 22 of 22 (3), 24 of 24 (4A) and 23 of 23 (4B) steps, with 0 console errors and 0 CSP violations. ledger:verify is OK on the test, walkthrough and dev databases. 59 features pass. Report: docs/qa/2026-12-18T20-25-08-980Z-phase-4b/REPORT.md.
 

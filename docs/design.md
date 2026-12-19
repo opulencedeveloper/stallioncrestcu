@@ -158,7 +158,9 @@ MUI breakpoints customised to MD3 window classes: `xs` 0, `sm` 600, `md` 840, `l
 | Medium (tablet) | 600–1199 | **Navigation rail** (80 px) on the left with icons + labels | same |
 | Expanded (desktop) | ≥ 1200 | Permanent **sidebar** `Drawer` 280 px: logo, member block (name, masked email), nav list, sign-out at the bottom (reference layout) | same |
 
-**Built so far (Phase 4B):** Home, Accounts, Move money and Security, nothing else; Phase 4B adds no navigation item. The pages for transfers, linked accounts, payees and schedules belong to Move money and keep it marked as current.
+**Built so far (Phase 5A):** Home, Accounts, Move money, Cards and Security. Cards is the fifth item (Phase 5A): with it the phone bar has 5 destinations, so no overflow is needed, and it is also reached from the checking account page. The pages for transfers, linked accounts, payees and schedules belong to Move money and keep it marked as current; /notifications marks no item.
+
+**Bell (Phase 5A, D55):** an `IconButton` with a `Badge` showing the unread count, its accessible name the count in words ("3 unread notifications", "No unread notifications"). On phones and tablets in the top bar, beside Sign out; on desktop, which has no top bar, at the top of the sidebar next to the logo (owner, 2026-12-19). It links to /notifications.
 
 **Floating button (D44):** an extended `Fab` in the heading row of Home, /accounts and /accounts/[id], never in the transfer flow, on statements or on Security. It is part of the page, not fixed to the window, so it never covers the footer line, the bottom navigation, an amount or a button.
 
@@ -197,7 +199,7 @@ No trust claims like "Bank-Level Security" (reference login); nothing that impli
 - Input: a text field with `inputMode="decimal"`, "$" adornment, parsing by string (`parseDollarsToCents("1,234.5") → 123450`), rejects more than 2 decimals; the API gets cents.
 - Two balances on account screens: **Available** (large) and **Ledger** ("Current balance"), with a hold note when they differ.
 - Never clipped: amounts use `white-space: nowrap`, `tabular-nums`, no `text-overflow: ellipsis`; the label wraps or moves above the amount instead. Large balances step down one type size with `clamp()`; tables put amounts in right-aligned columns with `min-width: max-content`. Tested with $99,999,999.99 at 320 px wide; the walkthrough asserts `scrollWidth ≤ clientWidth` on every amount element (`data-amount`).
-- Interest wording: rates are always labeled **"Interest rate"** (e.g. "Interest rate 2.00%"), never "APR" or "APY".
+- Interest wording: rates are always labeled **"Interest rate"** (e.g. "Interest rate 2.00%"), never "APR". Savings also shows **"Annual percentage yield (APY)"** (2.02%) (owner, 2026-12-19; until then the rule also said never "APY").
 - Masking: account "••••1234", card "•••• 4821". Balance hide toggle (reference) kept; hidden state shows "••••••" with an accessible label "Balance hidden".
 
 ## 11. Components and states
@@ -238,6 +240,13 @@ No trust claims like "Bank-Level Security" (reference login); nothing that impli
 - `/move-money/transfers` also lists bill payments, with "Bill payments" in the kind filter; a transfer made by a schedule says "Made by a schedule" with a link to it. Details of a bill payment show the payee and the "Delivered by" date.
 - Transaction types: "Bill payment" and "Returned bill payment"; account pages, statements, search and CSV show the payee's nickname, or the biller's name.
 - States in words on a light surface with an outline: schedule dates "Made" (`success`), "Skipped" (`warning`, with the reason), "Next" (`onSurfaceVariant`).
+
+### Notifications, cards, interest and the fee (Phase 5A)
+- `/notifications`: a list, newest first, 20 at a time with "Show more"; each row is a link to `/notifications/[id]` with the short title, the time, and "Unread" or "Read" in words (a `Chip`, plus bold title when unread). "Mark all as read" above the list. Empty: icon, "No notifications yet.". Error: `LoadError` with "Try again".
+- `/notifications/[id]`: the title, the time, the text, and one link to what it is about ("View the transfer", "View the schedule", "View your card", "View the account", "View the statement", "Go to Security"). Opening it marks it read. Another member's or an unknown id: the not-found message.
+- `/cards`: the current card first: the **card face** (our own design: navy gradient, the Stallion Crest mark, "Debit", "•••• 4821", "Expires 12/30", the name; no card network name or logo, no number beyond the last 4, no CVV), the status as a `Chip` with words and an icon (Active, Frozen with a snowflake icon, Lost), then the actions: "Freeze card" / "Unfreeze card" (one press, the result in words and icon), "Set a PIN" / "Change PIN" (a route, `/cards/[id]/pin`: password, the 6-digit code when two-step sign-in is on, new PIN, new PIN again; errors under their field), and "Report lost" (outlined, `error`, with a confirm `Dialog` saying it can't be undone and that a new card comes at once). Lost cards are listed below, each with its last 4, "Lost" and the day. The checking account page shows a short card summary (last 4, expiry, status) with a link to /cards.
+- Savings account page: "Interest rate 2.00%", "Annual percentage yield (APY) 2.02%", "Interest earned this month, not yet paid" and "Interest paid this year" as a description list under the balances.
+- Transaction types: "Interest" and "Monthly service fee". Statements: savings says "Interest earned in November: $18.63, paid on December 1" (or "less than one cent so far, paid with a later month"); checking says the fee decision with the average daily balance ("Monthly service fee: $5.00, charged on December 1. Average daily balance $400.00." / "No monthly service fee: the average daily balance was $500.00 or more." / "No monthly service fee for the month the account opened." / "No monthly service fee: less than $5.00 was available on December 1.").
 
 ## 12. Conflicts between the reference and our rules
 
