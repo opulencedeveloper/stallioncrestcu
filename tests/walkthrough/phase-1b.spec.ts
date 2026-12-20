@@ -528,7 +528,12 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
         await w.design(page, "recovery codes");
         await page.getByRole("button", { name: "Continue to staff home" }).click();
         await expectStaffHome(page, name, ROLE_LABELS[role]);
-        await expect(page.locator("main a")).toHaveCount(0);
+        // Since 6A the home page has the role's tool cards (design.md §7):
+        // they are its only links, and each opens a page that exists.
+        await expect(page.locator('main a:not([data-testid="staff-tools"] a)')).toHaveCount(0);
+        for (const href of await page.getByTestId("staff-tools").locator("a").evaluateAll((links) => links.map((link) => link.getAttribute("href")))) {
+          expect(["/staff/members", "/staff/check-deposits"]).toContain(href);
+        }
         await ready(page);
         await w.design(page);
       }
