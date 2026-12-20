@@ -18,6 +18,12 @@ export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64");
   const csp = isApi ? API_CSP : pageCsp(nonce, request);
 
+  // Next.js's own trailing-slash redirect is off (next.config.ts), because
+  // it answered before this proxy and so without the headers below. The
+  // same 308 is made here, for pages and /api/ paths alike (Phase 7A).
+  const withoutSlash = withoutTrailingSlash(request);
+  if (withoutSlash) return finish(NextResponse.redirect(new URL(withoutSlash, request.url), 308), request, csp);
+
   if (isCrossSiteWrite(request)) {
     return finish(NextResponse.json({ message: "error", description: "Cross-site request refused.", data: null }, { status: 403 }), request, csp);
   }
@@ -53,6 +59,23 @@ export async function proxy(request: NextRequest) {
 }
 
 const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
+
+// "/sign-in/" → "/sign-in", with its query. The Location is on our origin
+// (Next.js sends it on as a path) and the path has one leading slash:
+// "//evil.example/" (or "/\evil.example/", which the URL parser reads the
+// same) becomes "/evil.example", never a protocol-relative address that
+// would leave our origin. Encoded slashes and backslashes stay encoded, so a
+// browser reads them as one path segment. (On the server, Next.js turns
+// repeated slashes and backslashes into one with its own 308 before this
+// proxy runs: that hop stays on our origin too.)
+function withoutTrailingSlash(request: NextRequest): string | null {
+  const { pathname, search } = request.nextUrl;
+  if (pathname.length <= 1 || !pathname.endsWith("/")) return null;
+  // Every query parameter and value is kept. Next.js gives the proxy the
+  // query already re-encoded ("a%20b" as "a+b", "//" as "%2F%2F"), so it is
+  // the same query, not always the same bytes.
+  return `/${pathname.replace(/^[/\\]+/, "").replace(/\/+$/, "")}${search}`;
+}
 
 // API answers never need scripts, styles or framing.
 const API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
@@ -149,5 +172,8 @@ export const config = {
   matcher: [
     // Everything except Next.js build assets and the favicon.
     "/((?!_next/static|_next/image|favicon.ico).*)",
+    // Those too when they end with a slash, so they get the same redirect
+    // as before skipTrailingSlashRedirect, now with the headers.
+    "/((?=_next/static|_next/image|favicon.ico).*/)",
   ],
 };
