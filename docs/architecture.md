@@ -492,7 +492,7 @@ How to read it. "On success" lists every action a request that worked can write,
 | `/api/v1/schedules/[id]` | GET | nothing | nothing |
 | `/api/v1/schedules/[id]/cancel` | POST | `schedule.cancelled` | `transfer.refused` |
 | `/api/v1/schedules/[id]/change` | POST | `schedule.changed` | `transfer.refused` |
-| `/api/v1/schedules/[id]/skip` | POST | `schedule.skipped` | `transfer.refused` |
+| `/api/v1/schedules/[id]/skip` | POST | `schedule.skipped`, `schedule.finished` (the last date) | `transfer.refused` |
 | `/api/v1/sessions` | GET | nothing | nothing |
 | `/api/v1/sessions/[id]` | DELETE | `auth.session.revoked` | nothing |
 | `/api/v1/sessions/revoke-others` | POST | `auth.session.others_revoked` | nothing |
@@ -535,7 +535,7 @@ How to read it. "On success" lists every action a request that worked can write,
 | `/api/v1/staff/reversals/quote` | GET | `staff.journal.viewed` | `reversal.refused`, `staff.permission.denied` |
 | `/api/v1/transfers` | GET | nothing | nothing |
 | `/api/v1/transfers/[reference]` | GET | nothing | nothing |
-| `/api/v1/transfers/[reference]/cancel` | POST | `hold.released`, `transfer.external.cancelled` | `transfer.refused` |
+| `/api/v1/transfers/[reference]/cancel` | POST | `hold.released`, `transfer.external.cancelled`, `transfer.billpay.cancelled` | `transfer.refused` |
 | `/api/v1/transfers/billpay` | POST | `hold.placed`, `transfer.billpay.pending` | `transfer.refused` |
 | `/api/v1/transfers/external` | POST | `hold.placed`, `transfer.external.pending` | `transfer.refused` |
 | `/api/v1/transfers/external/schedule` | GET | nothing | nothing |
@@ -556,7 +556,7 @@ How to read it. "On success" lists every action a request that worked can write,
 | `interest-accrual` | nothing | nothing |
 | `interest-posting` | `ledger.journal.posted` | nothing |
 | `monthly-fee` | `fee.monthly.decided`, `ledger.journal.posted` | nothing |
-| `schedules` | `ledger.journal.posted`, `schedule.date.made`, `schedule.date.skipped`, `transfer.posted` | nothing |
+| `schedules` | `ledger.journal.posted`, `schedule.date.made`, `schedule.date.skipped`, `schedule.finished` (the last date), `transfer.posted` | nothing |
 
 
 ## 10. Testing plan

@@ -355,6 +355,9 @@ export const memberCases: Record<string, Case> = {
     const who = await createPayer("Avery", "Sample", { checking: 100000 });
     const id = ((await createSchedule(who, ownMonthly(who, day(2)))).body.data as { schedule: { id: string } }).schedule.id;
     expect((await skipSchedule(who, id, tag(probe, who))).status).toBe(200);
+    // Skipping a schedule's last date finishes it.
+    const once = ((await createSchedule(who, { ...ownMonthly(who, day(2)), frequency: "once", monthDay: undefined, end: undefined })).body.data as { schedule: { id: string } }).schedule.id;
+    expect((await skipSchedule(who, once, tag(probe, who))).status).toBe(200);
     expect((await skipSchedule(who, MADE_UP, tag(probe, who))).status).toBeGreaterThanOrEqual(400);
   },
   "POST /api/v1/schedules/[id]/cancel": async (probe) => {
@@ -410,6 +413,10 @@ export const memberCases: Record<string, Case> = {
     const { transfer } = await submit(who, OUT, linkedAccount.id, 1000);
     expect((await cancel(who, transfer!.reference, tag(probe, who))).status).toBe(200);
     expect((await cancel(who, transfer!.reference, tag(probe, who))).status).toBe(409);
+    // A bill payment is cancelled by the same route.
+    const { payee } = await addPayee(who);
+    const bill = await payBill(who, payee.id, 1500);
+    expect((await cancel(who, bill.transfer!.reference, tag(probe, who))).status).toBe(200);
   },
   "POST /api/v1/transfers/billpay": async (probe) => {
     await reach("2027-03-08", 10);

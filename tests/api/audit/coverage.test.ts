@@ -45,6 +45,17 @@ describe("the audit coverage table (§9.1)", () => {
     expect([...named].filter((action) => !new RegExp(`AuditAction\\.${keyOf.get(action)}\\b`).test(code))).toEqual([]);
   });
 
+  // The other way round: every action the application's code can write is
+  // in some row, so a route or job that writes one the table leaves out
+  // fails here. The seed's actions live in scripts/ and are not a route or
+  // a job; notification.linked is written only by the seed's backfill.
+  it("names every action the application's code writes", () => {
+    const named = new Set<string>(rows.flatMap((row) => [...row.success, ...row.refusal]));
+    const onlyTheSeed = new Set<string>([AuditAction.NotificationLinked]);
+    const used = [...sourceText("src").matchAll(/AuditAction\.([A-Za-z]+)\b/g)].map((match) => AuditAction[match[1] as keyof typeof AuditAction]).filter(Boolean);
+    expect([...new Set(used)].filter((action) => !named.has(action) && !onlyTheSeed.has(action)).sort()).toEqual([]);
+  });
+
   it("has a case for every row", () => {
     expect(rows.map((row) => row.key).filter((key) => !CASES[key])).toEqual([]);
   });
@@ -108,7 +119,7 @@ describe("the scan of every audit record those requests wrote (AUD-001)", () => 
 
 // The code that writes audit records: everything under src and scripts but
 // the enum and its words.
-function sourceText() {
+function sourceText(only?: "src") {
   const out: string[] = [];
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -118,6 +129,6 @@ function sourceText() {
     }
   };
   walk(path.join(process.cwd(), "src"));
-  walk(path.join(process.cwd(), "scripts"));
+  if (!only) walk(path.join(process.cwd(), "scripts"));
   return out.join("\n");
 }

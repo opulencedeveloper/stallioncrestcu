@@ -48,7 +48,7 @@ export const jobCases: Record<string, Case> = {
     const poor = await createPayer("Riley", "Example", { checking: 100 });
     await createSchedule(rich, ownMonthly(rich, "2027-03-09"));
     await createSchedule(poor, ownMonthly(poor, "2027-03-09"));
-    await createSchedule(rich, { ...ownMonthly(rich, "2027-03-09"), frequency: "once" });
+    await createSchedule(rich, { ...ownMonthly(rich, "2027-03-09"), frequency: "once", monthDay: undefined, end: undefined });
     await reach("2027-03-09", 1);
     await fresh();
     await probe.job(JobName.Schedules);
