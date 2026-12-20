@@ -635,7 +635,7 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
         await staffHistory(taraPage, fayId, checking.id);
         await rowOn(taraPage, ref.fay1200).getByTestId("reverse-transaction").click();
         await expectTitle(taraPage, "Reverse transaction");
-        await expect(taraPage.getByTestId("reverse-approver")).toHaveText("Needs a second approver: $1,000.00 and above. Nothing moves until another compliance admin approves it.");
+        await expect(taraPage.getByTestId("reverse-approver")).toHaveText("Needs a second approver: $1,000.00 and above. Nothing moves until another Manager approves it.");
         await settle(taraPage);
         await w.design(taraPage, "reverse, needs a second approver");
         await taraPage.getByTestId("reverse-reason").selectOption("member_request");
@@ -653,7 +653,7 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
         await expect(taraPage).toHaveURL(/\/staff\/reversals\/[^/?]+\?done=pending$/);
         request1200 = new URL(taraPage.url()).pathname.split("/").pop()!;
         await expect(taraPage.getByTestId("reversal-status")).toHaveText("Waiting");
-        await expect(taraPage.getByTestId("reversal-done")).toHaveText("Sent for approval. Nothing moves until another compliance admin approves it.");
+        await expect(taraPage.getByTestId("reversal-done")).toHaveText("Sent for approval. Nothing moves until another Manager approves it.");
         await expect(taraPage.getByTestId("reversal-approve")).toHaveCount(0);
         await expect(taraPage.getByTestId("reversal-reject")).toHaveCount(0);
         await expect(taraPage.getByTestId("reversal-cancel")).toBeVisible();
@@ -700,7 +700,7 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
       await coraPage.getByTestId("reversals-tab-queue").click();
       await coraPage.locator(`[data-testid="reversal-row"][data-reference="${ref.fay1200}"]`).getByRole("link").click();
       await expect(coraPage).toHaveURL(new RegExp(`/staff/reversals/${request1200}$`));
-      await expect(coraPage.getByTestId("reversal-waiting")).toHaveText("Waiting for a compliance admin to approve it. Nothing has moved.");
+      await expect(coraPage.getByTestId("reversal-waiting")).toHaveText("Waiting for a Manager to approve it. Nothing has moved.");
       await settle(coraPage);
       await w.design(coraPage, "reversal waiting, approver");
       await coraPage.getByTestId("reversal-approve").click();
@@ -739,7 +739,7 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
         expect((requested.json.data.request as { status: string }).status).toBe("pending");
         await openRequest(coraPage, request1500);
         await expect(coraPage.getByTestId("reversal-status")).toHaveText("Waiting");
-        await expect(coraPage.getByTestId("reversal-waiting")).toHaveText("You requested this, so another compliance admin must approve it.");
+        await expect(coraPage.getByTestId("reversal-waiting")).toHaveText("You requested this, so another Manager must approve it.");
         await expect(coraPage.getByTestId("reversal-approve")).toHaveCount(0);
         await w.design(coraPage, "reversal waiting, own request");
         const refused = await ask(coraPage, `/staff/reversals/${request1500}/approve`, "POST", {}, randomUUID());
@@ -1104,7 +1104,7 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
         await expect(coraPage).toHaveURL(/action=dispute\.resolved/);
         const rows = coraPage.getByTestId("audit-row");
         await expect(rows).toHaveCount(1);
-        await expect(rows.getByTestId("audit-actor")).toHaveText("Cora S. · Compliance admin");
+        await expect(rows.getByTestId("audit-actor")).toHaveText("Cora S. · Manager");
         await expect(rows.getByTestId("audit-outcome")).toHaveText("Success");
         await expect(rows.getByTestId("audit-hash")).toHaveAttribute("data-intact", "true");
         await settle(coraPage);

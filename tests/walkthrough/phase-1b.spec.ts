@@ -47,7 +47,7 @@ const RESET_SENTENCE =
   "If this email belongs to a member, we sent it a 6-digit code.";
 const NEW_PASSWORD = "quiet orchard compass 58";
 const WRONG_PASSWORD = "not the right password";
-const ROLE_LABELS = { teller: "Teller", support: "Support", compliance_admin: "Compliance admin" };
+const ROLE_LABELS = { teller: "Teller", support: "Support", compliance_admin: "Manager" };
 
 const SIGN_IN_401 = { path: "/api/v1/auth/sign-in", status: 401 };
 const MFA_400 = { path: "/api/v1/auth/mfa", status: 400 };

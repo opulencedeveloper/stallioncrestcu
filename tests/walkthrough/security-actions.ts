@@ -159,5 +159,6 @@ export async function expectStaffHome(page: Page, name: string, role: string) {
   await expect(page).toHaveURL(/\/staff$/);
   await expect(page.getByTestId("staff-greeting")).toHaveText(`Welcome, ${name}`);
   await expect(page.getByTestId("staff-role")).toHaveText(role);
-  await expect(page.getByTestId("staff-chip")).toHaveText("STAFF");
+  // The STAFF marking with the role beside it (Phase 7A, owner 2026-12-21).
+  await expect(page.getByTestId("staff-chip")).toHaveText(`STAFF · ${role}`);
 }

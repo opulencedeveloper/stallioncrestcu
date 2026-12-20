@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { STAFF_API } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
-import { staffHomeContent as t, staffRoleLabels } from "@/resources/staff";
+import { staffHomeContent as t, staffRoleLabel } from "@/resources/staff";
 import { StaffProfile } from "@/types/security";
 import { StaffRole } from "@/utils/enum";
 
@@ -60,7 +60,7 @@ export default function StaffHome() {
               <Typography color="textSecondary">
                 {t.role}:{" "}
                 <Box component="span" data-testid="staff-role" sx={{ fontWeight: 600, color: "text.primary" }}>
-                  {staffRoleLabels[profile.role]}
+                  {staffRoleLabel(profile.role)}
                 </Box>
               </Typography>
             </Stack>

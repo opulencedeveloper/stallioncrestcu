@@ -23,10 +23,10 @@ import { STAFF_AUDIT_API } from "@/components/staff/audit/api";
 import StaffLoadError from "@/components/staff/StaffLoadError";
 import { useHttp } from "@/hooks/useHttp";
 import { auditContent as t, auditOutcomeNames } from "@/resources/audit";
-import { staffRoleLabels } from "@/resources/staff";
+import { staffRoleWords } from "@/resources/staff";
 import { AuditChoices, AuditFilters, AuditPage, AuditRow } from "@/types/audit";
 import { formatEventTime } from "@/utils/date";
-import { AuditOutcome, StaffRole } from "@/utils/enum";
+import { AuditOutcome } from "@/utils/enum";
 
 const FILTERS: (keyof AuditFilters)[] = ["from", "to", "action", "outcome", "actor", "member"];
 const EMPTY: AuditFilters = { from: "", to: "", action: "", outcome: "", actor: "", member: "" };
@@ -40,7 +40,7 @@ const queryOf = (filters: AuditFilters, cursor?: number | null) => {
   if (cursor) params.set("cursor", String(cursor));
   return params.toString();
 };
-const roleWords = (role: string | null) => (role && role in staffRoleLabels ? staffRoleLabels[role as StaffRole] : role);
+const roleWords = staffRoleWords;
 
 // Long ids break anywhere rather than push the page sideways at 320 px.
 const wrapping = { whiteSpace: "normal", overflowWrap: "anywhere" } as const;

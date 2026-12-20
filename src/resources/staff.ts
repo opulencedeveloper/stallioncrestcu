@@ -48,8 +48,15 @@ export const staffHomeContent = {
   signingOut: "Signing out…",
 };
 
-export const staffRoleLabels: Record<StaffRole, string> = {
+// A role in words, everywhere users read one (Phase 7A, owner 2026-12-20):
+// compliance_admin is "Manager". Label only: the stored value stays.
+const staffRoleLabels: Record<StaffRole, string> = {
   [StaffRole.Teller]: "Teller",
   [StaffRole.Support]: "Support",
-  [StaffRole.ComplianceAdmin]: "Compliance admin",
+  [StaffRole.ComplianceAdmin]: "Manager",
 };
+
+export const staffRoleLabel = (role: StaffRole) => staffRoleLabels[role];
+
+// A role from an answer that may hold a value this client doesn't know.
+export const staffRoleWords = (role: string | null) => (role && role in staffRoleLabels ? staffRoleLabels[role as StaffRole] : role);

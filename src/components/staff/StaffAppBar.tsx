@@ -17,8 +17,9 @@ import { STAFF_API } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
 import { staffDepositContent as d } from "@/resources/check-deposits";
-import { staffHomeContent as t } from "@/resources/staff";
+import { staffHomeContent as t, staffRoleLabel } from "@/resources/staff";
 import { StaffProfile, StaffTools } from "@/types/security";
+import { StaffRole } from "@/utils/enum";
 
 // One destination; it stays marked on every page under it.
 function NavItem({ href, label, testId, pathname }: { href: string; label: string; testId: string; pathname: string }) {
@@ -42,6 +43,8 @@ export default function StaffAppBar() {
   // What the role may use. Check deposits: only then is the count asked
   // for (a support user would get a 403 on every page).
   const [tools, setTools] = useState<StaffTools | null>(null);
+  // Shown in the chip beside STAFF once known (Phase 7A, owner 2026-12-21).
+  const [role, setRole] = useState<StaffRole | null>(null);
   const reviews = Boolean(tools?.checkDeposits);
   // Null: not shown (no permission, or not known yet).
   const [waiting, setWaiting] = useState<number | null>(null);
@@ -49,7 +52,11 @@ export default function StaffAppBar() {
   useEffect(() => {
     askProfile({
       requestConfig: { url: STAFF_API.ME, method: "GET" },
-      successRes: (res) => setTools((res.data.data as StaffProfile).tools),
+      successRes: (res) => {
+        const profile = res.data.data as StaffProfile;
+        setTools(profile.tools);
+        setRole(profile.role);
+      },
       errorRes: () => false,
       noAnswer: () => false,
     });
@@ -88,7 +95,7 @@ export default function StaffAppBar() {
           >
             <Logo size="small" />
           </Link>
-          <Chip label={t.chip} color="primary" size="small" data-testid="staff-chip" />
+          <Chip label={role ? `${t.chip} · ${staffRoleLabel(role)}` : t.chip} color="primary" size="small" data-testid="staff-chip" />
           {/* On phones and tablets the destinations take a row of their own, below the logo and Sign out. */}
           <Box component="nav" aria-label={t.navLabel} sx={{ display: "flex", flexWrap: "wrap", gap: { xs: 0, sm: 1 }, minWidth: 0, order: { xs: 3, md: 0 }, width: { xs: "100%", md: "auto" } }}>
             <Button href={ROUTES.STAFF_HOME} aria-current={pathname === ROUTES.STAFF_HOME ? "page" : undefined} sx={{ px: { xs: 1, sm: 2 }, fontWeight: pathname === ROUTES.STAFF_HOME ? 700 : 500 }}>
