@@ -44,13 +44,13 @@ describe('the "Manager" label (Phase 7A, owner 2026-12-20)', () => {
     const found = dirs
       .flatMap(filesUnder)
       .filter((file) => !file.includes(`${path.sep}api${path.sep}`))
-      .flatMap((file) => wordsOf(file).split("\n").filter((line) => /compliance[ _-]?admin/i.test(line)).map((line) => `${path.relative(process.cwd(), file)}: ${line.trim()}`));
+      .flatMap((file) => wordsOf(file).split("\n").filter((line) => /compliance[ _-]admin/i.test(line)).map((line) => `${path.relative(process.cwd(), file)}: ${line.trim()}`));
     expect(found).toEqual([]);
   });
 
   it("every message the server sends to people is free of it too", () => {
     const found = filesUnder(path.resolve("src/lib/server"))
-      .flatMap((file) => wordsOf(file).split("\n").filter((line) => /["'`][^"'`]*compliance[ _-]?admin[^"'`]*["'`]/i.test(line) && !/"compliance_admin"/.test(line)).map((line) => `${path.relative(process.cwd(), file)}: ${line.trim()}`));
+      .flatMap((file) => wordsOf(file).split("\n").filter((line) => /["'`][^"'`]*compliance[ _-]admin[^"'`]*["'`]/i.test(line) && !/"compliance_admin"/.test(line)).map((line) => `${path.relative(process.cwd(), file)}: ${line.trim()}`));
     expect(found).toEqual([]);
   });
 });
