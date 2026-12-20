@@ -18,6 +18,9 @@ export interface IRequestContext {
   requestId: string;
   ip: string;
   userAgent: string;
+  // Set by the session guards once a session is accepted.
+  sessionId?: string;
+  staff?: { staffId: string; role: string };
 }
 
 // Every guard (validation, rate limit, CSRF, session) answers in this

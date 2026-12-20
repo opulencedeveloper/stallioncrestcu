@@ -367,28 +367,38 @@ class DisputeService {
 
   // ----- Audit of refusals -----
 
-  public auditMemberRefusal(member: MemberActor, reason: DisputeRefusal, details: Record<string, unknown> = {}) {
+  public async auditMemberRefusal(member: MemberActor, reason: DisputeRefusal, details: Record<string, unknown> = {}) {
     return auditService.record({
       actor: { type: AuditActorType.Member, id: member.memberId },
       action: AuditAction.DisputeRefused,
       outcome: AuditOutcome.Failure,
-      target: null,
+      target: await this.refusalTarget(details),
       sessionId: member.sessionId,
       reason,
       details: { ...this.clip(details), at: "dispute" },
     });
   }
 
-  public auditStaffRefusal(staff: StaffSession, reason: DisputeRefusal, details: Record<string, unknown> = {}) {
+  public async auditStaffRefusal(staff: StaffSession, reason: DisputeRefusal, details: Record<string, unknown> = {}) {
     return auditService.record({
       actor: { type: AuditActorType.Staff, id: staff.staffId, role: staff.role },
       action: AuditAction.DisputeActionRefused,
       outcome: AuditOutcome.Failure,
-      target: null,
+      target: await this.refusalTarget(details),
       sessionId: staff.sessionId,
       reason,
       details: { ...this.clip(details), at: "dispute" },
     });
+  }
+
+  // The dispute or the transaction a refusal is about, when it exists
+  // (AUD-001); a made-up id or reference has none.
+  private async refusalTarget(details: Record<string, unknown>) {
+    const text = (value: unknown) => (typeof value === "string" && value.length <= 64 ? value : null);
+    const dispute = text(details.dispute) && (await Dispute.findOne({ publicId: text(details.dispute) }, { _id: 1 }).lean());
+    if (dispute) return { type: AuditTargetType.Dispute, id: String(dispute._id) };
+    const journal = text(details.reference) && (await Journal.findOne({ reference: text(details.reference) }, { _id: 1 }).lean());
+    return journal ? { type: AuditTargetType.Journal, id: String(journal._id) } : null;
   }
 
   // ----- For history rows -----

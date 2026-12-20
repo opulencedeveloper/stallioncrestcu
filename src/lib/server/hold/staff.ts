@@ -4,7 +4,7 @@ import { formatCents } from "../../../utils/money";
 import { AccountStatus, AccountType } from "../account/enum";
 import { AccountDocument } from "../account/interface";
 import { accountService } from "../account/service";
-import { AuditAction, AuditActorType, AuditOutcome } from "../audit/enum";
+import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../audit/enum";
 import { CheckDeposit } from "../check-deposit/entity";
 import { auditService } from "../audit/service";
 import { clock } from "../clock/service";
@@ -19,6 +19,7 @@ import { MemberDocument } from "../member/interface";
 import { memberService } from "../member/service";
 import { NotificationKind, NotificationLinkType } from "../notification/enum";
 import { notificationService } from "../notification/service";
+import Member from "../member/entity";
 import Staff from "../staff/entity";
 import { calendarDate } from "../utils/calendar-date";
 import { StaffSession } from "../utils/auth";
@@ -172,12 +173,15 @@ class StaffHoldService {
 
   // Every refused request by a signed-in staff member (Phase 6A task 6);
   // requests over a rate limit aren't recorded (D45).
-  public auditRefusal(staff: StaffSession, memberPublicId: string, reason: StaffHoldRefusal, details: Record<string, unknown> = {}) {
+  // The target is the member when one has that public id (AUD-001): a
+  // made-up id has none.
+  public async auditRefusal(staff: StaffSession, memberPublicId: string, reason: StaffHoldRefusal, details: Record<string, unknown> = {}) {
+    const member = typeof memberPublicId === "string" && memberPublicId.length <= 64 ? await Member.findOne({ publicId: memberPublicId }, { _id: 1 }).lean() : null;
     return auditService.record({
       actor: { type: AuditActorType.Staff, id: staff.staffId, role: staff.role },
       action: AuditAction.HoldRefused,
       outcome: AuditOutcome.Failure,
-      target: null,
+      target: member ? { type: AuditTargetType.Member, id: String(member._id) } : null,
       sessionId: staff.sessionId,
       reason,
       // Never an empty object: the stored record would lose it, and its hash

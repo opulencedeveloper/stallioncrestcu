@@ -321,12 +321,15 @@ class StaffMemberService {
     await sessionService.revokeAll(SessionSubjectType.Member, memberId, SessionRevokedReason.LockedByStaff);
   }
 
-  public auditRefusal(staff: StaffSession, action: AuditAction, publicId: string, reason: string, details: Record<string, unknown> = {}) {
+  // The target is the member when one has that public id (AUD-001): a
+  // made-up id has none.
+  public async auditRefusal(staff: StaffSession, action: AuditAction, publicId: string, reason: string, details: Record<string, unknown> = {}) {
+    const member = typeof publicId === "string" && publicId && publicId.length <= 64 ? await Member.findOne({ publicId }, { _id: 1 }).lean() : null;
     return auditService.record({
       actor: { type: AuditActorType.Staff, id: staff.staffId, role: staff.role },
       action,
       outcome: AuditOutcome.Failure,
-      target: null,
+      target: member ? { type: AuditTargetType.Member, id: String(member._id) } : null,
       sessionId: staff.sessionId,
       reason,
       // Never an empty object: the stored record would lose it (hash).

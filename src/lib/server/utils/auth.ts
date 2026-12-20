@@ -13,6 +13,7 @@ import { cookies } from "./cookies";
 import { CookieName, MessageResponse, TokenAudience } from "./enum";
 import { GuardCheck, ValueCheck } from "./interface";
 import { utils } from "./index";
+import { requestContext } from "./request-context";
 import { AccessTokenClaims, PendingTokenClaims, token } from "./token";
 
 export interface MemberSession {
@@ -95,6 +96,7 @@ class Auth {
       };
     }
     await sessionService.touch(session);
+    requestContext.setSession(claims.sessionId);
     return { valid: true, value: { memberId: claims.subjectId, sessionId: claims.sessionId } };
   }
 
@@ -140,6 +142,7 @@ class Auth {
       };
     }
     await sessionService.touch(session);
+    requestContext.setSession(session.id, { staffId: staff.id, role: staff.role });
     return { valid: true, value: { staffId: staff.id, sessionId: session.id, role: staff.role, name: staff.name } };
   }
 

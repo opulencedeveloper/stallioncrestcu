@@ -13,6 +13,18 @@ class RequestContext {
   public get(): IRequestContext | undefined {
     return storage.getStore();
   }
+
+  // The session a guard accepted for this request, so audit records written
+  // on the way without naming one (a journal, a hold, a card) still say
+  // which session it was (AUD-001, D79).
+  // For staff also who and in which role, so a record about the same staff
+  // member that names no role gets it.
+  public setSession(sessionId: string, staff?: { staffId: string; role: string }) {
+    const store = storage.getStore();
+    if (!store) return;
+    store.sessionId = sessionId;
+    if (staff) store.staff = staff;
+  }
 }
 
 export const requestContext = new RequestContext();

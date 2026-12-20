@@ -302,16 +302,26 @@ class ReversalService {
 
   // Every refused request by a signed-in staff member; requests over a rate
   // limit aren't recorded (D45).
-  public auditRefusal(staff: StaffSession, reason: ReversalRefusal, details: Record<string, unknown> = {}) {
+  // The target is the request or the journal the refusal is about, when
+  // it exists (AUD-001); a made-up id or reference has none.
+  public async auditRefusal(staff: StaffSession, reason: ReversalRefusal, details: Record<string, unknown> = {}) {
     return auditService.record({
       actor: { type: AuditActorType.Staff, id: staff.staffId, role: staff.role },
       action: AuditAction.ReversalRefused,
       outcome: AuditOutcome.Failure,
-      target: null,
+      target: await this.refusalTarget(details),
       sessionId: staff.sessionId,
       reason,
       details: { ...this.clip(details), at: "reversal" },
     });
+  }
+
+  private async refusalTarget(details: Record<string, unknown>) {
+    const text = (value: unknown) => (typeof value === "string" && value.length <= 64 ? value : null);
+    const request = text(details.request) && (await ReversalRequest.findOne({ publicId: text(details.request) }, { _id: 1 }).lean());
+    if (request) return { type: AuditTargetType.ReversalRequest, id: String(request._id) };
+    const journal = text(details.reference) && (await Journal.findOne({ reference: text(details.reference) }, { _id: 1 }).lean());
+    return journal ? { type: AuditTargetType.Journal, id: String(journal._id) } : null;
   }
 
   // ----- Posting -----

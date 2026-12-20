@@ -34,7 +34,7 @@ Owner decision 2026-12-15: the word "demo" and the banner are gone from everythi
 | No regulator logos or claims | No FDIC/NCUA/"Equal Housing" text or assets. A unit test greps `src/` and `public/` for banned terms. |
 | Fake routing number | `config.demo.routingNumber = "990000001"`. Prefix 99 is outside every valid ABA range (00–12, 21–32, 61–72, 80), and it **fails** the ABA checksum (sum 91, not a multiple of 10; verified). Unit tests assert both properties, and that the number is typed nowhere else in `src`. No page shows it yet. **Phase 5B (owner, 2026-12-19):** the sample check is drawn on an invented bank, so it carries that bank's number, a second fixed fake one, `config.demo.sampleCheckRoutingNumber = "970000002"` (prefix 97, outside every valid range; checksum 78, not a multiple of 10), never Stallion Crest's own. The same unit tests cover both numbers; each is typed only in config. Stallion Crest itself still has exactly one routing number. |
 | No real external transfers | Transfers with other banks and bill payments are state machines inside the app (D50, D53). The other banks, the billers and their accounts are fixed lists of invented ones; nobody can type a name, an address, an account or a routing number (D51, D52). No code connects to a biller, bank or payment network: a test finds every outside address in the server code, and the only one is Resend's, for email. |
-| No balance editing | No model, service, route or UI accepts a balance. Cached balances are written only by `ledgerService.post`. A test enumerates every route and asserts none accepts a `balance*` field. **Phase 6A:** the staff member pages are read only; the only staff writes are a hold (an amount set aside, never more than available, never a balance: D69), its release (D70), a lock, an unlock and a session revoke (D71, D73), none of which accepts a balance or posts a journal. **Phase 6B (D75–D81):** staff move money only by three fixed kinds of journal, each built by the server from records, never from an amount or a balance a staff member types: a reversal (the whole original journal, sides swapped), a dispute's provisional credit and its resolution (the member's own disputed amount). No staff tool freezes or closes an account (D74). STAFF-009 is proven by a scan of every staff route's request schema against an allowed list of amount fields (only the hold's `amountCents`, D69, and the check deposit's `reviewedAmountCents`, D66), the money-route test's list of staff routes that reach the ledger or a hold, and a walkthrough step that checks every input on every staff page for each role (D80). |
+| No balance editing | No model, service, route or UI accepts a balance. Cached balances are written only by `ledgerService.post`. A test enumerates every route and asserts none accepts a `balance*` field. **Phase 6A:** the staff member pages are read only; the only staff writes are a hold (an amount set aside, never more than available, never a balance: D69), its release (D70), a lock, an unlock and a session revoke (D71, D73), none of which accepts a balance or posts a journal. **Phase 6B (D75–D81):** staff move money only by three fixed kinds of journal, each built by the server from records, never from an amount or a balance a staff member types: a reversal (the whole original journal, sides swapped), a dispute's provisional credit and its resolution (the member's own disputed amount). No staff tool freezes or closes an account (D74). STAFF-009 is proven by a scan of every staff route's request schema against an allowed list of amount fields (only the hold's `amountCents`, D69, the check deposit's `reviewedAmountCents`, D66, and the staff history's search range `minCents` and `maxCents`, a read, D68; owner approved 2026-12-20), the money-route test's list of staff routes that reach the ledger or a hold, and a walkthrough step that checks every input on every staff page for each role (D80). |
 | Demo opening funds | Sign-up and seed post journals with memo **"Opening deposit"** from the internal GL account `DEMO_FUNDING`. |
 | Fake identity data only | The email address is the one real detail a visitor may use, so the code can reach them (owner, 2026-12-16). **Decision D1:** no SSN field at all. Each member gets a generated **Member number** (`XXXX-XXXX`, letters and digits, never a 9-digit number). Records from before 2026-12-15 are stored as `DEMO-XXXX-XXXX` (field `demoId`), are not edited, and are shown without the prefix. Real ITINs also start with 9, so a 900–999 SSN field could still collect a real ITIN. The sign-up page asks for made-up details only; the phone field accepts only 555-01xx fictional numbers. No document uploads at sign-up. |
 | Cards | **Decision D2:** no full card number (PAN) is ever generated or stored. A card stores `last4` (random) and is displayed "•••• 4821". There is nothing to pass Luhn or match an issuer prefix. **D56:** no full number is made, stored, shown or sent in any form, there is no CVV and no "show number" button; the card face is our own design (Stallion Crest mark, "Debit", last 4, expiry, name) with no card network name or logo. No card payments exist in this project: freezing and reporting lost change the card's status only. A test finds no network name in `src` and no 13–19 digit run in any card answer. |
@@ -420,6 +420,144 @@ Business days and cut-offs (Q5): America/New_York; Monday–Friday excluding Fed
 ### 9.1 Audit coverage (AUD-001, Phase 6B, D79)
 
 Every route under `src/app/api` by method, every job, and the audit actions each writes on success and on each kind of refusal. Requests over a rate limit are never recorded (D45). A member's read of their own data (accounts, history, statements, cards, notifications, transfers, schedules, payees, linked accounts, deposits, disputes, sessions, quotes and lists) is not recorded: it is not something done to anyone; their CSV export is. Every staff read of member data is (D68, and from 6B also the check-deposit queue, page and images, D79). A request refused before the caller is known (no session, a member token on a staff route or the reverse, a bad origin or CSRF token) writes nothing, except where the row says so. The table is written with the coverage test (Phase 6B task 6): `tests/api/audit/coverage.test.ts` reads every route file and the job list and fails for any route, method or job missing here, and for any action named here that no code writes.
+
+How to read it. "On success" lists every action a request that worked can write, "On refusal" every action a refused one can write; the outcome of each record is the column it is in (`auth.sign_in.mfa_required`, `auth.sign_in.unverified`, `staff.member.lock_unchanged` and `schedule.date.skipped` are successes; `auth.sign_in.locked`, `auth.refresh.reuse_detected`, `auth.session.expired` and the failed and returned ACH actions are failures). Some actions sit in both columns (`check_deposit.claimed`, `staff.member.viewed`, `audit.viewed`), with outcome success or failure. "Nothing" in the refusal column means a refused request of that kind (validation, not found, wrong state) writes no record, and the coverage test makes one to prove it. Who acts: before a member or staff member is signed in, the actor is anonymous (a failed sign-in, a two-factor failure, `auth.mfa.recovery_code_used`, `auth.verify_email.success`, password reset, a staff member's `auth.mfa.enabled` before the session exists); the accounts, journal and card opened for a new member are by the system; jobs act as `{job, name}` and their run is in `job_runs` with its trigger. A staff member's role is on every record their request writes, journals and holds included. The sessionId is on every record written inside a signed-in request. Records with no target: `staff.permission.denied`, `staff.member.searched`, `check_deposit.listed`, `reversal.listed`, `dispute.listed`, `audit.viewed`, `auth.refresh.failure`, `check_deposit.image.refused`, and a refusal for an id that does not exist.
+
+| Route | Method | On success | On refusal |
+|---|---|---|---|
+| `/api/internal/jobs/due` | GET, POST | nothing | nothing |
+| `/api/v1/accounts` | GET | nothing | nothing |
+| `/api/v1/accounts/[id]` | GET | nothing | nothing |
+| `/api/v1/accounts/[id]/overdraft-protection` | PUT | `account.overdraft_protection.off`, `account.overdraft_protection.on` | nothing |
+| `/api/v1/accounts/[id]/pending-transfers` | GET | nothing | nothing |
+| `/api/v1/accounts/[id]/statements` | GET | nothing | nothing |
+| `/api/v1/accounts/[id]/statements/[period]` | GET | nothing | nothing |
+| `/api/v1/accounts/[id]/transactions` | GET | nothing | nothing |
+| `/api/v1/accounts/[id]/transactions/export` | GET | `account.transactions.exported` | nothing |
+| `/api/v1/auth/forgot-password` | POST | `auth.password_reset.requested` | nothing |
+| `/api/v1/auth/mfa` | POST | `auth.mfa.recovery_code_used`, `auth.sign_in.new_device`, `auth.sign_in.success` | `auth.mfa.failure` |
+| `/api/v1/auth/refresh` | POST | `auth.refresh.success` | `auth.refresh.failure`, `auth.refresh.reuse_detected`, `auth.session.expired` |
+| `/api/v1/auth/resend-code` | POST | `auth.verify_email.code_resent` | nothing |
+| `/api/v1/auth/reset-password` | POST | `auth.password_reset.done` | `auth.password_reset.failure` |
+| `/api/v1/auth/sign-in` | POST | `account.opened`, `auth.sign_in.mfa_required`, `auth.sign_in.new_device`, `auth.sign_in.success`, `auth.sign_in.unverified`, `card.issued`, `ledger.journal.posted`, `member.public_id.issued` | `auth.sign_in.failure`, `auth.sign_in.locked` |
+| `/api/v1/auth/sign-out` | POST | `auth.sign_out` | nothing |
+| `/api/v1/auth/sign-up` | POST | `auth.sign_up.restarted`, `auth.sign_up.started` | `auth.sign_up.existing_email` |
+| `/api/v1/auth/verify-email` | POST | `account.opened`, `auth.sign_in.success`, `auth.verify_email.success`, `card.issued`, `ledger.journal.posted` | `auth.verify_email.failure` |
+| `/api/v1/cards` | GET | nothing | nothing |
+| `/api/v1/cards/[id]` | GET | nothing | nothing |
+| `/api/v1/cards/[id]/freeze` | POST | `card.frozen` | nothing |
+| `/api/v1/cards/[id]/pin` | POST | `card.pin.changed`, `card.pin.set` | `card.pin.failure` |
+| `/api/v1/cards/[id]/report-lost` | POST | `card.issued`, `card.reported_lost` | nothing |
+| `/api/v1/cards/[id]/unfreeze` | POST | `card.unfrozen` | nothing |
+| `/api/v1/certificates` | POST | `certificate.opened`, `ledger.journal.posted` | `transfer.refused` |
+| `/api/v1/certificates/[id]` | GET | nothing | nothing |
+| `/api/v1/certificates/[id]/close` | POST | `certificate.closed_early`, `ledger.journal.posted` | `transfer.refused` |
+| `/api/v1/certificates/[id]/close-quote` | GET | nothing | nothing |
+| `/api/v1/certificates/[id]/maturity` | PUT | `certificate.choice.changed` | nothing |
+| `/api/v1/certificates/quote` | GET | nothing | nothing |
+| `/api/v1/check-deposits` | POST | `check_deposit.submitted` | `transfer.refused` |
+| `/api/v1/check-deposits` | GET | nothing | nothing |
+| `/api/v1/check-deposits/[id]` | GET | nothing | nothing |
+| `/api/v1/check-deposits/[id]/images/[side]` | GET | nothing | nothing |
+| `/api/v1/check-deposits/images` | POST | `check_deposit.image.uploaded` | `check_deposit.image.refused` |
+| `/api/v1/check-deposits/sample` | GET | nothing | nothing |
+| `/api/v1/disputes` | POST | `dispute.submitted` | `dispute.refused` |
+| `/api/v1/disputes` | GET | nothing | nothing |
+| `/api/v1/disputes/[id]` | GET | nothing | nothing |
+| `/api/v1/disputes/[id]/withdraw` | POST | `dispute.withdrawn` | `dispute.refused` |
+| `/api/v1/disputes/quote` | GET | nothing | nothing |
+| `/api/v1/linked-accounts` | GET | nothing | nothing |
+| `/api/v1/linked-accounts` | POST | `linked_account.added` | nothing |
+| `/api/v1/linked-accounts/[id]` | PUT | `linked_account.renamed` | nothing |
+| `/api/v1/linked-accounts/[id]` | DELETE | `linked_account.removed` | nothing |
+| `/api/v1/linked-accounts/banks` | GET | nothing | nothing |
+| `/api/v1/members/me` | GET | nothing | nothing |
+| `/api/v1/mfa` | GET | nothing | nothing |
+| `/api/v1/mfa/confirm` | POST | `auth.mfa.enabled` | `auth.mfa.failure` |
+| `/api/v1/mfa/disable` | POST | `auth.mfa.disabled` | `auth.mfa.failure` |
+| `/api/v1/mfa/recovery-codes` | POST | `auth.mfa.recovery_codes_replaced` | `auth.mfa.failure` |
+| `/api/v1/mfa/setup` | POST | `auth.mfa.setup_started` | `auth.mfa.failure` |
+| `/api/v1/notifications` | GET | nothing | nothing |
+| `/api/v1/notifications/[id]` | GET | nothing | nothing |
+| `/api/v1/notifications/read` | POST | nothing | nothing |
+| `/api/v1/notifications/read-all` | POST | nothing | nothing |
+| `/api/v1/notifications/unread-count` | GET | nothing | nothing |
+| `/api/v1/payees` | GET | nothing | nothing |
+| `/api/v1/payees` | POST | `payee.added` | nothing |
+| `/api/v1/payees/[id]` | PUT | `payee.renamed` | nothing |
+| `/api/v1/payees/[id]` | DELETE | `payee.removed` | nothing |
+| `/api/v1/payees/billers` | GET | nothing | nothing |
+| `/api/v1/schedules` | POST | `schedule.created` | `transfer.refused` |
+| `/api/v1/schedules` | GET | nothing | nothing |
+| `/api/v1/schedules/[id]` | GET | nothing | nothing |
+| `/api/v1/schedules/[id]/cancel` | POST | `schedule.cancelled` | `transfer.refused` |
+| `/api/v1/schedules/[id]/change` | POST | `schedule.changed` | `transfer.refused` |
+| `/api/v1/schedules/[id]/skip` | POST | `schedule.skipped` | `transfer.refused` |
+| `/api/v1/sessions` | GET | nothing | nothing |
+| `/api/v1/sessions/[id]` | DELETE | `auth.session.revoked` | nothing |
+| `/api/v1/sessions/revoke-others` | POST | `auth.session.others_revoked` | nothing |
+| `/api/v1/staff/audit` | GET | `audit.viewed` | `audit.viewed`, `staff.permission.denied` |
+| `/api/v1/staff/audit/actors` | GET | `audit.viewed` | `staff.permission.denied` |
+| `/api/v1/staff/auth/mfa` | POST | `auth.mfa.recovery_code_used`, `auth.sign_in.success`, `staff.public_id.issued` | `auth.mfa.failure` |
+| `/api/v1/staff/auth/mfa-setup` | POST | `auth.mfa.setup_started` | nothing |
+| `/api/v1/staff/auth/mfa-setup/confirm` | POST | `auth.mfa.enabled`, `auth.sign_in.success` | `auth.mfa.failure` |
+| `/api/v1/staff/auth/refresh` | POST | `auth.refresh.success` | `auth.refresh.failure`, `auth.refresh.reuse_detected`, `auth.session.expired` |
+| `/api/v1/staff/auth/sign-in` | POST | `auth.sign_in.mfa_required`, `staff.sign_in.mfa_setup_required` | `auth.sign_in.failure`, `auth.sign_in.locked` |
+| `/api/v1/staff/auth/sign-out` | POST | `auth.sign_out` | nothing |
+| `/api/v1/staff/check-deposits` | GET | `check_deposit.listed` | `staff.permission.denied` |
+| `/api/v1/staff/check-deposits/[id]` | GET | `check_deposit.viewed` | `staff.permission.denied` |
+| `/api/v1/staff/check-deposits/[id]/approve` | POST | `check_deposit.approved`, `hold.placed`, `ledger.journal.posted` | `check_deposit.approve_refused`, `staff.permission.denied` |
+| `/api/v1/staff/check-deposits/[id]/claim` | POST | `check_deposit.claimed` | `check_deposit.claimed`, `staff.permission.denied` |
+| `/api/v1/staff/check-deposits/[id]/images/[side]` | GET | `check_deposit.image_viewed` | `staff.permission.denied` |
+| `/api/v1/staff/check-deposits/[id]/reject` | POST | `check_deposit.rejected` | `check_deposit.rejected`, `staff.permission.denied` |
+| `/api/v1/staff/check-deposits/waiting` | GET | nothing | `staff.permission.denied` |
+| `/api/v1/staff/disputes` | GET | `dispute.listed` | `staff.permission.denied` |
+| `/api/v1/staff/disputes/[id]` | GET | `dispute.viewed` | `dispute.action_refused`, `staff.permission.denied` |
+| `/api/v1/staff/disputes/[id]/provisional-credit` | POST | `dispute.provisional_credit`, `ledger.journal.posted` | `dispute.action_refused`, `staff.permission.denied` |
+| `/api/v1/staff/disputes/[id]/resolve` | POST | `dispute.resolved`, `ledger.journal.posted` | `dispute.action_refused`, `staff.permission.denied` |
+| `/api/v1/staff/me` | GET | nothing | nothing |
+| `/api/v1/staff/members` | GET | `staff.member.searched` | `staff.member.searched` |
+| `/api/v1/staff/members/[publicId]` | GET | `staff.member.viewed` | `staff.member.viewed` |
+| `/api/v1/staff/members/[publicId]/accounts/[accountId]` | GET | `staff.member.account_viewed` | `staff.member.account_viewed` |
+| `/api/v1/staff/members/[publicId]/accounts/[accountId]/statements/[period]` | GET | `staff.member.statement_viewed` | `staff.member.statement_viewed` |
+| `/api/v1/staff/members/[publicId]/accounts/[accountId]/transactions` | GET | `staff.member.history_viewed` | `staff.member.history_viewed` |
+| `/api/v1/staff/members/[publicId]/holds` | POST | `hold.placed` | `hold.refused`, `staff.permission.denied` |
+| `/api/v1/staff/members/[publicId]/holds/[holdId]/release` | POST | `hold.released`, `hold.released_early` | `hold.refused`, `staff.permission.denied` |
+| `/api/v1/staff/members/[publicId]/lock` | POST | `staff.member.lock_unchanged`, `staff.member.locked` | `staff.member.lock_refused`, `staff.permission.denied` |
+| `/api/v1/staff/members/[publicId]/sessions/revoke` | POST | `staff.member.sessions_revoked` | `staff.member.sessions_revoke_refused`, `staff.permission.denied` |
+| `/api/v1/staff/members/[publicId]/unlock` | POST | `staff.member.unlocked` | `staff.member.lock_refused`, `staff.permission.denied` |
+| `/api/v1/staff/reversals` | POST | `ledger.journal.posted`, `reversal.posted`, `reversal.requested` | `reversal.refused`, `staff.permission.denied` |
+| `/api/v1/staff/reversals` | GET | `reversal.listed` | `staff.permission.denied` |
+| `/api/v1/staff/reversals/[id]` | GET | `reversal.viewed` | `reversal.refused`, `staff.permission.denied` |
+| `/api/v1/staff/reversals/[id]/approve` | POST | `ledger.journal.posted`, `reversal.approved` | `reversal.refused`, `staff.permission.denied` |
+| `/api/v1/staff/reversals/[id]/cancel` | POST | `reversal.cancelled` | `reversal.refused`, `staff.permission.denied` |
+| `/api/v1/staff/reversals/[id]/reject` | POST | `reversal.rejected` | `reversal.refused`, `staff.permission.denied` |
+| `/api/v1/staff/reversals/quote` | GET | `staff.journal.viewed` | `reversal.refused`, `staff.permission.denied` |
+| `/api/v1/transfers` | GET | nothing | nothing |
+| `/api/v1/transfers/[reference]` | GET | nothing | nothing |
+| `/api/v1/transfers/[reference]/cancel` | POST | `hold.released`, `transfer.external.cancelled` | `transfer.refused` |
+| `/api/v1/transfers/billpay` | POST | `hold.placed`, `transfer.billpay.pending` | `transfer.refused` |
+| `/api/v1/transfers/external` | POST | `hold.placed`, `transfer.external.pending` | `transfer.refused` |
+| `/api/v1/transfers/external/schedule` | GET | nothing | nothing |
+| `/api/v1/transfers/internal` | POST | `ledger.journal.posted`, `transfer.posted` | `transfer.refused` |
+| `/api/v1/transfers/member` | POST | `ledger.journal.posted`, `transfer.posted` | `transfer.refused` |
+| `/api/v1/transfers/recipient` | POST | nothing | nothing |
+
+| Job | On success | On refusal |
+|---|---|---|
+| `ach-cutoff` | `hold.consumed`, `hold.placed`, `hold.released`, `ledger.journal.posted`, `transfer.billpay.processing`, `transfer.external.processing` | `transfer.billpay.failed`, `transfer.external.failed` |
+| `ach-returns` | `ledger.journal.posted` | `transfer.billpay.returned`, `transfer.external.returned` |
+| `ach-settlement` | `ledger.journal.posted`, `transfer.billpay.posted`, `transfer.external.posted` | nothing |
+| `certificate-maturity` | `certificate.paid_out`, `certificate.renewed`, `ledger.journal.posted` | nothing |
+| `certificate-notice` | `certificate.notice.sent` | nothing |
+| `check-collection` | `check_deposit.collected`, `ledger.journal.posted` | nothing |
+| `check-images` | `check_deposit.images.deleted` | nothing |
+| `hold-release` | `hold.released` | nothing |
+| `interest-accrual` | nothing | nothing |
+| `interest-posting` | `ledger.journal.posted` | nothing |
+| `monthly-fee` | `fee.monthly.decided`, `ledger.journal.posted` | nothing |
+| `schedules` | `ledger.journal.posted`, `schedule.date.made`, `schedule.date.skipped`, `transfer.posted` | nothing |
+
 
 ## 10. Testing plan
 

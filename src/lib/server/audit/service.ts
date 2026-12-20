@@ -3,6 +3,7 @@ import mongoose, { ClientSession } from "mongoose";
 import config from "../config";
 import { requestContext } from "../utils/request-context";
 import AuditLog from "./entity";
+import { AuditActorType } from "./enum";
 import { AuditChainConflict } from "./error";
 import { IAuditLog, IAuditRecordInput } from "./interface";
 
@@ -26,14 +27,14 @@ class AuditService {
       const body = {
         seq: (last?.seq ?? 0) + 1,
         at: new Date(),
-        actor: { type: input.actor.type, id: input.actor.id ?? null, role: input.actor.role ?? null },
+        actor: { type: input.actor.type, id: input.actor.id ?? null, role: input.actor.role ?? this.contextRole(input.actor, context) },
         action: input.action,
         outcome: input.outcome,
         target: input.target ?? null,
         ip: context?.ip ?? null,
         userAgent: context?.userAgent ?? null,
         requestId: context?.requestId ?? null,
-        sessionId: input.sessionId ?? null,
+        sessionId: input.sessionId ?? context?.sessionId ?? null,
         reason: input.reason ?? null,
         details: input.details ?? null,
         prevHash: last?.hash ?? GENESIS_HASH,
@@ -83,6 +84,12 @@ class AuditService {
         return [record.seq, this.hashOf(body) === hash && previous === record.prevHash];
       }),
     );
+  }
+
+  // A staff record written on the way (a journal, a hold) names the staff
+  // member but not the role: the request's own staff session says it.
+  private contextRole(actor: IAuditRecordInput["actor"], context: ReturnType<typeof requestContext.get>) {
+    return actor.type === AuditActorType.Staff && context?.staff && context.staff.staffId === actor.id ? context.staff.role : null;
   }
 
   private hashOf(body: Omit<IAuditLog, "hash">) {
