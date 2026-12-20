@@ -3,7 +3,9 @@ import Account from "@/lib/server/account/entity";
 import { AccountStatus, CertificateTermResult, GlCode } from "@/lib/server/account/enum";
 import AuditLog from "@/lib/server/audit/entity";
 import { AuditAction } from "@/lib/server/audit/enum";
-import { InterestPosting } from "@/lib/server/interest/entity";
+import config from "@/lib/server/config";
+import { InterestAccrual, InterestPosting } from "@/lib/server/interest/entity";
+import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import { InterestPostingKind } from "@/lib/server/interest/enum";
 import { Journal, LedgerEntry } from "@/lib/server/ledger/entity";
 import { JournalType } from "@/lib/server/ledger/enum";
@@ -12,7 +14,7 @@ import { NotificationKind } from "@/lib/server/notification/enum";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
 import { closeCertificate, closeQuote, openCertificate, runCertificateJobs, storedCertificate } from "../../support/certificates";
 import { glBalance, goTo } from "../../support/external";
-import { account, entriesOf } from "../../support/ledger";
+import { account, entriesOf, ledgerCheck } from "../../support/ledger";
 import { createPayer } from "../../support/transfers";
 
 const postingsOf = async (publicId: string) => {
@@ -134,6 +136,66 @@ describe("E15: a certificate opened, its interest and its payout at maturity (D6
     await runCertificateJobs();
     const january = await InterestPosting.findOne({ accountId: renewed._id, month: "2028-01" }).lean();
     expect(january!.paidCents).toBeGreaterThan(2_900);
+  });
+
+  // Phase 6A task 1a: a second rate in the table, set in this test only
+  // (never in config), from 2027-12-15: 4.00%, APY 4.07% (4.00% compounded
+  // monthly). The notice on 2028-01-01 and the renewal on 2028-01-31 both
+  // fall after it; the first term's days stay at the rate it locked.
+  it("renews at a different rate: the new term takes the rate of its first day, old accruals keep theirs, the notice names the new rate, ledger:verify accepts it", async () => {
+    const original = config.certificates.rates;
+    config.certificates.rates = [...original, { from: "2027-12-15", rateBps: 400, apyBps: 407 }];
+    try {
+      await goTo("2027-01-31", 10);
+      const payer = await createPayer("Avery", "Sample", { savings: 20_000_00 });
+      const { certificate } = await openCertificate(payer, 10_000_00, { action: "renew" });
+      const opened = await storedCertificate(certificate!.id);
+      expect(opened.certificate).toMatchObject({ rateBps: 350, apyBps: 356 });
+
+      await monthly("2027-02-01", "2028-01-01");
+      // The notice on 2028-01-01 names the rate it would renew at that day.
+      const notice = (await Notification.findOne({ kind: NotificationKind.CertificateMaturing }).lean())!;
+      expect(notice.body).toContain("If it renewed today, the interest rate would be 4.00% (APY 4.07%).");
+
+      await goTo("2028-01-31", 3);
+      await runCertificateJobs();
+      await goTo("2028-02-01", 3);
+      await runCertificateJobs();
+      await goTo("2028-03-01", 3);
+      await runCertificateJobs();
+
+      const renewed = await storedCertificate(certificate!.id);
+      expect(renewed.certificate).toMatchObject({ term: 2, startedOn: "2028-01-31", maturesOn: "2029-01-31", rateBps: 400, apyBps: 407 });
+      expect(renewed.certificate!.terms[0]).toMatchObject({ term: 1, rateBps: 350, apyBps: 356, result: CertificateTermResult.Renewed, endedOn: "2028-01-31" });
+      expect(renewed.certificate!.terms[1]).toMatchObject({ term: 2, rateBps: 400, apyBps: 407, startedOn: "2028-01-31", result: null });
+      const renewedNotice = (await Notification.findOne({ kind: NotificationKind.CertificateRenewed }).lean())!;
+      expect(renewedNotice.body).toContain("renewed for 12 months at an interest rate of 4.00% (APY 4.07%)");
+
+      // Every day of the first term, also those after 2027-12-15, at 350;
+      // every day from 2028-01-31 at 400, from the balance of that day.
+      const accruals = await InterestAccrual.find({ accountId: renewed._id }).sort({ date: 1 }).lean();
+      const firstTerm = accruals.filter(({ date }) => date < "2028-01-31");
+      const secondTerm = accruals.filter(({ date }) => date >= "2028-01-31");
+      expect(firstTerm).toHaveLength(365);
+      expect(new Set(firstTerm.map(({ rateBps }) => rateBps))).toEqual(new Set([350]));
+      expect(firstTerm.find(({ date }) => date === "2027-12-20")!.rateBps).toBe(350);
+      expect(secondTerm.map(({ date }) => date)).toEqual(["2028-01-31", ...Array.from({ length: 29 }, (_, i) => `2028-02-${String(i + 1).padStart(2, "0")}`)]);
+      expect(new Set(secondTerm.map(({ rateBps }) => rateBps))).toEqual(new Set([400]));
+      for (const accrual of secondTerm) {
+        expect(accrual.accruedMicros).toBe(Math.floor((accrual.endOfDayCents * 400) / 366));
+      }
+      // February 2028's posting is all at the new rate.
+      const february = (await InterestPosting.findOne({ accountId: renewed._id, month: "2028-02" }).lean())!;
+      expect(february.accruedMicros).toBe(secondTerm.filter(({ date }) => date.startsWith("2028-02")).reduce((sum, { accruedMicros }) => sum + accruedMicros, 0));
+
+      const report = await ledgerVerifier.run();
+      expect(report.problems).toEqual([]);
+    } finally {
+      config.certificates.rates = original;
+    }
+    // Checked above with the second rate in place; the check after every
+    // test would run once the table is back to one rate.
+    ledgerCheck.skipNext = true;
   });
 
   it("renews when the chosen account is no longer open, and records why", async () => {
