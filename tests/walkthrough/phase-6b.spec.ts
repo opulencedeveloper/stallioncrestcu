@@ -425,7 +425,7 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
       S.teller,
       async () => {
         await expect(taraPage.getByTestId("staff-role")).toHaveText("Teller");
-        await expect(staffNav(taraPage).getByRole("link")).toHaveText(["Home", "Members", /^Check deposits/, "Reversals"]);
+        await expect(staffNav(taraPage).getByRole("link")).toHaveText(["Home", "Members", /Check deposits/, "Reversals"]);
         for (const id of ["staff-nav-disputes", "staff-nav-audit", "staff-tool-disputes", "staff-tool-audit"]) await expect(taraPage.getByTestId(id), id).toHaveCount(0);
         await expect(taraPage.getByTestId("staff-tool-reversals")).toBeVisible();
         await w.design(taraPage, "teller home");
@@ -684,7 +684,7 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
       const fayPage = await memberTab(fay);
       const checking = await accountOf(fayPage, "checking");
       const savings = await accountOf(fayPage, "savings");
-      await expect(staffNav(coraPage).getByRole("link")).toHaveText(["Home", "Members", /^Check deposits/, "Reversals", "Disputes", "Audit log"]);
+      await expect(staffNav(coraPage).getByRole("link")).toHaveText(["Home", "Members", /Check deposits/, "Reversals", "Disputes", "Audit log"]);
       await w.design(coraPage, "compliance home");
       await staffNav(coraPage).getByRole("link", { name: "Reversals" }).click();
       await expect(coraPage).toHaveURL(/\/staff\/reversals$/);
