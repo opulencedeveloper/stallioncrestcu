@@ -32,8 +32,8 @@ export function EntryList({ entries, label, testId }: { entries: ReversalEntry[]
       {entries.map((entry, index) => (
         <Stack component="li" key={`${entry.account}-${entry.side}-${index}`} direction="row" useFlexGap sx={{ justifyContent: "space-between", flexWrap: "wrap", columnGap: 2 }}>
           <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 500, overflowWrap: "anywhere" }} className="tabular">
-              {entry.account}
+            <Typography sx={{ fontWeight: 500, overflowWrap: "anywhere" }}>
+              <span className="tabular">{entry.account}</span>
               {entry.owner ? ` · ${entry.owner}` : ""}
             </Typography>
             <Typography variant="body2" color="textSecondary">{t.sides[entry.side]}</Typography>

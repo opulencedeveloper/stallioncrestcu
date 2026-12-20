@@ -124,7 +124,7 @@ export default function StaffDisputePage({ disputeId }: DisputeIdProps) {
           {dispute && (
             <>
               <Stack direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
-                <Typography variant="h1" className="tabular">{t.title(dispute.reference)}</Typography>
+                <Typography variant="h1" sx={{ overflowWrap: "anywhere", minWidth: 0 }}>{t.title(dispute.reference)}</Typography>
                 <StatusChip label={staffDisputeStatusNames[dispute.status]} tone={disputeStatusTones[dispute.status]} testId="dispute-status" />
               </Stack>
               {resolvedBy && (dispute.status === DisputeStatus.ResolvedMember || dispute.status === DisputeStatus.ResolvedBank) && (

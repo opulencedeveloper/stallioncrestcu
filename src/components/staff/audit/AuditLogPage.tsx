@@ -42,6 +42,9 @@ const queryOf = (filters: AuditFilters, cursor?: number | null) => {
 };
 const roleWords = (role: string | null) => (role && role in staffRoleLabels ? staffRoleLabels[role as StaffRole] : role);
 
+// Long ids break anywhere rather than push the page sideways at 320 px.
+const wrapping = { whiteSpace: "normal", overflowWrap: "anywhere" } as const;
+
 // One record: the summary line, and a detail that opens (keyboard too).
 function AuditRecord({ row }: { row: AuditRow }) {
   const changes = Object.entries(row.detail.changes);
@@ -73,8 +76,8 @@ function AuditRecord({ row }: { row: AuditRow }) {
           rows={[
             [t.rows.ip, row.detail.ip ?? t.none],
             [t.rows.userAgent, row.detail.userAgent ?? t.none],
-            [t.rows.requestId, <span key="request" className="tabular">{row.detail.requestId ?? t.none}</span>],
-            [t.rows.session, <span key="session" className="tabular">{row.detail.session ?? t.none}</span>],
+            [t.rows.requestId, <Box component="span" key="request" className="tabular" sx={wrapping}>{row.detail.requestId ?? t.none}</Box>],
+            [t.rows.session, <Box component="span" key="session" className="tabular" sx={wrapping}>{row.detail.session ?? t.none}</Box>],
             [t.rows.reason, row.detail.reason ? t.words(row.detail.reason) : t.none],
             ...changes.map(([name, value]): [string, string] => [t.words(name), Array.isArray(value) ? value.join(", ") : String(value)]),
           ]}

@@ -87,7 +87,7 @@ export default function DisputePage({ disputeId }: DisputeIdProps) {
         <BackLink href={ROUTES.DISPUTES} label={t.back} />
         {dispute && (
           <Stack direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
-            <Typography variant="h1" className="tabular">{t.title(dispute.reference)}</Typography>
+            <Typography variant="h1" sx={{ overflowWrap: "anywhere", minWidth: 0 }}>{t.title(dispute.reference)}</Typography>
             <StatusChip label={memberDisputeStatusNames[dispute.status]} tone={disputeStatusTones[dispute.status]} testId="member-dispute-status" />
           </Stack>
         )}
