@@ -1,22 +1,46 @@
 # PROGRESS
 
-## Current state (2026-12-20)
-**Phase 6B (reversals with a second approver, disputes with provisional credit, the audit log viewer, the full audit coverage check, no balance editing anywhere) is in progress**, from the owner's reviewed Phase 6B prompt, in this one session.
+## Current state (2026-12-21)
+**Phase 6B (reversals with a second approver, member disputes with provisional credit, the audit log viewer, full audit coverage, no balance editing anywhere) is done and waits for the owner's review.** Report: docs/qa/2026-12-20T20-43-04-793Z-phase-6b/REPORT.md.
+
+**Next step: Phase 7**, from the owner's reviewed Phase 7 prompt, in a new session. Don't start it before that prompt arrives.
 
 **Phase 6A was reviewed and approved by the owner on 2026-12-20** (commit 12a0215; unit and API tests and walkthroughs both on 460c151, 2,142 tests, 378 of 378 steps): 75 features passing. The reviewer rechecked docs/qa/2026-12-20T09-35-58-259Z-phase-6a from the repo: 18 results files and 2 ledger-verify files, recounted from the steps, all as reported; gitleaks found no leaks. The first final set on 18f5a0e (2026-12-20T07-57-37-624Z-phase-6a) stays as a record. D67 to D74 are approved. Accepted as they are: the 6A split note in architecture.md §11 (the 6A prompt's "section 13" was the reviewer's mistake); "Funds available early" in the app only (D70); the 320 px step reading the first row; `member_locked` as its own reason; public ids for members and holds; system-placed staff holds in old tests now placed by staff; the 403 alert showing the server's words; the 1B staff-home step changed in 460c151 for the tool cards. Still open: the 1A 05:40 dev-phone timeout has no proven cause (if a page-load wait fails again, investigate the request it names; don't just rerun); real Resend sending and sharp on the host are unproven until Phase 7.
 
-**Features Phase 6B should make pass (task 1d):** `STAFF-006`, `STAFF-008`, `STAFF-009`, `DISP-001`, `DISP-002` and `AUD-001`, which would make 81 of 85. `OPS-003` and `OPS-005` are Phase 7; `OPS-004` and `MEM-010` stay dropped.
+## State at the end of Phase 6B (2026-12-21)
+Rules: PROJECT_SPEC.md and architecture.md D75 to D81 (waiting for review), E8 and E9 rewritten, E18 and E19, §9.1 (the audit coverage table).
 
-**Owner answers during 6B (2026-12-20, before building):** at most one dispute per ledger entry for good, except after a withdrawn one (a resolved dispute, either way, ends the matter); a journal with any dispute that isn't withdrawn can't be reversed (`dispute_open` while open, `dispute_resolved` after a resolution). Both close a way to pay the same debit back twice.
+- **Tests:** 2,519 unit and API tests (1,013 unit, 1,506 API) pass on 84c6981. The dev money snapshot matched before and after.
+- **Walkthroughs:** the final set ran on 174a857, in docs/qa/2026-12-20T20-43-04-793Z-phase-6b: 2 runs (prod-phone, prod-desktop), each with all ten specs, 418 of 418 steps (209 a run; 6B has 20), 0 console errors, 0 CSP violations, design checks all 0. Between 174a857 and 84c6981 only the §9.1 table and the audit coverage test changed, no application code.
+- **A first final set on 747d9cf** (docs/qa/2026-12-20T19-50-08-417Z-phase-6b, kept as a record) was stopped during prod-phone. 6B step 1 had matched the teller's "Check deposits" link from the start of its name, but a full run has checks waiting, so the name starts with the count. Fixed in 174a857, a spec change only.
+- **Found while writing the report (84c6981):** the coverage test didn't check the reverse direction, that every action the code writes is in the table. `schedule.finished` and `transfer.billpay.cancelled` were in no row. A reverse check now catches that; it failed first. The rows and cases were completed. The jobs case's one-time schedule had always been refused (it was sent with `monthDay` and `end`); it is now valid.
+- **ledger:verify** OK on the test, walkthrough and dev databases. Dev order as the prompt says: seed, before snapshot, tests and walkthroughs, after snapshot. Content fa3b9cb1679529e7 every time, the same as at the end of 5B and 6A. Dev has 13 accounts (DISPUTE_PROVISIONAL and DISPUTE_LOSS at $0.00, D81). The seed added no reversals, disputes, holds or locks. No job ran on dev, and the hand-made member was left alone.
+- **`npm run secrets:check`:** 193 commits scanned, no leaks found. The pre-commit hook ran on every commit.
+- **Features:** STAFF-006, STAFF-008, STAFF-009, DISP-001, DISP-002 and AUD-001 pass. 81 of 85. OPS-003 and OPS-005 are Phase 7; OPS-004 and MEM-010 are dropped.
+- **Task 1:**
+  - a) A last name with spaces is found typed whole (307f699). The 6A step types it whole again.
+  - b) One shared NoteField for every multi-line field (5f1f5f4).
+  - c) The dev order above.
+  - d) The feature ids, in this file.
+- **Owner answers during 6B (2026-12-20):**
+  - One dispute per entry for good, a withdrawn one excepted.
+  - A journal with a dispute that isn't withdrawn can't be reversed (`dispute_open`, `dispute_resolved`).
+  - The balance-editing scan allows the check-deposit approval's `amountCents` and the staff history's `minCents` and `maxCents`, besides the hold's `amountCents`.
+  - The staff answer allowed list gains /staff/me's four navigation flags.
+- **Decided during 6B without asking (in the report, for review):**
+  - `/staff/audit/actors` also answers `actions`, so the Action filter can show each action's words. Its allowed fields gained `actions`, `actions.value` and `actions.words`.
+  - Staff get a random `publicId`.
+  - A disputed `ach_out` or `billpay` is never returned later, because only finished ones can be disputed.
+  - The money-route list has two dispute routes for the three dispute actions.
+  - SAFE-008 reads "ledger and hold services" (the prompt said account services); nothing changed.
+- **Steps and tests changed on purpose in 6B:** listed in the report. They include the 6A 320 px search, the 6A support navigation, the 1B home card links, the harness counting a widened phone window as sideways overflow, and 84c6981.
+- **Open, for the owner:**
+  - A URL with a trailing slash gets Next's redirect without the app's security headers (seen in 6B, not fixed; for Phase 7).
+  - Real Resend sending and sharp on the host (Phase 7).
+  - The 1A 05:40 dev-phone timeout (no proven cause, didn't come back).
+  - The Next server printed one `Error: aborted` (ECONNRESET) during prod-phone 1A's other-origin step, which passed.
 
-**Dev database order for 6B (task 1c), exactly as the prompt says:** seed first, then the "before" money snapshot, then tests and walkthroughs, then the "after" snapshot (6A changed the order once; that was accepted once, not as a rule).
-
-**Continue from here (2026-12-20, Phase 6B in progress).** Done, committed and pushed: task 1 a to d (307f699 search, 5f1f5f4 NoteField, a0cb0ce docs); the design (a4e9a0e: D75 to D81, E8/E9 rewritten, E18/E19); the server side of reversals and disputes with ledger:verify for both (dafd84a); the audit log viewer, staff public ids, the history marks and the audited staff check-deposit reads (251fbc3). Tests written so far: tests/api/staff/reversals.test.ts (15), tests/api/disputes/disputes.test.ts (17), tests/api/staff/audit.test.ts (6), plus changes listed in the commit messages (the transfers property test reverses through the staff service; direct ledger reversals count as direct postings; money-routes, route-guards, staff /me and the staff allowed fields).
-- **Owner approved (2026-12-20):** the balance-editing scan (tests/api/routes/staff-balance-fields.test.ts) allows exactly three amount fields beyond the hold's `amountCents`: the check-deposit approval's request field `amountCents` (stored as `reviewedAmountCents`, D66) and the staff history's search filters `minCents` and `maxCents` (a read, D68). D80 says so. No other allowed list widened.
-- **Done in the second 6B session (2026-12-20), committed and pushed:** AUD-001 (2b46bb3): the §9.1 table in architecture.md (118 route methods in 109 route files, 12 jobs), tests/api/audit/coverage.test.ts (136 tests: the table checks, a case for every row, refused requests included so "nothing" is proven, and the scan of every audit record written, with planted mistakes) and tests/support/audit-coverage.ts. Production changes in that commit: the request context carries the session and the staff role, so records written inside a signed-in request (journals, holds, cards) get the sessionId and the staff role; the refusals of an existing member, hold, reversal request, dispute or journal name it as their target. Stale expectations from earlier 6B commits (48ce9dd): ledger:verify counts 11 and 49 accounts (D81) and reports reversals and disputes. ledger:verify planted mistakes (15 reversal, 18 dispute; the unique indexes refuse a journal reversed twice and two disputes of one entry), a failure after each write of every reversal and dispute action, the two remaining races, and the 14-month random sequence extended (291de22; its 6B part has its own seed 20261222; its tally: 16 reversals at once, 15 approved, 2 rejected, 6 refused short, 7 fee disputes of every outcome, 1 shortfall). Its first runs found the "every kind happened" check unmet (fees depend on balances), so big transfers and reversals were kept to Avery and Riley: no balance check was loosened.
-- **Owner approved (2026-12-20):** the staff answer allowed list (tests/api/staff/members.test.ts) gains /staff/me's four navigation flags `tools.reversals`, `tools.approveReversals`, `tools.disputes`, `tools.audit` (design.md, navigation by role). No other allowed list widened.
-- **Full suite on the AUD-001 code (before 48ce9dd):** 2,430 passed and 4 failed, all four the stale expectations fixed in 48ce9dd; every changed test file was rerun alone and passes. The money snapshot matched. A full run on the final code is still to do.
-- **Still to do, in this order:** the screens (design.md "Staff console: reversals, disputes and the audit log", the member's dispute pages, "Your disputes" on /accounts, the staff home tools and nav by role); the walkthrough staff (two compliance_admins) and tests/walkthrough/phase-6b.spec.ts (20 steps), scripts/walkthrough.ts set to 10 specs; the full suite; the dev order; the final set (tell the owner first: plugged in, lid open, about 1 h 50); the report (the audit coverage table's size: 118 methods, 109 route files, 12 jobs; the scan's result: 0 leaks); feature_list.json (AUD-001 can pass once the full suite does); secrets:check.
+**Earlier in 6B (kept for the record):** the owner's two answers came before building; the design is a4e9a0e; the server is dafd84a and 251fbc3; STAFF-009 is 55e3cda; AUD-001 is 2b46bb3 (118 route methods in 109 route files, 12 jobs, 0 leaks in the scan); the planted mistakes, failures after each write, races and random sequence are 291de22 (seed 20261222); the screens are 02eb48f; the walkthrough fixes are 0042d7d and 5407a1d; the walkthrough is 747d9cf.
 
 ## State at the end of Phase 6A (2026-12-20)
 Rules: PROJECT_SPEC.md and architecture.md D67 to D74, E17 and E5's early release. Report: docs/qa/2026-12-20T09-35-58-259Z-phase-6a/REPORT.md.

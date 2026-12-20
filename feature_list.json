@@ -63,18 +63,18 @@
   { "id": "STAFF-003", "phase": 6, "description": "View (not edit) member balances and history", "passes": true },
   { "id": "STAFF-004", "phase": 6, "description": "Place and release holds", "passes": true },
   { "id": "STAFF-005", "phase": 6, "description": "Review check deposits", "passes": true },
-  { "id": "STAFF-006", "phase": 6, "description": "Reverse a posted transaction with a reversing entry, a required reason, and a second approver for large amounts", "passes": false },
+  { "id": "STAFF-006", "phase": 6, "description": "Reverse a posted transaction with a reversing entry, a required reason, and a second approver for large amounts", "passes": true },
   { "id": "STAFF-007", "phase": 6, "description": "Lock and unlock members", "passes": true },
-  { "id": "STAFF-008", "phase": 6, "description": "View the audit log", "passes": false },
-  { "id": "STAFF-009", "phase": 6, "description": "No balance editing anywhere in the staff console", "passes": false },
+  { "id": "STAFF-008", "phase": 6, "description": "View the audit log", "passes": true },
+  { "id": "STAFF-009", "phase": 6, "description": "No balance editing anywhere in the staff console", "passes": true },
 
   { "id": "NOTIF-001", "phase": 5, "description": "In-app notification center", "passes": true },
   { "id": "NOTIF-002", "phase": 5, "description": "Email notifications (logged locally in dev)", "passes": true },
 
-  { "id": "DISP-001", "phase": 6, "description": "Member can dispute a transaction", "passes": false },
-  { "id": "DISP-002", "phase": 6, "description": "Staff resolve disputes, with provisional credit posted as a ledger entry", "passes": false },
+  { "id": "DISP-001", "phase": 6, "description": "Member can dispute a transaction", "passes": true },
+  { "id": "DISP-002", "phase": 6, "description": "Staff resolve disputes, with provisional credit posted as a ledger entry", "passes": true },
 
-  { "id": "AUD-001", "phase": 1, "description": "Full audit log of who did what, when, from where", "passes": false },
+  { "id": "AUD-001", "phase": 1, "description": "Full audit log of who did what, when, from where", "passes": true },
 
   { "id": "SEC-001", "phase": 1, "description": "Passwords hashed with argon2 (or bcrypt)", "passes": true },
   { "id": "SEC-002", "phase": 1, "description": "httpOnly, secure, sameSite cookies", "passes": true },
