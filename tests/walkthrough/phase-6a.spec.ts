@@ -861,8 +861,9 @@ test("phase 6a walkthrough", async ({ browser }, info) => {
       await page.setViewportSize({ width: 320, height: 640 });
       const at = (on: Page, what: string) => w.design(on, `320 px, ${what}`);
       await at(page, "staff home");
-      // A last name with spaces is found by its first word (D67).
-      await search(page, "Van");
+      // A last name with spaces, typed whole without a comma, is found as
+      // a last name prefix (D67, Phase 6B task 1a; 6A searched "Van").
+      await search(page, "Van der Westhuizen-Okonkwo");
       // 5B's member of the same name is there too in a full run.
       await expect(results(page).first()).toContainText("Maximiliana-Josephine Van der Westhuizen-Okonkwo");
       await settle(page);

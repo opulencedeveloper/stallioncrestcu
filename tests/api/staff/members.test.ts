@@ -104,6 +104,28 @@ describe("member search (STAFF-002, D67)", () => {
     expect(text).toContain(`${member.email[0]}•••@example.com`);
   }, TIMEOUT);
 
+  // Phase 6B task 1a: a last name with spaces, typed whole without a comma,
+  // is found as a last-name prefix too; "First Last" style and
+  // "Last, First" keep working as D67 says.
+  it("a last name with spaces typed whole, without a comma, finds the member; a last name then first name and Last, First still work", async () => {
+    await goTo("2027-03-08", 10);
+    await createPayer("Maximiliana-Josephine", "Van der Westhuizen-Okonkwo");
+    await createPayer("Vanessa", "Vandermeer");
+    await createPayer("Okonkwo", "Vance");
+    const teller = await createSignedInStaff(StaffRole.Teller);
+    const names = async (q: string) => (await search(teller, { q })).data!.members.map(({ firstName, lastName }) => `${firstName} ${lastName}`);
+    expect(await names("Van der Westhuizen-Okonkwo")).toEqual(["Maximiliana-Josephine Van der Westhuizen-Okonkwo"]);
+    expect(await names("van der west")).toEqual(["Maximiliana-Josephine Van der Westhuizen-Okonkwo"]);
+    expect(await names("Van der Westhuizen-Okonkwo, Max")).toEqual(["Maximiliana-Josephine Van der Westhuizen-Okonkwo"]);
+    // The first word as the last name, the rest as the first name (D67).
+    expect(await names("Vance Okon")).toEqual(["Okonkwo Vance"]);
+    expect(await names("Vandermeer Van")).toEqual(["Vanessa Vandermeer"]);
+    // Either reading may match; both are listed, in the usual order.
+    expect(await names("Van")).toEqual(["Maximiliana-Josephine Van der Westhuizen-Okonkwo", "Okonkwo Vance", "Vanessa Vandermeer"]);
+    const searched = await audits(AuditAction.StaffMemberSearched);
+    expect(JSON.stringify(searched)).not.toContain("Westhuizen");
+  }, TIMEOUT);
+
   it("20 a page by cursor, sorted by last name then first name, case ignored; a made-up cursor is refused", async () => {
     await goTo("2027-03-08", 10);
     const names = Array.from({ length: 23 }, (_, n) => [`Name${String.fromCharCode(97 + (n % 26))}`, n % 2 ? "sampleton" : "Sampleton"]);

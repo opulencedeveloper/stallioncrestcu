@@ -55,16 +55,24 @@ class StaffMemberService {
     const after = cursor ? this.readCursor(cursor) : null;
     if (cursor && !after) throw new StaffMemberRefused(StaffMemberRefusal.InvalidQuery, 400, "This page of results has expired. Search again.", { field: "cursor" });
     const { pageSize } = config.staff.members;
+    // The query and the page are each a condition of their own: either may
+    // be an $or (two readings of a name, the rows after the cursor).
     const filter = {
-      ...query.filter,
-      publicId: mongoose.trusted({ $type: "string" as const }),
-      ...(after && {
-        $or: [
-          { lastName: mongoose.trusted({ $gt: after[0] }) },
-          { lastName: after[0], firstName: mongoose.trusted({ $gt: after[1] }) },
-          { lastName: after[0], firstName: after[1], publicId: mongoose.trusted({ $gt: after[2] }) },
-        ],
-      }),
+      $and: [
+        query.filter,
+        { publicId: mongoose.trusted({ $type: "string" as const }) },
+        ...(after
+          ? [
+              {
+                $or: [
+                  { lastName: mongoose.trusted({ $gt: after[0] }) },
+                  { lastName: after[0], firstName: mongoose.trusted({ $gt: after[1] }) },
+                  { lastName: after[0], firstName: after[1], publicId: mongoose.trusted({ $gt: after[2] }) },
+                ],
+              },
+            ]
+          : []),
+      ],
     };
     const found = await Member.find(filter, { firstName: 1, lastName: 1, demoId: 1, publicId: 1, email: 1, status: 1, createdAt: 1 })
       .collation(COLLATION)
@@ -110,17 +118,31 @@ class StaffMemberService {
       if (/\s/.test(email) || email.indexOf("@") < 1 || email.indexOf("@") === email.length - 1) return null;
       return { kind: MemberQueryKind.Email, filter: { email }, maskedEmail: this.maskEmail(email) };
     }
-    const [lastPart, firstPart = ""] = text.includes(",") ? text.split(",", 2) : [text.split(/\s+/)[0], text.split(/\s+/).slice(1).join(" ")];
-    const lastName = lastPart.trim();
-    const firstName = firstPart.trim();
+    if (text.includes(",")) {
+      const [lastPart, firstPart] = text.split(",", 2);
+      const reading = this.nameReading(lastPart.trim(), firstPart.trim());
+      return reading && { kind: MemberQueryKind.Name, filter: reading };
+    }
+    // Without a comma the text is read two ways, and a member matching
+    // either is found: the whole text as a last name prefix ("Van der
+    // Westhuizen-Okonkwo", Phase 6B task 1a), and the first word as the
+    // last name with the rest as a first name ("Sample Av", D67).
+    const words = text.split(/\s+/);
+    const readings = [this.nameReading(words.join(" "), ""), words.length > 1 ? this.nameReading(words[0], words.slice(1).join(" ")) : null].filter(
+      (reading): reading is Record<string, RegExp> => reading !== null,
+    );
+    if (!readings.length) return null;
+    return { kind: MemberQueryKind.Name, filter: readings.length === 1 ? readings[0] : { $or: readings } };
+  }
+
+  // A last name prefix of at least 3 letters with an optional first name
+  // prefix, as a filter; null when either part isn't a name.
+  private nameReading(lastName: string, firstName: string): Record<string, RegExp> | null {
     if (!NAME.test(lastName) || (firstName && !NAME.test(firstName))) return null;
     if ((lastName.match(/\p{L}/gu) ?? []).length < config.staff.members.minNameLetters) return null;
     return {
-      kind: MemberQueryKind.Name,
-      filter: {
-        lastName: new RegExp(`^${this.escape(lastName)}`, "i"),
-        ...(firstName && { firstName: new RegExp(`^${this.escape(firstName)}`, "i") }),
-      },
+      lastName: new RegExp(`^${this.escape(lastName)}`, "i"),
+      ...(firstName && { firstName: new RegExp(`^${this.escape(firstName)}`, "i") }),
     };
   }
 
