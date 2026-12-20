@@ -22,9 +22,11 @@ export { DEPOSITS };
 // `directPostings`: the test posted transfer journals straight through the
 // ledger service (transferRequest below), so they have no transfer on
 // purpose, and only that is not reported. The app's own way is
-// transferService; a past one is recordTransfer.
+// transferService; a past one is recordTransfer. The same for a reversal of
+// such a journal straight through ledgerService.reverse: it has no staff
+// request (D75; the app's own way is reversalService).
 export const ledgerCheck = { skipNext: false, directPostings: false };
-export const WITHOUT_TRANSFER = / without its transfer$/;
+export const WITHOUT_TRANSFER = / without its transfer$|: no posted reversal request$/;
 
 const SYSTEM = { type: AuditActorType.System };
 let keys = 0;

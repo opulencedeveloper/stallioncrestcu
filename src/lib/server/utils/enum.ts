@@ -128,4 +128,14 @@ export enum RateLimitBucket {
   StaffHoldsAccount = "staffHoldsAccount",
   StaffMemberAccess = "staffMemberAccess",
   StaffMemberAccessAccount = "staffMemberAccessAccount",
+  // Phase 6B (D75-D78).
+  StaffReversals = "staffReversals",
+  StaffReversalsAccount = "staffReversalsAccount",
+  StaffDisputes = "staffDisputes",
+  StaffDisputesAccount = "staffDisputesAccount",
+  StaffAudit = "staffAudit",
+  StaffAuditAccount = "staffAuditAccount",
+  Disputes = "disputes",
+  DisputeChanges = "disputeChanges",
+  DisputeChangesAccount = "disputeChangesAccount",
 }

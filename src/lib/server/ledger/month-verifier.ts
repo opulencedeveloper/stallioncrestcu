@@ -43,6 +43,9 @@ const MONEY_KINDS = [
   NotificationKind.BillPaymentDelivered,
   NotificationKind.InterestPaid,
   NotificationKind.FeeCharged,
+  NotificationKind.TransactionReversed,
+  NotificationKind.DisputeProvisionalCredit,
+  NotificationKind.DisputeResolvedForMember,
 ];
 
 // The part of ledger:verify about Phase 5A (architecture.md §4 rule 7):
@@ -51,7 +54,8 @@ const MONEY_KINDS = [
 // entries. Reads only, from the caller's snapshot.
 class MonthVerifier {
   // `penaltyCents`: the early withdrawal penalties the certificate check
-  // worked out, which FEE_INCOME holds too (D62).
+  // worked out, which FEE_INCOME holds too (D62), less the fees reversed
+  // (D75).
   public async run(accounts: Map<string, MonthAccount>, journals: Map<string, MonthJournal>, moves: Map<string, Move[]>, series: DaySeries, session: ClientSession, penaltyCents = 0) {
     const problems: string[] = [];
     const notes: string[] = [];

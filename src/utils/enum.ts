@@ -204,6 +204,9 @@ export enum TransactionType {
   CertificatePayout = "certificate_payout",
   CheckDeposit = "check_deposit",
   CheckCollection = "check_collection",
+  DisputeCredit = "dispute_credit",
+  DisputeResolution = "dispute_resolution",
+  DisputeReversal = "dispute_reversal",
 }
 
 // Mirrors CardStatus in src/lib/server/card/enum.ts.

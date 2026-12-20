@@ -41,6 +41,10 @@ const TYPE_LABELS: Record<JournalType, string | Record<TransactionDirection, str
   [JournalType.CheckDeposit]: "Mobile check deposit",
   // Only between the credit union's own accounts: no member has one.
   [JournalType.CheckCollection]: "Check collected",
+  // Phase 6B (D77).
+  [JournalType.DisputeCredit]: "Provisional credit",
+  [JournalType.DisputeResolution]: "Dispute credit",
+  [JournalType.DisputeReversal]: "Provisional credit taken back",
 };
 
 class TransactionController {

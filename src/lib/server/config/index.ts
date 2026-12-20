@@ -245,6 +245,14 @@ const config = {
     // Not charged when the average daily balance is at least this.
     minimumAverageCents: 50_000,
   },
+  // Member disputes (D76).
+  disputes: {
+    // Calendar days after the transaction's date, by the money clock.
+    windowDays: 60,
+    maxOpen: 10,
+    maxDescriptionLength: 500,
+    publicIdLength: 16,
+  },
   idempotency: {
     header: "idempotency-key",
     // How long the first answer is kept (D39).
@@ -376,6 +384,24 @@ const config = {
     holds: {
       maxUntilDays: 90,
       maxNoteLength: 500,
+      publicIdLength: 16,
+    },
+    // Reversals (D75). A journal whose total is this or more needs a second
+    // approver (Q6: $1,000.00).
+    reversals: {
+      secondApproverFromCents: 100_000,
+      maxNoteLength: 500,
+      publicIdLength: 16,
+      pageSize: 20,
+    },
+    // Staff side of disputes (D77).
+    disputes: {
+      maxNoteLength: 500,
+      pageSize: 20,
+    },
+    // The audit log viewer (D78).
+    audit: {
+      pageSize: 50,
       publicIdLength: 16,
     },
     // Who may do what: exactly the table in architecture.md §6 (a test
@@ -568,6 +594,18 @@ const config = {
       // Lock, unlock and session revoke.
       staffMemberAccess: { limit: 60, windowMs: 15 * MINUTE_MS },
       staffMemberAccessAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
+      // Phase 6B: staff writes and reads of reversals and disputes (D75,
+      // D77), the audit viewer (D78), and the member's disputes (D76: reads,
+      // then submit and withdraw with the money-route checks).
+      staffReversals: { limit: 300, windowMs: 15 * MINUTE_MS },
+      staffReversalsAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
+      staffDisputes: { limit: 300, windowMs: 15 * MINUTE_MS },
+      staffDisputesAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
+      staffAudit: { limit: 240, windowMs: 15 * MINUTE_MS },
+      staffAuditAccount: { limit: 120, windowMs: 15 * MINUTE_MS },
+      disputes: { limit: 600, windowMs: 15 * MINUTE_MS },
+      disputeChanges: { limit: 40, windowMs: 15 * MINUTE_MS },
+      disputeChangesAccount: { limit: 20, windowMs: 15 * MINUTE_MS },
     },
     // Each argon2 hash takes 19 MiB; more at once wait their turn.
     maxConcurrentHashes: 4,

@@ -72,6 +72,11 @@ export interface IReverseRequest {
   initiator: IInitiator;
   idempotencyKey: string;
   memo?: string;
+  // Phase 6B (D75): the reversal request it was posted for.
+  relatedId?: string;
+  // Phase 6B (D75): each entry says "Reversal · " and what the original
+  // side said, so each member sees which of their transactions it undoes.
+  describe?: boolean;
 }
 
 export interface IPostResult {

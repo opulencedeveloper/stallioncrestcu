@@ -27,6 +27,10 @@ export enum GlCode {
   FeeIncome = "FEE_INCOME",
   // Approved check deposits until they are collected (D65).
   CheckClearing = "CHECK_CLEARING",
+  // Phase 6B (D81): provisional credits of disputes still open, and what
+  // the credit union paid or wrote off for disputes.
+  DisputeProvisional = "DISPUTE_PROVISIONAL",
+  DisputeLoss = "DISPUTE_LOSS",
 }
 
 export enum NormalSide {

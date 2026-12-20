@@ -32,6 +32,11 @@ export enum JournalType {
   CertificatePayout = "certificate_payout",
   CheckDeposit = "check_deposit",
   CheckCollection = "check_collection",
+  // Phase 6B: a dispute's provisional credit, its resolution for the
+  // member, and taking a provisional credit back (D77).
+  DisputeCredit = "dispute_credit",
+  DisputeResolution = "dispute_resolution",
+  DisputeReversal = "dispute_reversal",
 }
 
 export enum LedgerErrorCode {

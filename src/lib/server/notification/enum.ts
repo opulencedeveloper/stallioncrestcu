@@ -44,6 +44,12 @@ export enum NotificationKind {
   AccessLocked = "access_locked",
   AccessUnlocked = "access_unlocked",
   SignedOutByStaff = "signed_out_by_staff",
+  // Phase 6B: reversals (D75) and disputes (D76, D77).
+  TransactionReversed = "transaction_reversed",
+  DisputeReceived = "dispute_received",
+  DisputeProvisionalCredit = "dispute_provisional_credit",
+  DisputeResolvedForMember = "dispute_resolved_member",
+  DisputeClosed = "dispute_closed",
 }
 
 // What a notification is about, for its link (D55).
@@ -57,6 +63,8 @@ export enum NotificationLinkType {
   Security = "security",
   // Phase 5B: a check deposit, by its public id.
   CheckDeposit = "check_deposit",
+  // Phase 6B: a dispute, by its public id.
+  Dispute = "dispute",
 }
 
 // Which list asks: the notification center, or the Security page's own.

@@ -27,6 +27,10 @@ export enum AuditTargetType {
   // Phase 5B.
   CheckDeposit = "check_deposit",
   CheckImage = "check_image",
+  // Phase 6B.
+  ReversalRequest = "reversal_request",
+  Dispute = "dispute",
+  AuditLog = "audit_log",
 }
 
 export enum AuditOutcome {
@@ -153,4 +157,28 @@ export enum AuditAction {
   StaffMemberSessionsRevoked = "staff.member.sessions_revoked",
   StaffMemberSessionsRevokeRefused = "staff.member.sessions_revoke_refused",
   MemberPublicIdIssued = "member.public_id.issued",
+  // Phase 6B: reversals (D75), disputes (D76, D77), staff reads of check
+  // deposits (D79) and the audit log viewer (D78).
+  ReversalRequested = "reversal.requested",
+  ReversalPosted = "reversal.posted",
+  ReversalApproved = "reversal.approved",
+  ReversalRejected = "reversal.rejected",
+  ReversalCancelled = "reversal.cancelled",
+  ReversalRefused = "reversal.refused",
+  StaffJournalViewed = "staff.journal.viewed",
+  ReversalsListed = "reversal.listed",
+  ReversalViewed = "reversal.viewed",
+  DisputeSubmitted = "dispute.submitted",
+  DisputeRefused = "dispute.refused",
+  DisputeWithdrawn = "dispute.withdrawn",
+  DisputeProvisionalCredit = "dispute.provisional_credit",
+  DisputeResolved = "dispute.resolved",
+  DisputeActionRefused = "dispute.action_refused",
+  DisputesListed = "dispute.listed",
+  DisputeViewed = "dispute.viewed",
+  CheckDepositsListed = "check_deposit.listed",
+  CheckDepositViewed = "check_deposit.viewed",
+  CheckImageViewed = "check_deposit.image_viewed",
+  AuditViewed = "audit.viewed",
+  StaffPublicIdIssued = "staff.public_id.issued",
 }

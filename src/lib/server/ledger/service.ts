@@ -46,6 +46,7 @@ class LedgerService {
     const original = Types.ObjectId.isValid(request.journalId) ? await Journal.findById(request.journalId, null, { session }) : null;
     if (!original) throw new LedgerError(LedgerErrorCode.JournalNotFound, "There is no such journal");
     const entries = await LedgerEntry.find({ journalId: original._id }, null, { session }).lean();
+    const { maxDescriptionLength } = config.ledger;
     return this.write(
       {
         type: JournalType.Reversal,
@@ -53,10 +54,12 @@ class LedgerService {
         initiator: request.initiator,
         idempotencyKey: request.idempotencyKey,
         currency: original.currency,
+        ...(request.relatedId && { relatedId: request.relatedId }),
         entries: entries.map((entry) => ({
           accountId: String(entry.accountId),
           side: entry.side === EntrySide.Debit ? EntrySide.Credit : EntrySide.Debit,
           amountCents: entry.amountCents,
+          ...(request.describe && { description: `Reversal · ${entry.description ?? original.memo}`.slice(0, maxDescriptionLength) }),
         })),
       },
       session,

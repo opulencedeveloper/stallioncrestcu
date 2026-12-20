@@ -36,6 +36,10 @@ export const transactionTypeNames: Record<TransactionType, string> = {
   [TransactionType.CheckDeposit]: "Mobile check deposit",
   // Never on a member's account.
   [TransactionType.CheckCollection]: "Check collected",
+  // Phase 6B (D77).
+  [TransactionType.DisputeCredit]: "Provisional credit",
+  [TransactionType.DisputeResolution]: "Dispute credit",
+  [TransactionType.DisputeReversal]: "Provisional credit taken back",
 };
 
 // One transaction. The same words as the CSV file

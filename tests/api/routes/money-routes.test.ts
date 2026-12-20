@@ -5,6 +5,9 @@ import type { NextRequest } from "next/server";
 import ts from "typescript";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CheckDeposit } from "@/lib/server/check-deposit/entity";
+import { Dispute } from "@/lib/server/dispute/entity";
+import { Journal } from "@/lib/server/ledger/entity";
+import { JournalType } from "@/lib/server/ledger/enum";
 import config from "@/lib/server/config";
 import Hold from "@/lib/server/hold/entity";
 import { HoldStatus } from "@/lib/server/hold/enum";
@@ -21,7 +24,8 @@ import { moneyState } from "../../support/ledger";
 import { addPayee } from "../../support/payees";
 import { createSchedule } from "../../support/schedules";
 import { createSignedInStaff, exhaust } from "../../support/security";
-import { createPayer, find, freshRateLimits, type Payer } from "../../support/transfers";
+import { submitDispute } from "../../support/reversals";
+import { createPayer, find, freshRateLimits, payMember, type Payer } from "../../support/transfers";
 
 // SEC-006, LED-007: finds every route that can move money by following the
 // calls in the code, and holds each one to the same list of checks.
@@ -40,8 +44,20 @@ const JOBS_ONLY = ["internal/jobs/due"];
 
 // Staff money routes: held to their own checks in tests/api/check-deposits
 // (staff session, CheckDepositsReview, CSRF, Idempotency-Key per staff) and,
-// from Phase 6A, tests/api/staff/holds.test.ts (HoldsManage, the same guards).
-const STAFF_MONEY = ["v1/staff/check-deposits/[id]/approve", "v1/staff/members/[publicId]/holds", "v1/staff/members/[publicId]/holds/[holdId]/release"];
+// from Phase 6A, tests/api/staff/holds.test.ts (HoldsManage, the same guards),
+// and from Phase 6B tests/api/staff/reversals.test.ts and
+// tests/api/disputes/disputes.test.ts (ReversalsRequest, ReversalsApprove,
+// DisputesResolve, the same guards). The reversal requests route also lists
+// them (GET): the list moves nothing.
+const STAFF_MONEY = [
+  "v1/staff/check-deposits/[id]/approve",
+  "v1/staff/members/[publicId]/holds",
+  "v1/staff/members/[publicId]/holds/[holdId]/release",
+  "v1/staff/reversals",
+  "v1/staff/reversals/[id]/approve",
+  "v1/staff/disputes/[id]/provisional-credit",
+  "v1/staff/disputes/[id]/resolve",
+];
 
 // One valid request per money route. A new money route fails until it is
 // added here, and then has to pass every check below.
@@ -198,7 +214,24 @@ const DEPOSIT_ROUTES: Record<string, MoneyRoute> = {
   },
 };
 
-const ALL_ROUTES = { ...MONEY_ROUTES, ...SCHEDULE_ROUTES, ...DEPOSIT_ROUTES };
+// A dispute moves no money when submitted or withdrawn, but takes the entry
+// and a slot: the same checks, by name (D76).
+const disputable = async (who: Payer, to: Payer) => {
+  await payMember(who, to, 100);
+  const journal = (await Journal.findOne({ type: JournalType.P2pTransfer }).sort({ _id: -1 }).lean())!;
+  return { accountId: who.checking.publicId, reference: journal.reference, reason: "not_authorized", amountCents: 100, description: "Not me" };
+};
+const DISPUTE_ROUTES: Record<string, MoneyRoute> = {
+  "v1/disputes": { body: disputable, buckets: [RateLimitBucket.DisputeChanges, "disputeChangesAccount"] },
+  "v1/disputes/[id]/withdraw": {
+    body: async () => ({}),
+    params: async (who) => ({ id: (await submitDispute(who, await disputable(who, await createPayer("Casey", "Example")))).data.dispute.id }),
+    works: 200,
+    buckets: [RateLimitBucket.DisputeChanges, "disputeChangesAccount"],
+  },
+};
+
+const ALL_ROUTES = { ...MONEY_ROUTES, ...SCHEDULE_ROUTES, ...DEPOSIT_ROUTES, ...DISPUTE_ROUTES };
 
 describe.each(Object.keys(ALL_ROUTES))("POST %s has every check (SEC-006, LED-007)", (name) => {
   let who: Payer;
@@ -214,6 +247,7 @@ describe.each(Object.keys(ALL_ROUTES))("POST %s has every check (SEC-006, LED-00
       await Hold.countDocuments({ status: HoldStatus.Active }),
       await Schedule.find({}, { history: 0 }).sort({ _id: 1 }).lean(),
       await CheckDeposit.countDocuments(),
+      await Dispute.find({}, { status: 1, slot: 1, counts: 1 }).sort({ _id: 1 }).lean(),
     ]);
   const send = (options: Partial<CallOptions> = {}, key: string | null = randomUUID()) =>
     call(handler, `/api/${name}`, { method: "POST", body, params, jar: who.jar, ip: who.ip, ...options, headers: { ...(key && { "idempotency-key": key }), ...options.headers } });

@@ -20,11 +20,17 @@ import { Schedule, ScheduleDate } from "../schedule/entity";
 import Session from "../session/entity";
 import Staff from "../staff/entity";
 import { P2pRecipient, RecipientConfirmation, Transfer, TransferUsage } from "../transfer/entity";
+import { Dispute } from "../dispute/entity";
+import { JournalClaim } from "../ledger/claim";
+import { ReversalRequest } from "../reversal/entity";
 
 const MODELS = [
   Account, AuditLog, Card, Device, EmailDay, EmailOutbox, FeeDecision, Hold, InterestAccrual, InterestPosting, IdempotencyKey, JobLock, JobRun, Journal, LedgerEntry,
   LinkedAccount, Member, Notification, Payee, P2pRecipient, PendingSignIn, RateLimit, RecipientConfirmation, Schedule, ScheduleDate, Session,
   SignInLock, Staff, Transfer, TransferUsage,
+  // Phase 6B: their unique indexes keep one request per journal, one dispute
+  // per entry and 10 open disputes per member under parallel requests.
+  Dispute, JournalClaim, ReversalRequest,
 ];
 
 // Every collection with all its indexes, before the first read or write.

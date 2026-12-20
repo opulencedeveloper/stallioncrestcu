@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import config from "@/lib/server/config";
-import { AuditActorType } from "@/lib/server/audit/enum";
 import { Journal } from "@/lib/server/ledger/entity";
-import { LedgerErrorCode } from "@/lib/server/ledger/enum";
 import { LedgerError } from "@/lib/server/ledger/error";
-import { ledgerService } from "@/lib/server/ledger/service";
 import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import { accountService } from "@/lib/server/account/service";
 import { TransferUsage } from "@/lib/server/transfer/entity";
@@ -13,6 +10,7 @@ import { TransferRefused } from "@/lib/server/transfer/error";
 import type { ITransferDto } from "@/lib/server/transfer/interface";
 import { transferService } from "@/lib/server/transfer/service";
 import { account } from "../../support/ledger";
+import { reverseAsStaff } from "../../support/reversals";
 import { ageRecipient, createPayer, hold, release, type Payer } from "../../support/transfers";
 
 // mulberry32: the same numbers every run.
@@ -84,10 +82,9 @@ describe("several hundred random transfers, refusals, holds and reversals (fixed
         const [{ reference, moves }] = done.splice(pick(done.length), 1);
         const allowed = moves.every(([hand, cents]) => cents < 0 || free(hand) >= cents);
         const journal = (await Journal.findOne({ reference }).lean())!;
-        const system = { type: AuditActorType.System };
-        const undone = await ledgerService
-          .transaction((session) => ledgerService.reverse({ journalId: String(journal._id), idempotencyKey: `undo:${reference}`, initiator: system }, session))
-          .then(() => true, (error: unknown) => (error instanceof LedgerError && error.code === LedgerErrorCode.InsufficientFunds ? false : Promise.reject(error)));
+        // The app's own way: a staff reversal (D75), approved at $1,000.00
+        // and above.
+        const undone = await reverseAsStaff(String(journal._id));
         expect(undone).toBe(allowed);
         if (undone) for (const [hand, cents] of moves) hand.balance -= cents;
         count(undone ? "reversed" : "reversal refused");
