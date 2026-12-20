@@ -15,6 +15,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import NoteField from "@/components/shared/NoteField";
 import DepositStatusChip from "@/components/check-deposits/DepositStatusChip";
 import { STAFF_CHECK_API, staffCheckImageHref } from "@/components/staff/check-deposits/api";
 import { otherDeposits } from "@/components/staff/check-deposits/duplicates";
@@ -326,7 +327,7 @@ export default function StaffCheckDepositPage({ depositId }: { depositId: string
                                 <option key={each} value={each}>{rejectReasonNames[each]}</option>
                               ))}
                             </TextField>
-                            <TextField id="staff-note" label={t.note} helperText={t.noteHelp} value={note} onChange={(event) => setNote(event.target.value)} multiline minRows={2} slotProps={{ htmlInput: { maxLength: 500 } }} />
+                            <NoteField id="staff-note" label={t.note} helperText={t.noteHelp} value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} testId="staff-note" />
                             <Button type="submit" variant="outlined" color="error" disabled={isLoading} data-testid="staff-reject">
                               {isLoading ? t.rejecting : t.reject}
                             </Button>

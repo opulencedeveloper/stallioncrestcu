@@ -22,7 +22,8 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FocusEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import NoteField from "@/components/shared/NoteField";
 import BackLink from "@/components/shared/BackLink";
 import StaffNotFound from "@/components/staff/members/StaffNotFound";
 import { DONE_PARAM, HOLD_PLACED, STAFF_MEMBER_API } from "@/components/staff/members/api";
@@ -50,14 +51,6 @@ type Field = "account" | "amount" | "reason" | "note" | "until";
 // dialog that says exactly what will happen. One key for the hold: kept
 // after a lost answer, so trying again places one; a double press sends
 // once.
-// Focus on a multi-line field shows only its cursor line (Chromium): the
-// rest of its frame could stay under the footer line. Show the whole frame
-// (scroll-padding on html keeps it clear of the sticky bars).
-function showWholeField(event: FocusEvent<HTMLTextAreaElement>) {
-  const frame = event.currentTarget.closest(".MuiOutlinedInput-root");
-  requestAnimationFrame(() => frame?.scrollIntoView({ block: "nearest" }));
-}
-
 export default function PlaceHoldPage({ memberId }: StaffMemberIdProps) {
   const router = useRouter();
   const chosen = useSearchParams().get("account");
@@ -247,7 +240,7 @@ export default function PlaceHoldPage({ memberId }: StaffMemberIdProps) {
                         <option key={each} value={each}>{staffHoldReasonNames[each]}</option>
                       ))}
                     </TextField>
-                    <TextField
+                    <NoteField
                       id="hold-note"
                       label={t.note}
                       value={note}
@@ -255,9 +248,8 @@ export default function PlaceHoldPage({ memberId }: StaffMemberIdProps) {
                       error={Boolean(errors.note)}
                       helperText={errors.note ?? t.noteHelp}
                       required={reason === StaffHoldReason.Other}
-                      multiline
-                      minRows={2}
-                      slotProps={{ htmlInput: { maxLength: MAX_NOTE_LENGTH, "data-testid": "hold-note", onFocus: showWholeField } }}
+                      maxLength={MAX_NOTE_LENGTH}
+                      testId="hold-note"
                     />
                     <TextField
                       id="hold-until"

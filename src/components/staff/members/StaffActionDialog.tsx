@@ -10,6 +10,7 @@ import DialogTitle from "@mui/material/DialogTitle";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import { useRef, useState } from "react";
+import NoteField from "@/components/shared/NoteField";
 import { IDEMPOTENCY_HEADER } from "@/constants/transfers";
 import { useHttp } from "@/hooks/useHttp";
 import { staffMemberContent as t } from "@/resources/staff-members";
@@ -102,7 +103,7 @@ export default function StaffActionDialog({ isOpen, title, body, confirm, reason
               <option key={value} value={value}>{name}</option>
             ))}
           </TextField>
-          <TextField
+          <NoteField
             id="action-note"
             label={noteLabel}
             value={note}
@@ -110,9 +111,8 @@ export default function StaffActionDialog({ isOpen, title, body, confirm, reason
             error={Boolean(noteError)}
             helperText={noteError ?? t.noteHelp}
             required={reason === OTHER}
-            multiline
-            minRows={2}
-            slotProps={{ htmlInput: { maxLength: MAX_NOTE_LENGTH, "data-testid": "action-note" } }}
+            maxLength={MAX_NOTE_LENGTH}
+            testId="action-note"
           />
           {error && <Alert severity="error" role="alert" data-testid="action-error">{error}</Alert>}
         </Stack>
