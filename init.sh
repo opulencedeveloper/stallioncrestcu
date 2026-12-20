@@ -50,6 +50,13 @@ docker info >/dev/null 2>&1 || fail "Docker is installed but not running. Start 
 command -v gitleaks >/dev/null || echo "Warning: gitleaks is not installed; commits must not be made without it."
 echo "node $(node --version), docker $(docker --version | awk '{print $3}' | tr -d ',')"
 
+# The versioned pre-commit hook (SEC-013): gitleaks on the staged changes of
+# every commit. Local config of this clone only.
+if [ -d .git ] && [ -x .githooks/pre-commit ]; then
+  git config --local core.hooksPath .githooks
+  echo "Git hooks: this clone uses .githooks (gitleaks checks the staged changes before every commit)."
+fi
+
 # 3. Files the app needs -----------------------------------------------------
 [ -f docker-compose.yml ] || fail "docker-compose.yml is missing (Phase 1 creates it)."
 if [ ! -f .env.local ]; then

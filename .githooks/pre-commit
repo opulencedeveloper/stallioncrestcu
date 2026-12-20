@@ -1,0 +1,16 @@
+#!/bin/sh
+# Versioned pre-commit hook (SEC-013, Phase 6A). init.sh points this clone's
+# local git config at this folder (core.hooksPath .githooks).
+#
+# gitleaks scans only the changes staged for this commit, with its default
+# rules, and prints findings redacted. It reads what git holds, never files
+# outside git, so no .env file is ever read. A finding, or no gitleaks at
+# all, refuses the commit. Never commit with --no-verify.
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed, so this commit is refused. Install gitleaks and commit again." >&2
+  exit 1
+fi
+if ! gitleaks git --pre-commit --staged --redact --no-banner --log-level warn; then
+  echo "pre-commit: gitleaks found a possible secret in the staged changes, so this commit is refused." >&2
+  exit 1
+fi
