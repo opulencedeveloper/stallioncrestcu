@@ -7,7 +7,6 @@ import { POST as sendToMember } from "@/app/api/v1/transfers/member/route";
 import { POST as findRecipient } from "@/app/api/v1/transfers/recipient/route";
 import { AuditAction, AuditActorType } from "@/lib/server/audit/enum";
 import AuditLog from "@/lib/server/audit/entity";
-import { HoldReason } from "@/lib/server/hold/enum";
 import { holdService } from "@/lib/server/hold/service";
 import { EntrySide, JournalType } from "@/lib/server/ledger/enum";
 import { ledgerService } from "@/lib/server/ledger/service";
@@ -15,7 +14,7 @@ import { memberService } from "@/lib/server/member/service";
 import RateLimit from "@/lib/server/rate-limit/entity";
 import { P2pRecipient, Transfer } from "@/lib/server/transfer/entity";
 import type { IRecipientDto, ITransferDto } from "@/lib/server/transfer/interface";
-import { account, accountsOf, funding, newKey } from "./ledger";
+import { account, accountsOf, funding, newKey, STAFF_ACTOR, staffHoldRequest } from "./ledger";
 import { call, CookieJar, type CallOptions } from "./http";
 import { createVerifiedMember } from "./members";
 
@@ -59,9 +58,8 @@ export async function setBalance(accountId: string, cents: number) {
   );
 }
 
-export const hold = (accountId: string, amountCents: number) =>
-  ledgerService.transaction((session) => holdService.place({ accountId, amountCents, reason: HoldReason.Staff, placedBy: SYSTEM }, session));
-export const release = (holdId: string) => ledgerService.transaction((session) => holdService.release(holdId, SYSTEM, session));
+export const hold = (accountId: string, amountCents: number) => ledgerService.transaction((session) => holdService.place(staffHoldRequest(accountId, amountCents), session));
+export const release = (holdId: string) => ledgerService.transaction((session) => holdService.release(holdId, STAFF_ACTOR, session));
 
 type Extra = Partial<CallOptions> & { key?: string | null };
 

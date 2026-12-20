@@ -7,7 +7,6 @@ import { accountService } from "@/lib/server/account/service";
 import AuditLog from "@/lib/server/audit/entity";
 import { AuditAction, AuditActorType, AuditOutcome } from "@/lib/server/audit/enum";
 import { auditService } from "@/lib/server/audit/service";
-import { HoldReason } from "@/lib/server/hold/enum";
 import { holdService } from "@/lib/server/hold/service";
 import { Journal } from "@/lib/server/ledger/entity";
 import { LedgerErrorCode } from "@/lib/server/ledger/enum";
@@ -15,7 +14,7 @@ import { ledgerService } from "@/lib/server/ledger/service";
 import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import { memberService } from "@/lib/server/member/service";
 import { call, CookieJar } from "../../support/http";
-import { account, entriesOf, funding, openAccounts, transfer } from "../../support/ledger";
+import { account, entriesOf, funding, openAccounts, staffHoldRequest, transfer } from "../../support/ledger";
 import { application, latestCode } from "../../support/members";
 
 const ip = (n: number) => `198.51.100.${100 + n}`;
@@ -83,7 +82,7 @@ describe("many at once (LED-006, architecture.md §4)", () => {
       const { checking, savings } = await openAccounts({ [AccountType.Checking]: 1000, [AccountType.Savings]: 1 });
       const results = await Promise.allSettled([
         transfer(checking.id, savings.id, 1000),
-        ledgerService.transaction((session) => holdService.place({ accountId: checking.id, amountCents: 1000, reason: HoldReason.Staff, placedBy: { type: AuditActorType.System } }, session)),
+        ledgerService.transaction((session) => holdService.place(staffHoldRequest(checking.id, 1000), session)),
       ]);
       expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
       const { balanceCents, holdsCents } = await account(checking.id);

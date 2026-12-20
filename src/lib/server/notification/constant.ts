@@ -12,6 +12,10 @@ export const SECURITY_KINDS: NotificationKind[] = [
   NotificationKind.RecoveryCodeUsed,
   NotificationKind.RecoveryCodesReplaced,
   NotificationKind.SessionReuse,
+  // Phase 6A (D71, D73).
+  NotificationKind.AccessLocked,
+  NotificationKind.AccessUnlocked,
+  NotificationKind.SignedOutByStaff,
 ];
 
 const lockMinutes = config.lockout.lockMs / 60_000;

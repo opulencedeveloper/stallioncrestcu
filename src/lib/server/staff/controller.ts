@@ -116,7 +116,19 @@ class StaffController {
   }
 
   public async me(session: StaffSession) {
-    const data: IStaffProfileDto = { name: session.name, role: session.role, reviewsCheckDeposits: staffService.can(session.role, Permission.CheckDepositsReview) };
+    const can = (permission: Permission) => staffService.can(session.role, permission);
+    const data: IStaffProfileDto = {
+      name: session.name,
+      role: session.role,
+      reviewsCheckDeposits: can(Permission.CheckDepositsReview),
+      tools: {
+        members: can(Permission.MembersRead),
+        checkDeposits: can(Permission.CheckDepositsReview),
+        holds: can(Permission.HoldsManage),
+        lock: can(Permission.MembersLock),
+        revokeSessions: can(Permission.MemberSessionsRevoke),
+      },
+    };
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Profile found.", data });
   }
 

@@ -9,6 +9,7 @@ import Hold from "../hold/entity";
 import { HoldStatus } from "../hold/enum";
 import { certificateVerifier } from "../certificate/verifier";
 import { checkDepositVerifier } from "../check-deposit/verifier";
+import { staffHoldVerifier } from "../hold/verifier";
 import { connectDB } from "../utils/db";
 import { transferVerifier } from "../transfer/verifier";
 import { Journal, LedgerEntry } from "./entity";
@@ -27,6 +28,7 @@ export interface LedgerReport {
   moneyNotifications: number;
   certificates: number;
   checkDeposits: number;
+  staffHolds: number;
   problems: string[];
   // Not mistakes: things that are waiting, such as a card issued at the
   // next sign-in.
@@ -158,6 +160,9 @@ class LedgerVerifier {
       const certificates = await certificateVerifier.run(accounts, journals, moves, series, session);
       problems.push(...certificates.problems);
 
+      const staff = await staffHoldVerifier.run(accounts, session);
+      problems.push(...staff.problems);
+
       const month = await monthVerifier.run(accounts, journals, moves, series, session, certificates.penaltyCents);
       problems.push(...month.problems);
 
@@ -165,7 +170,7 @@ class LedgerVerifier {
       const brokenAt = await auditService.verifyChain(session);
       if (brokenAt !== null) problems.push(`Audit chain: broken at record ${brokenAt}`);
 
-      return { accounts: accounts.size, journals: journals.size, entries, activeHolds, transfers, usageRecords, auditRecords, cards: month.cards, moneyNotifications: month.moneyNotifications, certificates: certificates.certificates, checkDeposits: deposits.deposits, problems, notes: [...month.notes, ...deposits.notes] };
+      return { accounts: accounts.size, journals: journals.size, entries, activeHolds, transfers, usageRecords, auditRecords, cards: month.cards, moneyNotifications: month.moneyNotifications, certificates: certificates.certificates, checkDeposits: deposits.deposits, staffHolds: staff.staffHolds, problems, notes: [...month.notes, ...deposits.notes] };
     } finally {
       await session.endSession();
     }

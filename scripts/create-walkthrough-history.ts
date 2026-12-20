@@ -16,7 +16,9 @@ async function main() {
   const { createPastMember } = await import("../tests/support/history");
   const { recordTransfer } = await import("../tests/support/ledger");
   const { holdService } = await import("../src/lib/server/hold/service");
-  const { HoldReason } = await import("../src/lib/server/hold/enum");
+  const { HoldReason, StaffHoldReason } = await import("../src/lib/server/hold/enum");
+  const { default: Staff } = await import("../src/lib/server/staff/entity");
+  const { StaffRole } = await import("../src/lib/server/staff/enum");
   const { AuditActorType } = await import("../src/lib/server/audit/enum");
   const { ledgerService } = await import("../src/lib/server/ledger/service");
   await connectDB();
@@ -33,8 +35,15 @@ async function main() {
       effectiveDate: paidBefore.date,
       firstTo: { memberId: known.memberId, name: "Avery W.", senderName: "Jordan W." },
     });
+    // A staff hold, as the walkthrough's teller would place it (D69).
+    const teller = await Staff.findOne({ role: StaffRole.Teller }).sort({ _id: 1 }).lean();
+    if (!teller) throw new Error("No walkthrough teller");
     await ledgerService.transaction((session) =>
-      holdService.place({ accountId: savings.id, amountCents: robin.savingsHoldCents, reason: HoldReason.Staff, placedBy: { type: AuditActorType.System } }, session),
+      holdService.place(
+        { accountId: savings.id, amountCents: robin.savingsHoldCents, reason: HoldReason.Staff, staffReason: StaffHoldReason.AccountReview, placedBy: { type: AuditActorType.Staff, id: String(teller._id) } },
+        session,
+        { role: StaffRole.Teller, reason: StaffHoldReason.AccountReview },
+      ),
     );
     console.log(`Walkthrough history created: ${robin.transfers.length} transfers over five finished months, one hold`);
   } finally {

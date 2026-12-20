@@ -9,6 +9,7 @@ import { JobName } from "../job/enum";
 import { IInitiator } from "../ledger/interface";
 import { idempotencyService } from "../idempotency/service";
 import { onDuplicateRetry } from "../ledger/error";
+import { MemberStatus } from "../member/enum";
 import { MemberDocument } from "../member/interface";
 import { memberService } from "../member/service";
 import { Schedule } from "../schedule/entity";
@@ -68,10 +69,15 @@ class TransferRules {
     return idempotencyService.store(this.scope(memberId), key, requestHash, answer, session);
   }
 
+  // Read inside the money transaction (D72): a transfer racing a staff lock
+  // either took its snapshot before the lock committed, and is ordered
+  // before it, or is refused here. A lock has its own reason, so a
+  // schedule's date says why it was skipped.
   public async activeMember(memberId: string, session: ClientSession): Promise<MemberDocument> {
-    const member = await memberService.findActiveById(memberId, session);
-    if (!member) throw new TransferRefused(TransferRefusal.MemberNotActive, 403, "Your membership can't move money right now. Nothing moved.");
-    return member;
+    const member = await memberService.findById(memberId, session);
+    if (member?.status === MemberStatus.Active) return member;
+    const reason = member?.status === MemberStatus.Locked ? TransferRefusal.MemberLocked : TransferRefusal.MemberNotActive;
+    throw new TransferRefused(reason, 403, "Your membership can't move money right now. Nothing moved.");
   }
 
   // Someone else's account, an internal one and an unknown id: one 404.

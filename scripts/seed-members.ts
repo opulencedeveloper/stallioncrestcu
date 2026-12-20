@@ -45,14 +45,17 @@ export function seedMember(profile: (typeof PROFILES)[number], { email, password
         { actor: { type: AuditActorType.System }, action, outcome: AuditOutcome.Success, target: { type: AuditTargetType.Member, id: member.id }, details: details ?? null },
         session,
       );
+    // The id staff pages use (D68); no money, hold or lock is touched.
+    const issued = existing && (await memberService.ensurePublicId(member.id, session)) ? ", staff id issued" : "";
+    if (issued) await audit(AuditAction.MemberPublicIdIssued);
     if (!existing) {
       await audit(AuditAction.SeedMemberCreated);
       return "created";
     }
     if (await memberService.replaceLastName(member.id, OLD_LAST_NAME, profile.lastName, session)) {
       await audit(AuditAction.SeedMemberLastNameCorrected, { field: "lastName" });
-      return `already present, last name corrected${card}`;
+      return `already present, last name corrected${card}${issued}`;
     }
-    return `already present, profile left unchanged${card}`;
+    return `already present, profile left unchanged${card}${issued}`;
   });
 }

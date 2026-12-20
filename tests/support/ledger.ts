@@ -6,6 +6,7 @@ import type { OpeningDeposits } from "@/lib/server/account/interface";
 import { accountService } from "@/lib/server/account/service";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "@/lib/server/audit/enum";
 import { auditService } from "@/lib/server/audit/service";
+import { HoldReason, StaffHoldReason } from "@/lib/server/hold/enum";
 import { LedgerEntry } from "@/lib/server/ledger/entity";
 import { EntrySide, JournalType } from "@/lib/server/ledger/enum";
 import type { IPostRequest } from "@/lib/server/ledger/interface";
@@ -141,3 +142,14 @@ export async function moneyState() {
   const accounts = await db.collection("accounts").find({}, { projection: { balanceCents: 1, holdsCents: 1, version: 1 } }).sort({ _id: 1 }).toArray();
   return { journals, entries, audits, holds, accounts: accounts.map((row) => [String(row._id), row.balanceCents, row.holdsCents, row.version]) };
 }
+
+// A staff hold as staff place it (D69): ledger:verify checks who and why.
+// Tests that only need money set aside use this through holdService.
+export const STAFF_ACTOR = { type: AuditActorType.Staff, id: "6a0000000000000000000001" };
+export const staffHoldRequest = (accountId: string, amountCents: number) => ({
+  accountId,
+  amountCents,
+  reason: HoldReason.Staff,
+  staffReason: StaffHoldReason.AccountReview,
+  placedBy: STAFF_ACTOR,
+});

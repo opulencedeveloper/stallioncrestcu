@@ -44,9 +44,14 @@ const TYPE_LABELS: Record<JournalType, string | Record<TransactionDirection, str
 };
 
 class TransactionController {
-  public async list(memberId: string, accountId: string, { cursor, limit, ...filters }: ITransactionQuery) {
+  public async list(memberId: string, accountId: string, query: ITransactionQuery) {
     const account = await accountService.findForMember(memberId, accountId);
     if (!account) return utils.notFound();
+    return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Transactions found.", data: await this.page(account, query) });
+  }
+
+  // One page of an account's history: the member's own and staff's (D68).
+  public async page(account: AccountDocument, { cursor, limit, ...filters }: ITransactionQuery): Promise<ITransactionPageDto> {
     const [rows, matchCount, types] = await Promise.all([
       transactionService.find(account, filters, { beforeVersion: cursor, limit: limit + 1 }),
       transactionService.count(account, filters),
@@ -60,7 +65,7 @@ class TransactionController {
       exportLimit: config.transactions.maxExportRows,
       types,
     };
-    return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Transactions found.", data });
+    return data;
   }
 
   // The same rows and order as the page, all of them. Above the limit it is

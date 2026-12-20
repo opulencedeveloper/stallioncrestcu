@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import mongoose from "mongoose";
+import mongoose, { ClientSession } from "mongoose";
 import PendingSignIn from "./entity";
 import { PendingSignInKind } from "./enum";
 import { PendingSignInDocument } from "./interface";
@@ -31,9 +31,10 @@ class PendingSignInService {
     return result.deletedCount === 1;
   }
 
-  // A password reset ends every half-finished sign-in.
-  async dropAll(subjectId: string) {
-    await PendingSignIn.deleteMany({ subjectId });
+  // A password reset, a staff lock or sign-out ends every half-finished
+  // sign-in.
+  async dropAll(subjectId: string, session?: ClientSession) {
+    await PendingSignIn.deleteMany({ subjectId }, { session });
   }
 }
 

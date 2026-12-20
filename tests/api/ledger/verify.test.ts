@@ -2,12 +2,11 @@ import { spawnSync } from "node:child_process";
 import mongoose, { Types } from "mongoose";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AccountDocument } from "@/lib/server/account/interface";
-import { AuditAction, AuditActorType } from "@/lib/server/audit/enum";
-import { HoldReason } from "@/lib/server/hold/enum";
+import { AuditAction } from "@/lib/server/audit/enum";
 import { holdService } from "@/lib/server/hold/service";
 import { ledgerService } from "@/lib/server/ledger/service";
 import { ledgerVerifier } from "@/lib/server/ledger/verifier";
-import { ledgerCheck, openAccounts, recordTransfer } from "../../support/ledger";
+import { ledgerCheck, openAccounts, recordTransfer, staffHoldRequest } from "../../support/ledger";
 
 const raw = (name: string) => mongoose.connection.db!.collection(name);
 let checking: AccountDocument;
@@ -18,7 +17,7 @@ beforeEach(async () => {
   const { memberId, ...accounts } = await openAccounts();
   ({ checking, savings } = accounts);
   for (const amountCents of [25000, 1000]) await recordTransfer({ memberId, fromId: checking.id, toId: savings.id, amountCents });
-  await ledgerService.transaction((session) => holdService.place({ accountId: checking.id, amountCents: 700, reason: HoldReason.Staff, placedBy: { type: AuditActorType.System } }, session));
+  await ledgerService.transaction((session) => holdService.place(staffHoldRequest(checking.id, 700), session));
   masked = `Account ••••${checking.accountNumber!.slice(-4)} (checking)`;
 });
 
@@ -87,8 +86,8 @@ const MISTAKES: Record<string, { plant: () => Promise<unknown>; says: () => stri
 
 describe("ledger:verify (LED-005)", () => {
   it("finds nothing wrong with a ledger that is right, and counts what it read", async () => {
-    // Phase 5A: two more internal accounts, the card issued with checking; 5B: CHECK_CLEARING.
-    expect(await ledgerVerifier.run()).toEqual({ accounts: 9, journals: 4, entries: 8, activeHolds: 1, transfers: 2, usageRecords: 0, auditRecords: 9, cards: 1, moneyNotifications: 0, certificates: 0, checkDeposits: 0, problems: [], notes: [] });
+    // Phase 5A: two more internal accounts, the card issued with checking; 5B: CHECK_CLEARING; 6A: the staff hold counted.
+    expect(await ledgerVerifier.run()).toEqual({ accounts: 9, journals: 4, entries: 8, activeHolds: 1, transfers: 2, usageRecords: 0, auditRecords: 9, cards: 1, moneyNotifications: 0, certificates: 0, checkDeposits: 0, staffHolds: 1, problems: [], notes: [] });
   });
 
   it.each(Object.keys(MISTAKES))("catches %s", async (name) => {

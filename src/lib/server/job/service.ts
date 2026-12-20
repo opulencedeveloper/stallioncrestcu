@@ -6,6 +6,7 @@ import { clock } from "../clock/service";
 import config from "../config";
 import { externalTransferSteps } from "../external-transfer/steps";
 import { feeService } from "../fee/service";
+import { staffHoldService } from "../hold/staff";
 import { interestService } from "../interest/service";
 import { notificationService } from "../notification/service";
 import { scheduleSteps } from "../schedule/steps";
@@ -78,11 +79,20 @@ class JobService {
         return { due: () => checkDepositService.dueCollections(now), run: (id) => checkDepositService.collect(id) };
       case JobName.CheckImages:
         return { due: () => checkDepositService.dueImages(now), run: (id) => checkDepositService.deleteImage(id) };
-      // Transfers with other banks, then check deposits' holds (D64).
+      // Transfers with other banks, check deposits' holds (D64), then staff
+      // holds on their until date (D70).
       case JobName.HoldRelease:
         return {
-          due: async () => [...(await externalTransferSteps.due(job, now)), ...(await checkDepositService.dueHoldReleases(now)).map((id) => `check-hold:${id}`)],
-          run: (id) => (id.startsWith("check-hold:") ? checkDepositService.releaseHold(id.slice("check-hold:".length)) : externalTransferSteps.run(job, id)),
+          due: async () => [
+            ...(await externalTransferSteps.due(job, now)),
+            ...(await checkDepositService.dueHoldReleases(now)).map((id) => `check-hold:${id}`),
+            ...(await staffHoldService.dueReleases(now)).map((id) => `staff-hold:${id}`),
+          ],
+          run: (id) => {
+            if (id.startsWith("check-hold:")) return checkDepositService.releaseHold(id.slice("check-hold:".length));
+            if (id.startsWith("staff-hold:")) return staffHoldService.releaseOnDate(id.slice("staff-hold:".length));
+            return externalTransferSteps.run(job, id);
+          },
         };
       case JobName.CertificateNotice:
         return { due: () => certificateService.dueNotices(now), run: (id) => certificateService.notice(id) };

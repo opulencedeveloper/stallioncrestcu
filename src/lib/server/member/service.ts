@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import mongoose, { ClientSession } from "mongoose";
 import config from "../config";
 import { logger } from "../utils/logger";
+import { randomCode } from "../utils/random-code";
 import Member from "./entity";
 import { MemberStatus } from "./enum";
 import { IEmailVerification, INewMember, IPasswordReset, MemberDocument } from "./interface";
@@ -9,8 +10,8 @@ import { IEmailVerification, INewMember, IPasswordReset, MemberDocument } from "
 const DUPLICATE_KEY = 11000;
 
 class MemberService {
-  async findById(memberId: string): Promise<MemberDocument | null> {
-    return Member.findById(memberId);
+  async findById(memberId: string, session?: ClientSession): Promise<MemberDocument | null> {
+    return Member.findById(memberId, null, { session });
   }
 
   async findByEmail(email: string): Promise<MemberDocument | null> {
@@ -83,6 +84,7 @@ class MemberService {
         const member = await Member.create({
           ...input,
           demoId: await this.newMemberNumber(),
+          publicId: this.newPublicId(),
           status: MemberStatus.PendingVerification,
           termsAcceptedAt: new Date(),
         });
@@ -163,7 +165,7 @@ class MemberService {
   // Seed script only: a member whose email is already verified (fake data).
   async createVerified(input: Omit<INewMember, "emailVerification">, session: ClientSession): Promise<MemberDocument> {
     const now = new Date();
-    const details = { ...input, demoId: await this.newMemberNumber(), status: MemberStatus.Active, termsAcceptedAt: now, emailVerifiedAt: now };
+    const details = { ...input, demoId: await this.newMemberNumber(), publicId: this.newPublicId(), status: MemberStatus.Active, termsAcceptedAt: now, emailVerifiedAt: now };
     const [member] = await Member.create([details], { session });
     return member;
   }
@@ -173,6 +175,18 @@ class MemberService {
   async replaceLastName(memberId: string, from: string, to: string, session: ClientSession): Promise<boolean> {
     const result = await Member.updateOne({ _id: memberId, lastName: from }, { $set: { lastName: to } }, { session, timestamps: false });
     return result.modifiedCount === 1;
+  }
+
+  // A member from before Phase 6A gets a public id at their next sign-in,
+  // or from the seed (D68). True when one was given now; a lost race or an
+  // id already there changes nothing.
+  async ensurePublicId(memberId: string, session?: ClientSession): Promise<boolean> {
+    const result = await Member.updateOne({ _id: memberId, publicId: null }, { $set: { publicId: this.newPublicId() } }, { session, timestamps: false });
+    return result.modifiedCount === 1;
+  }
+
+  async findByPublicId(publicId: string, session?: ClientSession): Promise<MemberDocument | null> {
+    return Member.findOne({ publicId }, null, { session });
   }
 
   async recordSignIn(memberId: string) {
@@ -212,6 +226,10 @@ class MemberService {
       const number = this.generateMemberNumber();
       if (!(await Member.exists({ demoId: `${config.demo.oldDemoIdPrefix}${number}` }))) return number;
     }
+  }
+
+  private newPublicId() {
+    return randomCode(config.accounts.publicIdAlphabet, config.staff.members.publicIdLength);
   }
 
   // "K7QF-2MXP": letters and digits from an alphabet without 0/O/1/I,

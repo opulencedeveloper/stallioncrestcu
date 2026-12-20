@@ -37,6 +37,13 @@ export enum NotificationKind {
   CheckDepositSubmitted = "check_deposit_submitted",
   CheckDepositApproved = "check_deposit_approved",
   CheckDepositRejected = "check_deposit_rejected",
+  // Phase 6A: staff holds (D69, D70), locks (D71) and session revokes (D73).
+  HoldPlaced = "hold_placed",
+  HoldReleased = "hold_released",
+  FundsAvailableEarly = "funds_available_early",
+  AccessLocked = "access_locked",
+  AccessUnlocked = "access_unlocked",
+  SignedOutByStaff = "signed_out_by_staff",
 }
 
 // What a notification is about, for its link (D55).

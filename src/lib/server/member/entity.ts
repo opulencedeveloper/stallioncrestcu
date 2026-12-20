@@ -1,6 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 import { mfaSchema } from "../mfa/entity";
-import { MemberStatus } from "./enum";
+import { MemberLockReason, MemberStatus } from "./enum";
 import { IEmailVerification, IMember, IMemberAddress, IPasswordReset } from "./interface";
 
 const addressSchema = new Schema<IMemberAddress>(
@@ -33,6 +33,18 @@ const passwordResetSchema = new Schema<IPasswordReset>(
   { _id: false },
 );
 
+// A staff lock (D71): present only while the status is "locked". The note
+// is for staff only.
+const staffLockSchema = new Schema(
+  {
+    at: { type: Date, required: true },
+    by: { type: Schema.Types.ObjectId, ref: "Staff", required: true },
+    reason: { type: String, enum: Object.values(MemberLockReason), required: true },
+    note: { type: String, default: null },
+  },
+  { _id: false },
+);
+
 const memberSchema = new Schema<IMember>(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
@@ -41,6 +53,10 @@ const memberSchema = new Schema<IMember>(
     lastName: { type: String, required: true, trim: true },
     // The generated Member number (D1). Older records: "DEMO-XXXX-XXXX".
     demoId: { type: String, required: true, unique: true },
+    // Random, the only member id in staff addresses and answers (D68).
+    // Members from before Phase 6A get one at their next sign-in or from
+    // the seed.
+    publicId: { type: String, unique: true, sparse: true },
     dateOfBirth: { type: String, required: true },
     address: { type: addressSchema, required: true },
     phone: { type: String, required: true },
@@ -63,6 +79,7 @@ const memberSchema = new Schema<IMember>(
     securityVersion: { type: Number, required: true, default: 0 },
     termsAcceptedAt: { type: Date, required: true },
     lastSignInAt: { type: Date, default: null },
+    lockedByStaff: { type: staffLockSchema, default: null },
   },
   {
     timestamps: true,
@@ -80,6 +97,9 @@ const memberSchema = new Schema<IMember>(
     },
   },
 );
+
+// Member search (D67): by name, case ignored, in this order.
+memberSchema.index({ lastName: 1, firstName: 1, publicId: 1 }, { collation: { locale: "en", strength: 2 } });
 
 const Member =
   (mongoose.models.Member as mongoose.Model<IMember>) || mongoose.model<IMember>("Member", memberSchema);

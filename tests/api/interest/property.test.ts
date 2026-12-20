@@ -7,6 +7,11 @@ import { certificateService } from "@/lib/server/certificate/service";
 import { CheckDeposit, CheckImage } from "@/lib/server/check-deposit/entity";
 import { CheckDepositStatus, CheckImageSide, CheckRejectReason } from "@/lib/server/check-deposit/enum";
 import { checkDepositService } from "@/lib/server/check-deposit/service";
+import Hold from "@/lib/server/hold/entity";
+import { HoldReason, HoldReleaseReason, HoldStatus, StaffHoldReason } from "@/lib/server/hold/enum";
+import { staffHoldService } from "@/lib/server/hold/staff";
+import { MemberLockReason, MemberUnlockReason } from "@/lib/server/member/enum";
+import { staffMemberService } from "@/lib/server/staff-member/service";
 import { StaffRole } from "@/lib/server/staff/enum";
 import { TransferRefusal } from "@/lib/server/transfer/enum";
 import { businessCalendar } from "@/lib/server/utils/business-calendar";
@@ -28,6 +33,7 @@ import { photo } from "../../support/checks";
 import { glBalance, goTo, runJobs } from "../../support/external";
 import { account, openAccounts, recordTransfer } from "../../support/ledger";
 import { createStaff } from "../../support/security";
+import { publicIdOf } from "../../support/staff-members";
 import { createPayer, type Payer } from "../../support/transfers";
 
 // mulberry32: the same numbers every run.
@@ -252,6 +258,8 @@ interface Holder {
   usage: Map<string, number>;
   // Never moves money: only the jobs touch it (the fee).
   quiet: boolean;
+  // Phase 6A: locked by staff, so the member does nothing (D71, D72).
+  locked?: boolean;
 }
 
 interface HandDeposit {
@@ -270,6 +278,9 @@ interface HandHold {
   amountCents: number;
   releaseOn: string;
   released: boolean;
+  // Phase 6A: a staff hold (its public id), released on its until date or
+  // by staff; "9999-12-31" when it has no until date.
+  staffHoldId?: string;
 }
 
 const SAVINGS_BPS = 200;
@@ -367,6 +378,15 @@ describe("14 months of random transfers, certificates, check deposits and every 
     }
     const teller = await createStaff(StaffRole.Teller);
     const staff = { staffId: teller.id, sessionId: "property", role: StaffRole.Teller, name: "Casey Placeholder" };
+    // Phase 6A: staff holds, early releases and locks, from their own seed
+    // so the sequence above stays what it was.
+    const support = await createStaff(StaffRole.Support);
+    const supportSession = { staffId: support.id, sessionId: "property", role: StaffRole.Support, name: "Casey Placeholder" };
+    const staffNext = random(20261221);
+    const staffPick = (max: number) => Math.floor(staffNext() * max);
+    const memberIds = new Map<Holder, string>();
+    for (const h of holders) memberIds.set(h, await publicIdOf(h.payer.id));
+    const NO_DATE = "9999-12-31";
     const deposits: HandDeposit[] = [];
     const holds: HandHold[] = [];
     const tally = {
@@ -393,6 +413,13 @@ describe("14 months of random transfers, certificates, check deposits and every 
       afterFive: 0,
       rejected: 0,
       collectedCents: 0,
+      staffHolds: 0,
+      staffReleased: 0,
+      untilReleased: 0,
+      earlyReleased: 0,
+      locks: 0,
+      unlocks: 0,
+      lockedRefused: 0,
     };
     const context = (h: Holder) => ({ memberId: h.payer.id, sessionId: "property", key: randomUUID() });
     const sideOf = (h: Holder, side: Side) => (side === "checking" ? h.checking : h.savings);
@@ -412,6 +439,7 @@ describe("14 months of random transfers, certificates, check deposits and every 
         if (!hold.released && hold.releaseOn <= today) {
           hold.released = true;
           hold.on.holds -= hold.amountCents;
+          if (hold.staffHoldId) tally.untilReleased += 1;
         }
       }
       // interest-accrual: a certificate's days from its maturity date wait
@@ -510,6 +538,17 @@ describe("14 months of random transfers, certificates, check deposits and every 
 
       for (const h of holders) {
         if (h.quiet) continue;
+        // Locked: the member can't sign in; their own services refuse too.
+        if (h.locked) {
+          if (staffNext() < 0.2) {
+            const from = h.checking;
+            await expect(
+              certificateService.open({ fromAccountId: from.publicId, amountCents: config.certificates.minOpenCents, maturity: { action: CertificateAction.Renew }, termsAccepted: true }, context(h), (certificate) => ANSWER({ certificate })),
+            ).rejects.toMatchObject({ reason: TransferRefusal.MemberLocked });
+            tally.lockedRefused += 1;
+          }
+          continue;
+        }
         // An own transfer, from what is available.
         if (next() < 0.25) {
           const from = coin(h);
@@ -621,6 +660,57 @@ describe("14 months of random transfers, certificates, check deposits and every 
         }
       }
 
+      // Phase 6A, at 9:30: staff holds placed (with or without an until
+      // date) and released, check-deposit holds released early, members
+      // locked and unlocked (D69-D72).
+      await goTo(day, 9, 30);
+      for (const h of holders) {
+        const memberId = memberIds.get(h)!;
+        if (staffNext() < 0.04) {
+          const on = staffNext() < 0.5 ? h.checking : h.savings;
+          const room = availableOf(on);
+          if (room > 0) {
+            const amount = 1 + staffPick(Math.min(room, 300_00));
+            const until = staffNext() < 0.6 ? calendarDate.addDays(day, 1 + staffPick(config.staff.holds.maxUntilDays)) : null;
+            const body = { accountId: on.publicId, amountCents: amount, reason: StaffHoldReason.AccountReview, until };
+            const { answer } = await staffHoldService.place(staff, memberId, body, randomUUID(), (data) => ANSWER(data as object));
+            const id = (answer.body as { data: { hold: { id: string } } }).data.hold.id;
+            holds.push({ on, amountCents: amount, releaseOn: until ?? NO_DATE, released: false, staffHoldId: id });
+            on.holds += amount;
+            tally.staffHolds += 1;
+          }
+        }
+        // A hold over what is available is refused, and changes nothing.
+        if (staffNext() < 0.01) {
+          const body = { accountId: h.checking.publicId, amountCents: availableOf(h.checking) + 1, reason: StaffHoldReason.SuspectedFraud };
+          await expect(staffHoldService.place(staff, memberId, body, randomUUID(), (data) => ANSWER(data as object))).rejects.toMatchObject({ reason: "insufficient_funds" });
+        }
+        if (staffNext() < (h.locked ? 0.1 : 0.008) && !h.quiet) {
+          if (h.locked) {
+            await staffMemberService.unlock(supportSession, memberId, { reason: MemberUnlockReason.Resolved }, randomUUID(), (data) => ANSWER(data as object));
+            h.locked = false;
+            tally.unlocks += 1;
+          } else {
+            await staffMemberService.lock(supportSession, memberId, { reason: MemberLockReason.AccountReview }, randomUUID(), (data) => ANSWER(data as object));
+            h.locked = true;
+            tally.locks += 1;
+          }
+        }
+      }
+      for (const hold of holds) {
+        if (hold.released || staffNext() >= 0.03) continue;
+        const owner = holders.find((h) => h.checking === hold.on || h.savings === hold.on)!;
+        // A staff hold released by staff, or a check deposit's released early.
+        const id =
+          hold.staffHoldId ??
+          (await Hold.findOne({ reason: HoldReason.CheckDeposit, status: HoldStatus.Active, accountId: hold.on.id, amountCents: hold.amountCents, releaseOn: hold.releaseOn }).lean())!.publicId!;
+        await staffHoldService.release(staff, memberIds.get(owner)!, id, { reason: HoldReleaseReason.FundsVerified }, randomUUID(), (data) => ANSWER(data as object));
+        hold.released = true;
+        hold.on.holds -= hold.amountCents;
+        if (hold.staffHoldId) tally.staffReleased += 1;
+        else tally.earlyReleased += 1;
+      }
+
       // The jobs at ten: every one on random days, never more than 40 days
       // apart; check-images every day.
       sinceRun += 1;
@@ -649,6 +739,8 @@ describe("14 months of random transfers, certificates, check deposits and every 
         await goTo(day, hour, minute);
         for (const d of waiting) {
           if (next() >= 0.5) continue;
+          // A locked member's deposit can't be approved (D72): it waits.
+          if (d.owner.locked) continue;
           await checkDepositService.claim(staff, d.id);
           if (next() < 0.8) {
             await checkDepositService.approve(staff, d.id, { amountCents: d.amountCents }, randomUUID(), (deposit) => ANSWER({ deposit }));
@@ -712,7 +804,9 @@ describe("14 months of random transfers, certificates, check deposits and every 
     expect(await CheckDeposit.countDocuments({ status: CheckDepositStatus.Rejected })).toBe(tally.rejected);
     expect(await CheckImage.countDocuments({ deletedAt: mongoose.trusted({ $ne: null }) })).toBeGreaterThan(0);
     // The sequence did what it is for.
-    console.info(`property 5B: ${JSON.stringify(tally)}`);
+    console.info(`property 5B and 6A: ${JSON.stringify(tally)}`);
+    expect(await Hold.countDocuments({ reason: HoldReason.Staff })).toBe(tally.staffHolds);
+    for (const key of ["staffHolds", "staffReleased", "untilReleased", "earlyReleased", "locks", "unlocks", "lockedRefused"] as const) expect(tally[key], key).toBeGreaterThan(0);
     for (const key of ["opened", "choiceChanges", "closedEarly", "closedInGrace", "renewals", "payouts", "notices", "penalties", "approved", "afterFive", "rejected", "collectedCents", "overLimitRefused", "fees"] as const) {
       expect(tally[key], key).toBeGreaterThan(0);
     }

@@ -8,15 +8,13 @@ import { GET as listTransactions } from "@/app/api/v1/accounts/[id]/transactions
 import { GET as exportCsv } from "@/app/api/v1/accounts/[id]/transactions/export/route";
 import Account from "@/lib/server/account/entity";
 import type { IAccountDto } from "@/lib/server/account/interface";
-import { AuditActorType } from "@/lib/server/audit/enum";
-import { HoldReason } from "@/lib/server/hold/enum";
 import { holdService } from "@/lib/server/hold/service";
 import { Journal, LedgerEntry } from "@/lib/server/ledger/entity";
 import { ledgerService } from "@/lib/server/ledger/service";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
 import { RateLimitBucket } from "@/lib/server/utils/enum";
 import { call, CookieJar, makeRequest } from "../../support/http";
-import { funding } from "../../support/ledger";
+import { funding, staffHoldRequest } from "../../support/ledger";
 import { createPastMember } from "../../support/history";
 import { createVerifiedMember } from "../../support/members";
 import { createSignedInStaff, exhaust, signInWith } from "../../support/security";
@@ -58,7 +56,7 @@ describe("GET /accounts (ACC-001, ACC-003, ACC-004)", () => {
 
   it("a hold lowers what is available and leaves the balance", async () => {
     const account = (await Account.findOne({ publicId: accounts[0].id }))!;
-    await ledgerService.transaction((session) => holdService.place({ accountId: account.id, amountCents: 7655, reason: HoldReason.Staff, placedBy: { type: AuditActorType.System } }, session));
+    await ledgerService.transaction((session) => holdService.place(staffHoldRequest(account.id, 7655), session));
     const { body } = await call(getAccount, "/api/v1/accounts/x", { jar, params: { id: accounts[0].id } });
     expect(body.data).toMatchObject({ balanceCents: 487655, holdsCents: 7655, availableCents: 480000 });
   });

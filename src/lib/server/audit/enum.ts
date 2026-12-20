@@ -137,4 +137,20 @@ export enum AuditAction {
   CheckDepositApproveRefused = "check_deposit.approve_refused",
   CheckDepositRejected = "check_deposit.rejected",
   CheckDepositCollected = "check_deposit.collected",
+  // Phase 6A: the staff console (D67-D73). A refusal of each is recorded
+  // with outcome "failure" and a reason code.
+  StaffMemberSearched = "staff.member.searched",
+  StaffMemberViewed = "staff.member.viewed",
+  StaffMemberAccountViewed = "staff.member.account_viewed",
+  StaffMemberHistoryViewed = "staff.member.history_viewed",
+  StaffMemberStatementViewed = "staff.member.statement_viewed",
+  HoldReleasedEarly = "hold.released_early",
+  HoldRefused = "hold.refused",
+  StaffMemberLocked = "staff.member.locked",
+  StaffMemberUnlocked = "staff.member.unlocked",
+  StaffMemberLockUnchanged = "staff.member.lock_unchanged",
+  StaffMemberLockRefused = "staff.member.lock_refused",
+  StaffMemberSessionsRevoked = "staff.member.sessions_revoked",
+  StaffMemberSessionsRevokeRefused = "staff.member.sessions_revoke_refused",
+  MemberPublicIdIssued = "member.public_id.issued",
 }

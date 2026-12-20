@@ -1,6 +1,7 @@
 import { HydratedDocument } from "mongoose";
 import { IMfa } from "../mfa/interface";
-import { MemberStatus } from "./enum";
+import { Types } from "mongoose";
+import { MemberLockReason, MemberStatus } from "./enum";
 
 // Fake data only (PROJECT_SPEC.md safeguards): the sign-up page asks
 // for made-up details, and there is no SSN field at all (D1).
@@ -45,8 +46,17 @@ export interface IMember {
   securityVersion: number;
   termsAcceptedAt: Date;
   lastSignInAt?: Date | null;
+  publicId?: string;
+  lockedByStaff?: IStaffLock | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface IStaffLock {
+  at: Date;
+  by: Types.ObjectId;
+  reason: MemberLockReason;
+  note: string | null;
 }
 
 export type MemberDocument = HydratedDocument<IMember>;

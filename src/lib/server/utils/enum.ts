@@ -119,4 +119,13 @@ export enum RateLimitBucket {
   StaffCheckDeposits = "staffCheckDeposits",
   StaffCheckReview = "staffCheckReview",
   StaffCheckReviewAccount = "staffCheckReviewAccount",
+  // Phase 6A (D67-D73): per address, then per staff member.
+  StaffMemberSearch = "staffMemberSearch",
+  StaffMemberSearchAccount = "staffMemberSearchAccount",
+  StaffMemberRead = "staffMemberRead",
+  StaffMemberReadAccount = "staffMemberReadAccount",
+  StaffHolds = "staffHolds",
+  StaffHoldsAccount = "staffHoldsAccount",
+  StaffMemberAccess = "staffMemberAccess",
+  StaffMemberAccessAccount = "staffMemberAccessAccount",
 }

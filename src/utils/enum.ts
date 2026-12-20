@@ -144,6 +144,7 @@ export enum ScheduleSkipReason {
   LinkedAccountGone = "linked_account_gone",
   PayeeGone = "payee_gone",
   MemberNotActive = "member_not_active",
+  MemberLocked = "member_locked",
   SkippedByMember = "skipped_by_member",
 }
 
@@ -261,4 +262,61 @@ export enum FlowStep {
   Details = "details",
   Review = "review",
   Done = "done",
+}
+
+// Mirrors MemberStatus in src/lib/server/member/enum.ts.
+export enum MemberStatus {
+  PendingVerification = "pending_verification",
+  Active = "active",
+  Locked = "locked",
+  Closed = "closed",
+}
+
+// Mirrors HoldReason in src/lib/server/hold/enum.ts: what a hold is for.
+export enum HoldKind {
+  CheckDeposit = "check_deposit",
+  AchPending = "ach_pending",
+  BillpayPending = "billpay_pending",
+  Staff = "staff",
+  CardPending = "card_pending",
+}
+
+// Mirrors StaffHoldReason (D69).
+export enum StaffHoldReason {
+  SuspectedFraud = "suspected_fraud",
+  LegalOrder = "legal_order",
+  AccountReview = "account_review",
+  DepositReview = "deposit_review",
+  Other = "other",
+}
+
+// Mirrors HoldReleaseReason (D70).
+export enum HoldReleaseReason {
+  Resolved = "resolved",
+  PlacedInError = "placed_in_error",
+  FundsVerified = "funds_verified",
+  Other = "other",
+}
+
+// Mirrors MemberLockReason, MemberUnlockReason and MemberRevokeReason
+// (D71, D73).
+export enum MemberLockReason {
+  SuspectedFraud = "suspected_fraud",
+  MemberRequest = "member_request",
+  AccountReview = "account_review",
+  Other = "other",
+}
+
+export enum MemberUnlockReason {
+  Resolved = "resolved",
+  MemberRequest = "member_request",
+  LockedInError = "locked_in_error",
+  Other = "other",
+}
+
+export enum MemberRevokeReason {
+  SuspectedFraud = "suspected_fraud",
+  MemberRequest = "member_request",
+  AccountReview = "account_review",
+  Other = "other",
 }

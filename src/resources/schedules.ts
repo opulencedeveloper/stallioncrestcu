@@ -95,6 +95,7 @@ export const skipReasons: Record<ScheduleSkipReason, string> = {
   [ScheduleSkipReason.LinkedAccountGone]: "the account at the other bank was no longer linked",
   [ScheduleSkipReason.PayeeGone]: "the payee was removed",
   [ScheduleSkipReason.MemberNotActive]: "your membership couldn't move money",
+  [ScheduleSkipReason.MemberLocked]: "your online banking access was locked",
   [ScheduleSkipReason.SkippedByMember]: "you skipped it",
 };
 

@@ -39,8 +39,9 @@ const OPENING_DEPOSITS_ONLY = ["v1/auth/mfa", "v1/auth/sign-in", "v1/auth/verify
 const JOBS_ONLY = ["internal/jobs/due"];
 
 // Staff money routes: held to their own checks in tests/api/check-deposits
-// (staff session, CheckDepositsReview, CSRF, Idempotency-Key per staff).
-const STAFF_MONEY = ["v1/staff/check-deposits/[id]/approve"];
+// (staff session, CheckDepositsReview, CSRF, Idempotency-Key per staff) and,
+// from Phase 6A, tests/api/staff/holds.test.ts (HoldsManage, the same guards).
+const STAFF_MONEY = ["v1/staff/check-deposits/[id]/approve", "v1/staff/members/[publicId]/holds", "v1/staff/members/[publicId]/holds/[holdId]/release"];
 
 // One valid request per money route. A new money route fails until it is
 // added here, and then has to pass every check below.

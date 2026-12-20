@@ -47,7 +47,11 @@ describe("first staff sign-in (STAFF-001, SEC-008)", () => {
     expect((done.body.data as { recoveryCodes: string[] }).recoveryCodes).toHaveLength(10);
     expect(jar.get("sc_staff_setup")).toBeUndefined();
     const { status, body } = await meWith(jar);
-    expect([status, body.data]).toEqual([200, { name: "Casey Placeholder", role: "support", reviewsCheckDeposits: false }]);
+    // Phase 6A: the tools the role holds (design.md §7).
+    expect([status, body.data]).toEqual([
+      200,
+      { name: "Casey Placeholder", role: "support", reviewsCheckDeposits: false, tools: { members: true, checkDeposits: false, holds: false, lock: true, revokeSessions: true } },
+    ]);
     const raw = await Staff.collection.findOne({ email });
     expect(JSON.stringify(raw)).not.toContain(key);
     expect((await Session.findOne().lean())!.mfaVerifiedAt).not.toBeNull();

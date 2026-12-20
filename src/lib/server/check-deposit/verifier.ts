@@ -3,6 +3,7 @@ import config from "../config";
 import { AccountKind, AccountType, GlCode } from "../account/enum";
 import { IAccount } from "../account/interface";
 import { clock } from "../clock/service";
+import { AuditActorType } from "../audit/enum";
 import Hold from "../hold/entity";
 import { HoldReason, HoldStatus } from "../hold/enum";
 import { EntrySide, JournalType } from "../ledger/enum";
@@ -46,7 +47,7 @@ class CheckDepositVerifier {
     const glId = (code: GlCode) => [...accounts].find(([, { account }]) => account.glCode === code)?.[0];
     const [clearingId, outsideId] = [glId(GlCode.CheckClearing), glId(GlCode.ExternalSettlement)];
 
-    const holds = new Map<string, { _id: unknown; amountCents: number; releaseOn: string | null; status: HoldStatus; endedAt: Date | null; accountId: unknown }[]>();
+    const holds = new Map<string, { _id: unknown; amountCents: number; releaseOn: string | null; status: HoldStatus; endedAt: Date | null; endedBy: { type: string } | null; accountId: unknown }[]>();
     for await (const hold of Hold.find({ reason: HoldReason.CheckDeposit }, null, { session }).lean().cursor()) {
       const id = String(hold.relatedId);
       holds.set(id, [...(holds.get(id) ?? []), hold]);
@@ -109,7 +110,10 @@ class CheckDepositVerifier {
         if (JSON.stringify(found) !== JSON.stringify(wanted.map(({ amountCents, releaseOn }) => `${amountCents} ${releaseOn}`).sort())) problems.push(`${name}: holds ${found.join(", ") || "none"}, expected ${wanted.map(({ amountCents, releaseOn }) => `${amountCents} ${releaseOn}`).join(", ")}`);
         for (const hold of own) {
           if (String(hold.accountId) !== String(deposit.accountId)) problems.push(`${name}: a hold on another account`);
-          if (hold.status === HoldStatus.Released && hold.endedAt && calendarDate.of(hold.endedAt) < (hold.releaseOn ?? "")) problems.push(`${name}: a hold released before ${hold.releaseOn}`);
+          // Early only by staff (D70); its audit record is checked with the
+          // staff holds (hold/verifier.ts).
+          const isEarly = hold.status === HoldStatus.Released && hold.endedAt && calendarDate.of(hold.endedAt) < (hold.releaseOn ?? "");
+          if (isEarly && hold.endedBy?.type !== AuditActorType.Staff) problems.push(`${name}: a hold released before ${hold.releaseOn}`);
           if (hold.status === HoldStatus.Consumed) problems.push(`${name}: a hold used up`);
         }
         // Collected once, on or after the second business day.

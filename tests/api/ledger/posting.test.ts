@@ -5,14 +5,13 @@ import { AccountStatus, AccountType } from "@/lib/server/account/enum";
 import AuditLog from "@/lib/server/audit/entity";
 import { AuditAction, AuditActorType } from "@/lib/server/audit/enum";
 import { auditService } from "@/lib/server/audit/service";
-import { HoldReason } from "@/lib/server/hold/enum";
 import { holdService } from "@/lib/server/hold/service";
 import { Journal, LedgerEntry } from "@/lib/server/ledger/entity";
 import { EntrySide, JournalType, LedgerErrorCode } from "@/lib/server/ledger/enum";
 import type { IPostRequest } from "@/lib/server/ledger/interface";
 import { ledgerService } from "@/lib/server/ledger/service";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
-import { account, entriesOf, funding, moneyState, newKey, openAccounts, post, transfer, transferRequest } from "../../support/ledger";
+import { account, entriesOf, funding, moneyState, newKey, openAccounts, post, STAFF_ACTOR, staffHoldRequest, transfer, transferRequest } from "../../support/ledger";
 
 const SYSTEM = { type: AuditActorType.System };
 const refusal = (code: LedgerErrorCode) => expect.objectContaining({ name: "LedgerError", code });
@@ -153,12 +152,12 @@ describe("money that isn't there, and accounts that aren't open (LED-003)", () =
 
   it("held money isn't available, until it is released", async () => {
     const { checking, savings } = await openAccounts({ [AccountType.Checking]: 1000, [AccountType.Savings]: 1 });
-    const hold = await ledgerService.transaction((session) => holdService.place({ accountId: checking.id, amountCents: 400, reason: HoldReason.Staff, placedBy: SYSTEM }, session));
+    const hold = await ledgerService.transaction((session) => holdService.place(staffHoldRequest(checking.id, 400), session));
     expect(await account(checking.id)).toMatchObject({ balanceCents: 1000, holdsCents: 400, version: 1 });
     await expectRefused(() => transfer(checking.id, savings.id, 601), LedgerErrorCode.InsufficientFunds);
-    await expectRefused(() => ledgerService.transaction((session) => holdService.place({ accountId: checking.id, amountCents: 601, reason: HoldReason.Staff, placedBy: SYSTEM }, session)), LedgerErrorCode.InsufficientFunds);
+    await expectRefused(() => ledgerService.transaction((session) => holdService.place(staffHoldRequest(checking.id, 601), session)), LedgerErrorCode.InsufficientFunds);
     await transfer(checking.id, savings.id, 600);
-    const release = () => ledgerService.transaction((session) => holdService.release(hold.id, SYSTEM, session));
+    const release = () => ledgerService.transaction((session) => holdService.release(hold.id, STAFF_ACTOR, session));
     expect((await release())?.status).toBe("released");
     expect(await release()).toBeNull();
     expect(await account(checking.id)).toMatchObject({ balanceCents: 400, holdsCents: 0, version: 2 });

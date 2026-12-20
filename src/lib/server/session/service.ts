@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { ClientSession } from "mongoose";
 import config from "../config";
 import { utils } from "../utils";
 import Session from "./entity";
@@ -112,10 +112,12 @@ class SessionService {
   }
 
   // Every session of a member or staff person, except one if given.
-  async revokeAll(subjectType: SessionSubjectType, subjectId: string, reason: SessionRevokedReason, exceptSessionId?: string) {
+  // In a transaction when given one (a staff lock or sign-out, D71, D73).
+  async revokeAll(subjectType: SessionSubjectType, subjectId: string, reason: SessionRevokedReason, exceptSessionId?: string, session?: ClientSession) {
     const result = await Session.updateMany(
       { subjectType, subjectId, revokedAt: null, ...(exceptSessionId && { _id: mongoose.trusted({ $ne: exceptSessionId }) }) },
       { $set: { revokedAt: new Date(), revokedReason: reason } },
+      { session },
     );
     return result.modifiedCount;
   }

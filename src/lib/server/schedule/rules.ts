@@ -14,6 +14,7 @@ const SKIP_REASONS: Record<ScheduleSkipReason, string> = {
   [ScheduleSkipReason.LinkedAccountGone]: "the account at the other bank was no longer linked",
   [ScheduleSkipReason.PayeeGone]: "the payee was removed",
   [ScheduleSkipReason.MemberNotActive]: "your membership couldn't move money",
+  [ScheduleSkipReason.MemberLocked]: "your online banking access was locked",
   [ScheduleSkipReason.SkippedByMember]: "you skipped it",
 };
 
@@ -59,6 +60,8 @@ class ScheduleRules {
         return ScheduleSkipReason.RecipientUnavailable;
       case TransferRefusal.MemberNotActive:
         return ScheduleSkipReason.MemberNotActive;
+      case TransferRefusal.MemberLocked:
+        return ScheduleSkipReason.MemberLocked;
       // What the service can't find: the linked account or payee is gone.
       case TransferRefusal.AccountNotFound:
         if (kind === TransferKind.BillPay) return ScheduleSkipReason.PayeeGone;

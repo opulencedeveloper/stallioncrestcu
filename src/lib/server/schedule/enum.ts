@@ -36,6 +36,8 @@ export enum ScheduleSkipReason {
   LinkedAccountGone = "linked_account_gone",
   PayeeGone = "payee_gone",
   MemberNotActive = "member_not_active",
+  // Phase 6A: the member's online banking is locked by staff (D72).
+  MemberLocked = "member_locked",
   SkippedByMember = "skipped_by_member",
 }
 

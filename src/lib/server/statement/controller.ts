@@ -1,5 +1,6 @@
 import { accountController } from "../account/controller";
 import { AccountType } from "../account/enum";
+import { AccountDocument } from "../account/interface";
 import { accountService } from "../account/service";
 import { feeService } from "../fee/service";
 import { interestService } from "../interest/service";
@@ -19,17 +20,24 @@ class StatementController {
 
   public async get(memberId: string, accountId: string, period: string) {
     const account = await accountService.findForMember(memberId, accountId);
-    const statement = account && (await statementService.get(account, period));
+    const data = account && (await this.build(account, memberId, period));
+    if (!data) return utils.notFound();
+    return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Statement found.", data });
+  }
+
+  // The same statement for the member and for staff (D68); null for a month
+  // without one.
+  public async build(account: AccountDocument, memberId: string, period: string): Promise<IStatementDto | null> {
+    const statement = await statementService.get(account, period);
     const member = statement && (await memberService.findById(memberId));
-    if (!account || !statement || !member) return utils.notFound();
+    if (!statement || !member) return null;
     const { id, type, maskedNumber } = accountController.toDto(account);
     // What the month earned in interest (savings, D57; a certificate the
     // same, with its final posting in the month it closed, D62) or its fee
     // decision (checking, D58).
     const interest = type === AccountType.Savings || type === AccountType.Certificate ? await interestService.forStatement(account, period) : null;
     const fee = type === AccountType.Checking ? await feeService.forStatement(account, period) : null;
-    const data: IStatementDto = { ...statement, account: { id, type, maskedNumber }, memberName: `${member.firstName} ${member.lastName}`, interest, fee };
-    return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Statement found.", data });
+    return { ...statement, account: { id, type, maskedNumber }, memberName: `${member.firstName} ${member.lastName}`, interest, fee };
   }
 }
 

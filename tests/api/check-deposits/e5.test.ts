@@ -15,6 +15,7 @@ import { approveDeposit, runCheckJobs, submitDeposit } from "../../support/check
 import { glBalance, goTo } from "../../support/external";
 import { account } from "../../support/ledger";
 import { createSignedInStaff } from "../../support/security";
+import { publicIdOf, releaseHold } from "../../support/staff-members";
 import { createPayer } from "../../support/transfers";
 
 const TIMEOUT = 120_000;
@@ -107,5 +108,34 @@ describe("E5: a $1,200.00 check approved by staff (MOV-013, STAFF-005, D64, D65)
     await goTo("2027-03-10", 0, 5);
     await runCheckJobs();
     expect(await available(payer.checking.id)).toBe(700_00);
+  }, TIMEOUT);
+  it("released early by staff (Phase 6A, D70): approved 2:00 PM, both holds released at 3:00 PM; hold-release finds nothing; collection still on 03-11", async () => {
+    const { payer, teller, stored } = await approvedAt("2027-03-09", 14, 0);
+    const memberId = await publicIdOf(payer.id);
+    const holds = await Hold.find({ relatedId: stored._id }).sort({ releaseOn: 1 }).lean();
+    expect(holds.map(({ amountCents, releaseOn }) => [amountCents, releaseOn])).toEqual([[275_00, "2027-03-10"], [925_00, "2027-03-11"]]);
+    await goTo("2027-03-09", 15, 0);
+    const balance = (await account(payer.checking.id)).balanceCents;
+    for (const [n, hold] of holds.entries()) {
+      const released = await releaseHold(teller, memberId, hold.publicId!, { reason: "funds_verified" });
+      expect(released.status).toBe(200);
+      expect((await Hold.findById(hold._id).lean())!).toMatchObject({ status: HoldStatus.Released, endedBy: { type: "staff", id: teller.id }, releaseReason: "funds_verified" });
+      expect(await available(payer.checking.id)).toBe(n === 0 ? 500_00 + 275_00 : 1_700_00);
+    }
+    expect((await account(payer.checking.id)).balanceCents).toBe(balance);
+    expect(await AuditLog.countDocuments({ action: AuditAction.HoldReleasedEarly })).toBe(2);
+    const early = await Notification.find({ kind: NotificationKind.FundsAvailableEarly }).sort({ _id: 1 }).lean();
+    expect(early.map(({ title }) => title)).toEqual(["Funds available early", "Funds available early"]);
+    expect(early.every(({ email }) => !email)).toBe(true);
+
+    await goTo("2027-03-10", 0, 5);
+    expect((await runCheckJobs()).map(({ done }) => done)).toEqual([0, 0, 0]);
+    await goTo("2027-03-11", 0, 5);
+    const run = await runCheckJobs();
+    // check-collection posts; hold-release has nothing; images wait.
+    expect(run.map(({ done }) => done)).toEqual([1, 0, 0]);
+    expect((await Journal.findOne({ idempotencyKey: `check-collection:${stored._id}` }).lean())!).toMatchObject({ type: JournalType.CheckCollection, effectiveDate: "2027-03-11" });
+    expect(await glBalance(GlCode.CheckClearing)).toBe(0);
+    expect(await available(payer.checking.id)).toBe(1_700_00);
   }, TIMEOUT);
 });

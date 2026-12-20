@@ -36,4 +36,15 @@ export interface IStaffProfileDto {
   role: StaffRole;
   // The top bar shows Check deposits, and asks for the count, only then.
   reviewsCheckDeposits: boolean;
+  // What the role holds (design.md §7): the bar, the home page and the
+  // member page show only these.
+  tools: IStaffToolsDto;
+}
+
+export interface IStaffToolsDto {
+  members: boolean;
+  checkDeposits: boolean;
+  holds: boolean;
+  lock: boolean;
+  revokeSessions: boolean;
 }

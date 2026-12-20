@@ -1,5 +1,6 @@
 import { HydratedDocument, Types } from "mongoose";
 import { AccountKind, AccountStatus, AccountType, CertificateAction, CertificateTermResult, GlCode, NormalSide } from "./enum";
+import { StaffHoldReason } from "../hold/enum";
 
 export type MemberAccountType = AccountType.Checking | AccountType.Savings;
 // Accounts that earn interest (D57, D60).
@@ -97,4 +98,13 @@ export interface IAccountDto {
   openedOn: string;
   // Certificates only (D60): the list shows when it matures, or closed.
   certificate: { maturesOn: string; closedOn: string | null } | null;
+}
+
+// A staff hold as its member sees it (D69): the reason in words on the
+// page, never the staff note or who placed it.
+export interface IMemberStaffHoldDto {
+  amountCents: number;
+  reason: StaffHoldReason;
+  // "YYYY-MM-DD", or null: until it's released.
+  releaseOn: string | null;
 }

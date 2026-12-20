@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 import { AccountStatus } from "@/lib/server/account/enum";
 import Account from "@/lib/server/account/entity";
 import { AuditActorType } from "@/lib/server/audit/enum";
-import { HoldReason } from "@/lib/server/hold/enum";
 import { holdService } from "@/lib/server/hold/service";
 import { EntrySide, LedgerErrorCode } from "@/lib/server/ledger/enum";
 import { LedgerError } from "@/lib/server/ledger/error";
 import { ledgerService } from "@/lib/server/ledger/service";
 import { ledgerVerifier } from "@/lib/server/ledger/verifier";
-import { entriesOf, openAccounts, post, transferRequest, WITHOUT_TRANSFER } from "../../support/ledger";
+import { entriesOf, openAccounts, post, STAFF_ACTOR, staffHoldRequest, transferRequest, WITHOUT_TRANSFER } from "../../support/ledger";
 
 // mulberry32: the same numbers every run.
 function random(seed: number) {
@@ -43,11 +42,11 @@ describe("several hundred random postings with a fixed seed", () => {
         const amountCents = 1 + pick(50000);
         const hand = byHand.get(id)!;
         if (hand.balance - hand.held < amountCents) continue;
-        const hold = await ledgerService.transaction((session) => holdService.place({ accountId: id, amountCents, reason: HoldReason.Staff, placedBy: system }, session));
+        const hold = await ledgerService.transaction((session) => holdService.place(staffHoldRequest(id, amountCents), session));
         hand.held += amountCents;
         tally.held += 1;
         if (next() < 0.7) {
-          await ledgerService.transaction((session) => holdService.release(hold.id, system, session));
+          await ledgerService.transaction((session) => holdService.release(hold.id, STAFF_ACTOR, session));
           hand.held -= amountCents;
         }
         continue;

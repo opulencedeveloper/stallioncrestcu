@@ -11,6 +11,9 @@ export enum SessionRevokedReason {
   RefreshReuse = "refresh_reuse",
   IdleTimeout = "idle_timeout",
   AbsoluteTimeout = "absolute_timeout",
+  // Phase 6A: a staff lock (D71) and a staff revoke (D73).
+  LockedByStaff = "locked_by_staff",
+  RevokedByStaff = "revoked_by_staff",
 }
 
 // What presenting a refresh token led to.

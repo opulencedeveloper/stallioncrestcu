@@ -365,6 +365,19 @@ const config = {
     },
   },
   staff: {
+    // Member search and the member page (D67, D68).
+    members: {
+      pageSize: 20,
+      minNameLetters: 3,
+      maxQueryLength: 100,
+      publicIdLength: 16,
+    },
+    // Staff holds (D69, D70).
+    holds: {
+      maxUntilDays: 90,
+      maxNoteLength: 500,
+      publicIdLength: 16,
+    },
     // Who may do what: exactly the table in architecture.md §6 (a test
     // compares them). No permission sets or edits a balance: none exists.
     rolePermissions: {
@@ -544,6 +557,17 @@ const config = {
       staffCheckDeposits: { limit: 600, windowMs: 15 * MINUTE_MS },
       staffCheckReview: { limit: 120, windowMs: 15 * MINUTE_MS },
       staffCheckReviewAccount: { limit: 60, windowMs: 15 * MINUTE_MS },
+      // Phase 6A (D67-D73). Searching is kept slow enough that nobody can
+      // walk through the membership; reads cover a member page's parts.
+      staffMemberSearch: { limit: 120, windowMs: 15 * MINUTE_MS },
+      staffMemberSearchAccount: { limit: 60, windowMs: 15 * MINUTE_MS },
+      staffMemberRead: { limit: 600, windowMs: 15 * MINUTE_MS },
+      staffMemberReadAccount: { limit: 300, windowMs: 15 * MINUTE_MS },
+      staffHolds: { limit: 60, windowMs: 15 * MINUTE_MS },
+      staffHoldsAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
+      // Lock, unlock and session revoke.
+      staffMemberAccess: { limit: 60, windowMs: 15 * MINUTE_MS },
+      staffMemberAccessAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
     },
     // Each argon2 hash takes 19 MiB; more at once wait their turn.
     maxConcurrentHashes: 4,

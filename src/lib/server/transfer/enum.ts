@@ -47,6 +47,8 @@ export enum TransferRefusal {
   InvalidRequest = "invalid_request",
   KeyMismatch = "idempotency_mismatch",
   MemberNotActive = "member_not_active",
+  // Phase 6A: locked by staff (D72); a schedule's date is skipped with it.
+  MemberLocked = "member_locked",
   AccountNotFound = "account_not_found",
   AccountNotOpen = "account_not_open",
   SameAccount = "same_account",

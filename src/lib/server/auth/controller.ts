@@ -479,6 +479,8 @@ class AuthController {
 
     await lockoutService.clear(MEMBER, member.email);
     if (!options.isEmailVerification) await memberService.recordSignIn(member.id);
+    // A member from before Phase 6A gets the id staff pages use (D68).
+    if (await memberService.ensurePublicId(member.id)) await this.audit(AuditAction.MemberPublicIdIssued, AuditOutcome.Success, { actorId: member.id, targetId: member.id, sessionId: session.id });
     await auth.setSessionCookies(response, MEMBER, {
       subjectId: member.id,
       sessionId: session.id,
