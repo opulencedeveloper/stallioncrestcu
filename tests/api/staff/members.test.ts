@@ -45,8 +45,9 @@ const ALLOWED = new Set([
   // holds, locks, sign-outs
   "hold", ...["id", "accountId", "kind", "fromOtherBank", "collectsOn", "status", "amountCents", "releaseOn", "releasable", "staffReason", "note", "placedBy", "placedAt", "endedAt"].map((field) => `hold.${field}`), "availableCents",
   "changed", "status", "sessionsEnded",
-  // /staff/me
+  // /staff/me; from 6B the navigation by role (design.md), owner approved 2026-12-20
   "name", "role", "reviewsCheckDeposits", "tools", "tools.members", "tools.checkDeposits", "tools.holds", "tools.lock", "tools.revokeSessions",
+  "tools.reversals", "tools.approveReversals", "tools.disputes", "tools.audit",
 ]);
 // Never, under any name (D68).
 const FORBIDDEN = /password|secret|totp|recovery|pin|refresh|token|session(?!s)|family|device|code|accountNumber|_id|hash/i;
