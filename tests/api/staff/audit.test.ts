@@ -128,7 +128,7 @@ describe("the audit log viewer (STAFF-008, D78)", () => {
     const byTeller = await audit(admin, { actor: await staffPublicId(teller.id) });
     // Only the teller's records (some older kinds were written without a role).
     expect(byTeller.data.records.map((record: { id: number }) => record.id)).toEqual(
-      (await AuditLog.find({ "actor.type": "staff", "actor.id": teller.id }).sort({ seq: -1 }).limit(50).lean()).map(({ seq }) => seq),
+      (await AuditLog.find({ "actor.type": AuditActorType.Staff, "actor.id": teller.id }).sort({ seq: -1 }).limit(50).lean()).map(({ seq }) => seq),
     );
     const aboutOther = await audit(admin, { member: other.number });
     const actions = aboutOther.data.records.map((record: { action: string }) => record.action);
