@@ -51,7 +51,7 @@ describe("npm run seed: the last name of a member seeded long ago (owner, 2026-1
     await Member.collection.updateOne({ email: people[1].email }, { $set: { lastName: "Demo" } });
     // Someone else with that name is not ours to change.
     const copy = (await Member.collection.findOne({ email: people[0].email }, { projection: { _id: 0 } }))!;
-    await Member.collection.insertOne({ ...copy, email: "other@example.com", demoId: "ABCD-EFGH", lastName: "Demo" });
+    await Member.collection.insertOne({ ...copy, publicId: undefined, email: "other@example.com", demoId: "ABCD-EFGH", lastName: "Demo" });
     const before = await state();
     const audits = await AuditLog.countDocuments();
 

@@ -120,7 +120,7 @@ describe("refused, and nothing moves", () => {
     await Member.collection.updateOne({ email: who.email }, { $set: { status: "locked" } });
     const context = { memberId: who.id, sessionId: "test", key: randomUUID() };
     const body = { accountId: who.checking.publicId!, payeeId: payee, amountCents: 100 };
-    await expect(billPaymentService.submit(body, context, () => ({ status: 201, body: {} }))).rejects.toMatchObject({ reason: "member_not_active" });
+    await expect(billPaymentService.submit(body, context, () => ({ status: 201, body: {} }))).rejects.toMatchObject({ reason: "member_locked" });
     expect(await Transfer.countDocuments()).toBe(0);
   });
 

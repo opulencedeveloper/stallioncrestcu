@@ -67,7 +67,7 @@ const MISTAKES: Record<string, { plant: () => Promise<unknown>; says: () => stri
   "money sent out without its transfer": { plant: async () => raw("transfers").deleteOne({ reference: refs.outProcessing }), says: () => `Journal ${refs.outProcessing}: a ach_out without its transfer` },
   "a hold without its transfer": { plant: () => raw("transfers").deleteOne({ reference: refs.outPending }), says: () => "A hold for a transfer with another bank has no transfer (it names one)" },
   "a hold that names nothing": {
-    plant: async () => raw("holds").insertOne({ ...(await raw("holds").findOne(await holdOf("inFinished")))!, _id: new Types.ObjectId(), relatedId: null }),
+    plant: async () => raw("holds").insertOne({ ...(await raw("holds").findOne(await holdOf("inFinished")))!, _id: new Types.ObjectId(), publicId: undefined, relatedId: null }),
     says: () => "A hold for a transfer with another bank has no transfer (it names none)",
   },
   "a pending transfer out without its hold": { plant: () => change("outPending", { holdId: null }), says: on("outPending", "its hold is missing") },

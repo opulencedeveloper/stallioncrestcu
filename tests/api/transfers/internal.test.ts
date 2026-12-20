@@ -6,7 +6,6 @@ import { AuditAction } from "@/lib/server/audit/enum";
 import { Journal } from "@/lib/server/ledger/entity";
 import { JournalType } from "@/lib/server/ledger/enum";
 import Member from "@/lib/server/member/entity";
-import { MemberStatus } from "@/lib/server/member/enum";
 import { memberService } from "@/lib/server/member/service";
 import { Transfer, TransferUsage } from "@/lib/server/transfer/entity";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
@@ -127,17 +126,19 @@ describe("between own accounts (MOV-001)", () => {
     const riley = await createPayer("Riley", "Example");
     const { confirmation } = (await find(who, riley.email)).found;
     const before = await moneyState();
-    vi.spyOn(memberService, "findActiveById").mockImplementation(async (id, session) => {
-      // The transaction's own check; the route's came before.
+    // The transaction's own check (D72: it reads the member and says
+    // member_locked for a lock); the route's came before.
+    const reason = memberStatus === "locked" ? "member_locked" : "member_not_active";
+    vi.spyOn(memberService, "findById").mockImplementation(async (id, session) => {
       if (session) await Member.collection.updateOne({ email: who.email }, { $set: { status: memberStatus } });
-      return Member.findOne({ _id: id, status: MemberStatus.Active }) as ReturnType<typeof memberService.findActiveById>;
+      return Member.findOne({ _id: id }) as ReturnType<typeof memberService.findById>;
     });
     for (const send of [() => sendOwn(who, 100), () => pay(who, confirmation, 100)]) {
       await Member.collection.updateOne({ email: who.email }, { $set: { status: "active" } });
       const { status, body, refused } = await send();
-      expect([status, body.description, refused]).toEqual([403, "Your membership can't move money right now. Nothing moved.", { reason: "member_not_active" }]);
+      expect([status, body.description, refused]).toEqual([403, "Your membership can't move money right now. Nothing moved.", { reason }]);
     }
     expect({ ...(await moneyState()), audits: 0 }).toEqual({ ...before, audits: 0 });
-    expect(await refusals()).toEqual(["member_not_active", "member_not_active"]);
+    expect(await refusals()).toEqual([reason, reason]);
   });
 });

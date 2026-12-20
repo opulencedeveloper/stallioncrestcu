@@ -102,8 +102,8 @@ describe("refused, and nothing moves", () => {
     await Member.collection.updateOne({ email: who.email }, { $set: { status: "locked" } });
     const context = { memberId: who.id, sessionId: "test", key: randomUUID() };
     const body = { kind: OUT, accountId: who.checking.publicId!, linkedAccountId: linked, amountCents: 100 } as const;
-    await expect(externalTransferService.submit(body, context, () => ({ status: 201, body: {} }))).rejects.toMatchObject({ reason: "member_not_active" });
-    await expect(externalTransferService.cancel(transfer.reference, context, () => ({ status: 200, body: {} }))).rejects.toMatchObject({ reason: "member_not_active" });
+    await expect(externalTransferService.submit(body, context, () => ({ status: 201, body: {} }))).rejects.toMatchObject({ reason: "member_locked" });
+    await expect(externalTransferService.cancel(transfer.reference, context, () => ({ status: 200, body: {} }))).rejects.toMatchObject({ reason: "member_locked" });
     expect(await Transfer.countDocuments()).toBe(1);
   });
 
