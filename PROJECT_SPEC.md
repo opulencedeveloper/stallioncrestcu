@@ -151,6 +151,14 @@ CHANGE (owner decision with the Phase 6A prompt, dated 2026-12-20). Where an old
   6B. Reversals with a second approver, disputes with provisional credit, the audit log viewer, the full audit coverage check, and the "no balance editing anywhere" check across the whole console.
 - The footer line stays everywhere: "Student project. Not a real financial institution."
  
+CHANGE (owner decisions with the Phase 7A prompt, dated 2026-12-21). Where an older line in this file says something else, these win.
+- Phase 7 is split in two, each its own session, review and STOP:
+  7A. The landing page and the sign-in pages redesigned in a two-mode, full-bleed design language (taken from an outside, MIT-licensed analysis of a fintech's marketing site, used for design language only, never its brand), with Stallion Crest's own colours; four new public pages: Accounts and rates, Features, Security, Help (no About or legal pages); the split-screen auth layout kept and restyled; the accessibility pass; the trailing-slash header fix; compliance_admin shown as "Manager".
+  7B. Hosting, near the presentation.
+- compliance_admin is shown as "Manager" on every page and in every email and message (owner, 2026-12-20). Label only: the stored value stays compliance_admin.
+- The signed-in member app and the staff console stay light and unchanged; dark bands only on the public pages and the auth brand panel.
+- The footer line stays everywhere: "Student project. Not a real financial institution."
+ 
 SESSIONS (new session per phase)
 - One phase per Claude Code session. Never switch sessions in the middle of a phase.
 - A new session always starts by: confirming the working directory; reading CLAUDE.md, PROJECT_SPEC.md, CONVENTIONS.md, PROGRESS.md and feature_list.json; reading the recent git log; running init.sh (in Phase 1, making it work is the first task); then picking up the next unfinished item.
