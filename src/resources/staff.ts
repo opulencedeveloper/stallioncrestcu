@@ -27,6 +27,8 @@ export const staffHomeContent = {
   toolsNote: "Check deposits are in the menu above for staff who review them. Member lookup, holds and the other staff tools come later.",
   navLabel: "Staff console",
   tryAgain: "Try again",
+  noPermission: "Your role doesn't allow this page.",
+  backHome: "Back to the staff console",
   signOut: "Sign out",
   signingOut: "Signing out…",
 };

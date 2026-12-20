@@ -19,6 +19,7 @@ import DepositStatusChip from "@/components/check-deposits/DepositStatusChip";
 import { STAFF_CHECK_API, staffCheckImageHref } from "@/components/staff/check-deposits/api";
 import { otherDeposits } from "@/components/staff/check-deposits/duplicates";
 import Amount from "@/components/shared/Amount";
+import StaffLoadError from "@/components/staff/StaffLoadError";
 import TransferSummary from "@/components/transfers/TransferSummary";
 import { ROUTES } from "@/constants/routes";
 import { IDEMPOTENCY_HEADER } from "@/constants/transfers";
@@ -193,12 +194,14 @@ export default function StaffCheckDepositPage({ depositId }: { depositId: string
     <Box component="main" id="main" tabIndex={-1} sx={{ py: { xs: 3, md: 5 } }}>
       <Container maxWidth="lg">
         <Stack spacing={3}>
-          <Link href={ROUTES.STAFF_CHECK_DEPOSITS} sx={{ display: "inline-flex", alignItems: "center", alignSelf: "flex-start", gap: 1, minHeight: 48 }}>
-            <ArrowBackRounded aria-hidden="true" fontSize="small" />
-            {t.back}
-          </Link>
+          {loading.errorStatus !== 403 && (
+            <Link href={ROUTES.STAFF_CHECK_DEPOSITS} sx={{ display: "inline-flex", alignItems: "center", alignSelf: "flex-start", gap: 1, minHeight: 48 }}>
+              <ArrowBackRounded aria-hidden="true" fontSize="small" />
+              {t.back}
+            </Link>
+          )}
           {isMissing && <Alert severity="info" role="status">{t.claimFailed}</Alert>}
-          {loading.error && !deposit && <Alert severity="error" role="alert">{loading.error}</Alert>}
+          {loading.error && !deposit && <StaffLoadError message={loading.error} status={loading.errorStatus} onRetry={read} />}
           {!deposit && !isMissing && !loading.error && <Skeleton variant="rounded" height={420} role="status" aria-label={t.loading} />}
           {deposit && (
             <>

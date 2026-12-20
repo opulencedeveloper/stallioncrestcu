@@ -75,11 +75,15 @@ const isAuthEndpoint = (url: string) => url.startsWith(AUTH_REALMS[realmOf(url)]
 export const useHttp = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The status of the answer behind `error`; null when none came. Staff
+  // pages tell a refusal for the role (403) from a failure worth retrying.
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const pathname = usePathname();
 
   const sendHttpRequest = useCallback(
     async ({ requestConfig, successRes, errorRes, noAnswer }: HttpRequestConfigProps) => {
       setError(null);
+      setErrorStatus(null);
       setIsLoading(true);
       try {
         let res;
@@ -115,6 +119,7 @@ export const useHttp = () => {
           window.location.replace(`${AUTH_REALMS[realm].SIGN_IN_PATH}${back}`);
           return;
         }
+        setErrorStatus(failure?.response?.status ?? null);
         setError(message);
       } finally {
         setIsLoading(false);
@@ -123,5 +128,5 @@ export const useHttp = () => {
     [pathname],
   );
 
-  return { isLoading, error, setError, sendHttpRequest };
+  return { isLoading, error, errorStatus, setError, sendHttpRequest };
 };

@@ -1,6 +1,5 @@
 "use client";
 
-import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -14,6 +13,7 @@ import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useState } from "react";
 import { STAFF_CHECK_API } from "@/components/staff/check-deposits/api";
 import Amount from "@/components/shared/Amount";
+import StaffLoadError from "@/components/staff/StaffLoadError";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
 import { accountNames } from "@/resources/accounts";
@@ -23,7 +23,7 @@ import { formatEventTime } from "@/utils/date";
 
 // The queue of check deposits, oldest first, 20 a page (D66).
 export default function StaffCheckDepositsPage() {
-  const { isLoading, error, sendHttpRequest } = useHttp();
+  const { isLoading, error, errorStatus, sendHttpRequest } = useHttp();
   const [rows, setRows] = useState<StaffCheckRow[] | null>(null);
   const [page, setPage] = useState<Pick<StaffCheckQueue, "page" | "pages" | "waiting"> | null>(null);
 
@@ -55,11 +55,7 @@ export default function StaffCheckDepositsPage() {
               {page && ` ${t.waiting(page.waiting)}.`}
             </Typography>
           </Stack>
-          {error && (
-            <Alert severity="error" role="alert" action={<Button color="inherit" onClick={() => load(1)}>{t.tryAgain}</Button>}>
-              {error}
-            </Alert>
-          )}
+          {error && <StaffLoadError message={error} status={errorStatus} onRetry={() => load(1)} />}
           <Card>
             <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
               {!rows && !error && (
