@@ -30,7 +30,7 @@ import { expectTitle } from "./transfer-actions";
 // step 13 approved on H and collected on H + 2; steps 15 to 18 on H + 3.
 
 const S = {
-  support: "A support user signs in with two-step sign-in and sees only Home and Members, and the Members tool on the home page",
+  support: "A support user signs in with two-step sign-in and sees only Home, Members and (since 6B) the Audit log, and the Members tool on the home page",
   search: "Search by Member number, by email typed in capitals, by a last-name prefix with a first name; two letters refused in words under the field; no results says so",
   memberPage: "The member page: profile, accounts with balances, holds, cards, check deposits, scheduled transfers and payees; the account page with the history; no field to edit anything",
   lock: "Support locks a member: the sentence of the dialog; the member's other tab goes to sign-in; signing in gives the generic message; an email that says access is locked, without the reason; paying the locked member is answered as for an unknown member",
@@ -319,7 +319,8 @@ test("phase 6a walkthrough", async ({ browser }, info) => {
     await w.step(S.support, async () => {
       await staffSignIn(samPage, sam);
       await expect(samPage.getByTestId("staff-role")).toHaveText("Support");
-      await expect(staffNav(samPage).getByRole("link")).toHaveText(["Home", "Members"]);
+      // Since 6B support also has their own Audit log (D78).
+      await expect(staffNav(samPage).getByRole("link")).toHaveText(["Home", "Members", "Audit log"]);
       await expect(samPage.getByTestId("staff-nav-deposits")).toHaveCount(0);
       await expect(samPage.getByTestId("staff-tool-members")).toBeVisible();
       await expect(samPage.getByTestId("staff-tool-members")).toContainText("Lock or unlock a member's sign-in");

@@ -598,6 +598,12 @@ async function designCheck(page: Page, state: string): Promise<DesignResult> {
       horizontalOverflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
     };
   }, MIN_TARGET_PX);
+  // A phone widens its window when the page can't fit the screen, which
+  // hides the overflow from scrollWidth: counted as the same overflow
+  // (Phase 6B, found on a dispute heading at 320 px).
+  const screenWidth = page.viewportSize()?.width;
+  const windowWidth = await page.evaluate(() => window.innerWidth);
+  if (screenWidth && windowWidth > screenWidth) layout.horizontalOverflowPx = Math.max(layout.horizontalOverflowPx, windowWidth - screenWidth);
   return {
     page: designName(page),
     state,
@@ -622,7 +628,7 @@ function designProblems(d: DesignResult) {
 }
 
 // Account ids are random: named, not shown, in the results.
-const withoutIds = (pathname: string) => pathname.replace(/\/staff\/members\/[^/]+/, "/staff/members/[id]").replace(/\/holds\/(?!new$)[^/]+/, "/holds/[id]").replace(/\/accounts\/(?!certificates\/)[^/]+/, "/accounts/[id]").replace(/\/certificates\/(?!new$|terms$|quote$)[^/]+/, "/certificates/[id]").replace(/\/check-deposits\/(?!images$|sample$|waiting$)[^/]+/, "/check-deposits/[id]").replace(/\/\d{4}-\d{2}$/, "/[period]").replace(/\/transfers\/(?!internal|member|external|recipient|billpay)[^/]+/, "/transfers/[reference]").replace(/\/linked-accounts\/(?!new|banks)[^/]+/, "/linked-accounts/[id]").replace(/\/payees\/(?!new|billers)[^/]+/, "/payees/[id]").replace(/\/schedules\/[^/]+/, "/schedules/[id]").replace(/\/notifications\/(?!read$|read-all$|unread-count$)[^/]+/, "/notifications/[id]").replace(/\/cards\/[^/]+/, "/cards/[id]");
+const withoutIds = (pathname: string) => pathname.replace(/\/staff\/members\/[^/]+/, "/staff/members/[id]").replace(/\/holds\/(?!new$)[^/]+/, "/holds/[id]").replace(/\/accounts\/(?!certificates\/)[^/]+/, "/accounts/[id]").replace(/\/certificates\/(?!new$|terms$|quote$)[^/]+/, "/certificates/[id]").replace(/\/check-deposits\/(?!images$|sample$|waiting$)[^/]+/, "/check-deposits/[id]").replace(/\/\d{4}-\d{2}$/, "/[period]").replace(/\/transfers\/(?!internal|member|external|recipient|billpay)[^/]+/, "/transfers/[reference]").replace(/\/linked-accounts\/(?!new|banks)[^/]+/, "/linked-accounts/[id]").replace(/\/payees\/(?!new|billers)[^/]+/, "/payees/[id]").replace(/\/schedules\/[^/]+/, "/schedules/[id]").replace(/\/notifications\/(?!read$|read-all$|unread-count$)[^/]+/, "/notifications/[id]").replace(/\/cards\/[^/]+/, "/cards/[id]").replace(/\/reversals\/(?!quote$|new$)[^/]+/, "/reversals/[id]").replace(/\/disputes\/(?!quote$)[^/]+/, "/disputes/[id]");
 const designName = (page: Page) => withoutIds(new URL(page.url()).pathname);
 
 function safePath(url: string) {
