@@ -1,0 +1,1208 @@
+# Phase 6A walkthrough, 2026-12-20T07-57-37-624Z
+
+Counted from the results files in this folder (one per run and spec). Steps that did not run count as failed. The production build only, phone and desktop (owner decision 2026-12-18).
+
+| Run | Mode | Network | Viewport | Started | Ended | Steps planned | Run | Passed | Failed | Not run | Console errors | CSP violations | Page headers checked |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| prod-phone 1A | production build | no throttling | 390×844 | 2026-12-20T07:57:59.803Z | 2026-12-20T08:02:14.048Z | 31 | 31 | 31 | 0 | 0 | 0 | 0 | 62 |
+| prod-phone 1B | production build | no throttling | 390×844 | 2026-12-20T08:02:16.793Z | 2026-12-20T08:06:38.865Z | 17 | 14 | 13 | 1 | 3 | 0 | 0 | 46 |
+| prod-phone 2 | production build | no throttling | 390×844 | 2026-12-20T08:06:42.161Z | 2026-12-20T08:12:36.396Z | 18 | 18 | 18 | 0 | 0 | 0 | 0 | 72 |
+| prod-phone 3 | production build | no throttling | 390×844 | 2026-12-20T08:12:40.775Z | 2026-12-20T08:15:31.773Z | 22 | 22 | 22 | 0 | 0 | 0 | 0 | 27 |
+| prod-phone 4A | production build | no throttling | 390×844 | 2026-12-20T08:15:35.709Z | 2026-12-20T08:19:53.709Z | 24 | 24 | 24 | 0 | 0 | 0 | 0 | 57 |
+| prod-phone 4B | production build | no throttling | 390×844 | 2026-12-20T08:19:57.728Z | 2026-12-20T08:24:31.772Z | 23 | 23 | 23 | 0 | 0 | 0 | 0 | 31 |
+| prod-phone 5A | production build | no throttling | 390×844 | 2026-12-20T08:24:35.782Z | 2026-12-20T08:31:36.304Z | 17 | 17 | 17 | 0 | 0 | 0 | 0 | 63 |
+| prod-phone 5B | production build | no throttling | 390×844 | 2026-12-20T08:31:40.519Z | 2026-12-20T08:40:21.927Z | 19 | 19 | 19 | 0 | 0 | 0 | 0 | 82 |
+| prod-phone 6A | production build | no throttling | 390×844 | 2026-12-20T08:40:24.368Z | 2026-12-20T08:44:02.588Z | 18 | 18 | 18 | 0 | 0 | 0 | 0 | 69 |
+| prod-desktop 1A | production build | no throttling | 1440×900 | 2026-12-20T08:44:13.089Z | 2026-12-20T08:49:00.554Z | 31 | 31 | 31 | 0 | 0 | 0 | 0 | 62 |
+| prod-desktop 1B | production build | no throttling | 1440×900 | 2026-12-20T08:49:03.100Z | 2026-12-20T08:53:08.340Z | 17 | 14 | 13 | 1 | 3 | 0 | 0 | 46 |
+| prod-desktop 2 | production build | no throttling | 1440×900 | 2026-12-20T08:53:11.956Z | 2026-12-20T08:59:12.309Z | 18 | 18 | 18 | 0 | 0 | 0 | 0 | 72 |
+| prod-desktop 3 | production build | no throttling | 1440×900 | 2026-12-20T08:59:16.290Z | 2026-12-20T09:02:05.878Z | 22 | 22 | 22 | 0 | 0 | 0 | 0 | 27 |
+| prod-desktop 4A | production build | no throttling | 1440×900 | 2026-12-20T09:02:09.600Z | 2026-12-20T09:06:26.401Z | 24 | 24 | 24 | 0 | 0 | 0 | 0 | 57 |
+| prod-desktop 4B | production build | no throttling | 1440×900 | 2026-12-20T09:06:30.181Z | 2026-12-20T09:11:01.268Z | 23 | 23 | 23 | 0 | 0 | 0 | 0 | 31 |
+| prod-desktop 5A | production build | no throttling | 1440×900 | 2026-12-20T09:11:04.355Z | 2026-12-20T09:18:04.159Z | 17 | 17 | 17 | 0 | 0 | 0 | 0 | 63 |
+| prod-desktop 5B | production build | no throttling | 1440×900 | 2026-12-20T09:18:08.062Z | 2026-12-20T09:26:53.333Z | 19 | 19 | 19 | 0 | 0 | 0 | 0 | 82 |
+| prod-desktop 6A | production build | no throttling | 1440×900 | 2026-12-20T09:26:55.936Z | 2026-12-20T09:30:32.425Z | 18 | 18 | 18 | 0 | 0 | 0 | 0 | 69 |
+
+## ledger:verify after each run
+
+- prod-phone: ledger:verify stallioncrestcu_walkthrough: OK (accounts 117, journals 1445, entries 2890, activeHolds 2, transfers 162, usageRecords 58, auditRecords 3640, cards 56, moneyNotifications 1178, certificates 6, checkDeposits 8, staffHolds 8)
+- prod-desktop: ledger:verify stallioncrestcu_walkthrough: OK (accounts 117, journals 1445, entries 2890, activeHolds 2, transfers 162, usageRecords 58, auditRecords 3640, cards 56, moneyNotifications 1178, certificates 6, checkDeposits 8, staffHolds 8)
+
+## Steps of phase 1A
+
+| Step | prod-phone | prod-desktop |
+|---|---|---|
+| Landing page: footer line, no "demo", no regulator terms, noindex | passed | passed |
+| Every page: noindex, security headers, a fresh CSP nonce per load, footer line in view and uncovered, no "demo", no regulator terms | passed | passed |
+| Header links open real pages and Back returns | passed | passed |
+| Mobile menu links open real pages and Back returns (desktop: no menu button, every link is in the header) | passed | passed |
+| Footer links open real pages and Back returns | passed | passed |
+| Landing page buttons and questions work, and the footer line has nothing to dismiss or follow | passed | passed |
+| Links between the sign-in and sign-up pages and the logo work | passed | passed |
+| Unknown URLs and the removed about and inbox addresses show the styled not-found page | passed | passed |
+| Sign-up: the empty form shows an error on every required field and sends nothing | passed | passed |
+| Sign-up: bad email, non-fictional phone, under-18 date, short password and unchecked terms each show their own error and send nothing | passed | passed |
+| Sign up with valid fake data | passed | passed |
+| The code is in the email, and not on the page, in its source, in the answer or in what the browser keeps | passed | passed |
+| Verify: a wrong code shows the generic message | passed | passed |
+| Verify: resend is disabled with a countdown, then sends a new code by email | passed | passed |
+| Verify with the new code and land on member home (greeting, Member number, checking $1,000.00 and savings $2,000.00) | passed | passed |
+| Signed in: only the footer line, no public footer; the sign-in and sign-up pages redirect to member home | passed | passed |
+| Sign out | passed | passed |
+| Signed-out member home goes to sign-in with redirectTo, and signing in returns to the original page | passed | passed |
+| A redirectTo of //evil.example or https://evil.example lands on member home | passed | passed |
+| A wrong password and an unknown email show exactly the same message | passed | passed |
+| Sign up again with a verified email: same success screen, and the email is a notice with no code | passed | passed |
+| An unverified member who signs in is sent to verify, with a new code by email | passed | passed |
+| Access token gone, page reloaded: the silent refresh keeps the session | passed | passed |
+| Two tabs reloading at once without an access token both stay signed in | passed | passed |
+| Two members in two browsers: neither sees the other's messages, name or Member number | passed | passed |
+| A member's copied access cookie shows nothing of theirs after they sign out | passed | passed |
+| CSRF: a write without the CSRF header is refused (403) with the friendly message | passed | passed |
+| CSRF: writes from another origin (a second local port) are refused and change nothing | passed | passed |
+| Keyboard only: skip link, then sign in with Tab and Enter, focus always visible | passed | passed |
+| Keyboard only: every stop on the landing page shows its focus | passed | passed |
+| Repeated sign-in attempts hit the rate limit and show the Too many attempts message | passed | passed |
+
+## Steps of phase 1B
+
+| Step | prod-phone | prod-desktop |
+|---|---|---|
+| Forgot password from sign-in: code by email, reset, the old password fails, the new one works | passed | passed |
+| The same reset request from a second, unknown browser shows the same page, and the code goes to the member's email only | passed | passed |
+| A wrong reset code shows the generic message | passed | passed |
+| Turn two-factor on with the key from the page, save the recovery codes, sign out | passed | passed |
+| Sign in with a code: a wrong code shows an error, pasting a code works | passed | passed |
+| Sign in with a recovery code; the same one fails the second time | passed | passed |
+| redirectTo survives the code step, and an outside address still lands on member home | passed | passed |
+| After a reset, sign-in still asks for the two-factor code | passed | passed |
+| Keyboard only: through /mfa and the Security page, focus always visible | passed | passed |
+| New recovery codes replace the old ones; turn two-factor off and sign in without a code | passed | passed |
+| A second browser signs in: the first sees the new-device alert and both sessions; sign out other devices ends the second on its next action and the first stays signed in | passed | passed |
+| End one session from the list; ending this device's own signs out | passed | passed |
+| 5 wrong passwords: the same message every time, the right password is refused with it too, and a reset unlocks the account | passed | passed |
+| Staff: first sign-in forces two-factor setup, /staff before setup is refused, then staff home shows the right role, for all three roles | failed | failed |
+| Staff sign out, then sign in with a code; a wrong password shows the generic message | not run | not run |
+| A member opening /staff and staff opening /dashboard are sent to the right sign-in page | not run | not run |
+| Member and staff signed in at once in one browser: signing one out leaves the other signed in | not run | not run |
+
+## Steps of phase 2
+
+| Step | prod-phone | prod-desktop |
+|---|---|---|
+| A new sign-up lands on home with $1,000.00 checking and $2,000.00 savings | passed | passed |
+| Both opening deposits show in the history as "Opening deposit", and the balances match | passed | passed |
+| Account page: available and current balance, masked number, and the hold note on the account with a hold | passed | passed |
+| Page to the last row: every row once, with the right running balance | passed | passed |
+| Each filter alone, two together, no results, clear; filters survive a reload and Back | passed | passed |
+| Wrong filters: an error on the field, and a plain message for a broken address | passed | passed |
+| Hide balances hides every amount on home, with the right label, and stores nothing | passed | passed |
+| Export CSV: every row of the file matches the page, with and without filters | passed | passed |
+| Statements: the list, every statement's totals add up, and each opens with the last one's closing balance | passed | passed |
+| The print layout as a PDF: every row, headings and the footer line on every page, no navigation, nothing cut off | passed | passed |
+| Loading, error and not-found states, and the error page, all with the footer line | passed | passed |
+| A second member at the first one's account, statement and CSV addresses gets the not-found page and no data | passed | passed |
+| Signed out, the same addresses go to sign-in and return afterwards; after signing out, Back shows nothing | passed | passed |
+| Signing out while the page still loads goes to plain sign-in | passed | passed |
+| 320 px wide with $99,999,999.99: no amount is cut off on any page | passed | passed |
+| Takeover, reset: someone with the stolen password can't use an old or a new reset code after the member resets | passed | passed |
+| Takeover, "sign out other devices": the same two ways back in are closed | passed | passed |
+| Keyboard only: filters, history and statement, focus always visible | passed | passed |
+
+## Steps of phase 3
+
+| Step | prod-phone | prod-desktop |
+|---|---|---|
+| Checking to savings: details, review, done; both balances and both histories right without a reload | passed | passed |
+| Savings back to checking | passed | passed |
+| Form errors: empty, zero, more than two decimals, same account, over the limit; nothing is sent | passed | passed |
+| More than is available with a hold: refused with the available amount; after the release it goes through | passed | passed |
+| To another member by email: masked name, review, done; the other member sees the money, "From" and the note | passed | passed |
+| To another member by Member number | passed | passed |
+| Unknown email, unverified member and malformed number look the same; own email gets its own message | passed | passed |
+| Someone new: $500.00 in all for 24 hours, also after $0.01 first; the message names what is left and when it ends; a larger one to someone known | passed | passed |
+| The daily limit: the message names what is left, and nothing moves | passed | passed |
+| Double click on submit: one transfer | passed | passed |
+| The connection drops after the server got the transfer: not known, then Try again shows the true result, moved once | passed | passed |
+| The access token expires on the review step: submit still works, once | passed | passed |
+| Back, reload, and Back from the done page never send again | passed | passed |
+| Overdraft protection: off refused, on takes the missing amount from savings, both histories show it, off again | passed | passed |
+| Overdraft protection with too little in savings: nothing moves | passed | passed |
+| Filters, search and CSV show the new types and each side's own text | passed | passed |
+| Neither member's pages or API answers hold the other's email, Member number, account or balance | passed | passed |
+| Signed out, the Move money address goes to sign-in and returns afterwards; nothing shows after sign-out | passed | passed |
+| Phase 1B follow-up: a stolen-password browser that had signed out is forgotten | passed | passed |
+| Keyboard only: both kinds of transfer and the overdraft switch, focus always visible | passed | passed |
+| 320 px wide with the largest amounts: nothing is cut off in the whole flow | passed | passed |
+| Move money while loading, when accounts can't be loaded, with no accounts, and a server error on submit | passed | passed |
+
+## Steps of phase 4A
+
+| Step | prod-phone | prod-desktop |
+|---|---|---|
+| Sign-up: the page says a code was sent; no page, page source or API answer holds it, and the code from the email works | passed | passed |
+| Password reset from a browser that never signed in: the code goes to the member's email and works; an unknown address looks the same | passed | passed |
+| The old Inbox address is not found, and no link to it is left | passed | passed |
+| Sending fails at sign-up: the page says so, and sending again works | passed | passed |
+| Link an account: bank, account, nickname; the same one again is refused | passed | passed |
+| Money out before the cut-off: the review names the dates, available goes down, current stays, pending | passed | passed |
+| Cut-off and settlement: state, dates, balances, history and both pages after each step | passed | passed |
+| After the cut-off, and before a weekend with a Monday holiday: it happens on the dates shown | passed | passed |
+| Cancel while pending gives back the money and the limit; after the cut-off there is no Cancel | passed | passed |
+| Money in: added and on hold, then available on the right day | passed | passed |
+| Money on hold from another bank can't be sent on | passed | passed |
+| A returned transfer out: the money is back, with the reason, an alert and an email | passed | passed |
+| A returned transfer in after the rest of the account was spent: never below zero | passed | passed |
+| Nothing ran for a week: one run puts everything right, with today's dates | passed | passed |
+| Form errors, not enough money, and each limit: nothing is sent | passed | passed |
+| Double click, lost answer and Try again, Back and reload: one transfer each | passed | passed |
+| Transfers page: filters, details and empty state; another member's transfer is not found | passed | passed |
+| Statement, search and CSV show the new types | passed | passed |
+| Remove a linked account: refused while in use, then works | passed | passed |
+| Someone new: $500.00 in all for 24 hours, then a larger one goes through | passed | passed |
+| The job address without the secret, with a wrong one and with only cookies: refused, and nothing runs | passed | passed |
+| Keyboard only: linking, sending and cancelling, focus always visible | passed | passed |
+| 320 px wide with the largest amounts and longest names: nothing is cut off | passed | passed |
+| The new pages while loading, when they can't be loaded, for a transfer that failed, and after sign-out | passed | passed |
+
+## Steps of phase 4B
+
+| Step | prod-phone | prod-desktop |
+|---|---|---|
+| Add a payee: kind of bill, biller, account, nickname; the same one again is refused | passed | passed |
+| Pay a bill before the cut-off: the review names Delivered by, available goes down, current stays, pending | passed | passed |
+| Cut-off and delivery: state, dates, balances, history and pages after each step | passed | passed |
+| Pay after the cut-off, before a weekend with a Monday holiday: it happens on the dates shown | passed | passed |
+| Cancel while pending gives back the money and the day's limit; after the cut-off there is no Cancel | passed | passed |
+| A returned payment: the money is back, with the reason, an alert and an email | passed | passed |
+| A payment that fails at the cut-off because the account isn't open: nothing moves, with an alert and an email | passed | passed |
+| A transfer between own accounts on a later date: nothing moves until that day, then it does, dated that day | passed | passed |
+| A weekly transfer to another member: three dates run, each once | passed | passed |
+| A monthly payment on the last day of the month, through the end of February | passed | passed |
+| A recurring transfer to another bank on Saturdays: it goes on Monday, or Tuesday when Monday is a holiday, and the screens say so | passed | passed |
+| A date without enough money is skipped, nothing moves, with the reason, an alert and an email; the next date still runs | passed | passed |
+| A schedule to someone new runs into the $500.00 limit for 24 hours, and its next date goes through | passed | passed |
+| Change the amount and the next date, skip the next date, then cancel: each only for dates still to come | passed | passed |
+| A schedule that ends after 3 transfers shows as finished after the third | passed | passed |
+| Nothing ran for two weeks: one run makes each missed date once, in order, with today's date, and moves the bill payments on | passed | passed |
+| Form errors, limits and dates out of range: nothing is saved or sent | passed | passed |
+| Double click, lost answer and Try again, Back and reload: one payment and one schedule | passed | passed |
+| Payees and schedules pages: lists, details, empty states; another member's payee and schedule are not found | passed | passed |
+| Statement, search, CSV and the transfers page show bill payments and scheduled transfers | passed | passed |
+| Remove a payee: refused while a payment or a schedule uses it, then works | passed | passed |
+| Keyboard only: adding a payee, paying, scheduling and cancelling, focus always visible | passed | passed |
+| 320 px wide with the largest amounts and the longest names and nicknames: nothing is cut off | passed | passed |
+
+## Steps of phase 5A
+
+| Step | prod-phone | prod-desktop |
+|---|---|---|
+| The bell shows the unread count; a returned payment and a skipped date are in the center with working links; opening one marks it read; Mark all as read; another member's notification is not found | passed | passed |
+| The checking page shows its card: last 4, expiry, status; no full number, CVV or network name on the page, in accessible names or in API answers | passed | passed |
+| Set a PIN: a wrong password is refused with the generic message, each weak PIN and a mismatch are refused, then it is set; the PIN is nowhere on the page or in API answers afterwards | passed | passed |
+| Change the PIN, with a notification and an email | passed | passed |
+| Freeze and unfreeze, shown in words and icon, each with a notification | passed | passed |
+| Report lost: confirm dialog; the old card is lost and can't be unfrozen; the replacement has a different last 4 and no PIN; notification and email | passed | passed |
+| Double click on Freeze and on Report lost: one change, one replacement | passed | passed |
+| Savings shows the interest rate 2.00% and APY 2.02%; day by day, Interest earned this month, not yet paid matches the hand-worked figure | passed | passed |
+| The first of the month: interest posted once, dated that day, in history, search, CSV, statement and a notification; the balance goes up by the hand-worked cents | passed | passed |
+| Checking with an average below $500.00: the $5.00 fee is charged on the first, in history and on the statement with the average, with a notification | passed | passed |
+| Checking with an average of exactly $500.00: no fee, and the statement says why | passed | passed |
+| An account opened that month and one with less than $5.00 available: no fee, with the reason on the statement | passed | passed |
+| Nothing ran for 40 days: one run accrues each missed day once and posts each missed month's interest and fee once, dated the day of the run | passed | passed |
+| Statements for two months show interest earned and paid, and the fee decision, for each | passed | passed |
+| Keyboard only: notifications, set a PIN, freeze and report lost, focus always visible | passed | passed |
+| 320 px wide with the largest amounts and the longest names: nothing is cut off | passed | passed |
+| After sign-out nothing of the member's shows; another member's card is not found | passed | passed |
+
+## Steps of phase 5B
+
+| Step | prod-phone | prod-desktop |
+|---|---|---|
+| Open a certificate from savings: rate 3.50% and APY 3.56%, the maturity date and the penalty in dollars on the review; under $500.00 and over the available balance refused in plain words; the terms box required; a double press opens one; both balances move by exactly the amount; both histories; a notification | passed | passed |
+| The certificate page shows its details; no certificate in any transfer, bill pay, schedule or deposit picker; a transfer to or from it by API is refused | passed | passed |
+| Change the maturity choice | passed | passed |
+| Day by day, Interest earned this month, not yet paid matches the hand-worked figure; on the 1st interest is posted to the certificate, in its history, statement and a notification | passed | passed |
+| Close early: the dialog's interest, penalty and amount; exactly those amounts arrive; closed at $0.00, still listed as closed with its statement | passed | passed |
+| 30 days before maturity the notice comes (notification and email); at maturity the certificate renews at that day's rate; closing in the grace period costs no penalty | passed | passed |
+| A certificate set to move the money matures: the final interest, the money arrives in checking, the certificate is closed | passed | passed |
+| Download the sample check, front and back: PNG images, the watermark across the front, nothing that says demo, no Stallion Crest routing number on the page | passed | passed |
+| Deposit refusals: a text file named .jpg, a GIF, an image over 2 MB, over 4000 px, an amount over $5,000.00, over $10,000.00 in a day; plain messages, nothing submitted | passed | passed |
+| Deposit a check to checking: previews, review, submit; Submitted; the available balance unchanged; a notification | passed | passed |
+| Staff sign in as a teller (two-step sign-in); the queue shows the deposit with the count; opening it claims it; a second teller sees it read only; a support user can't open the queue; the served image has no metadata; another member gets not found for the deposit and its images | passed | passed |
+| The reviewer types a different amount: approving is refused; rejected with a reason; the member sees the reason, not the note, with a notification and an email; no money moved; the day's limit is back | passed | passed |
+| A new deposit approved: one journal, two holds with their dates, the available and current balances shown correctly; a notification and an email; a double press approves once | passed | passed |
+| The clock moves: on the next business day $275.00 is available, on the second the rest; the check is collected (CHECK_CLEARING back to zero) | passed | passed |
+| The same image in a second deposit shows the duplicate warning to staff, with a link to the other deposit | passed | passed |
+| 30 days after the decision the images are gone and both pages say so; the deposit's details stay | passed | passed |
+| Keyboard only: open a certificate, deposit a check and the staff review, focus always visible | passed | passed |
+| 320 px wide with the largest amounts and the longest names, member and staff pages: nothing is cut off | passed | passed |
+| After sign-out nothing of the member's or the staff member's shows; another member's certificate and deposit are not found | passed | passed |
+
+## Steps of phase 6A
+
+| Step | prod-phone | prod-desktop |
+|---|---|---|
+| A support user signs in with two-step sign-in and sees only Home and Members, and the Members tool on the home page | passed | passed |
+| Search by Member number, by email typed in capitals, by a last-name prefix with a first name; two letters refused in words under the field; no results says so | passed | passed |
+| The member page: profile, accounts with balances, holds, cards, check deposits, scheduled transfers and payees; the account page with the history; no field to edit anything | passed | passed |
+| Support locks a member: the sentence of the dialog; the member's other tab goes to sign-in; signing in gives the generic message; an email that says access is locked, without the reason; paying the locked member is answered as for an unknown member | passed | passed |
+| A password reset for the locked member shows the same page as any email, sends no code, and the member stays locked | passed | passed |
+| The clock passes a locked member's schedule date: skipped with member_locked, with an email; money from another bank already on its way still posts | passed | passed |
+| Support unlocks: the member signs in again, gets the unlock email, and the notification center lists the lock, the unlock and the skipped date | passed | passed |
+| Sign out of all devices: both of the member's tabs go to sign-in; an email and a notification | passed | passed |
+| A teller sees Members and Check deposits, no lock or sign-out controls, and the lock API refuses | passed | passed |
+| A teller places a hold with a reason and an until date: the confirm dialog's sentence; a double press places one; the member sees the lower available balance, Held by Stallion Crest and the reason in words, never the note; a notification and an email; a transfer above the available balance is refused naming the amount | passed | passed |
+| A hold above the available balance is refused under the amount; a certificate has no Place a hold and the API refuses one | passed | passed |
+| Release a hold: the sentence of the dialog; the money is available again; a notification; a double press releases once | passed | passed |
+| A check deposit approved; the teller releases its hold early with a reason; Funds available early; the check is still collected on its day | passed | passed |
+| A transfer to another bank waiting: its hold has no release control and says it ends with its transfer; the API refuses hold_not_releasable | passed | passed |
+| The clock passes the hold's until date: the job releases it and the member is told | passed | passed |
+| Keyboard only: search, the member page, place and release a hold, lock; focus always visible | passed | passed |
+| 320 px wide with the longest names and the largest amounts, every new staff page and the member's hold: nothing is cut off | passed | passed |
+| After staff sign-out nothing shows; a member can't open a staff page or route; a made-up member id is not found | passed | passed |
+
+## Design and safeguard checks per page
+
+| Run | Page | State | axe violations | Targets checked | Under 48 px | Amounts checked | Clipped | FABs checked | Under FAB | Footer line covered | Behind bottom navigation | Safeguard problems | Sideways scroll |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| prod-phone 1A | / | default | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | /sign-in | default | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | /sign-up | default | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | /verify-email | default | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | / | menu open | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | / | anchor | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | / | questions open | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | /no-such-page | default | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | /sign-up | form errors | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | /verify-email | code sent | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | /verify-email | wrong code | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | /dashboard | default | 0 | 14 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | /dashboard | loading | 0 | 14 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | /sign-in | failed sign-in | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1A | /sign-in | too many attempts | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /forgot-password | default | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /forgot-password | form error | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /forgot-password | request sent | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /reset-password | default | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /reset-password | form errors | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /sign-in | after a reset | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /reset-password | wrong code | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /security | two-factor off, no alerts | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /security | wrong password | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /security | QR code and key | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /security | setup, wrong code | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /security | recovery codes | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /security | two-factor on | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /mfa | default | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /mfa | empty | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /mfa | wrong code | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /mfa | recovery code | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /mfa | used recovery code | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /security | turn off, wrong code | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /security | loading | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /security | two sessions, one alert | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /security | sessions can't be loaded | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /security | lock and password alerts | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /staff/sign-in | default | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /staff/setup-mfa | default | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /staff/setup-mfa | QR code and key | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 1B | /staff/setup-mfa | recovery codes | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /dashboard | new member | 0 | 14 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/statements | no statements yet | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /dashboard | with history and a hold | 0 | 14 | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts | default | 0 | 14 | 0 | 5 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id] | with a hold | 0 | 16 | 0 | 105 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id] | default | 0 | 18 | 0 | 102 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id] | every row | 0 | 17 | 0 | 294 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id] | filters open | 0 | 25 | 0 | 294 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id] | no transactions match | 0 | 25 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id] | filter errors | 0 | 25 | 0 | 294 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id] | broken filter in the address | 0 | 18 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /dashboard | balances hidden | 0 | 14 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/statements | default | 0 | 15 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/statements/[period] | default | 0 | 11 | 0 | 56 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/statements/[period] | many rows | 0 | 11 | 0 | 180 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/statements/[period] | no activity | 0 | 11 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts | loading | 0 | 10 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id] | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/statements | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/statements/[period] | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /dashboard | can't be loaded | 0 | 11 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts | can't be loaded | 0 | 11 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id] | can't be loaded | 0 | 17 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/statements | can't be loaded | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/statements/[period] | can't be loaded | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /dashboard | no accounts yet | 0 | 10 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id] | not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/statements/[period] | not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/statements | not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/b/c/d | not found | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts | error page | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /dashboard | 320 px, largest amounts | 0 | 14 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts | 320 px, largest amounts | 0 | 14 | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id] | 320 px, largest amounts | 0 | 23 | 0 | 8 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/statements | 320 px, largest amounts | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 2 | /accounts/[id]/statements/[period] | 320 px, largest amounts | 0 | 11 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /dashboard | with the Move money button | 0 | 14 | 0 | 7 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | choose | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | own details | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | own review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | own done | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /accounts/[id] | after a transfer, overdraft protection off | 0 | 17 | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /accounts | with the Move money button | 0 | 14 | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | own details with errors | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | member details | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | member details with errors | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | refused by the server | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | member review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | member done | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | member not found | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | over the limit for someone new | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | over the daily limit | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | result not known | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | details, last result not known | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /accounts/[id] | overdraft protection on | 0 | 17 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | review with money from savings | 0 | 11 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | done with money from savings | 0 | 11 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | done, amount from savings changed | 0 | 11 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /accounts/[id] | transfers to members | 0 | 26 | 0 | 22 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /accounts/[id] | transfers from a member | 0 | 26 | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /security | only this session | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /security | other browsers forgotten | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /dashboard | 320 px, largest amounts and the Move money button | 0 | 14 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | 320 px, own details | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | 320 px, own review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | 320 px, own done | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | 320 px, member review, longest note | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | 320 px, member done, longest note | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | 320 px, choose | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /accounts/[id] | 320 px, after a transfer | 0 | 17 | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | can't be loaded | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 3 | /move-money | no accounts | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /verify-email | the email couldn't be sent | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts | nothing linked | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | three choices | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | no linked account yet | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts/new | banks | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts/new | no account chosen | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts/new | linked already | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts | linked accounts | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts | editing a nickname | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | external details | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | external review, money out | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | external done, money out | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /accounts/[id] | a pending transfer | 0 | 18 | 0 | 8 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | pending | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | processing | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | posted | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | finished | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | review after the cut-off | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | over the daily limit for another bank | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | cancel dialog | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | cancelled | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | about to start | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | external details, money in | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | external review, money in | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | external done, money in | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /accounts/[id] | money in, on hold | 0 | 16 | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | posted, on hold | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | more than is available, with money on hold | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | returned, money out | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /accounts/[id] | after a return | 0 | 17 | 0 | 34 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /notifications/[id] | a returned transfer in the notifications | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | returned, money in | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | external details with an error | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | refused by the server, over the daily limit | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | external, result not known | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | cancel dialog, result not known | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers | default | 0 | 22 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers | filtered | 0 | 16 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers | no match | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | to a member | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers | empty | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /accounts/[id] | transfers to another bank | 0 | 26 | 0 | 22 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /accounts/[id]/statements/[period] | transfers with another bank | 0 | 11 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts | remove dialog | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts | remove refused | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts | removed | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts | 320 px, nothing linked | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts/new | 320 px, banks and accounts | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts | 320 px, longest nickname | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts | 320 px, remove dialog | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | 320 px, details, out | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | 320 px, review, out | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | 320 px, done, out | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | 320 px, details, in | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | 320 px, review, in | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money | 320 px, done, in | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /accounts/[id] | 320 px, pending transfers | 0 | 17 | 0 | 19 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | 320 px, pending | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | 320 px, cancel dialog | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /accounts/[id] | 320 px, money on hold | 0 | 16 | 0 | 26 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | 320 px, returned, out | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | 320 px, returned, in | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers | 320 px, transfers | 0 | 18 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /accounts/[id] | 320 px, history with returns | 0 | 15 | 0 | 32 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /notifications | 320 px, notifications about returns | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers | loading | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers | can't be loaded | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | can't be loaded | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts | can't be loaded | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts/new | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/linked-accounts/new | can't be loaded | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4A | /move-money/transfers/[reference] | failed | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/payees | no payees | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | four choices | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | no payee yet | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/payees/new | kinds of bill | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/payees/new | no account chosen | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/payees/new | added already | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/payees | payees | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/payees | editing a nickname | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | bill pay details | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | bill pay review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | payment submitted | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /accounts/[id] | a pending payment | 0 | 18 | 0 | 8 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/transfers/[reference] | pending payment | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/transfers/[reference] | processing payment | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/transfers/[reference] | delivered | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | payment review after the cut-off | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | day limit used | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/transfers/[reference] | cancel payment dialog | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/transfers/[reference] | cancelled payment | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/transfers/[reference] | returned payment | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /notifications/[id] | notification about a returned payment | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/transfers/[reference] | failed payment | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | on a date | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | review, on a date | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | review, weekly to a member | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | bill pay, repeating | 0 | 25 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | review, repeating payment | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules | no schedules | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | schedule set up | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules | one active schedule | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules/[id] | a schedule before its first date | 0 | 13 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules/[id] | a schedule with a date made | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/transfers/[reference] | a payment made by a schedule | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules/[id] | a finished schedule | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | review, Saturdays to another bank | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules | next date after a holiday | 0 | 16 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules/[id] | a skipped date | 0 | 13 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /notifications/[id] | notification about a skipped date | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules/[id]/change | change a schedule | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules/[id]/change | save changes dialog | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules/[id] | skip dialog | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules/[id] | a date skipped by the member | 0 | 15 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules/[id] | a cancelled schedule | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules | finished schedules | 0 | 13 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | bill pay errors | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | schedule errors | 0 | 24 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | schedule, result not known | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules | no schedules yet | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules/[id] | schedule not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules | schedules | 0 | 12 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/transfers | bill payments | 0 | 23 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /accounts/[id] | search for a payee | 0 | 27 | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /accounts/[id]/statements/[period] | statement with bill payments | 0 | 11 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/transfers | transfers made by schedules | 0 | 27 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/payees | remove refused | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/payees | payee removed | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/payees | 320 px, no payees | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/payees/new | 320 px, billers | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/payees | 320 px, longest names | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | 320 px, repeating payment details | 0 | 25 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | 320 px, repeating payment review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | 320 px, schedule set up | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules | 320 px, schedules | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules/[id] | 320 px, schedule | 0 | 13 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules/[id] | 320 px, cancel dialog | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/schedules/[id]/change | 320 px, change | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | 320 px, largest amount on a date | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money | 320 px, payment submitted | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 4B | /move-money/transfers/[reference] | 320 px, pending payment | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /notifications | notifications, unread | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /notifications/[id] | a notification | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /notifications | notifications, all read | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /notifications/[id] | notification not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id] | checking with its card | 0 | 17 | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards | card | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards/[id]/pin | set a PIN | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards/[id]/pin | PIN, wrong password | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards/[id]/pin | PIN, weak | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards/[id]/pin | PIN, not the same | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards | PIN set | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards/[id]/pin | change the PIN | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards | card frozen | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards | report lost dialog | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards | card reported lost | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id] | savings with interest | 0 | 15 | 0 | 8 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id] | savings after interest | 0 | 15 | 0 | 16 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id] | search for interest | 0 | 24 | 0 | 8 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id]/statements/[period] | statement with interest | 0 | 11 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id] | checking with a fee | 0 | 17 | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id]/statements/[period] | statement with a fee | 0 | 11 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id]/statements/[period] | statement, no fee | 0 | 11 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id]/statements/[period] | statement, not enough available | 0 | 11 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id] | savings after 40 days | 0 | 15 | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id]/statements/[period] | December statement, savings | 0 | 11 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id]/statements/[period] | December statement, checking | 0 | 11 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /dashboard | 320 px, home | 0 | 14 | 0 | 9 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /notifications | 320 px, notifications | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /notifications/[id] | 320 px, a notification | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /notifications/[id] | 320 px, interest notification | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id] | 320 px, checking with its card and fees | 0 | 17 | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id] | 320 px, savings with the largest interest | 0 | 15 | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id]/statements/[period] | 320 px, statement with the largest interest | 0 | 11 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /accounts/[id]/statements/[period] | 320 px, statement with a fee | 0 | 11 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards | 320 px, card with the longest name | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards/[id]/pin | 320 px, set a PIN | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards | 320 px, card frozen | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards | 320 px, report lost dialog | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards | 320 px, lost cards | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5A | /cards/[id]/pin | card not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts | accounts, no certificate | 0 | 14 | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/certificates/new | open a certificate | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/certificates/new | open, under the minimum | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/certificates/new | certificate review | 0 | 13 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/certificates/new | certificate review, terms not ticked | 0 | 13 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/certificates/terms | certificate terms | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/certificates/new | certificate open | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /dashboard | home with a certificate | 0 | 15 | 0 | 9 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id] | certificate | 0 | 15 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money | a schedule's pickers | 0 | 23 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id]/maturity | maturity choice | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id]/maturity | maturity choice saved | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id] | certificate after interest | 0 | 15 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id]/statements/[period] | certificate statement | 0 | 11 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id] | close early dialog | 0 | 3 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id] | certificate closed | 0 | 13 | 0 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /notifications/[id] | maturity notice | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id] | certificate renewed | 0 | 15 | 0 | 56 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id] | close in the grace period | 0 | 3 | 0 | 58 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id] | checking with a payout | 0 | 17 | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id] | certificate paid out | 0 | 13 | 0 | 64 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/deposit-check | deposit a check | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/deposit-check | deposit, not an image | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/deposit-check | deposit, image too large | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/deposit-check | deposit, over the check limit | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/deposit-check | deposit, over the day's limit | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/deposit-check | deposit review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/deposit-check | deposit submitted | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/check-deposits/[id] | a submitted deposit | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/check-deposits | check deposits | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff | staff home with check deposits | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff/check-deposits | staff queue | 0 | 9 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff/check-deposits/[id] | staff review | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff/check-deposits/[id] | staff review, read only | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff/check-deposits | staff queue, no permission | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/check-deposits/[id] | deposit not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff/check-deposits/[id] | staff review, amount doesn't match | 0 | 16 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff/check-deposits/[id] | staff review, rejected | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/check-deposits/[id] | a rejected deposit | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff/check-deposits/[id] | staff review, approved | 0 | 11 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id] | checking with a held deposit | 0 | 17 | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/check-deposits/[id] | an approved deposit | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /dashboard | home, first part available | 0 | 14 | 0 | 9 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff/check-deposits/[id] | staff review, collected | 0 | 11 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff/check-deposits | staff queue with a duplicate | 0 | 9 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff/check-deposits/[id] | staff review, duplicate | 0 | 17 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/check-deposits/[id] | a deposit, images deleted | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff/check-deposits/[id] | staff review, images deleted | 0 | 8 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/certificates/new | 320 px, open a certificate | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/certificates/new | 320 px, certificate review | 0 | 13 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/certificates/new | 320 px, certificate open | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /dashboard | 320 px, home with the largest certificate | 0 | 15 | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id] | 320 px, the largest certificate | 0 | 15 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id] | 320 px, close early dialog | 0 | 3 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id]/maturity | 320 px, maturity choice | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/deposit-check | 320 px, deposit a check | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/deposit-check | 320 px, deposit review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/deposit-check | 320 px, deposit submitted | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/check-deposits/[id] | 320 px, the largest deposit | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /move-money/check-deposits | 320 px, check deposits | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff | 320 px, staff home | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff/check-deposits | 320 px, staff queue | 0 | 10 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /staff/check-deposits/[id] | 320 px, staff review | 0 | 16 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 5B | /accounts/[id] | certificate not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff | support home | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members | members, before a search | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members | members, one found | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members | members, several found | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members | members, refused | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members | members, none found | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | member page | 0 | 10 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id]/accounts/[id] | member account | 0 | 7 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | lock dialog, note needed | 0 | 4 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | member page, locked | 0 | 10 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /forgot-password | reset asked, locked member | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | unlock dialog | 0 | 4 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /notifications | notifications after a lock | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | sign out everywhere dialog | 0 | 4 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff | teller home | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | member page, teller | 0 | 11 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id]/holds/new | place a hold | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id]/holds/new | place a hold, errors | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id]/holds/new | place a hold, confirm | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | member page with a hold | 0 | 12 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /accounts/[id] | account with a staff hold | 0 | 17 | 0 | 7 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id]/holds/new | place a hold, over available | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | release dialog | 0 | 4 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | member page with check holds | 0 | 13 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | early release dialog | 0 | 4 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | member page with a transfer hold | 0 | 13 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff | 320 px, staff home | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members | 320 px, members found | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id]/holds/new | 320 px, place a hold, confirm | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | 320 px, member page | 0 | 14 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | 320 px, release dialog | 0 | 4 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | 320 px, lock dialog | 0 | 4 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id]/holds/new | 320 px, place a hold | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id]/accounts/[id] | 320 px, member account | 0 | 8 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /accounts/[id] | 320 px, account with the largest staff hold | 0 | 15 | 0 | 9 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-phone 6A | /staff/members/[id] | member not found | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | / | default | 0 | 16 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | /sign-in | default | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | /sign-up | default | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | /verify-email | default | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | / | anchor | 0 | 16 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | / | questions open | 0 | 16 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | /no-such-page | default | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | /sign-up | form errors | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | /verify-email | code sent | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | /verify-email | wrong code | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | /dashboard | default | 0 | 14 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | /dashboard | loading | 0 | 14 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | /sign-in | failed sign-in | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1A | /sign-in | too many attempts | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /forgot-password | default | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /forgot-password | form error | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /forgot-password | request sent | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /reset-password | default | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /reset-password | form errors | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /sign-in | after a reset | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /reset-password | wrong code | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /security | two-factor off, no alerts | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /security | wrong password | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /security | QR code and key | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /security | setup, wrong code | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /security | recovery codes | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /security | two-factor on | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /mfa | default | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /mfa | empty | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /mfa | wrong code | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /mfa | recovery code | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /mfa | used recovery code | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /security | turn off, wrong code | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /security | loading | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /security | two sessions, one alert | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /security | sessions can't be loaded | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /security | lock and password alerts | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /staff/sign-in | default | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /staff/setup-mfa | default | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /staff/setup-mfa | QR code and key | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 1B | /staff/setup-mfa | recovery codes | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /dashboard | new member | 0 | 14 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/statements | no statements yet | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /dashboard | with history and a hold | 0 | 14 | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts | default | 0 | 14 | 0 | 5 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id] | with a hold | 0 | 16 | 0 | 105 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id] | default | 0 | 18 | 0 | 102 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id] | every row | 0 | 17 | 0 | 294 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id] | filters open | 0 | 25 | 0 | 294 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id] | no transactions match | 0 | 25 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id] | filter errors | 0 | 25 | 0 | 294 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id] | broken filter in the address | 0 | 18 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /dashboard | balances hidden | 0 | 14 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/statements | default | 0 | 15 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/statements/[period] | default | 0 | 11 | 0 | 56 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/statements/[period] | many rows | 0 | 11 | 0 | 180 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/statements/[period] | no activity | 0 | 11 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts | loading | 0 | 10 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id] | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/statements | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/statements/[period] | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /dashboard | can't be loaded | 0 | 11 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts | can't be loaded | 0 | 11 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id] | can't be loaded | 0 | 17 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/statements | can't be loaded | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/statements/[period] | can't be loaded | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /dashboard | no accounts yet | 0 | 10 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id] | not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/statements/[period] | not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/statements | not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/b/c/d | not found | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts | error page | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /dashboard | 320 px, largest amounts | 0 | 14 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts | 320 px, largest amounts | 0 | 14 | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id] | 320 px, largest amounts | 0 | 23 | 0 | 8 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/statements | 320 px, largest amounts | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 2 | /accounts/[id]/statements/[period] | 320 px, largest amounts | 0 | 11 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /dashboard | with the Move money button | 0 | 14 | 0 | 7 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | choose | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | own details | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | own review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | own done | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /accounts/[id] | after a transfer, overdraft protection off | 0 | 17 | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /accounts | with the Move money button | 0 | 14 | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | own details with errors | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | member details | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | member details with errors | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | refused by the server | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | member review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | member done | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | member not found | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | over the limit for someone new | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | over the daily limit | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | result not known | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | details, last result not known | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /accounts/[id] | overdraft protection on | 0 | 17 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | review with money from savings | 0 | 11 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | done with money from savings | 0 | 11 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | done, amount from savings changed | 0 | 11 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /accounts/[id] | transfers to members | 0 | 26 | 0 | 22 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /accounts/[id] | transfers from a member | 0 | 26 | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /security | only this session | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /security | other browsers forgotten | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /dashboard | 320 px, largest amounts and the Move money button | 0 | 14 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | 320 px, own details | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | 320 px, own review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | 320 px, own done | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | 320 px, member review, longest note | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | 320 px, member done, longest note | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | 320 px, choose | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /accounts/[id] | 320 px, after a transfer | 0 | 17 | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | can't be loaded | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 3 | /move-money | no accounts | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /verify-email | the email couldn't be sent | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts | nothing linked | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | three choices | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | no linked account yet | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts/new | banks | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts/new | no account chosen | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts/new | linked already | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts | linked accounts | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts | editing a nickname | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | external details | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | external review, money out | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | external done, money out | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /accounts/[id] | a pending transfer | 0 | 18 | 0 | 8 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | pending | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | processing | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | posted | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | finished | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | review after the cut-off | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | over the daily limit for another bank | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | cancel dialog | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | cancelled | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | about to start | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | external details, money in | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | external review, money in | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | external done, money in | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /accounts/[id] | money in, on hold | 0 | 16 | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | posted, on hold | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | more than is available, with money on hold | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | returned, money out | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /accounts/[id] | after a return | 0 | 17 | 0 | 34 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /notifications/[id] | a returned transfer in the notifications | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | returned, money in | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | external details with an error | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | refused by the server, over the daily limit | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | external, result not known | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | cancel dialog, result not known | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers | default | 0 | 22 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers | filtered | 0 | 16 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers | no match | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | to a member | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers | empty | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /accounts/[id] | transfers to another bank | 0 | 26 | 0 | 22 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /accounts/[id]/statements/[period] | transfers with another bank | 0 | 11 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts | remove dialog | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts | remove refused | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts | removed | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts | 320 px, nothing linked | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts/new | 320 px, banks and accounts | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts | 320 px, longest nickname | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts | 320 px, remove dialog | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | 320 px, details, out | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | 320 px, review, out | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | 320 px, done, out | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | 320 px, details, in | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | 320 px, review, in | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money | 320 px, done, in | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /accounts/[id] | 320 px, pending transfers | 0 | 17 | 0 | 19 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | 320 px, pending | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | 320 px, cancel dialog | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /accounts/[id] | 320 px, money on hold | 0 | 16 | 0 | 26 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | 320 px, returned, out | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | 320 px, returned, in | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers | 320 px, transfers | 0 | 18 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /accounts/[id] | 320 px, history with returns | 0 | 15 | 0 | 32 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /notifications | 320 px, notifications about returns | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers | loading | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers | can't be loaded | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | can't be loaded | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts | can't be loaded | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts/new | loading | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/linked-accounts/new | can't be loaded | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4A | /move-money/transfers/[reference] | failed | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/payees | no payees | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | four choices | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | no payee yet | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/payees/new | kinds of bill | 0 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/payees/new | no account chosen | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/payees/new | added already | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/payees | payees | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/payees | editing a nickname | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | bill pay details | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | bill pay review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | payment submitted | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /accounts/[id] | a pending payment | 0 | 18 | 0 | 8 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/transfers/[reference] | pending payment | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/transfers/[reference] | processing payment | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/transfers/[reference] | delivered | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | payment review after the cut-off | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | day limit used | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/transfers/[reference] | cancel payment dialog | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/transfers/[reference] | cancelled payment | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/transfers/[reference] | returned payment | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /notifications/[id] | notification about a returned payment | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/transfers/[reference] | failed payment | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | on a date | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | review, on a date | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | review, weekly to a member | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | bill pay, repeating | 0 | 25 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | review, repeating payment | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules | no schedules | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | schedule set up | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules | one active schedule | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules/[id] | a schedule before its first date | 0 | 13 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules/[id] | a schedule with a date made | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/transfers/[reference] | a payment made by a schedule | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules/[id] | a finished schedule | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | review, Saturdays to another bank | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules | next date after a holiday | 0 | 16 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules/[id] | a skipped date | 0 | 13 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /notifications/[id] | notification about a skipped date | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules/[id]/change | change a schedule | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules/[id]/change | save changes dialog | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules/[id] | skip dialog | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules/[id] | a date skipped by the member | 0 | 15 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules/[id] | a cancelled schedule | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules | finished schedules | 0 | 13 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | bill pay errors | 0 | 18 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | schedule errors | 0 | 24 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | schedule, result not known | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules | no schedules yet | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules/[id] | schedule not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules | schedules | 0 | 12 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/transfers | bill payments | 0 | 23 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /accounts/[id] | search for a payee | 0 | 27 | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /accounts/[id]/statements/[period] | statement with bill payments | 0 | 11 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/transfers | transfers made by schedules | 0 | 27 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/payees | remove refused | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/payees | payee removed | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/payees | 320 px, no payees | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/payees/new | 320 px, billers | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/payees | 320 px, longest names | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | 320 px, repeating payment details | 0 | 25 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | 320 px, repeating payment review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | 320 px, schedule set up | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules | 320 px, schedules | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules/[id] | 320 px, schedule | 0 | 13 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules/[id] | 320 px, cancel dialog | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/schedules/[id]/change | 320 px, change | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | 320 px, largest amount on a date | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money | 320 px, payment submitted | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 4B | /move-money/transfers/[reference] | 320 px, pending payment | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /notifications | notifications, unread | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /notifications/[id] | a notification | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /notifications | notifications, all read | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /notifications/[id] | notification not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id] | checking with its card | 0 | 17 | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards | card | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards/[id]/pin | set a PIN | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards/[id]/pin | PIN, wrong password | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards/[id]/pin | PIN, weak | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards/[id]/pin | PIN, not the same | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards | PIN set | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards/[id]/pin | change the PIN | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards | card frozen | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards | report lost dialog | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards | card reported lost | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id] | savings with interest | 0 | 15 | 0 | 8 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id] | savings after interest | 0 | 15 | 0 | 16 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id] | search for interest | 0 | 24 | 0 | 8 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id]/statements/[period] | statement with interest | 0 | 11 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id] | checking with a fee | 0 | 17 | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id]/statements/[period] | statement with a fee | 0 | 11 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id]/statements/[period] | statement, no fee | 0 | 11 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id]/statements/[period] | statement, not enough available | 0 | 11 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id] | savings after 40 days | 0 | 15 | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id]/statements/[period] | December statement, savings | 0 | 11 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id]/statements/[period] | December statement, checking | 0 | 11 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /dashboard | 320 px, home | 0 | 14 | 0 | 9 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /notifications | 320 px, notifications | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /notifications/[id] | 320 px, a notification | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /notifications/[id] | 320 px, interest notification | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id] | 320 px, checking with its card and fees | 0 | 17 | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id] | 320 px, savings with the largest interest | 0 | 15 | 0 | 20 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id]/statements/[period] | 320 px, statement with the largest interest | 0 | 11 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /accounts/[id]/statements/[period] | 320 px, statement with a fee | 0 | 11 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards | 320 px, card with the longest name | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards/[id]/pin | 320 px, set a PIN | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards | 320 px, card frozen | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards | 320 px, report lost dialog | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards | 320 px, lost cards | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5A | /cards/[id]/pin | card not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts | accounts, no certificate | 0 | 14 | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/certificates/new | open a certificate | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/certificates/new | open, under the minimum | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/certificates/new | certificate review | 0 | 13 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/certificates/new | certificate review, terms not ticked | 0 | 13 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/certificates/terms | certificate terms | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/certificates/new | certificate open | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /dashboard | home with a certificate | 0 | 15 | 0 | 9 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id] | certificate | 0 | 15 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money | a schedule's pickers | 0 | 23 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id]/maturity | maturity choice | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id]/maturity | maturity choice saved | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id] | certificate after interest | 0 | 15 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id]/statements/[period] | certificate statement | 0 | 11 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id] | close early dialog | 0 | 3 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id] | certificate closed | 0 | 13 | 0 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /notifications/[id] | maturity notice | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id] | certificate renewed | 0 | 15 | 0 | 56 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id] | close in the grace period | 0 | 3 | 0 | 58 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id] | checking with a payout | 0 | 17 | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id] | certificate paid out | 0 | 13 | 0 | 64 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/deposit-check | deposit a check | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/deposit-check | deposit, not an image | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/deposit-check | deposit, image too large | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/deposit-check | deposit, over the check limit | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/deposit-check | deposit, over the day's limit | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/deposit-check | deposit review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/deposit-check | deposit submitted | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/check-deposits/[id] | a submitted deposit | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/check-deposits | check deposits | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff | staff home with check deposits | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff/check-deposits | staff queue | 0 | 9 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff/check-deposits/[id] | staff review | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff/check-deposits/[id] | staff review, read only | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff/check-deposits | staff queue, no permission | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/check-deposits/[id] | deposit not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff/check-deposits/[id] | staff review, amount doesn't match | 0 | 16 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff/check-deposits/[id] | staff review, rejected | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/check-deposits/[id] | a rejected deposit | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff/check-deposits/[id] | staff review, approved | 0 | 11 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id] | checking with a held deposit | 0 | 17 | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/check-deposits/[id] | an approved deposit | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /dashboard | home, first part available | 0 | 14 | 0 | 9 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff/check-deposits/[id] | staff review, collected | 0 | 11 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff/check-deposits | staff queue with a duplicate | 0 | 9 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff/check-deposits/[id] | staff review, duplicate | 0 | 17 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/check-deposits/[id] | a deposit, images deleted | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff/check-deposits/[id] | staff review, images deleted | 0 | 8 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/certificates/new | 320 px, open a certificate | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/certificates/new | 320 px, certificate review | 0 | 13 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/certificates/new | 320 px, certificate open | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /dashboard | 320 px, home with the largest certificate | 0 | 15 | 0 | 10 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id] | 320 px, the largest certificate | 0 | 15 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id] | 320 px, close early dialog | 0 | 3 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id]/maturity | 320 px, maturity choice | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/deposit-check | 320 px, deposit a check | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/deposit-check | 320 px, deposit review | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/deposit-check | 320 px, deposit submitted | 0 | 11 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/check-deposits/[id] | 320 px, the largest deposit | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /move-money/check-deposits | 320 px, check deposits | 0 | 12 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff | 320 px, staff home | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff/check-deposits | 320 px, staff queue | 0 | 10 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /staff/check-deposits/[id] | 320 px, staff review | 0 | 16 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 5B | /accounts/[id] | certificate not found | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff | support home | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members | members, before a search | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members | members, one found | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members | members, several found | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members | members, refused | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members | members, none found | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | member page | 0 | 10 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id]/accounts/[id] | member account | 0 | 7 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | lock dialog, note needed | 0 | 4 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | member page, locked | 0 | 10 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /forgot-password | reset asked, locked member | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | unlock dialog | 0 | 4 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /notifications | notifications after a lock | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | sign out everywhere dialog | 0 | 4 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff | teller home | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | member page, teller | 0 | 11 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id]/holds/new | place a hold | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id]/holds/new | place a hold, errors | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id]/holds/new | place a hold, confirm | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | member page with a hold | 0 | 12 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /accounts/[id] | account with a staff hold | 0 | 17 | 0 | 7 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id]/holds/new | place a hold, over available | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | release dialog | 0 | 4 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | member page with check holds | 0 | 13 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | early release dialog | 0 | 4 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | member page with a transfer hold | 0 | 13 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff | 320 px, staff home | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members | 320 px, members found | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id]/holds/new | 320 px, place a hold, confirm | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | 320 px, member page | 0 | 14 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | 320 px, release dialog | 0 | 4 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | 320 px, lock dialog | 0 | 4 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id]/holds/new | 320 px, place a hold | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id]/accounts/[id] | 320 px, member account | 0 | 8 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /accounts/[id] | 320 px, account with the largest staff hold | 0 | 15 | 0 | 9 | 0 | 1 | 0 | 0 | 0 | 0 | 0 px |
+| prod-desktop 6A | /staff/members/[id] | member not found | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 px |
+
+## Expected 4xx responses per step
+
+Chrome logs these as console errors; each is what the step sets out to cause, so they are listed here and not counted above.
+
+- prod-phone 1A: Unknown URLs and the removed about and inbox addresses show the styled not-found page: /about-this-demo 404 ×1, /demo-inbox 404 ×1, /inbox 404 ×1, /no-such-page 404 ×1
+- prod-phone 1A: Verify: a wrong code shows the generic message: /api/v1/auth/verify-email 400 ×1
+- prod-phone 1A: Verify: resend is disabled with a countdown, then sends a new code by email: /api/v1/auth/verify-email 400 ×1
+- prod-phone 1A: A wrong password and an unknown email show exactly the same message: /api/v1/auth/sign-in 401 ×2
+- prod-phone 1A: Access token gone, page reloaded: the silent refresh keeps the session: /api/v1/notifications/unread-count 401 ×1, /api/v1/members/me 401 ×1, /api/v1/accounts 401 ×1
+- prod-phone 1A: Two tabs reloading at once without an access token both stay signed in: /api/v1/notifications/unread-count 401 ×4, /api/v1/accounts 401 ×4, /api/v1/members/me 401 ×4
+- prod-phone 1A: A member's copied access cookie shows nothing of theirs after they sign out: /api/v1/members/me 401 ×2, /api/v1/notifications/unread-count 401 ×2, /api/v1/accounts 401 ×2, /api/v1/auth/refresh 401 ×1
+- prod-phone 1A: CSRF: a write without the CSRF header is refused (403) with the friendly message: /api/v1/auth/sign-in 403 ×1
+- prod-phone 1A: CSRF: writes from another origin (a second local port) are refused and change nothing: /api/v1/auth/sign-out  ×1, /api/v1/auth/sign-out 403 ×1
+- prod-phone 1A: Repeated sign-in attempts hit the rate limit and show the Too many attempts message: /api/v1/auth/sign-in 401 ×10, /api/v1/auth/sign-in 429 ×1
+- prod-phone 1B: Forgot password from sign-in: code by email, reset, the old password fails, the new one works: /api/v1/auth/sign-in 401 ×1
+- prod-phone 1B: A wrong reset code shows the generic message: /api/v1/auth/reset-password 400 ×2
+- prod-phone 1B: Turn two-factor on with the key from the page, save the recovery codes, sign out: /api/v1/mfa/setup 400 ×1, /api/v1/mfa/confirm 400 ×1
+- prod-phone 1B: Sign in with a code: a wrong code shows an error, pasting a code works: /api/v1/auth/mfa 400 ×1
+- prod-phone 1B: Sign in with a recovery code; the same one fails the second time: /api/v1/auth/mfa 400 ×1
+- prod-phone 1B: New recovery codes replace the old ones; turn two-factor off and sign in without a code: /api/v1/mfa/disable 400 ×1
+- prod-phone 1B: A second browser signs in: the first sees the new-device alert and both sessions; sign out other devices ends the second on its next action and the first stays signed in: /api/v1/notifications/unread-count 401 ×1, /api/v1/members/me 401 ×1, /api/v1/mfa 401 ×1, /api/v1/sessions 401 ×1, /api/v1/notifications 401 ×1, /api/v1/auth/refresh 401 ×1
+- prod-phone 1B: End one session from the list; ending this device's own signs out: /api/v1/sessions 503 ×1, /api/v1/notifications/unread-count 401 ×1, /api/v1/members/me 401 ×1, /api/v1/accounts 401 ×1, /api/v1/auth/refresh 401 ×1
+- prod-phone 1B: 5 wrong passwords: the same message every time, the right password is refused with it too, and a reset unlocks the account: /api/v1/auth/sign-in 401 ×6
+- prod-phone 2: Wrong filters: an error on the field, and a plain message for a broken address: /api/v1/accounts/[id]/transactions 400 ×1
+- prod-phone 2: Loading, error and not-found states, and the error page, all with the footer line: /api/v1/accounts 503 ×2, /api/v1/accounts/[id]/transactions 503 ×1, /api/v1/accounts/[id]/statements 503 ×1, /api/v1/accounts/[id]/statements/[period] 503 ×1, /api/v1/accounts/[id] 404 ×2, /api/v1/accounts/[id]/statements/[period] 404 ×1, /api/v1/accounts/[id]/statements 404 ×1, /accounts/[id]/b/c/d 404 ×1
+- prod-phone 2: A second member at the first one's account, statement and CSV addresses gets the not-found page and no data: /api/v1/accounts/[id] 404 ×3, /api/v1/accounts/[id]/statements 404 ×1, /api/v1/accounts/[id]/statements/[period] 404 ×1
+- prod-phone 2: Takeover, reset: someone with the stolen password can't use an old or a new reset code after the member resets: /api/v1/auth/reset-password 400 ×2, /api/v1/notifications/unread-count 401 ×1, /api/v1/accounts 401 ×1, /api/v1/members/me 401 ×1, /api/v1/auth/refresh 401 ×1, /api/v1/auth/sign-in 401 ×1
+- prod-phone 2: Takeover, "sign out other devices": the same two ways back in are closed: /api/v1/auth/reset-password 400 ×1, /api/v1/notifications/unread-count 401 ×1, /api/v1/members/me 401 ×1, /api/v1/accounts 401 ×1, /api/v1/auth/refresh 401 ×1
+- prod-phone 3: More than is available with a hold: refused with the available amount; after the release it goes through: /api/v1/transfers/internal 422 ×1
+- prod-phone 3: Unknown email, unverified member and malformed number look the same; own email gets its own message: /api/v1/transfers/recipient 404 ×3, /api/v1/transfers/recipient 400 ×1
+- prod-phone 3: The connection drops after the server got the transfer: not known, then Try again shows the true result, moved once: /api/v1/transfers/internal  ×1
+- prod-phone 3: The access token expires on the review step: submit still works, once: /api/v1/transfers/internal 401 ×1
+- prod-phone 3: Move money while loading, when accounts can't be loaded, with no accounts, and a server error on submit: /api/v1/accounts 503 ×1, /api/v1/transfers/internal 500 ×1
+- prod-phone 4A: The old Inbox address is not found, and no link to it is left: /demo-inbox 404 ×2, /inbox 404 ×2
+- prod-phone 4A: Link an account: bank, account, nickname; the same one again is refused: /api/v1/linked-accounts 409 ×1
+- prod-phone 4A: Cancel while pending gives back the money and the limit; after the cut-off there is no Cancel: /api/v1/transfers/[reference]/cancel 409 ×1
+- prod-phone 4A: Form errors, not enough money, and each limit: nothing is sent: /api/v1/transfers/external 422 ×1
+- prod-phone 4A: Double click, lost answer and Try again, Back and reload: one transfer each: /api/v1/transfers/external  ×1, /api/v1/transfers/[reference]/cancel  ×1
+- prod-phone 4A: Transfers page: filters, details and empty state; another member's transfer is not found: /api/v1/transfers/[reference] 404 ×2
+- prod-phone 4A: Remove a linked account: refused while in use, then works: /api/v1/linked-accounts/[id] 409 ×1
+- prod-phone 4A: The new pages while loading, when they can't be loaded, for a transfer that failed, and after sign-out: /api/v1/transfers 503 ×1, /api/v1/transfers/[reference] 503 ×1, /api/v1/linked-accounts 503 ×1, /api/v1/linked-accounts/banks 503 ×1
+- prod-phone 4B: Add a payee: kind of bill, biller, account, nickname; the same one again is refused: /api/v1/payees 409 ×1
+- prod-phone 4B: Double click, lost answer and Try again, Back and reload: one payment and one schedule: /api/v1/schedules  ×1
+- prod-phone 4B: Payees and schedules pages: lists, details, empty states; another member's payee and schedule are not found: /api/v1/payees/[id] 404 ×2, /api/v1/schedules/[id] 404 ×3
+- prod-phone 4B: Remove a payee: refused while a payment or a schedule uses it, then works: /api/v1/payees/[id] 409 ×2
+- prod-phone 5A: The bell shows the unread count; a returned payment and a skipped date are in the center with working links; opening one marks it read; Mark all as read; another member's notification is not found: /api/v1/notifications/[id] 404 ×2
+- prod-phone 5A: Set a PIN: a wrong password is refused with the generic message, each weak PIN and a mismatch are refused, then it is set; the PIN is nowhere on the page or in API answers afterwards: /api/v1/cards/[id]/pin 400 ×6, /api/v1/cards/[id]/pin 429 ×1
+- prod-phone 5A: Report lost: confirm dialog; the old card is lost and can't be unfrozen; the replacement has a different last 4 and no PIN; notification and email: /api/v1/cards/[id]/unfreeze 409 ×1
+- prod-phone 5A: After sign-out nothing of the member's shows; another member's card is not found: /api/v1/cards/[id] 404 ×1, /api/v1/cards/[id]/freeze 404 ×1, /api/v1/cards/[id]/report-lost 404 ×1, /api/v1/cards/[id]/pin 404 ×1
+- prod-phone 5B: The certificate page shows its details; no certificate in any transfer, bill pay, schedule or deposit picker; a transfer to or from it by API is refused: /api/v1/transfers/internal 422 ×2
+- prod-phone 5B: Download the sample check, front and back: PNG images, the watermark across the front, nothing that says demo, no Stallion Crest routing number on the page: /api/v1/check-deposits/sample 400 ×1
+- prod-phone 5B: Deposit refusals: a text file named .jpg, a GIF, an image over 2 MB, over 4000 px, an amount over $5,000.00, over $10,000.00 in a day; plain messages, nothing submitted: /api/v1/check-deposits/images 415 ×2, /api/v1/check-deposits/images 413 ×2, /api/v1/check-deposits 422 ×1
+- prod-phone 5B: Staff sign in as a teller (two-step sign-in); the queue shows the deposit with the count; opening it claims it; a second teller sees it read only; a support user can't open the queue; the served image has no metadata; another member gets not found for the deposit and its images: /api/v1/staff/check-deposits/[id]/approve 409 ×1, /api/v1/staff/check-deposits 403 ×2, /api/v1/staff/check-deposits/[id] 403 ×1, /api/v1/staff/check-deposits/[id]/images/front 403 ×1, /api/v1/check-deposits/[id] 404 ×2, /api/v1/check-deposits/[id]/images/front 404 ×1
+- prod-phone 5B: The reviewer types a different amount: approving is refused; rejected with a reason; the member sees the reason, not the note, with a notification and an email; no money moved; the day's limit is back: /api/v1/staff/check-deposits/[id]/approve 422 ×1
+- prod-phone 5B: A new deposit approved: one journal, two holds with their dates, the available and current balances shown correctly; a notification and an email; a double press approves once: /api/v1/staff/check-deposits/[id]/approve 409 ×1
+- prod-phone 5B: 30 days after the decision the images are gone and both pages say so; the deposit's details stay: /api/v1/check-deposits/[id]/images/front 404 ×1, /api/v1/staff/check-deposits/[id]/images/front 404 ×1
+- prod-phone 5B: After sign-out nothing of the member's or the staff member's shows; another member's certificate and deposit are not found: /api/v1/certificates/[id] 404 ×1, /api/v1/certificates/[id]/close-quote 404 ×1, /api/v1/accounts/[id] 404 ×2, /api/v1/check-deposits/[id] 404 ×2, /api/v1/certificates/[id]/maturity 404 ×1
+- prod-phone 6A: Search by Member number, by email typed in capitals, by a last-name prefix with a first name; two letters refused in words under the field; no results says so: /api/v1/staff/members 400 ×2
+- prod-phone 6A: Support locks a member: the sentence of the dialog; the member's other tab goes to sign-in; signing in gives the generic message; an email that says access is locked, without the reason; paying the locked member is answered as for an unknown member: /api/v1/members/me 401 ×1, /api/v1/notifications/unread-count 401 ×1, /api/v1/accounts 401 ×1, /api/v1/auth/refresh 401 ×1, /api/v1/auth/sign-in 401 ×1, /api/v1/transfers/recipient 404 ×2
+- prod-phone 6A: A password reset for the locked member shows the same page as any email, sends no code, and the member stays locked: /api/v1/auth/sign-in 401 ×1
+- prod-phone 6A: Sign out of all devices: both of the member's tabs go to sign-in; an email and a notification: /api/v1/notifications/unread-count 401 ×2, /api/v1/members/me 401 ×2, /api/v1/accounts 401 ×2, /api/v1/auth/refresh 401 ×2
+- prod-phone 6A: A teller sees Members and Check deposits, no lock or sign-out controls, and the lock API refuses: /api/v1/staff/members/[id]/lock 403 ×1
+- prod-phone 6A: A teller places a hold with a reason and an until date: the confirm dialog's sentence; a double press places one; the member sees the lower available balance, Held by Stallion Crest and the reason in words, never the note; a notification and an email; a transfer above the available balance is refused naming the amount: /api/v1/transfers/internal 422 ×1
+- prod-phone 6A: A hold above the available balance is refused under the amount; a certificate has no Place a hold and the API refuses one: /api/v1/staff/members/[id]/holds 422 ×2
+- prod-phone 6A: A transfer to another bank waiting: its hold has no release control and says it ends with its transfer; the API refuses hold_not_releasable: /api/v1/staff/members/[id]/holds/[id]/release 409 ×1
+- prod-phone 6A: After staff sign-out nothing shows; a member can't open a staff page or route; a made-up member id is not found: /api/v1/staff/members 401 ×1, /api/v1/staff/members/[id] 401 ×1, /api/v1/staff/members/[id]/lock 401 ×1, /api/v1/staff/members/[id] 404 ×2
+- prod-desktop 1A: Unknown URLs and the removed about and inbox addresses show the styled not-found page: /about-this-demo 404 ×1, /demo-inbox 404 ×1, /inbox 404 ×1, /no-such-page 404 ×1
+- prod-desktop 1A: Verify: a wrong code shows the generic message: /api/v1/auth/verify-email 400 ×1
+- prod-desktop 1A: Verify: resend is disabled with a countdown, then sends a new code by email: /api/v1/auth/verify-email 400 ×1
+- prod-desktop 1A: A wrong password and an unknown email show exactly the same message: /api/v1/auth/sign-in 401 ×2
+- prod-desktop 1A: Access token gone, page reloaded: the silent refresh keeps the session: /api/v1/notifications/unread-count 401 ×1, /api/v1/members/me 401 ×1, /api/v1/accounts 401 ×1
+- prod-desktop 1A: Two tabs reloading at once without an access token both stay signed in: /api/v1/notifications/unread-count 401 ×4, /api/v1/accounts 401 ×4, /api/v1/members/me 401 ×4
+- prod-desktop 1A: A member's copied access cookie shows nothing of theirs after they sign out: /api/v1/accounts 401 ×2, /api/v1/notifications/unread-count 401 ×2, /api/v1/members/me 401 ×2, /api/v1/auth/refresh 401 ×1
+- prod-desktop 1A: CSRF: a write without the CSRF header is refused (403) with the friendly message: /api/v1/auth/sign-in 403 ×1
+- prod-desktop 1A: CSRF: writes from another origin (a second local port) are refused and change nothing: /api/v1/auth/sign-out  ×1, /api/v1/auth/sign-out 403 ×1
+- prod-desktop 1A: Repeated sign-in attempts hit the rate limit and show the Too many attempts message: /api/v1/auth/sign-in 401 ×10, /api/v1/auth/sign-in 429 ×1
+- prod-desktop 1B: Forgot password from sign-in: code by email, reset, the old password fails, the new one works: /api/v1/auth/sign-in 401 ×1
+- prod-desktop 1B: A wrong reset code shows the generic message: /api/v1/auth/reset-password 400 ×2
+- prod-desktop 1B: Turn two-factor on with the key from the page, save the recovery codes, sign out: /api/v1/mfa/setup 400 ×1, /api/v1/mfa/confirm 400 ×1
+- prod-desktop 1B: Sign in with a code: a wrong code shows an error, pasting a code works: /api/v1/auth/mfa 400 ×1
+- prod-desktop 1B: Sign in with a recovery code; the same one fails the second time: /api/v1/auth/mfa 400 ×1
+- prod-desktop 1B: New recovery codes replace the old ones; turn two-factor off and sign in without a code: /api/v1/mfa/disable 400 ×1
+- prod-desktop 1B: A second browser signs in: the first sees the new-device alert and both sessions; sign out other devices ends the second on its next action and the first stays signed in: /api/v1/notifications/unread-count 401 ×1, /api/v1/notifications 401 ×1, /api/v1/members/me 401 ×1, /api/v1/mfa 401 ×1, /api/v1/sessions 401 ×1, /api/v1/auth/refresh 401 ×1
+- prod-desktop 1B: End one session from the list; ending this device's own signs out: /api/v1/sessions 503 ×1, /api/v1/notifications/unread-count 401 ×1, /api/v1/members/me 401 ×1, /api/v1/accounts 401 ×1, /api/v1/auth/refresh 401 ×1
+- prod-desktop 1B: 5 wrong passwords: the same message every time, the right password is refused with it too, and a reset unlocks the account: /api/v1/auth/sign-in 401 ×6
+- prod-desktop 2: Wrong filters: an error on the field, and a plain message for a broken address: /api/v1/accounts/[id]/transactions 400 ×1
+- prod-desktop 2: Loading, error and not-found states, and the error page, all with the footer line: /api/v1/accounts 503 ×2, /api/v1/accounts/[id]/transactions 503 ×1, /api/v1/accounts/[id]/statements 503 ×1, /api/v1/accounts/[id]/statements/[period] 503 ×1, /api/v1/accounts/[id] 404 ×2, /api/v1/accounts/[id]/statements/[period] 404 ×1, /api/v1/accounts/[id]/statements 404 ×1, /accounts/[id]/b/c/d 404 ×1
+- prod-desktop 2: A second member at the first one's account, statement and CSV addresses gets the not-found page and no data: /api/v1/accounts/[id] 404 ×3, /api/v1/accounts/[id]/statements 404 ×1, /api/v1/accounts/[id]/statements/[period] 404 ×1
+- prod-desktop 2: Takeover, reset: someone with the stolen password can't use an old or a new reset code after the member resets: /api/v1/auth/reset-password 400 ×2, /api/v1/notifications/unread-count 401 ×1, /api/v1/accounts 401 ×1, /api/v1/members/me 401 ×1, /api/v1/auth/refresh 401 ×1, /api/v1/auth/sign-in 401 ×1
+- prod-desktop 2: Takeover, "sign out other devices": the same two ways back in are closed: /api/v1/auth/reset-password 400 ×1, /api/v1/accounts 401 ×1, /api/v1/notifications/unread-count 401 ×1, /api/v1/members/me 401 ×1, /api/v1/auth/refresh 401 ×1
+- prod-desktop 3: More than is available with a hold: refused with the available amount; after the release it goes through: /api/v1/transfers/internal 422 ×1
+- prod-desktop 3: Unknown email, unverified member and malformed number look the same; own email gets its own message: /api/v1/transfers/recipient 404 ×3, /api/v1/transfers/recipient 400 ×1
+- prod-desktop 3: The connection drops after the server got the transfer: not known, then Try again shows the true result, moved once: /api/v1/transfers/internal  ×1
+- prod-desktop 3: The access token expires on the review step: submit still works, once: /api/v1/transfers/internal 401 ×1
+- prod-desktop 3: Move money while loading, when accounts can't be loaded, with no accounts, and a server error on submit: /api/v1/accounts 503 ×1, /api/v1/transfers/internal 500 ×1
+- prod-desktop 4A: The old Inbox address is not found, and no link to it is left: /demo-inbox 404 ×2, /inbox 404 ×2
+- prod-desktop 4A: Link an account: bank, account, nickname; the same one again is refused: /api/v1/linked-accounts 409 ×1
+- prod-desktop 4A: Cancel while pending gives back the money and the limit; after the cut-off there is no Cancel: /api/v1/transfers/[reference]/cancel 409 ×1
+- prod-desktop 4A: Form errors, not enough money, and each limit: nothing is sent: /api/v1/transfers/external 422 ×1
+- prod-desktop 4A: Double click, lost answer and Try again, Back and reload: one transfer each: /api/v1/transfers/external  ×1, /api/v1/transfers/[reference]/cancel  ×1
+- prod-desktop 4A: Transfers page: filters, details and empty state; another member's transfer is not found: /api/v1/transfers/[reference] 404 ×2
+- prod-desktop 4A: Remove a linked account: refused while in use, then works: /api/v1/linked-accounts/[id] 409 ×1
+- prod-desktop 4A: The new pages while loading, when they can't be loaded, for a transfer that failed, and after sign-out: /api/v1/transfers 503 ×1, /api/v1/transfers/[reference] 503 ×1, /api/v1/linked-accounts 503 ×1, /api/v1/linked-accounts/banks 503 ×1
+- prod-desktop 4B: Add a payee: kind of bill, biller, account, nickname; the same one again is refused: /api/v1/payees 409 ×1
+- prod-desktop 4B: Double click, lost answer and Try again, Back and reload: one payment and one schedule: /api/v1/schedules  ×1
+- prod-desktop 4B: Payees and schedules pages: lists, details, empty states; another member's payee and schedule are not found: /api/v1/payees/[id] 404 ×2, /api/v1/schedules/[id] 404 ×3
+- prod-desktop 4B: Remove a payee: refused while a payment or a schedule uses it, then works: /api/v1/payees/[id] 409 ×2
+- prod-desktop 5A: The bell shows the unread count; a returned payment and a skipped date are in the center with working links; opening one marks it read; Mark all as read; another member's notification is not found: /api/v1/notifications/[id] 404 ×2
+- prod-desktop 5A: Set a PIN: a wrong password is refused with the generic message, each weak PIN and a mismatch are refused, then it is set; the PIN is nowhere on the page or in API answers afterwards: /api/v1/cards/[id]/pin 400 ×6, /api/v1/cards/[id]/pin 429 ×1
+- prod-desktop 5A: Report lost: confirm dialog; the old card is lost and can't be unfrozen; the replacement has a different last 4 and no PIN; notification and email: /api/v1/cards/[id]/unfreeze 409 ×1
+- prod-desktop 5A: After sign-out nothing of the member's shows; another member's card is not found: /api/v1/cards/[id] 404 ×1, /api/v1/cards/[id]/freeze 404 ×1, /api/v1/cards/[id]/report-lost 404 ×1, /api/v1/cards/[id]/pin 404 ×1
+- prod-desktop 5B: The certificate page shows its details; no certificate in any transfer, bill pay, schedule or deposit picker; a transfer to or from it by API is refused: /api/v1/transfers/internal 422 ×2
+- prod-desktop 5B: Download the sample check, front and back: PNG images, the watermark across the front, nothing that says demo, no Stallion Crest routing number on the page: /api/v1/check-deposits/sample 400 ×1
+- prod-desktop 5B: Deposit refusals: a text file named .jpg, a GIF, an image over 2 MB, over 4000 px, an amount over $5,000.00, over $10,000.00 in a day; plain messages, nothing submitted: /api/v1/check-deposits/images 415 ×2, /api/v1/check-deposits/images 413 ×2, /api/v1/check-deposits 422 ×1
+- prod-desktop 5B: Staff sign in as a teller (two-step sign-in); the queue shows the deposit with the count; opening it claims it; a second teller sees it read only; a support user can't open the queue; the served image has no metadata; another member gets not found for the deposit and its images: /api/v1/staff/check-deposits/[id]/approve 409 ×1, /api/v1/staff/check-deposits 403 ×2, /api/v1/staff/check-deposits/[id] 403 ×1, /api/v1/staff/check-deposits/[id]/images/front 403 ×1, /api/v1/check-deposits/[id] 404 ×2, /api/v1/check-deposits/[id]/images/front 404 ×1
+- prod-desktop 5B: The reviewer types a different amount: approving is refused; rejected with a reason; the member sees the reason, not the note, with a notification and an email; no money moved; the day's limit is back: /api/v1/staff/check-deposits/[id]/approve 422 ×1
+- prod-desktop 5B: A new deposit approved: one journal, two holds with their dates, the available and current balances shown correctly; a notification and an email; a double press approves once: /api/v1/staff/check-deposits/[id]/approve 409 ×1
+- prod-desktop 5B: 30 days after the decision the images are gone and both pages say so; the deposit's details stay: /api/v1/check-deposits/[id]/images/front 404 ×1, /api/v1/staff/check-deposits/[id]/images/front 404 ×1
+- prod-desktop 5B: After sign-out nothing of the member's or the staff member's shows; another member's certificate and deposit are not found: /api/v1/certificates/[id] 404 ×1, /api/v1/certificates/[id]/close-quote 404 ×1, /api/v1/accounts/[id] 404 ×2, /api/v1/check-deposits/[id] 404 ×2, /api/v1/certificates/[id]/maturity 404 ×1
+- prod-desktop 6A: Search by Member number, by email typed in capitals, by a last-name prefix with a first name; two letters refused in words under the field; no results says so: /api/v1/staff/members 400 ×2
+- prod-desktop 6A: Support locks a member: the sentence of the dialog; the member's other tab goes to sign-in; signing in gives the generic message; an email that says access is locked, without the reason; paying the locked member is answered as for an unknown member: /api/v1/notifications/unread-count 401 ×1, /api/v1/members/me 401 ×1, /api/v1/accounts 401 ×1, /api/v1/auth/refresh 401 ×1, /api/v1/auth/sign-in 401 ×1, /api/v1/transfers/recipient 404 ×2
+- prod-desktop 6A: A password reset for the locked member shows the same page as any email, sends no code, and the member stays locked: /api/v1/auth/sign-in 401 ×1
+- prod-desktop 6A: Sign out of all devices: both of the member's tabs go to sign-in; an email and a notification: /api/v1/members/me 401 ×2, /api/v1/notifications/unread-count 401 ×2, /api/v1/accounts 401 ×2, /api/v1/auth/refresh 401 ×2
+- prod-desktop 6A: A teller sees Members and Check deposits, no lock or sign-out controls, and the lock API refuses: /api/v1/staff/members/[id]/lock 403 ×1
+- prod-desktop 6A: A teller places a hold with a reason and an until date: the confirm dialog's sentence; a double press places one; the member sees the lower available balance, Held by Stallion Crest and the reason in words, never the note; a notification and an email; a transfer above the available balance is refused naming the amount: /api/v1/transfers/internal 422 ×1
+- prod-desktop 6A: A hold above the available balance is refused under the amount; a certificate has no Place a hold and the API refuses one: /api/v1/staff/members/[id]/holds 422 ×2
+- prod-desktop 6A: A transfer to another bank waiting: its hold has no release control and says it ends with its transfer; the API refuses hold_not_releasable: /api/v1/staff/members/[id]/holds/[id]/release 409 ×1
+- prod-desktop 6A: After staff sign-out nothing shows; a member can't open a staff page or route; a made-up member id is not found: /api/v1/staff/members 401 ×1, /api/v1/staff/members/[id] 401 ×1, /api/v1/staff/members/[id]/lock 401 ×1, /api/v1/staff/members/[id] 404 ×2
+
+## Console errors of a page broken on purpose
+
+One step sends a page data it can't draw, to see the error page. Listed here and not counted above.
+
+- prod-phone 2: Loading, error and not-found states, and the error page, all with the footer line: 1
+- prod-desktop 2: Loading, error and not-found states, and the error page, all with the footer line: 1
+
+## Failed steps
+
+- prod-phone 1B: Staff: first sign-in forces two-factor setup, /staff before setup is refused, then staff home shows the right role, for all three roles: expect(locator).toHaveCount(expected) failed Locator: locator('main a') Expected: 0 Received: 2 Timeout: 30000ms Call log: - Expect "toHaveCount" locator('main a') with timeout 30000ms - waiting for locator('main a') 63 × locator resolved to 2 elements - unexpected value "2" 
+- prod-desktop 1B: Staff: first sign-in forces two-factor setup, /staff before setup is refused, then staff home shows the right role, for all three roles: expect(locator).toHaveCount(expected) failed Locator: locator('main a') Expected: 0 Received: 2 Timeout: 30000ms Call log: - Expect "toHaveCount" locator('main a') with timeout 30000ms - waiting for locator('main a') 63 × locator resolved to 2 elements - unexpected value "2" 
+
+Runs: 2, each with 9 results file(s); failed or not-run steps and failed ledger checks: 8.

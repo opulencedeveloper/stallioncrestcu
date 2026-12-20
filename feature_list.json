@@ -59,12 +59,12 @@
   { "id": "CARD-004", "phase": 5, "description": "Report a card lost", "passes": true },
 
   { "id": "STAFF-001", "phase": 1, "description": "Staff console separate sign-in with roles teller, support, compliance/admin (MFA required)", "passes": true },
-  { "id": "STAFF-002", "phase": 6, "description": "Look up members", "passes": false },
-  { "id": "STAFF-003", "phase": 6, "description": "View (not edit) member balances and history", "passes": false },
-  { "id": "STAFF-004", "phase": 6, "description": "Place and release holds", "passes": false },
+  { "id": "STAFF-002", "phase": 6, "description": "Look up members", "passes": true },
+  { "id": "STAFF-003", "phase": 6, "description": "View (not edit) member balances and history", "passes": true },
+  { "id": "STAFF-004", "phase": 6, "description": "Place and release holds", "passes": true },
   { "id": "STAFF-005", "phase": 6, "description": "Review check deposits", "passes": true },
   { "id": "STAFF-006", "phase": 6, "description": "Reverse a posted transaction with a reversing entry, a required reason, and a second approver for large amounts", "passes": false },
-  { "id": "STAFF-007", "phase": 6, "description": "Lock and unlock members", "passes": false },
+  { "id": "STAFF-007", "phase": 6, "description": "Lock and unlock members", "passes": true },
   { "id": "STAFF-008", "phase": 6, "description": "View the audit log", "passes": false },
   { "id": "STAFF-009", "phase": 6, "description": "No balance editing anywhere in the staff console", "passes": false },
 
@@ -88,7 +88,7 @@
   { "id": "SEC-010", "phase": 1, "description": "Security headers and CSP", "passes": true },
   { "id": "SEC-011", "phase": 1, "description": "TOTP secrets encrypted at rest", "passes": true },
   { "id": "SEC-012", "phase": 1, "description": "Sign-in, reset and lock messages that don't reveal whether an account exists", "passes": true },
-  { "id": "SEC-013", "phase": 0, "description": "No secrets in the repo: gitleaks before each commit; secrets only in env", "passes": false },
+  { "id": "SEC-013", "phase": 0, "description": "No secrets in the repo: gitleaks before each commit; secrets only in env", "passes": true },
 
   { "id": "OPS-001", "phase": 1, "description": "init.sh starts the local MongoDB 8 replica set in Docker and the app with one command, checks free disk, prints how to run tests, prints no secrets", "passes": true },
   { "id": "OPS-002", "phase": 1, "description": "Separate databases for development, tests and walkthroughs; tests never change seeded money (snapshot before and after)", "passes": true },
