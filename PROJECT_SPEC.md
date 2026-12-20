@@ -144,6 +144,12 @@ CHANGE (owner decisions since Phase 4B started, written in with the Phase 5A pro
   5B. Share certificate (CD) and mobile check deposit, including the staff review a deposit needs to finish.
 - Walkthroughs (2026-12-18): the final set of a phase is 2 runs, prod-phone and prod-desktop, with design checks on phone and desktop only (the note of 2026-12-18 above).
 - The footer line stays everywhere: "Student project. Not a real financial institution."
+
+CHANGE (owner decision with the Phase 6A prompt, dated 2026-12-20). Where an older line in this file says something else, this wins.
+- Phase 6 is split in two, each its own session, review and STOP:
+  6A. Member lookup, the read-only member view, holds (including early release of check-deposit holds), member locks and session revoke; the Phase 5B follow-ups and the secrets check.
+  6B. Reversals with a second approver, disputes with provisional credit, the audit log viewer, the full audit coverage check, and the "no balance editing anywhere" check across the whole console.
+- The footer line stays everywhere: "Student project. Not a real financial institution."
  
 SESSIONS (new session per phase)
 - One phase per Claude Code session. Never switch sessions in the middle of a phase.
