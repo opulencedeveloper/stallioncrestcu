@@ -4,7 +4,8 @@ import { useHttp } from "@/hooks/useHttp";
 import { TransactionPage } from "@/types/account";
 
 // An account's history for the filters in `query`, and the pages after it.
-export function useTransactions(accountId: string, query: string) {
+// Staff read a member's through their own address (D68).
+export function useTransactions(accountId: string, query: string, url = ACCOUNT_API.TRANSACTIONS(accountId)) {
   const { isLoading, error, sendHttpRequest } = useHttp();
   const key = `${accountId}?${query}`;
   const [loaded, setLoaded] = useState<{ key: string; page: TransactionPage } | null>(null);
@@ -16,7 +17,7 @@ export function useTransactions(accountId: string, query: string) {
     (cursor?: number) => {
       latest.current = key;
       return sendHttpRequest({
-        requestConfig: { url: ACCOUNT_API.TRANSACTIONS(accountId), method: "GET", params: { ...Object.fromEntries(new URLSearchParams(query)), ...(cursor && { cursor }) } },
+        requestConfig: { url, method: "GET", params: { ...Object.fromEntries(new URLSearchParams(query)), ...(cursor && { cursor }) } },
         successRes: (res) => {
           if (latest.current !== key) return;
           const page = res.data.data as TransactionPage;
@@ -30,7 +31,7 @@ export function useTransactions(accountId: string, query: string) {
         },
       });
     },
-    [accountId, key, query, sendHttpRequest],
+    [key, query, sendHttpRequest, url],
   );
 
   useEffect(() => {

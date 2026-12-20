@@ -1,0 +1,370 @@
+"use client";
+
+import AddCircleOutlineRounded from "@mui/icons-material/AddCircleOutlineRounded";
+import HistoryRounded from "@mui/icons-material/HistoryRounded";
+import LockOpenRounded from "@mui/icons-material/LockOpenRounded";
+import LockRounded from "@mui/icons-material/LockRounded";
+import LogoutRounded from "@mui/icons-material/LogoutRounded";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import Container from "@mui/material/Container";
+import Skeleton from "@mui/material/Skeleton";
+import Snackbar from "@mui/material/Snackbar";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import HoldAmount from "@/components/accounts/HoldAmount";
+import CardStatusChip from "@/components/cards/CardStatusChip";
+import DepositStatusChip from "@/components/check-deposits/DepositStatusChip";
+import { scheduleTitle } from "@/components/schedules/ScheduleRows";
+import { ScheduleStatusChip } from "@/components/schedules/ScheduleStatusChip";
+import Amount from "@/components/shared/Amount";
+import BackLink from "@/components/shared/BackLink";
+import MemberStatusChip from "@/components/staff/members/MemberStatusChip";
+import StaffActionDialog from "@/components/staff/members/StaffActionDialog";
+import StaffHoldList from "@/components/staff/members/StaffHoldList";
+import StaffNotFound from "@/components/staff/members/StaffNotFound";
+import { Rows, Section } from "@/components/staff/members/StaffSection";
+import { DONE_PARAM, HOLD_PLACED, STAFF_MEMBER_API } from "@/components/staff/members/api";
+import { accountWords } from "@/components/staff/members/staff-member-helpers";
+import StaffLoadError from "@/components/staff/StaffLoadError";
+import { STAFF_API } from "@/constants/auth";
+import { ROUTES } from "@/constants/routes";
+import { useHttp } from "@/hooks/useHttp";
+import { accountNames, statusNames } from "@/resources/accounts";
+import { rejectReasonNames } from "@/resources/check-deposits";
+import { scheduleContent, schedulesContent } from "@/resources/schedules";
+import {
+  lockReasonNames,
+  memberStatusNames,
+  releaseReasonNames,
+  revokeReasonNames,
+  staffMemberContent as t,
+  unlockReasonNames,
+} from "@/resources/staff-members";
+import { StaffProfile, StaffTools } from "@/types/security";
+import { StaffAccount, StaffHold, StaffMember, StaffMemberIdProps } from "@/types/staff";
+import { formatDate, formatEventTime, formatLongDate } from "@/utils/date";
+import { AccountStatus, AccountType, HoldKind, MemberStatus } from "@/utils/enum";
+import { payeeName } from "@/utils/external-transfers";
+import { formatCents } from "@/utils/money";
+
+const HOLDABLE = [AccountType.Checking, AccountType.Savings];
+
+type Action = { kind: "release"; hold: StaffHold; account: StaffAccount } | { kind: "lock" | "unlock" | "revoke" };
+
+// The read-only view of one member (D68; design.md §7, Phase 6A). The only
+// controls are holds, lock and unlock, and sign-out everywhere, each for
+// the roles that have them, each asking first.
+export default function StaffMemberPage({ memberId }: StaffMemberIdProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const { error, errorStatus, sendHttpRequest } = useHttp();
+  const { sendHttpRequest: askProfile } = useHttp();
+  const [view, setView] = useState<StaffMember | null>(null);
+  const [isMissing, setIsMissing] = useState(false);
+  const [tools, setTools] = useState<StaffTools | null>(null);
+  const [action, setAction] = useState<Action | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [nothingChanged, setNothingChanged] = useState<string | null>(null);
+
+  const load = useCallback(
+    () =>
+      sendHttpRequest({
+        requestConfig: { url: STAFF_MEMBER_API.DETAIL(memberId), method: "GET" },
+        successRes: (res) => setView(res.data.data as StaffMember),
+        errorRes: ({ status }) => {
+          if (status !== 404) return;
+          setIsMissing(true);
+          return false;
+        },
+      }),
+    [memberId, sendHttpRequest],
+  );
+
+  useEffect(() => {
+    load();
+    askProfile({
+      requestConfig: { url: STAFF_API.ME, method: "GET" },
+      successRes: (res) => setTools((res.data.data as StaffProfile).tools),
+      errorRes: () => false,
+      noAnswer: () => false,
+    });
+  }, [askProfile, load]);
+
+  // Back from the place-hold page: said once; closing drops the mark.
+  const justPlaced = params.get(DONE_PARAM) === HOLD_PLACED;
+  const snackbar = done ?? (justPlaced ? t.placed : null);
+  const closeSnackbar = () => {
+    setDone(null);
+    if (justPlaced) router.replace(pathname, { scroll: false });
+  };
+
+  if (isMissing) return <StaffNotFound />;
+
+  const finished = (message: string, changed: boolean) => {
+    setAction(null);
+    if (justPlaced) router.replace(pathname, { scroll: false });
+    if (changed) {
+      setNothingChanged(null);
+      setDone(message);
+    } else setNothingChanged(message);
+    load();
+  };
+
+  const member = view?.member;
+  const name = member ? `${member.firstName} ${member.lastName}` : "";
+  const holds = view ? view.accounts.flatMap((account) => account.holds.filter((hold) => hold.status === "active").map((hold) => ({ hold, account }))) : [];
+  const dialog = (() => {
+    if (!action || !view) return null;
+    if (action.kind === "release") {
+      const { hold, account } = action;
+      const isCheck = hold.kind === HoldKind.CheckDeposit;
+      return {
+        title: t.releaseTitle,
+        body: isCheck && hold.collectsOn ? t.releaseEarlyBody(formatCents(hold.amountCents), formatLongDate(hold.collectsOn)) : t.releaseBody(formatCents(hold.amountCents), accountWords(account)),
+        confirm: t.releaseConfirm,
+        reasons: releaseReasonNames,
+        url: STAFF_MEMBER_API.RELEASE(memberId, hold.id!),
+      };
+    }
+    if (action.kind === "lock") return { title: t.lockTitle, body: t.lockBody(name), confirm: t.lockConfirm, reasons: lockReasonNames, url: STAFF_MEMBER_API.LOCK(memberId) };
+    if (action.kind === "unlock") return { title: t.unlockTitle, body: t.unlockBody(name), confirm: t.unlockConfirm, reasons: unlockReasonNames, url: STAFF_MEMBER_API.UNLOCK(memberId) };
+    return { title: t.revokeTitle, body: t.revokeBody(name), confirm: t.revokeConfirm, reasons: revokeReasonNames, url: STAFF_MEMBER_API.REVOKE_SESSIONS(memberId) };
+  })();
+
+  const isLocked = member?.status === MemberStatus.Locked;
+  const canLock = Boolean(tools?.lock) && (member?.status === MemberStatus.Active || isLocked);
+  const canRevoke = Boolean(tools?.revokeSessions);
+
+  return (
+    <Box component="main" id="main" tabIndex={-1} sx={{ py: { xs: 3, md: 5 } }}>
+      <Container maxWidth="lg">
+        <Stack spacing={3}>
+          {errorStatus !== 403 && <BackLink href={ROUTES.STAFF_MEMBERS} label={t.back} />}
+          {error && !view && <StaffLoadError message={error} status={errorStatus} onRetry={load} />}
+          {!view && !error && (
+            <Stack spacing={2} role="status" aria-label={t.loading} aria-busy="true">
+              <Skeleton variant="text" sx={{ fontSize: "2rem", maxWidth: 320 }} />
+              <Skeleton variant="rounded" height={240} />
+            </Stack>
+          )}
+          {view && member && (
+            <>
+              <Stack spacing={2}>
+                <Stack direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+                  <Typography variant="h1" data-testid="member-name" sx={{ overflowWrap: "anywhere", minWidth: 0 }}>
+                    {name}
+                  </Typography>
+                  <MemberStatusChip status={member.status} />
+                </Stack>
+                {(canLock || canRevoke) && (
+                  <Stack direction="row" useFlexGap aria-label={t.actions} role="group" sx={{ flexWrap: "wrap", gap: 1 }}>
+                    {canLock && !isLocked && (
+                      <Button variant="outlined" color="error" startIcon={<LockRounded />} onClick={() => setAction({ kind: "lock" })} data-testid="member-lock">
+                        {t.lock}
+                      </Button>
+                    )}
+                    {canLock && isLocked && (
+                      <Button variant="outlined" startIcon={<LockOpenRounded />} onClick={() => setAction({ kind: "unlock" })} data-testid="member-unlock">
+                        {t.unlock}
+                      </Button>
+                    )}
+                    {canRevoke && (
+                      <Button variant="outlined" startIcon={<LogoutRounded />} onClick={() => setAction({ kind: "revoke" })} data-testid="member-revoke">
+                        {t.revoke}
+                      </Button>
+                    )}
+                  </Stack>
+                )}
+                {nothingChanged && (
+                  <Alert severity="info" role="status" data-testid="member-nothing-changed" onClose={() => setNothingChanged(null)}>
+                    {nothingChanged}
+                  </Alert>
+                )}
+                {error && <StaffLoadError message={error} status={errorStatus} onRetry={load} />}
+              </Stack>
+
+              <Box sx={{ display: "grid", gap: 3, alignItems: "start", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) minmax(0, 1fr)" } }}>
+                <Stack spacing={3} sx={{ minWidth: 0 }}>
+                  <Section id="profile" title={t.profile}>
+                    <Box
+                      component="dl"
+                      sx={{ m: 0, display: "grid", gridTemplateColumns: "minmax(0, auto) minmax(0, 1fr)", columnGap: 2, rowGap: 1, "& dt": { color: "text.secondary" }, "& dd": { m: 0, fontWeight: 500, overflowWrap: "anywhere" } }}
+                    >
+                      <dt>{t.memberNumber}</dt>
+                      <dd className="tabular">{member.memberNumber}</dd>
+                      <dt>{t.email}</dt>
+                      <dd>{member.email}</dd>
+                      <dt>{t.phone}</dt>
+                      <dd className="tabular">{member.phone}</dd>
+                      <dt>{t.joined}</dt>
+                      <dd>{formatDate(member.joinedOn)}</dd>
+                      <dt>{t.status}</dt>
+                      <dd data-testid="member-status-words">{memberStatusNames[member.status]}</dd>
+                      <dt>{t.twoStep}</dt>
+                      <dd>{member.twoStepOn ? t.on : t.off}</dd>
+                      <dt>{t.sessions}</dt>
+                      <dd data-testid="member-sessions">{member.activeSessions}</dd>
+                      {member.lock && (
+                        <>
+                          <dt>{t.locked}</dt>
+                          <dd data-testid="member-lock-line">{t.lockedLine(formatEventTime(member.lock.at), lockReasonNames[member.lock.reason], member.lock.by)}</dd>
+                          {member.lock.note && (
+                            <>
+                              <dt>{t.staffNote}</dt>
+                              <dd>{member.lock.note}</dd>
+                            </>
+                          )}
+                        </>
+                      )}
+                    </Box>
+                  </Section>
+
+                  <Section id="cards" title={t.cards}>
+                    {view.cards.length === 0 ? (
+                      <Typography color="textSecondary">{t.noCards}</Typography>
+                    ) : (
+                      <Rows label={t.cards} testId="member-card-list">
+                        {view.cards.map((card) => (
+                          <Box component="li" key={card.id} sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+                            <Typography className="tabular">{t.cardLine(card.last4, card.expMonth, card.expYear)}</Typography>
+                            <CardStatusChip status={card.status} />
+                          </Box>
+                        ))}
+                      </Rows>
+                    )}
+                  </Section>
+
+                  <Section id="payees" title={t.payees}>
+                    {view.payees.length === 0 ? (
+                      <Typography color="textSecondary">{t.noPayees}</Typography>
+                    ) : (
+                      <Rows label={t.payees} testId="member-payee-list">
+                        {view.payees.map((payee) => (
+                          <li key={payee.id}>
+                            <Typography>{payeeName(payee)}</Typography>
+                          </li>
+                        ))}
+                      </Rows>
+                    )}
+                  </Section>
+                </Stack>
+
+                <Stack spacing={3} sx={{ minWidth: 0 }}>
+                  <Section id="accounts" title={t.accounts}>
+                    {view.accounts.length === 0 ? (
+                      <Typography color="textSecondary">{t.noAccounts}</Typography>
+                    ) : (
+                      <Rows label={t.accounts} testId="member-account-list">
+                        {view.accounts.map((account) => (
+                          <Box component="li" key={account.id} data-testid="member-account" data-account={account.id}>
+                            <Stack direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 1, mb: 1 }}>
+                              <Typography component="h3" sx={{ fontWeight: 600 }}>
+                                {accountNames[account.type]} <span className="tabular">{account.maskedNumber}</span>
+                              </Typography>
+                              {account.status !== AccountStatus.Open && <Chip size="small" label={statusNames[account.status]} />}
+                            </Stack>
+                            <Typography variant="body2" color="textSecondary">{t.available}</Typography>
+                            <Typography component="div" data-testid="staff-available" sx={{ fontSize: "clamp(1.25rem, 6vw, 1.75rem)", fontWeight: 600, lineHeight: 1.25 }}>
+                              <Amount cents={account.availableCents} />
+                            </Typography>
+                            <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
+                              {t.current}: <Box component="span" data-testid="staff-current" sx={{ fontWeight: 600, color: "text.primary" }}><Amount cents={account.balanceCents} /></Box>
+                            </Typography>
+                            {account.holdsCents > 0 && (
+                              <Box sx={{ mt: 0.5 }}>
+                                <HoldAmount cents={account.holdsCents} />
+                              </Box>
+                            )}
+                            <Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", gap: 1, mt: 1.5 }}>
+                              {tools?.holds && account.status === AccountStatus.Open && HOLDABLE.includes(account.type) && (
+                                <Button variant="outlined" startIcon={<AddCircleOutlineRounded />} href={ROUTES.STAFF_PLACE_HOLD(memberId, account.id)} data-testid="member-place-hold">
+                                  {t.placeHold}
+                                </Button>
+                              )}
+                              <Button variant="text" startIcon={<HistoryRounded />} href={ROUTES.STAFF_MEMBER_ACCOUNT(memberId, account.id)} data-testid="member-history">
+                                {t.history}
+                              </Button>
+                            </Stack>
+                          </Box>
+                        ))}
+                      </Rows>
+                    )}
+                  </Section>
+
+                  <Section id="holds" title={t.holds}>
+                    <StaffHoldList holds={holds} onRelease={tools?.holds ? (hold, account) => setAction({ kind: "release", hold, account }) : undefined} />
+                  </Section>
+
+                  <Section id="deposits" title={t.checkDeposits}>
+                    {view.checkDeposits.length === 0 ? (
+                      <Typography color="textSecondary">{t.noCheckDeposits}</Typography>
+                    ) : (
+                      <Rows label={t.checkDeposits} testId="member-deposit-list">
+                        {view.checkDeposits.map((deposit) => (
+                          <Box component="li" key={deposit.id}>
+                            <Stack direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+                              <Typography sx={{ fontWeight: 600 }}>
+                                <Amount cents={deposit.amountCents} />
+                              </Typography>
+                              <DepositStatusChip status={deposit.status} />
+                            </Stack>
+                            <Typography variant="body2" color="textSecondary">
+                              {accountNames[deposit.account.type]} <span className="tabular">{deposit.account.maskedNumber}</span> · {t.submitted(formatEventTime(deposit.submittedAt))}
+                            </Typography>
+                            {deposit.rejectReason && <Typography variant="body2">{rejectReasonNames[deposit.rejectReason]}</Typography>}
+                          </Box>
+                        ))}
+                      </Rows>
+                    )}
+                  </Section>
+
+                  <Section id="schedules" title={t.schedules}>
+                    {view.schedules.length === 0 ? (
+                      <Typography color="textSecondary">{t.noSchedules}</Typography>
+                    ) : (
+                      <Rows label={t.schedules} testId="member-schedule-list">
+                        {view.schedules.map((schedule) => (
+                          <Box component="li" key={schedule.id}>
+                            <Stack direction="row" useFlexGap sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
+                              <Typography sx={{ fontWeight: 500, minWidth: 0 }}>{scheduleTitle(schedule)}</Typography>
+                              <ScheduleStatusChip status={schedule.status} />
+                            </Stack>
+                            <Typography variant="body2" color="textSecondary">
+                              <Amount cents={schedule.amountCents} /> · {schedulesContent.kindNames[schedule.kind]} · {scheduleContent.words(schedule)}
+                            </Typography>
+                            {schedule.nextDate && <Typography variant="body2">{scheduleContent.next(schedule.nextDate)}</Typography>}
+                          </Box>
+                        ))}
+                      </Rows>
+                    )}
+                  </Section>
+                </Stack>
+              </Box>
+            </>
+          )}
+        </Stack>
+      </Container>
+      {dialog && (
+        <StaffActionDialog
+          isOpen={Boolean(action)}
+          title={dialog.title}
+          body={dialog.body}
+          confirm={dialog.confirm}
+          reasons={dialog.reasons}
+          noteLabel={t.note}
+          url={dialog.url}
+          onDone={finished}
+          onClose={() => setAction(null)}
+        />
+      )}
+      {/* Above the footer line, which stays over every layer (design.md §9). */}
+      <Snackbar open={Boolean(snackbar)} autoHideDuration={6000} onClose={closeSnackbar} message={snackbar} data-testid="member-done" sx={{ bottom: { xs: 56, sm: 64 } }} />
+    </Box>
+  );
+}

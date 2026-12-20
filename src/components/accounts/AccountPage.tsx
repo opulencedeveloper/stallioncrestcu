@@ -14,6 +14,7 @@ import CardSummary from "@/components/accounts/CardSummary";
 import HoldAmount from "@/components/accounts/HoldAmount";
 import InterestSummary from "@/components/accounts/InterestSummary";
 import OverdraftProtection from "@/components/accounts/OverdraftProtection";
+import StaffHolds from "@/components/accounts/StaffHolds";
 import Transactions from "@/components/accounts/Transactions";
 import CertificatePanel from "@/components/certificates/CertificatePanel";
 import MemberPage from "@/components/dashboard/MemberPage";
@@ -96,6 +97,7 @@ export default function AccountPage({ accountId }: AccountIdProps) {
                       <Typography variant="body2" color="textSecondary" data-testid="hold-note">{t.holdNote}</Typography>
                     </div>
                   )}
+                  <StaffHolds holds={account.staffHolds ?? []} />
                   <Typography variant="body2" color="textSecondary">
                     {account.interestRateBps !== null && !account.interest && `${t.interestRate(formatRate(account.interestRateBps))} · `}
                     {t.opened(formatDate(account.openedOn))}

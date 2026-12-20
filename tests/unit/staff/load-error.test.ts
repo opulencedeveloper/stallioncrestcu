@@ -10,8 +10,8 @@ import { staffHomeContent as t } from "@/resources/staff";
 // to the staff console home and no retry; any other failure keeps its retry.
 describe("the staff page that failed to load", () => {
   // As the page shows it: HTML escapes the apostrophe.
-  const render = (status: number | null) =>
-    renderToStaticMarkup(createElement(StaffLoadError, { message: "Your role doesn't allow this.", status, onRetry: () => undefined })).replaceAll("&#x27;", "'");
+  const render = (status: number | null, message = "Your role doesn't allow this.") =>
+    renderToStaticMarkup(createElement(StaffLoadError, { message, status, onRetry: () => undefined })).replaceAll("&#x27;", "'");
 
   it("for a role without the permission: the way back to the console home, and no Try again", () => {
     const html = render(403);
@@ -24,7 +24,7 @@ describe("the staff page that failed to load", () => {
 
   it("for anything else: what went wrong and Try again", () => {
     for (const status of [500, 503, null]) {
-      const html = render(status);
+      const html = render(status, "Something went wrong. Please try again.");
       expect(html, String(status)).toContain(t.tryAgain);
       expect(html, String(status)).not.toContain(t.noPermission);
     }

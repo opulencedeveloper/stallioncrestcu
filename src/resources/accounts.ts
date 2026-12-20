@@ -1,4 +1,4 @@
-import { AccountStatus, AccountType, TransactionDirection, TransactionType } from "@/utils/enum";
+import { AccountStatus, AccountType, StaffHoldReason, TransactionDirection, TransactionType } from "@/utils/enum";
 
 export const accountNames: Record<AccountType, string> = {
   [AccountType.Checking]: "Checking",
@@ -87,6 +87,22 @@ export const accountsContent = {
   overdraftSwitch: "Use my savings when checking is short",
   overdraftOn: "Overdraft protection is on.",
   overdraftOff: "Overdraft protection is off.",
+  // Staff holds (D69; design.md §7, Phase 6A): never the note or who placed it.
+  holdsTitle: "Holds",
+  staffHold: (amount: string) => `${amount} · Held by Stallion Crest`,
+  holdUntil: (date: string) => `Until ${date}`,
+  holdUntilReleased: "Until it's released",
+};
+
+// A staff hold's reason as the member reads it (D69). Mirrors
+// STAFF_HOLD_REASON_TEXT in src/lib/server/hold/constant.ts (a test
+// compares them).
+export const staffHoldReasonText: Record<StaffHoldReason, string> = {
+  [StaffHoldReason.SuspectedFraud]: "Suspected fraud on the account.",
+  [StaffHoldReason.LegalOrder]: "A legal order.",
+  [StaffHoldReason.AccountReview]: "We're reviewing your account.",
+  [StaffHoldReason.DepositReview]: "We're reviewing a deposit.",
+  [StaffHoldReason.Other]: "Held by Stallion Crest.",
 };
 
 export const transactionsContent = {

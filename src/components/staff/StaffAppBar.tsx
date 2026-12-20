@@ -18,25 +18,27 @@ import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
 import { staffDepositContent as d } from "@/resources/check-deposits";
 import { staffHomeContent as t } from "@/resources/staff";
-import { StaffProfile } from "@/types/security";
+import { StaffProfile, StaffTools } from "@/types/security";
 
-// The staff console's top bar, with the destinations that exist: Home, and
-// Check deposits for staff who review them (design.md §7, Phase 5B).
+// The staff console's top bar, with the destinations the role may use
+// (design.md §7, Phase 6A): Home and Members for every role, and Check
+// deposits for staff who review them, as /staff/me's tools say.
 export default function StaffAppBar() {
   const { isLoading, sendHttpRequest } = useHttp();
   const { sendHttpRequest: askProfile } = useHttp();
   const { sendHttpRequest: askWaiting } = useHttp();
   const pathname = usePathname() ?? "";
-  // Whether this staff member reviews check deposits: only then is the
-  // count asked for (a support user would get a 403 on every page).
-  const [reviews, setReviews] = useState(false);
+  // What the role may use. Check deposits: only then is the count asked
+  // for (a support user would get a 403 on every page).
+  const [tools, setTools] = useState<StaffTools | null>(null);
+  const reviews = Boolean(tools?.checkDeposits);
   // Null: not shown (no permission, or not known yet).
   const [waiting, setWaiting] = useState<number | null>(null);
 
   useEffect(() => {
     askProfile({
       requestConfig: { url: STAFF_API.ME, method: "GET" },
-      successRes: (res) => setReviews((res.data.data as StaffProfile).reviewsCheckDeposits),
+      successRes: (res) => setTools((res.data.data as StaffProfile).tools),
       errorRes: () => false,
       noAnswer: () => false,
     });
@@ -81,6 +83,16 @@ export default function StaffAppBar() {
             <Button href={ROUTES.STAFF_HOME} aria-current={pathname === ROUTES.STAFF_HOME ? "page" : undefined} sx={{ px: { xs: 1, sm: 2 }, fontWeight: pathname === ROUTES.STAFF_HOME ? 700 : 500 }}>
               {d.home}
             </Button>
+            {tools?.members && (
+              <Button
+                href={ROUTES.STAFF_MEMBERS}
+                aria-current={pathname.startsWith(ROUTES.STAFF_MEMBERS) ? "page" : undefined}
+                data-testid="staff-nav-members"
+                sx={{ px: { xs: 1, sm: 2 }, fontWeight: pathname.startsWith(ROUTES.STAFF_MEMBERS) ? 700 : 500 }}
+              >
+                {t.membersTool}
+              </Button>
+            )}
             {waiting !== null && <CheckDepositsNavItem waiting={waiting} isCurrent={pathname.startsWith(ROUTES.STAFF_CHECK_DEPOSITS)} />}
           </Box>
           <Button variant="outlined" startIcon={<LogoutRounded />} onClick={signOut} disabled={isLoading} sx={{ ml: "auto", px: { xs: 1.5, sm: 3 } }}>

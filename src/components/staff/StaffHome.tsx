@@ -11,9 +11,23 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useState } from "react";
 import { STAFF_API } from "@/constants/auth";
+import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
 import { staffHomeContent as t, staffRoleLabels } from "@/resources/staff";
 import { StaffProfile } from "@/types/security";
+
+// One tool the role may use, as a card with its way in.
+function ToolCard({ title, href, testId, children }: { title: string; href: string; testId: string; children: string }) {
+  return (
+    <Card component="li" data-testid={testId}>
+      <CardContent sx={{ p: 3, "&:last-child": { pb: 3 } }}>
+        <Typography variant="h3" sx={{ fontSize: "1.125rem", fontWeight: 600, mb: 1 }}>{title}</Typography>
+        <Typography color="textSecondary" sx={{ mb: 2 }}>{children}</Typography>
+        <Button href={href} variant="outlined">{t.open(title)}</Button>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function StaffHome() {
   const { error, sendHttpRequest } = useHttp();
@@ -56,14 +70,27 @@ export default function StaffHome() {
               <Skeleton variant="text" sx={{ maxWidth: 220 }} />
             </Stack>
           )}
-          <Card component="section" aria-labelledby="staff-tools-title">
-            <CardContent sx={{ p: 3 }}>
-              <Typography id="staff-tools-title" variant="h2" sx={{ fontSize: "1.375rem", mb: 1 }}>
-                {t.toolsTitle}
-              </Typography>
-              <Typography color="textSecondary">{t.toolsNote}</Typography>
-            </CardContent>
-          </Card>
+          <Box component="section" aria-labelledby="staff-tools-title">
+            <Typography id="staff-tools-title" variant="h2" sx={{ fontSize: "1.375rem", mb: 0.5 }}>
+              {t.toolsTitle}
+            </Typography>
+            <Typography color="textSecondary" sx={{ mb: 2 }}>{t.toolsNote}</Typography>
+            {!profile && !error && <Skeleton variant="rounded" height={140} sx={{ maxWidth: 480 }} />}
+            {profile && (
+              <Box component="ul" data-testid="staff-tools" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" } }}>
+                {profile.tools.members && (
+                  <ToolCard testId="staff-tool-members" title={t.membersTool} href={ROUTES.STAFF_MEMBERS}>
+                    {[t.membersToolText, profile.tools.holds && t.membersToolHolds, (profile.tools.lock || profile.tools.revokeSessions) && t.membersToolLock].filter(Boolean).join(" ")}
+                  </ToolCard>
+                )}
+                {profile.tools.checkDeposits && (
+                  <ToolCard testId="staff-tool-deposits" title={t.depositsTool} href={ROUTES.STAFF_CHECK_DEPOSITS}>
+                    {t.depositsToolText}
+                  </ToolCard>
+                )}
+              </Box>
+            )}
+          </Box>
         </Stack>
       </Container>
     </Box>

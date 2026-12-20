@@ -40,4 +40,11 @@ export const ROUTES = {
   STAFF_SETUP_MFA: "/staff/setup-mfa",
   STAFF_CHECK_DEPOSITS: "/staff/check-deposits",
   STAFF_CHECK_DEPOSIT: (id: string) => `/staff/check-deposits/${encodeURIComponent(id)}`,
+  STAFF_MEMBERS: "/staff/members",
+  STAFF_MEMBER_SEARCH: (query: string) => `/staff/members${query ? `?${new URLSearchParams({ q: query })}` : ""}`,
+  STAFF_MEMBER: (id: string) => `/staff/members/${encodeURIComponent(id)}`,
+  STAFF_MEMBER_ACCOUNT: (id: string, accountId: string) => `/staff/members/${encodeURIComponent(id)}/accounts/${encodeURIComponent(accountId)}`,
+  STAFF_MEMBER_STATEMENT: (id: string, accountId: string, period: string) =>
+    `/staff/members/${encodeURIComponent(id)}/accounts/${encodeURIComponent(accountId)}/statements/${encodeURIComponent(period)}`,
+  STAFF_PLACE_HOLD: (id: string, accountId?: string) => `/staff/members/${encodeURIComponent(id)}/holds/new${accountId ? `?${new URLSearchParams({ account: accountId })}` : ""}`,
 } as const;

@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { AccountStatus, AccountType, FeeResult, TransactionDirection, TransactionType } from "@/utils/enum";
+import { AccountStatus, AccountType, FeeResult, StaffHoldReason, TransactionDirection, TransactionType } from "@/utils/enum";
 
 // Mirrors IAccountDto in src/lib/server/account/interface.ts.
 export interface Account {
@@ -31,6 +31,15 @@ export interface InterestSummary {
 // GET /accounts/[id]: savings also has its interest (D57).
 export interface AccountDetails extends Account {
   interest: InterestSummary | null;
+  // Staff holds, as the member sees them (D69). Mirrors IMemberStaffHoldDto.
+  staffHolds: MemberStaffHold[];
+}
+
+export interface MemberStaffHold {
+  amountCents: number;
+  reason: StaffHoldReason;
+  // "YYYY-MM-DD", or null: until it's released.
+  releaseOn: string | null;
 }
 
 // Mirrors IStatementInterestDto.
@@ -173,4 +182,10 @@ export interface EmptyStateProps {
   text: string;
   action?: ReactNode;
   testId: string;
+}
+
+export interface TransactionsProps extends AccountIdProps {
+  // Staff pages: the member's history through the staff address (D68).
+  historyUrl?: string;
+  canExport?: boolean;
 }

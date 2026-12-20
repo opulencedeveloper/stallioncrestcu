@@ -38,6 +38,18 @@ export interface StaffProfile {
   name: string;
   role: StaffRole;
   reviewsCheckDeposits: boolean;
+  // What the role may use (design.md §7, Phase 6A): the menu and the home
+  // cards show these only.
+  tools: StaffTools;
+}
+
+// Mirrors IStaffToolsDto.
+export interface StaffTools {
+  members: boolean;
+  checkDeposits: boolean;
+  holds: boolean;
+  lock: boolean;
+  revokeSessions: boolean;
 }
 
 export interface RealmProps {

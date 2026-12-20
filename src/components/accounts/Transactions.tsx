@@ -18,15 +18,17 @@ import LoadError from "@/components/shared/LoadError";
 import { EXPORT_FAILED_PARAM } from "@/constants/account";
 import { useTransactions } from "@/hooks/useTransactions";
 import { transactionsContent as t } from "@/resources/accounts";
-import { AccountIdProps } from "@/types/account";
+import { TransactionsProps } from "@/types/account";
 import { filterQuery } from "@/utils/transaction-filters";
 
-export default function Transactions({ accountId }: AccountIdProps) {
+// The member's history; staff see the same one, read only, through their
+// own address and without the download (D68).
+export default function Transactions({ accountId, historyUrl, canExport = true }: TransactionsProps) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const query = filterQuery(params.toString());
-  const { page, types, isLoading, error, reload, loadMore } = useTransactions(accountId, query);
+  const { page, types, isLoading, error, reload, loadMore } = useTransactions(accountId, query, historyUrl);
 
   const apply = (next: string) => {
     if (next !== query) router.push(next ? `${pathname}?${next}` : pathname, { scroll: false });
@@ -60,7 +62,7 @@ export default function Transactions({ accountId }: AccountIdProps) {
                 <Typography color="textSecondary" role="status" data-testid="transactions-shown">
                   {t.shown(page.transactions.length, page.matchCount)}
                 </Typography>
-                <ExportLink accountId={accountId} query={query} matchCount={page.matchCount} exportLimit={page.exportLimit} />
+                {canExport && <ExportLink accountId={accountId} query={query} matchCount={page.matchCount} exportLimit={page.exportLimit} />}
               </Stack>
               <TransactionRows transactions={page.transactions} label={t.title} />
               {page.nextCursor && (
