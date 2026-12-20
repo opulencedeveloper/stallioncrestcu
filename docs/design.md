@@ -9,6 +9,8 @@ UI reference: the owner's design **american-digital-bank** (`/Users/opulencedeve
 
 ## 1. What we reuse from the reference, and how it maps to MUI
 
+**Phase 7A (owner, 2026-12-21):** the public pages and the auth pages now follow §13 (a second, outside design-language reference); the rows below for the public nav, landing hero, landing sections and login describe the look before Phase 7A. The member app and staff console rows are unchanged.
+
 | Reference (file) | What it looks like | Stallion Crest in MUI |
 |---|---|---|
 | Colour tokens (`src/app/globals.css`) | Near-black primary `oklch(0.2 0 0)` ≈ #161616, blue secondary `oklch(0.55 0.15 264)` ≈ #436CC8, gold accent `oklch(0.75 0.15 85)` ≈ #D9A514, white surfaces, #F8F8F8 cards, light borders, 8 px radius | Same family, retuned for AA: navy primary #1B3A6B, blue secondary #3A55C4, gold tertiary #D9A92B (dark text only). See §2. |
@@ -109,6 +111,8 @@ Colour is never the only signal: credits show "+" and a "Credit" label (or icon 
 
 ## 3. Type scale
 
+**Phase 7A (2026-12-21):** the public pages have their own display scale with `clamp()` sizes (§13.4); this scale is unchanged for the app.
+
 Font: **Geist Sans** (400, 500, 600), fallback `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`. Money uses `font-variant-numeric: tabular-nums` (Geist has tabular figures). Sizes in px / line height.
 
 | MD3 role (token) | Size / line | Weight | MUI variant |
@@ -137,9 +141,13 @@ Text scales with the browser setting (rem units); layouts tested at 200% zoom.
 
 ## 5. Shape (radius)
 
+**Phase 7A (2026-12-21):** on public and auth pages only, buttons are pills (`shape.full`), cards 20 px and auth inputs 12 px (§13.5).
+
 Reference uses 8 px (`--radius: 0.5rem`). Tokens: `shape.xs` 4 (badges), `shape.sm` 8 (buttons, inputs, chips, menus; reference look), `shape.md` 12 (cards, snackbars), `shape.lg` 16 (FAB, bottom sheets, nav indicator), `shape.xl` 28 (dialogs), `shape.full` 9999 (avatars, pills, nav-rail active indicator).
 
 ## 6. Elevation
+
+**Phase 7A (2026-12-21):** public pages use no shadows at all; depth comes from the band switches and `surfaceElevatedDark` (§13.1).
 
 MD3 levels, tonal surfaces first, shadows light. Tokens `elevation.0`–`elevation.5` = 0, 1, 3, 6, 8, 12 dp.
 - Level 0 + `outlineVariant` border: cards, tables (reference cards are flat with a border).
@@ -149,6 +157,8 @@ MD3 levels, tonal surfaces first, shadows light. Tokens `elevation.0`–`elevati
 - Dark mode uses lighter surface tones instead of heavier shadows.
 
 ## 7. Breakpoints and navigation
+
+**Phase 7A (2026-12-21):** the public header is now dark with four page links and the drawer under `md` (§13.6); member and staff navigation unchanged.
 
 MUI breakpoints customised to MD3 window classes: `xs` 0, `sm` 600, `md` 840, `lg` 1200, `xl` 1600.
 
@@ -183,6 +193,8 @@ Members is shown to every role with `MembersRead`; Check deposits to those with 
 **Role names (owner, 2026-12-20; Phase 7A):** compliance_admin is shown as "Manager" wherever a role is put into words (the chip, the staff home, the audit viewer, the reversal and dispute texts). The tables above keep the stored value, `compliance_admin`.
 
 ## 8. Split-screen auth layout ("Clean Fintech Minimalism")
+
+**Phase 7A (owner, 2026-12-21):** kept and restyled: the brand panel is `canvasDark` (black) with the white wordmark and the gold crest as the stamp, the form panel white; the 600–1199 strip is dark too; labels sit above the fields; inputs have 12 px corners; buttons are pills. Same fields, names, order, messages and routes. The three points are the ones below ("Two-factor sign-in" replaces the resource's earlier "Database-backed sessions with rotating tokens", which this section never had).
 
 | Window | Layout |
 |---|---|
@@ -292,6 +304,8 @@ No trust claims like "Bank-Level Security" (reference login); nothing that impli
 
 ## 12. Conflicts between the reference and our rules
 
+**Phase 7A (2026-12-21):** R13 onwards, for the second reference, are in §13.2.
+
 Listed for the owner. In each case the rule wins and the reference is adapted, unless you say otherwise.
 
 | # | Reference does | Rule | What we do |
@@ -308,3 +322,118 @@ Listed for the owner. In each case the rule wins and the reference is adapted, u
 | R10 | "Bank-Level Security" and "24/7 Support" claims on the login | Nothing implying a real bank | Neutral points (§8) |
 | R11 | Wire transfer form asks for a routing number | Only the fake routing number | External accounts are simulated; routing always the fake number; no wire product in scope |
 | R12 | Exchange-rate table on the landing page | No real-looking financial data | Dropped |
+
+## 13. Public site and auth pages, Phase 7A
+
+Owner decision 2026-12-21. The landing page, four new public pages and the sign-in pages take a **two-mode, full-bleed** design language from an outside analysis of a fintech's marketing site ([docs/reference/revolut-design-md](reference/revolut-design-md/README.md), MIT, kept as a record; design language only, never its brand). **This section is the source of truth, not the reference.** Stallion Crest's own colours (§2) stay; the reference's violet is never used. The signed-in member app and the staff console are unchanged (light, Q12): no theme toggle, no `prefers-color-scheme` switch; task 8 of Phase 7A proves it with pictures compared pixel by pixel.
+
+### 13.1 What we take, and how it maps to MUI
+
+| Reference idea | Stallion Crest in MUI |
+|---|---|
+| Two modes: true-black storytelling bands and white catalogue bands, switched full-bleed with no soft transitions | `Band` component (`tone="dark"` on `canvasDark` #000000 or `tone="light"` on `surface` #FFFFFF / `surfaceContainer`), full width, content in a `Container` of max 1280 px |
+| Oversized display type, weight 500, line height 1.0, tight tracking | `PublicType` sizes on Geist (§13.4), `clamp()` so nothing clips at 320 px |
+| Pill buttons, at least 48 px | `PillButton` (`shape.full`, min height 48, 56 for the hero pair), four tones (§13.3) |
+| Cards with 20 px corners and 32 px padding, flat | `PublicCard`: `shape` 20 px, padding 32 (24 on phones), 1 px `outlineVariant` border on light bands, `surfaceElevatedDark` with no border on dark bands; no shadow anywhere on public pages |
+| 12 px inputs at 56 px | Auth pages only: `OutlinedInput` corners 12 px, 56 px high, the 3:1 `outline` border (R4) kept |
+| Product mockups as the hero object, no captions | `PhoneMockup`: our own React components with fixed fake data inside a device frame drawn in CSS (§13.7) |
+| Dark header and footer | `PublicHeader` (64 px, sticky, `canvasDark`) and `SiteFooter` (`canvasDark`, link columns) |
+| Generous band padding | 88 px top and bottom on desktop, 64 px on phones |
+
+### 13.2 What we don't take (continues §12's list)
+
+| # | Reference does | Rule | What we do |
+|---|---|---|---|
+| R13 | Its brand name, glyph, wordmark and copy ("Banking & Beyond", member counts) | Design language only, never the brand | Our own wordmark and crest; our own words; a safeguard test refuses the name, its font and its plan names in `src` and `public` |
+| R14 | Plan cards and subscription tiers (Standard, Plus, Premium, Metal, Ultra), a featured violet card | No plans exist here | Account cards only (checking, savings, share certificate); one highlighted card carries the gold stamp |
+| R15 | Metal card art, phone photography, app-store download tiles | No real product, device or person; there is no app | CSS-drawn device frame around our own components; no download tiles; no stock photos |
+| R16 | Violet `#494fdf` as the stamp; eight saturated accents | Our colours | Gold #D9A92B is the stamp (dark text only); navy for actions on white |
+| R17 | 36 px pill chips | 48 px targets | No chips used as targets; anything that can be pressed is at least 48 px |
+| R18 | Faint hairline input borders | 3:1 for UI parts (R4) | `outline` #767A84 on inputs |
+| R19 | Aeonik Pro (proprietary) and Inter | Self-hosted fonts, no new host (CSP) | Geist only, weights 500 and 600 for display |
+| R20 | Footer with regulatory disclosure, legal and social links, language switcher | No regulator claims; no links to things that don't exist | Links to our five public pages, Sign in and Open an account; one plain line that it's a student portfolio project |
+| R21 | Claims of scale and trust | No claims a student project can't make | No counts, awards, ratings, testimonials, press logos, "bank-level", "24/7" |
+| R22 | Hero sizes up to 136 px | Nothing clips or scrolls sideways at 320 px or 200% text | `clamp()` sizes with a 40 px floor (§13.4) |
+
+### 13.3 Tokens for the dark bands, and accent use
+
+Exported from `src/theme/tokens.ts` as `darkBandTokens`; every pair below is recomputed by `tests/unit/theme/contrast.test.ts`. Light bands use the existing light tokens (§2).
+
+| Token | Hex | Use |
+|---|---|---|
+| `canvasDark` | #000000 | Dark bands, the public header and footer, the auth brand panel |
+| `surfaceElevatedDark` | #16181A | Cards on dark bands, the mockup's screen frame |
+| `onDark` | #FFFFFF | Text and icons on dark; the main pill on dark; the focus ring on dark |
+| `onDarkMuted` | #B4B9C2 | Secondary text on dark |
+| `hairlineDark` | #2E3135 | Decorative dividers on dark only (never a boundary that carries meaning) |
+
+| Pair | Ratio | AA |
+|---|---|---|
+| onDark on canvasDark | 21.00 | ✓ |
+| onDark on surfaceElevatedDark | 17.80 | ✓ |
+| onDarkMuted on canvasDark | 10.66 | ✓ |
+| onDarkMuted on surfaceElevatedDark | 9.04 | ✓ |
+| tertiary (gold) on canvasDark | 9.66 | ✓ |
+| canvasDark on tertiary (text on gold) | 9.66 | ✓ |
+| tertiary (gold) on surfaceElevatedDark | 8.19 | ✓ |
+| primary (navy) on surface (text on white) | 11.27 | ✓ |
+| onPrimary on primary (navy pill) | 11.27 | ✓ |
+| canvasDark on onDark (black text on the white pill) | 21.00 | ✓ |
+| focus ring onDark on canvasDark (UI) | 21.00 | ✓ (≥ 3) |
+| focus ring secondary on surface (UI) | 6.41 | ✓ (≥ 3) |
+
+Accent use:
+- **On dark bands** the main action is a **white pill with black text**, the second an **outlined white pill** (white text, 1 px white border). The focus ring is 3 px `onDark` with a 2 px offset (secondary #3A55C4 is only 3.28:1 on black, too close to the limit).
+- **On white bands** the main action is a **navy pill with white text**, the second an **outlined navy pill**; the focus ring stays `secondary`.
+- **Gold is the stamp:** the crest mark, one highlighted card (a gold top edge and a gold badge with dark text), small badges with dark text, the check marks on the auth brand panel. Gold never carries white text; navy never carries text on black.
+
+### 13.4 Public type scale (Geist)
+
+| Role | Size | Line height | Tracking | Weight |
+|---|---|---|---|---|
+| Hero headline (`h1` on `/`) | `clamp(40px, 7vw + 1rem, 96px)` | 1.02 | −0.02em | 600 |
+| Page hero headline (`h1` on the four pages) | `clamp(36px, 5vw + 1rem, 72px)` | 1.05 | −0.02em | 600 |
+| Section title (`h2`) | `clamp(32px, 4vw + 1rem, 56px)` | 1.08 | −0.015em | 600 |
+| Card title (`h3`) | 24 px (1.5rem) | 1.25 | −0.01em | 600 |
+| Marketing prose | 18 px (1.125rem) | 1.56 | 0 | 400 |
+| Body elsewhere | 16 px | 1.5 | 0 | 400 |
+| Pill label | 16 px | 1.5 | 0 | 600 |
+
+Headings wrap by word (`overflow-wrap: anywhere` only as a last resort); proven at 320 px and at 200% text size by the walkthrough (no sideways scroll, nothing clipped).
+
+### 13.5 Shapes, spacing, layout
+
+- Pills `shape.full`, min height 48 px (56 px for the hero pair), padding 0 28 px; cards 20 px corners, padding 32 px (24 px under 600 px), no shadow; auth inputs 12 px corners, 56 px high.
+- Band padding 88 px (desktop) / 64 px (phone); content max width 1280 px; grids 3-up desktop, 2-up from 600 px, 1-up on phones.
+- Scoped: a `PublicScope` wrapper (component overrides through nested selectors, not a second theme) is used only by the `(landing)` and `(auth)` layouts and the staff `(auth)` layout. The root theme, the member app and the staff console don't change.
+
+### 13.6 Header, footer, pages
+
+- **Header** (`PublicHeader`, every public page): `canvasDark`, 64 px, sticky; wordmark and crest left (our own SVG, R1); links **Accounts and rates, Features, Security, Help** (the current one with `aria-current="page"`); right "Sign in" (outlined white pill) and "Open an account" (white pill). Under `md` (840 px) the links and both actions go into a right-hand `Drawer` from a 48 px menu button: focus kept in the drawer, Escape closes it and focus returns to the button, the drawer leaves room at the bottom for the footer line. On phones the header shows the wordmark and the menu button only.
+- **Footer** (`SiteFooter`, signed-out pages only, §9): `canvasDark`, the wordmark, two link columns ("Explore": the four pages and Home; "Your membership": Sign in, Open an account), and one line in `onDarkMuted`: "A student portfolio project with simulated money." No social, legal or regulator links. The footer line (`SiteNotice`) stays below it, unchanged in look and place.
+- **Addresses** (checked against `config.app.memberPaths`, `signedOutOnlyPaths`, `mfaPath` and every staff path; none is a member or staff path or a prefix of one followed by "/"): `/accounts-and-rates`, `/features`, `/security-center` (`/security` is the member's Security page), `/help`. Each: the header and footer, one `h1`, metadata whose description starts with the footer sentence (`describePage`), noindex, a dark hero band and light content bands.
+- **Numbers:** every rate, fee, limit and term on a public page is read on the server from `src/lib/server/config` (`publicFacts()` in `src/lib/server/public-site/facts.ts`) and passed to the page; the copy in `src/resources/public-site.ts` and `src/resources/landing.ts` takes them as arguments and types none. "Interest rate" with the APY beside it, never APR.
+- **Landing (`/`):** dark hero (headline, one sentence, "Open an account" and "Sign in", the mockup); then alternating bands: Accounts (checking, savings, share certificate, the real rates, link to Accounts and rates), What members can do (link to Features), Security in plain words (link to Security), three short questions (link to Help), and a closing dark band with the two actions. The stats band is gone. Every section is labelled by its heading; one `h1`.
+
+### 13.7 The mockup
+
+`PhoneMockup`: a device frame drawn in CSS (rounded `shape` 28 px, `surfaceElevatedDark` bezel), holding our own components built for it with fixed fake data: an invented first name, "Checking ••••4821" and "Savings ••••7730", two balances, two activity rows and a notification badge. No Member number, no routing number, no real name, no full number. It is **inert** (`inert` attribute: no focus, no links, nothing to press) and is **one image** for assistive technology: `role="img"` with a short text alternative ("A phone showing the Stallion Crest app with made-up balances and recent activity"); its contents are hidden from the accessibility tree. Its amounts are fake and never come from, or go to, the real app.
+
+### 13.8 Motion (owner addition, 2026-12-21)
+
+The landing page and the four public pages move a little; the auth pages' forms and fields, the footer line and every signed-in member and staff page never move. Plain CSS and the browser's own APIs (`IntersectionObserver`), no package, CSP unchanged. **Transform and opacity only**, so nothing shifts the layout.
+
+| What | Where | Trigger | Duration and easing |
+|---|---|---|---|
+| Hero headline, sentence, actions (and the mockup) fade and rise 16 px | every public page's hero | page load, once | 600 ms, `cubic-bezier(0.2, 0, 0, 1)`, staggered 0 / 80 / 160 / 240 ms |
+| Mockup sequence: balance appears, an activity row slides in 24 px, the notification badge appears | `/` and `/features` mockups | page load | one cycle of 2.4 s, played twice (4.8 s in all), then it rests on its last frame |
+| Bands fade and rise 24 px | every band below the hero | first time it scrolls into view (`IntersectionObserver`, 10% visible), never again | 500 ms, same easing |
+| Pill hover (colour) and press (scale 0.98) | pills and header links | hover, press | 150 ms |
+| Help questions: the answer fades and rises 8 px on open, fades out before closing | `/help` | press or Enter/Space | 200 ms open, 150 ms close |
+| Phone drawer slides in from the right | public header under 840 px | menu button | MUI's own 225 ms |
+
+- **Without JavaScript or before it runs** everything is visible: the server-rendered page has no hidden state. A band is set to its "before" state by the script only when it is below the window and the browser supports `IntersectionObserver`; a band already in view on load is never hidden.
+- **The mockup plays at most 4.8 s** and then stops: WCAG 2.2.2 (Pause, Stop, Hide) needs a pause control for anything that moves on its own for more than 5 seconds, so there is no endless loop.
+- **`prefers-reduced-motion: reduce`:** nothing moves. Hero items, bands and the mockup show their final state at once (`animation: none`, no "before" state set), hover and press keep their colour change only, the Help answers open and close at once.
+- No auto-rotating carousel, no autoplay video, no parallax, nothing that flashes.
+- The walkthrough checks pages after motion has ended: it scrolls each band into view and waits for every animation to finish (`document.getAnimations()`), never a fixed sleep.
