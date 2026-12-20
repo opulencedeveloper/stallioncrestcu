@@ -9,6 +9,8 @@ import { JournalType } from "@/lib/server/ledger/enum";
 import Notification from "@/lib/server/notification/entity";
 import { NotificationKind } from "@/lib/server/notification/enum";
 import { ReversalRequest } from "@/lib/server/reversal/entity";
+import { ledgerVerifier } from "@/lib/server/ledger/verifier";
+import Staff from "@/lib/server/staff/entity";
 import { StaffRole } from "@/lib/server/staff/enum";
 import { RateLimitBucket } from "@/lib/server/utils/enum";
 import { goTo } from "../../support/external";
@@ -376,6 +378,32 @@ describe("reversals: races (D75)", () => {
       expect(posted).toBe(other === "approve" || results[0].status === 200 ? 1 : 0);
       expect((await account(m.checking.id)).balanceCents + (await account(m.savings.id)).balanceCents).toBe(320000);
     }
+  }, TIMEOUT * 2);
+
+  it("approve against a role change, the approver's or the requester's: never approved by someone who can't approve", async () => {
+    await goTo("2027-03-08", 10);
+    for (const whose of ["approver", "requester"] as const) {
+      for (let round = 0; round < 3; round++) {
+        const { m, reference } = await e18(false);
+        const [a1, a2] = [await createSignedInStaff(StaffRole.ComplianceAdmin), await createSignedInStaff(StaffRole.ComplianceAdmin)];
+        const id = (await requestReversal(a1, { reference, reason: "member_request" })).data.request.id;
+        const demoted = whose === "approver" ? a2 : a1;
+        const [approved] = await Promise.all([approveReversal(a2, id), Staff.updateOne({ _id: demoted.id }, { $set: { role: StaffRole.Teller } })]);
+        const stored = (await ReversalRequest.findOne({ publicId: id }).lean())!;
+        if (whose === "requester") {
+          // The requester's role doesn't decide an approval.
+          expect(approved.status).toBe(200);
+        } else {
+          expect([200, 403]).toContain(approved.status);
+          expect(stored.status).toBe(approved.status === 200 ? "posted" : "pending");
+        }
+        if (approved.status === 200) expect(stored.approvedBy).toMatchObject({ role: StaffRole.ComplianceAdmin });
+        expect((await account(m.checking.id)).balanceCents + (await account(m.savings.id)).balanceCents).toBe(320000);
+        // Once demoted, the approver is refused.
+        if (whose === "approver" && approved.status === 403) expect((await approveReversal(a2, id)).status).toBe(403);
+      }
+    }
+    expect((await ledgerVerifier.run()).problems).toEqual([]);
   }, TIMEOUT * 2);
 
   it("a reversal against the member spending the debited money at the same moment: never below zero", async () => {

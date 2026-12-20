@@ -35,6 +35,13 @@ import { account, openAccounts, recordTransfer } from "../../support/ledger";
 import { createStaff } from "../../support/security";
 import { publicIdOf } from "../../support/staff-members";
 import { createPayer, type Payer } from "../../support/transfers";
+import { Dispute } from "@/lib/server/dispute/entity";
+import { DisputeOutcome, DisputeReason, ProvisionalCreditReason, ResolveForCreditUnionReason, ResolveForMemberReason } from "@/lib/server/dispute/enum";
+import { disputeService } from "@/lib/server/dispute/service";
+import { Journal, LedgerEntry } from "@/lib/server/ledger/entity";
+import { EntrySide, JournalType } from "@/lib/server/ledger/enum";
+import { ReversalReason, ReversalRefusal, ReversalRejectReason } from "@/lib/server/reversal/enum";
+import { reversalService } from "@/lib/server/reversal/service";
 
 // mulberry32: the same numbers every run.
 function random(seed: number) {
@@ -273,6 +280,24 @@ interface HandDeposit {
   collected: boolean;
 }
 
+// Phase 6B: an own transfer that may be reversed, and a dispute of a fee.
+interface HandMove {
+  reference: string;
+  from: HandAccount;
+  to: HandAccount;
+  amountCents: number;
+  reversed: boolean;
+  // A request waiting for the second approver (its public id).
+  pending: string | null;
+}
+interface HandDispute {
+  id: string;
+  owner: Holder;
+  on: HandAccount;
+  amountCents: number;
+  status: "submitted" | "credited" | "done";
+}
+
 interface HandHold {
   on: HandAccount;
   amountCents: number;
@@ -389,6 +414,18 @@ describe("14 months of random transfers, certificates, check deposits and every 
     const NO_DATE = "9999-12-31";
     const deposits: HandDeposit[] = [];
     const holds: HandHold[] = [];
+    // Phase 6B: reversals and disputes, from their own seed too (D75-D77).
+    const sixNext = random(20261222);
+    const sixPick = (max: number) => Math.floor(sixNext() * max);
+    const [first, second] = [await createStaff(StaffRole.ComplianceAdmin), await createStaff(StaffRole.ComplianceAdmin)];
+    const adminOne = { staffId: first.id, sessionId: "property", role: StaffRole.ComplianceAdmin, name: "Casey Placeholder" };
+    const adminTwo = { staffId: second.id, sessionId: "property", role: StaffRole.ComplianceAdmin, name: "Casey Placeholder" };
+    const THRESHOLD = config.staff.reversals.secondApproverFromCents;
+    const moves: HandMove[] = [];
+    const disputes: HandDispute[] = [];
+    const seenFees = new Set<string>();
+    const six = { reversedAtOnce: 0, reversedApproved: 0, reversalRejected: 0, reversalShort: 0, disputed: 0, withdrawn: 0, credited: 0, forMember: 0, forMemberCredited: 0, forCreditUnion: 0, forCreditUnionCredited: 0, shortfalls: 0, shortfallCents: 0, lossCents: 0 };
+    const RAW = (data: unknown) => ({ status: 201, body: { data } }) as never;
     const tally = {
       transfers: 0,
       runs: 0,
@@ -555,9 +592,10 @@ describe("14 months of random transfers, certificates, check deposits and every 
           const to = from === h.checking ? h.savings : h.checking;
           const amount = Math.min(availableOf(from), 1 + pick(80_000));
           if (amount > 0) {
-            await recordTransfer({ memberId: h.payer.id, fromId: from.id, toId: to.id, amountCents: amount });
+            const journal = await recordTransfer({ memberId: h.payer.id, fromId: from.id, toId: to.id, amountCents: amount });
             add(from, day, -amount);
             add(to, day, amount);
+            moves.push({ reference: journal.reference, from, to, amountCents: amount, reversed: false, pending: null });
             tally.transfers += 1;
           }
         }
@@ -711,6 +749,137 @@ describe("14 months of random transfers, certificates, check deposits and every 
         else tally.earlyReleased += 1;
       }
 
+      // Phase 6B, at 9:45: now and then a big own transfer; reversals of
+      // own transfers, at once under $1,000.00 by the teller and above it
+      // requested by one compliance_admin and approved or rejected by the
+      // other; disputes of the monthly fees, withdrawn, credited and
+      // resolved either way, a shortfall when the credit was spent (D75-D77).
+      await goTo(day, 9, 45);
+      for (const h of holders) {
+        // Only Avery and Riley: Jordan's and Quinn's fees stay what they were, to be disputed.
+        if (h.quiet || h.locked || ![holders[0], holders[2]].includes(h) || sixNext() >= 0.06) continue;
+        const from = sixNext() < 0.5 ? h.checking : h.savings;
+        const to = from === h.checking ? h.savings : h.checking;
+        const amount = THRESHOLD + sixPick(50_000);
+        if (availableOf(from) < amount) continue;
+        const journal = await recordTransfer({ memberId: h.payer.id, fromId: from.id, toId: to.id, amountCents: amount });
+        add(from, day, -amount);
+        add(to, day, amount);
+        moves.push({ reference: journal.reference, from, to, amountCents: amount, reversed: false, pending: null });
+      }
+      // Reversals of Avery's and Riley's transfers only, as above.
+      const reversible = new Set([holders[0], holders[2]].flatMap((h) => [h.checking, h.savings]));
+      const candidates = moves.filter(({ reversed, pending, from }) => !reversed && !pending && reversible.has(from));
+      if (candidates.length && sixNext() < 0.1) {
+        // Big ones (a second approver) are picked first, now and then.
+        const bigOnes = candidates.filter(({ amountCents }) => amountCents >= THRESHOLD);
+        const move = bigOnes.length && sixNext() < 0.5 ? bigOnes[sixPick(bigOnes.length)] : candidates[candidates.length - 1 - sixPick(Math.min(candidates.length, 30))];
+        const big = move.amountCents >= THRESHOLD;
+        const body = { reference: move.reference, reason: big ? ReversalReason.MemberRequest : ReversalReason.PostedInError };
+        if (availableOf(move.to) < move.amountCents) {
+          if (!big) {
+            await expect(reversalService.request(staff, body, randomUUID(), { posted: RAW, pending: RAW })).rejects.toMatchObject({ reason: ReversalRefusal.InsufficientFunds });
+            six.reversalShort += 1;
+          }
+        } else if (!big) {
+          await reversalService.request(staff, body, randomUUID(), { posted: RAW, pending: RAW });
+          add(move.to, day, -move.amountCents);
+          add(move.from, day, move.amountCents);
+          move.reversed = true;
+          six.reversedAtOnce += 1;
+        } else {
+          const { answer } = await reversalService.request(adminOne, body, randomUUID(), { posted: RAW, pending: RAW });
+          move.pending = (answer.body as { data: { request: { id: string } } }).data.request.id;
+        }
+      }
+      for (const move of moves) {
+        if (!move.pending || sixNext() < 0.4) continue;
+        if (sixNext() < 0.25) {
+          await reversalService.reject(adminTwo, move.pending, { reason: ReversalRejectReason.NotJustified }, randomUUID(), RAW);
+          move.pending = null;
+          six.reversalRejected += 1;
+        } else if (availableOf(move.to) >= move.amountCents) {
+          await reversalService.approve(adminTwo, move.pending, {}, randomUUID(), RAW);
+          add(move.to, day, -move.amountCents);
+          add(move.from, day, move.amountCents);
+          move.reversed = true;
+          move.pending = null;
+          six.reversedApproved += 1;
+        } else {
+          await expect(reversalService.approve(adminTwo, move.pending, {}, randomUUID(), RAW)).rejects.toMatchObject({ reason: ReversalRefusal.InsufficientFunds });
+          six.reversalShort += 1;
+        }
+      }
+      // Each new monthly fee: most are disputed by the member, for all of it or part.
+      for (const fee of await Journal.find({ type: JournalType.Fee }).sort({ _id: 1 }).lean()) {
+        if (seenFees.has(String(fee._id))) continue;
+        seenFees.add(String(fee._id));
+        const entry = (await LedgerEntry.findOne({ journalId: fee._id, side: EntrySide.Debit }).lean())!;
+        const owner = holders.find((h) => h.checking.id === String(entry.accountId) || h.savings.id === String(entry.accountId));
+        if (!owner || owner.locked || sixNext() >= 0.7) continue;
+        const on = owner.checking.id === String(entry.accountId) ? owner.checking : owner.savings;
+        const amount = sixNext() < 0.7 ? entry.amountCents : 1 + sixPick(entry.amountCents);
+        const body = { accountId: on.publicId, reference: fee.reference, reason: DisputeReason.Other, amountCents: amount, description: "I don't think this fee applies." };
+        const { answer } = await disputeService.submit({ memberId: owner.payer.id, sessionId: "property" }, body, randomUUID(), RAW);
+        disputes.push({ id: (answer.body as { data: { dispute: { id: string } } }).data.dispute.id, owner, on, amountCents: amount, status: "submitted" });
+        six.disputed += 1;
+      }
+      for (const d of disputes) {
+        if (d.status === "done" || sixNext() >= 0.15) continue;
+        const roll = sixNext();
+        if (d.status === "submitted") {
+          if (roll < 0.15 && !d.owner.locked) {
+            await disputeService.withdraw({ memberId: d.owner.payer.id, sessionId: "property" }, d.id, randomUUID(), RAW);
+            d.status = "done";
+            six.withdrawn += 1;
+          } else if (roll < 0.6) {
+            await disputeService.provisionalCredit(adminOne, d.id, { reason: ProvisionalCreditReason.InvestigationOngoing }, randomUUID(), RAW);
+            add(d.on, day, d.amountCents);
+            d.status = "credited";
+            six.credited += 1;
+          } else if (roll < 0.8) {
+            await disputeService.resolve(adminOne, d.id, { outcome: DisputeOutcome.Member, reason: ResolveForMemberReason.ClaimConfirmed }, randomUUID(), RAW);
+            add(d.on, day, d.amountCents);
+            six.lossCents += d.amountCents;
+            d.status = "done";
+            six.forMember += 1;
+          } else {
+            await disputeService.resolve(adminOne, d.id, { outcome: DisputeOutcome.CreditUnion, reason: ResolveForCreditUnionReason.NoErrorFound }, randomUUID(), RAW);
+            d.status = "done";
+            six.forCreditUnion += 1;
+          }
+        } else if (roll < 0.5) {
+          await disputeService.resolve(adminOne, d.id, { outcome: DisputeOutcome.Member, reason: ResolveForMemberReason.Goodwill }, randomUUID(), RAW);
+          six.lossCents += d.amountCents;
+          d.status = "done";
+          six.forMemberCredited += 1;
+        } else {
+          // Now and then the member has spent the credit first: all that is
+          // available moved to their other account.
+          const other = d.on === d.owner.checking ? d.owner.savings : d.owner.checking;
+          const spend = availableOf(d.on);
+          if (sixNext() < 0.6 && spend > 0 && !d.owner.locked) {
+            const journal = await recordTransfer({ memberId: d.owner.payer.id, fromId: d.on.id, toId: other.id, amountCents: spend });
+            add(d.on, day, -spend);
+            add(other, day, spend);
+            moves.push({ reference: journal.reference, from: d.on, to: other, amountCents: spend, reversed: false, pending: null });
+          }
+          // Taken back from what is available, staff holds counted; the rest written off.
+          const takenBack = Math.min(d.amountCents, Math.max(0, availableOf(d.on)));
+          await disputeService.resolve(adminOne, d.id, { outcome: DisputeOutcome.CreditUnion, reason: ResolveForCreditUnionReason.TransactionAuthorized }, randomUUID(), RAW);
+          add(d.on, day, -takenBack);
+          const stored = (await Dispute.findOne({ publicId: d.id }).lean())!;
+          expect([stored.takenBackCents, stored.shortfallCents], `${day} dispute ${d.id}`).toEqual([takenBack, d.amountCents - takenBack]);
+          if (takenBack < d.amountCents) {
+            six.shortfalls += 1;
+            six.shortfallCents += d.amountCents - takenBack;
+          }
+          six.lossCents += d.amountCents - takenBack;
+          d.status = "done";
+          six.forCreditUnionCredited += 1;
+        }
+      }
+
       // The jobs at ten: every one on random days, never more than 40 days
       // apart; check-images every day.
       sinceRun += 1;
@@ -811,5 +980,11 @@ describe("14 months of random transfers, certificates, check deposits and every 
       expect(tally[key], key).toBeGreaterThan(0);
     }
     expect(tally.runs).toBeGreaterThan(15);
+    // Phase 6B: the GL of disputes, and every kind happened.
+    console.info(`property 6B: ${JSON.stringify(six)}`);
+    expect(await glBalance(GlCode.DisputeProvisional)).toBe(disputes.filter(({ status }) => status === "credited").reduce((sum, { amountCents }) => sum + amountCents, 0));
+    expect(await glBalance(GlCode.DisputeLoss)).toBe(six.lossCents);
+    expect(await Journal.countDocuments({ type: JournalType.Reversal })).toBe(six.reversedAtOnce + six.reversedApproved);
+    for (const [key, value] of Object.entries(six)) expect(value, key).toBeGreaterThan(0);
   }, 1_800_000);
 });

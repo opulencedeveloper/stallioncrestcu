@@ -10,6 +10,7 @@ import { Journal, LedgerEntry } from "@/lib/server/ledger/entity";
 import { JournalType } from "@/lib/server/ledger/enum";
 import Notification from "@/lib/server/notification/entity";
 import { NotificationKind } from "@/lib/server/notification/enum";
+import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import { StaffRole } from "@/lib/server/staff/enum";
 import { glBalance, goTo, runThrough } from "../../support/external";
 import { CookieJar } from "../../support/http";
@@ -413,6 +414,20 @@ describe("disputes: races (D76, D77)", () => {
     expect(checking.balanceCents - checking.holdsCents).toBeGreaterThanOrEqual(0);
     const stored = (await Dispute.findOne({ publicId: id }).lean())!;
     expect(stored.takenBackCents! + stored.shortfallCents!).toBe(6000);
+  }, TIMEOUT);
+
+  it("provisional credit against the member's own transfer at the same moment: both, or the transfer refused; never below zero", async () => {
+    const { member, body } = await paidBill(0);
+    const x = await createSignedInStaff(StaffRole.ComplianceAdmin);
+    const id = (await submitDispute(member, body)).data.dispute.id;
+    const [credit, spend] = await Promise.all([creditDispute(x, id), sendOwn(member, 5000)]);
+    expect(credit.status).toBe(200);
+    expect([201, 422]).toContain(spend.status);
+    const checking = await account(member.checking.id);
+    expect(checking.balanceCents).toBe(spend.status === 201 ? 1000 : 6000);
+    expect(checking.balanceCents - checking.holdsCents).toBeGreaterThanOrEqual(0);
+    expect(await gl()).toEqual({ provisional: 6000, loss: 0 });
+    expect((await ledgerVerifier.run()).problems).toEqual([]);
   }, TIMEOUT);
 
   it("a reversal against a new dispute of the same journal at the same moment: one of them", async () => {
