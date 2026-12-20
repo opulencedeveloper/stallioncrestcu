@@ -28,4 +28,5 @@ export const notificationLinks: Record<NotificationLinkType, string> = {
   [NotificationLinkType.Statement]: "View the statement",
   [NotificationLinkType.Security]: "Go to Security",
   [NotificationLinkType.CheckDeposit]: "View the check deposit",
+  [NotificationLinkType.Dispute]: "View the dispute",
 };

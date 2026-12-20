@@ -225,6 +225,7 @@ export enum NotificationLinkType {
   Statement = "statement",
   Security = "security",
   CheckDeposit = "check_deposit",
+  Dispute = "dispute",
 }
 
 // Mirrors FeeResult in src/lib/server/fee/enum.ts.

@@ -19,6 +19,8 @@ export function notificationHref(link: MemberNotification["link"]): string | nul
       return link.id ? ROUTES.ACCOUNT(link.id) : null;
     case NotificationLinkType.CheckDeposit:
       return link.id ? ROUTES.CHECK_DEPOSIT(link.id) : null;
+    case NotificationLinkType.Dispute:
+      return link.id ? ROUTES.DISPUTE(link.id) : null;
     case NotificationLinkType.Statement: {
       const [accountId, period] = link.id?.split("/") ?? [];
       return accountId && period ? ROUTES.STATEMENT(accountId, period) : null;
