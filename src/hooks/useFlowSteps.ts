@@ -7,7 +7,14 @@ const stepOf = (query: string): FlowStep => {
   const step = new URLSearchParams(query).get(STEP_PARAM);
   return step === FlowStep.Review || step === FlowStep.Done ? step : FlowStep.Details;
 };
-const hrefOf = (step: FlowStep) => (step === FlowStep.Details ? window.location.pathname : `${window.location.pathname}?${STEP_PARAM}=${step}`);
+// The address's other parameters stay (a dispute's ?reference=, Phase 6B).
+const hrefOf = (step: FlowStep) => {
+  const params = new URLSearchParams(window.location.search);
+  params.delete(STEP_PARAM);
+  if (step !== FlowStep.Details) params.set(STEP_PARAM, step);
+  const query = params.toString();
+  return query ? `${window.location.pathname}?${query}` : window.location.pathname;
+};
 
 // Details, review, done with the step in the address (design.md §11, the
 // Phase 3 rules): Back and Forward move between them, and a review or a

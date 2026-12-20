@@ -27,7 +27,7 @@ import { StaffSession } from "../utils/auth";
 import { calendarDate } from "../utils/calendar-date";
 import { AuditFilter, AuditViewRefusal } from "./enum";
 import { AuditViewRefused } from "./error";
-import { IAuditActorDto, IAuditPageDto, IAuditQuery, IAuditRowDto } from "./interface";
+import { IAuditActionDto, IAuditActorDto, IAuditPageDto, IAuditQuery, IAuditRowDto } from "./interface";
 
 type AuditRecord = IAuditLog & { _id: Types.ObjectId };
 
@@ -94,10 +94,17 @@ class AuditLogService {
   }
 
   // The staff for the actor filter: support only themselves.
-  public async actors(staff: StaffSession): Promise<{ actors: IAuditActorDto[] }> {
+  // The filters' choices: the staff to filter by, and every action in words
+  // (the Action filter; the words live only on the server).
+  public async actors(staff: StaffSession): Promise<{ actors: IAuditActorDto[]; actions: IAuditActionDto[] }> {
     const ownOnly = !staffService.can(staff.role, Permission.AuditReadAll);
     const found = await Staff.find(ownOnly ? { _id: staff.staffId } : {}, { name: 1, role: 1, publicId: 1 }).sort({ name: 1 }).lean();
-    return { actors: found.filter((each) => each.publicId).map((each) => ({ id: each.publicId!, name: staffHoldService.shortName(each.name), role: each.role })) };
+    return {
+      actors: found.filter((each) => each.publicId).map((each) => ({ id: each.publicId!, name: staffHoldService.shortName(each.name), role: each.role })),
+      actions: Object.values(AuditAction)
+        .map((value) => ({ value, words: ACTION_WORDS[value] }))
+        .sort((a, b) => a.words.localeCompare(b.words, "en-US")),
+    };
   }
 
   public audit(staff: StaffSession, outcome: AuditOutcome, reason: string | null, details: { [key: string]: unknown }) {

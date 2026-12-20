@@ -100,12 +100,20 @@ export interface StaffActionDialogProps {
   isOpen: boolean;
   title: string;
   body: string;
+  // Lines under the sentence: what happens to each account (Phase 6B).
+  lines?: string[];
   confirm: string;
-  // The reasons in words, by value.
-  reasons: Record<string, string>;
+  // The reasons in words, by value; null: no reason asked (an approval).
+  reasons: Record<string, string> | null;
   // Required when the reason is "other".
   noteLabel: string;
+  noteHelp?: string;
   url: string;
+  // Sent with the reason and the note (a dispute's outcome).
+  fields?: Record<string, string>;
+  testId?: string;
+  // False: no note is asked or sent (a cancel takes an empty body).
+  withNote?: boolean;
   // The answer's data; "Nothing changed" answers come with their words.
   onDone: (message: string, changed: boolean) => void;
   onClose: () => void;

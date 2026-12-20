@@ -7,6 +7,7 @@ import TableFooter from "@mui/material/TableFooter";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import TransactionMarks from "@/components/accounts/TransactionMarks";
 import Amount from "@/components/shared/Amount";
 import { transactionsContent as t, transactionTypeName } from "@/resources/accounts";
 import { TransactionRowsProps } from "@/types/account";
@@ -16,7 +17,7 @@ const right = { textAlign: "right", width: "1%", whiteSpace: "nowrap" } as const
 
 // The rows of an account: a list on phones, a table from 840 px and on
 // paper. Both are in the page and CSS shows one, so nothing jumps.
-export default function TransactionRows({ transactions, label, hidden = false, listOnly = false, printable = false }: TransactionRowsProps) {
+export default function TransactionRows({ transactions, label, hidden = false, listOnly = false, printable = false, marks }: TransactionRowsProps) {
   return (
     <>
       <Box
@@ -50,6 +51,7 @@ export default function TransactionRows({ transactions, label, hidden = false, l
                   {row.reference}
                 </Typography>
               )}
+              {marks && <TransactionMarks row={row} marks={marks} />}
             </Stack>
           </Box>
         ))}
@@ -79,6 +81,7 @@ export default function TransactionRows({ transactions, label, hidden = false, l
                   <Typography component="span" variant="caption" color="textSecondary" className="tabular">
                     {row.reference}
                   </Typography>
+                  {marks && <TransactionMarks row={row} marks={marks} />}
                 </TableCell>
                 <TableCell>{transactionTypeName(row)}</TableCell>
                 <TableCell sx={{ ...right, fontWeight: 600 }}>

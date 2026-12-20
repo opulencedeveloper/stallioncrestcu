@@ -46,3 +46,9 @@ export interface IAuditActorDto {
   name: string;
   role: string;
 }
+
+// One choice of the Action filter.
+export interface IAuditActionDto {
+  value: string;
+  words: string;
+}

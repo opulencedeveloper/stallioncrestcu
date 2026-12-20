@@ -27,14 +27,31 @@ import MoveMoneyButton from "@/components/shared/MoveMoneyButton";
 import { ACCOUNT_API } from "@/constants/account";
 import { ROUTES } from "@/constants/routes";
 import { useAccountData } from "@/hooks/useAccountData";
-import { accountNames, accountsContent as t, statusNames } from "@/resources/accounts";
+import { accountNames, accountsContent as t, statusNames, transactionsContent } from "@/resources/accounts";
 import { depositContent } from "@/resources/check-deposits";
-import { AccountDetails, AccountIdProps } from "@/types/account";
+import { AccountDetails, AccountIdProps, TransactionMarks } from "@/types/account";
 import { formatDate } from "@/utils/date";
 import { AccountStatus, AccountType } from "@/utils/enum";
 import { formatRate } from "@/utils/money";
 
+// The member's marks on a history row (design.md, Phase 6B): links within
+// this account's history, the member's own dispute pages, and "Dispute this
+// transaction" where the server says it can be.
+function memberMarks(accountId: string): TransactionMarks {
+  return {
+    referenceHref: (reference) => ROUTES.ACCOUNT_REFERENCE(accountId, reference),
+    disputeHref: ROUTES.DISPUTE,
+    action: (row) =>
+      row.disputable ? (
+        <Button variant="text" href={ROUTES.DISPUTE_TRANSACTION(accountId, row.reference)} data-testid="dispute-transaction" sx={{ px: 1 }}>
+          {transactionsContent.dispute}
+        </Button>
+      ) : null,
+  };
+}
+
 export default function AccountPage({ accountId }: AccountIdProps) {
+  const marks = memberMarks(accountId);
   const { data: account, isMissing, error, load } = useAccountData<AccountDetails>(ACCOUNT_API.DETAIL(accountId));
   // A certificate's close adds entries: the history is loaded again with it.
   const [historyVersion, setHistoryVersion] = useState(0);
@@ -70,7 +87,7 @@ export default function AccountPage({ accountId }: AccountIdProps) {
       {account && isCertificate && (
         <>
           <CertificatePanel accountId={accountId} onChanged={certificateChanged} />
-          <Transactions key={historyVersion} accountId={accountId} />
+          <Transactions key={historyVersion} accountId={accountId} marks={marks} />
         </>
       )}
       {account && !isCertificate && (
@@ -118,7 +135,7 @@ export default function AccountPage({ accountId }: AccountIdProps) {
           {account.type === AccountType.Checking && <CardSummary accountId={accountId} />}
           {account.overdraftProtection !== null && <OverdraftProtection accountId={accountId} isOn={account.overdraftProtection} />}
           <PendingTransfers accountId={accountId} hasHolds={account.holdsCents > 0} />
-          <Transactions accountId={accountId} />
+          <Transactions accountId={accountId} marks={marks} />
         </>
       )}
     </MemberPage>

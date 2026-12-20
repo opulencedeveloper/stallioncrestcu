@@ -139,6 +139,14 @@ export const transactionsContent = {
   dateOrder: "The last date can't be before the first one",
   apply: "Apply filters",
   clear: "Clear filters",
+  // Phase 6B (design.md): the marks of a history row.
+  reversed: "Reversed",
+  seeReversal: "See the reversal",
+  reversalOf: (reference: string) => `Reversal of ${reference}`,
+  disputed: "Disputed",
+  seeDispute: "See the dispute",
+  dispute: "Dispute this transaction",
+  reverse: "Reverse transaction",
 };
 
 export const statementsContent = {

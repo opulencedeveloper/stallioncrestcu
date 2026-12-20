@@ -42,7 +42,7 @@ const config = {
     signInPath: "/sign-in",
     redirectToParam: "redirectTo",
     // Pages only signed-in members can open (see src/proxy.ts).
-    memberPaths: ["/dashboard", "/accounts", "/move-money", "/security", "/notifications", "/cards"],
+    memberPaths: ["/dashboard", "/accounts", "/move-money", "/security", "/notifications", "/cards", "/disputes"],
     // The code step of a member's sign-in: opens only with a pending one.
     mfaPath: "/mfa",
     // The staff console. Everything under /staff needs a staff session,

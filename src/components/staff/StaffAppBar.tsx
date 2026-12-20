@@ -20,9 +20,20 @@ import { staffDepositContent as d } from "@/resources/check-deposits";
 import { staffHomeContent as t } from "@/resources/staff";
 import { StaffProfile, StaffTools } from "@/types/security";
 
+// One destination; it stays marked on every page under it.
+function NavItem({ href, label, testId, pathname }: { href: string; label: string; testId: string; pathname: string }) {
+  const isCurrent = pathname === href || pathname.startsWith(`${href}/`);
+  return (
+    <Button href={href} aria-current={isCurrent ? "page" : undefined} data-testid={testId} sx={{ px: { xs: 1, sm: 2 }, fontWeight: isCurrent ? 700 : 500 }}>
+      {label}
+    </Button>
+  );
+}
+
 // The staff console's top bar, with the destinations the role may use
-// (design.md §7, Phase 6A): Home and Members for every role, and Check
-// deposits for staff who review them, as /staff/me's tools say.
+// (design.md §7, Phase 6A and 6B): Home, then Members, Check deposits,
+// Reversals, Disputes and Audit log for the roles that hold them, as
+// /staff/me's tools say.
 export default function StaffAppBar() {
   const { isLoading, sendHttpRequest } = useHttp();
   const { sendHttpRequest: askProfile } = useHttp();
@@ -94,6 +105,10 @@ export default function StaffAppBar() {
               </Button>
             )}
             {waiting !== null && <CheckDepositsNavItem waiting={waiting} isCurrent={pathname.startsWith(ROUTES.STAFF_CHECK_DEPOSITS)} />}
+            {/* Phase 6B: only what the role holds (design.md §7). */}
+            {tools?.reversals && <NavItem href={ROUTES.STAFF_REVERSALS} label={t.reversalsTool} testId="staff-nav-reversals" pathname={pathname} />}
+            {tools?.disputes && <NavItem href={ROUTES.STAFF_DISPUTES} label={t.disputesTool} testId="staff-nav-disputes" pathname={pathname} />}
+            {tools?.audit && <NavItem href={ROUTES.STAFF_AUDIT} label={t.auditTool} testId="staff-nav-audit" pathname={pathname} />}
           </Box>
           <Button variant="outlined" startIcon={<LogoutRounded />} onClick={signOut} disabled={isLoading} sx={{ ml: "auto", px: { xs: 1.5, sm: 3 } }}>
             {isLoading ? t.signingOut : t.signOut}

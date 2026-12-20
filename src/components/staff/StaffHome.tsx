@@ -15,6 +15,7 @@ import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
 import { staffHomeContent as t, staffRoleLabels } from "@/resources/staff";
 import { StaffProfile } from "@/types/security";
+import { StaffRole } from "@/utils/enum";
 
 // One tool the role may use, as a card with its way in.
 function ToolCard({ title, href, testId, children }: { title: string; href: string; testId: string; children: string }) {
@@ -86,6 +87,21 @@ export default function StaffHome() {
                 {profile.tools.checkDeposits && (
                   <ToolCard testId="staff-tool-deposits" title={t.depositsTool} href={ROUTES.STAFF_CHECK_DEPOSITS}>
                     {t.depositsToolText}
+                  </ToolCard>
+                )}
+                {profile.tools.reversals && (
+                  <ToolCard testId="staff-tool-reversals" title={t.reversalsTool} href={ROUTES.STAFF_REVERSALS}>
+                    {profile.tools.approveReversals ? t.reversalsToolQueue : t.reversalsToolMine}
+                  </ToolCard>
+                )}
+                {profile.tools.disputes && (
+                  <ToolCard testId="staff-tool-disputes" title={t.disputesTool} href={ROUTES.STAFF_DISPUTES}>
+                    {t.disputesToolText}
+                  </ToolCard>
+                )}
+                {profile.tools.audit && (
+                  <ToolCard testId="staff-tool-audit" title={t.auditTool} href={ROUTES.STAFF_AUDIT}>
+                    {profile.role === StaffRole.Support ? t.auditToolOwn : t.auditToolAll}
                   </ToolCard>
                 )}
               </Box>

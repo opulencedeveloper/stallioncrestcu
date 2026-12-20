@@ -1,6 +1,7 @@
 "use client";
 
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Container from "@mui/material/Container";
 import Link from "@mui/material/Link";
@@ -21,8 +22,10 @@ import { STAFF_MEMBER_API } from "@/components/staff/members/api";
 import StaffLoadError from "@/components/staff/StaffLoadError";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
-import { accountNames, statementsContent, statusNames } from "@/resources/accounts";
+import { useStaffProfile } from "@/hooks/useStaffProfile";
+import { accountNames, statementsContent, statusNames, transactionsContent } from "@/resources/accounts";
 import { staffAccountContent as t, staffMemberContent } from "@/resources/staff-members";
+import { TransactionMarks } from "@/types/account";
 import { StaffAccountDetails, StaffAccountPageProps } from "@/types/staff";
 import { formatDate, formatMonth } from "@/utils/date";
 import { AccountStatus } from "@/utils/enum";
@@ -32,6 +35,20 @@ import { AccountStatus } from "@/utils/enum";
 // statement months.
 export default function StaffAccountPage({ memberId, accountId }: StaffAccountPageProps) {
   const { error, errorStatus, sendHttpRequest } = useHttp();
+  const tools = useStaffProfile()?.tools ?? null;
+  // The staff marks (design.md, Phase 6B): links within this history, the
+  // dispute page for staff who resolve disputes, and "Reverse transaction"
+  // on a row the server says can be reversed, for staff who may request it.
+  const marks: TransactionMarks = {
+    referenceHref: (reference) => ROUTES.STAFF_MEMBER_ACCOUNT_REFERENCE(memberId, accountId, reference),
+    disputeHref: tools?.disputes ? ROUTES.STAFF_DISPUTE : null,
+    action: (row) =>
+      tools?.reversals && row.reversible ? (
+        <Button variant="text" href={ROUTES.STAFF_REVERSE(memberId, row.reference)} data-testid="reverse-transaction" sx={{ px: 1 }}>
+          {transactionsContent.reverse}
+        </Button>
+      ) : null,
+  };
   const [details, setDetails] = useState<StaffAccountDetails | null>(null);
   const [isMissing, setIsMissing] = useState(false);
 
@@ -129,7 +146,7 @@ export default function StaffAccountPage({ memberId, accountId }: StaffAccountPa
                 )}
               </Section>
 
-              <Transactions accountId={accountId} historyUrl={STAFF_MEMBER_API.TRANSACTIONS(memberId, accountId)} canExport={false} />
+              <Transactions accountId={accountId} historyUrl={STAFF_MEMBER_API.TRANSACTIONS(memberId, accountId)} canExport={false} marks={marks} />
             </>
           )}
         </Stack>

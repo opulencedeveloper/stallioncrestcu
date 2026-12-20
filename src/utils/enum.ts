@@ -323,3 +323,96 @@ export enum MemberRevokeReason {
   AccountReview = "account_review",
   Other = "other",
 }
+
+// Mirrors ReversalStatus in src/lib/server/reversal/enum.ts.
+export enum ReversalStatus {
+  Pending = "pending",
+  Posted = "posted",
+  Rejected = "rejected",
+  Cancelled = "cancelled",
+}
+
+// Mirrors ReversalReason.
+export enum ReversalReason {
+  PostedInError = "posted_in_error",
+  Duplicate = "duplicate",
+  MemberRequest = "member_request",
+  SuspectedFraud = "suspected_fraud",
+  Other = "other",
+}
+
+// Mirrors ReversalRejectReason.
+export enum ReversalRejectReason {
+  NotJustified = "not_justified",
+  WrongTransaction = "wrong_transaction",
+  MemberContacted = "member_contacted",
+  Other = "other",
+}
+
+// Mirrors ReversalView.
+export enum ReversalView {
+  Mine = "mine",
+  Queue = "queue",
+  All = "all",
+}
+
+// Mirrors DisputeStatus in src/lib/server/dispute/enum.ts.
+export enum DisputeStatus {
+  Submitted = "submitted",
+  ProvisionalCredit = "provisional_credit",
+  ResolvedMember = "resolved_member",
+  ResolvedBank = "resolved_bank",
+  Withdrawn = "withdrawn",
+}
+
+// Mirrors DisputeReason.
+export enum DisputeReason {
+  NotAuthorized = "not_authorized",
+  WrongAmount = "wrong_amount",
+  Duplicate = "duplicate",
+  NotReceived = "not_received",
+  Other = "other",
+}
+
+// Mirrors DisputeOutcome.
+export enum DisputeOutcome {
+  Member = "member",
+  CreditUnion = "credit_union",
+}
+
+// Mirrors ProvisionalCreditReason.
+export enum ProvisionalCreditReason {
+  InvestigationOngoing = "investigation_ongoing",
+  MemberHistory = "member_history",
+  Other = "other",
+}
+
+// Mirrors ResolveForMemberReason.
+export enum ResolveForMemberReason {
+  ClaimConfirmed = "claim_confirmed",
+  Goodwill = "goodwill",
+  Other = "other",
+}
+
+// Mirrors ResolveForCreditUnionReason.
+export enum ResolveForCreditUnionReason {
+  TransactionAuthorized = "transaction_authorized",
+  NoErrorFound = "no_error_found",
+  InsufficientInformation = "insufficient_information",
+  Other = "other",
+}
+
+// Mirrors DisputeAction.
+export enum DisputeAction {
+  Submitted = "submitted",
+  Withdrawn = "withdrawn",
+  ProvisionalCredit = "provisional_credit",
+  ResolvedMember = "resolved_member",
+  ResolvedBank = "resolved_bank",
+}
+
+// Mirrors AuditOutcome in src/lib/server/audit/enum.ts.
+export enum AuditOutcome {
+  Success = "success",
+  Failure = "failure",
+}

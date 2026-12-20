@@ -50,6 +50,11 @@ export interface StaffTools {
   holds: boolean;
   lock: boolean;
   revokeSessions: boolean;
+  // Phase 6B.
+  reversals: boolean;
+  approveReversals: boolean;
+  disputes: boolean;
+  audit: boolean;
 }
 
 export interface RealmProps {

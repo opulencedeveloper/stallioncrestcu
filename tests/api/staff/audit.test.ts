@@ -40,6 +40,7 @@ const ALLOWED = new Set([
   "records.action", "records.actionWords", "records.outcome", "records.target", "records.target.kind", "records.target.label", "records.intact",
   "records.detail", "records.detail.ip", "records.detail.userAgent", "records.detail.requestId", "records.detail.session", "records.detail.reason", "records.detail.changes",
   "nextCursor", "ownOnly", "actors", "actors.id", "actors.name", "actors.role",
+  "actions", "actions.value", "actions.words",
 ]);
 function fieldsOf(value: unknown, prefix = "", out = new Set<string>()) {
   if (Array.isArray(value)) value.forEach((item) => fieldsOf(item, prefix, out));
@@ -110,6 +111,12 @@ describe("the audit log viewer (STAFF-008, D78)", () => {
     ]);
     expect((await actors(support)).data.actors).toEqual([{ id: await staffPublicId(support.id), name: "Casey P.", role: "support" }]);
     expect((await actors(admin)).data.actors).toHaveLength(3);
+    // The Action filter's choices: every action once, each in words, and
+    // nothing outside the allowed fields.
+    const choices = (await actors(support)).data;
+    expect([...fieldsOf(choices)].filter((field) => !ALLOWED.has(field))).toEqual([]);
+    expect(choices.actions.map((each: { value: string }) => each.value).sort()).toEqual(Object.values(AuditAction).sort());
+    expect(choices.actions.every((each: { words: string }) => each.words.length > 0)).toBe(true);
   }, TIMEOUT);
 
   it("filters by action, outcome, date, actor and target member; pages of 50 by cursor; the view's record names the filter kinds only", async () => {

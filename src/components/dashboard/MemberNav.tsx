@@ -131,7 +131,9 @@ export default function MemberNav() {
         <Box component="nav" aria-label={t.label} sx={{ flex: "1 1 auto", mt: { sm: 1, lg: 0 } }}>
           <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", height: { xs: "100%", sm: "auto" }, flexDirection: { xs: "row", sm: "column" }, gap: { sm: 0.5 } }}>
             {ITEMS.map(({ label, href, Icon }) => {
-              const isCurrent = pathname === href || pathname.startsWith(`${href}/`);
+              // Disputes belong to Accounts (design.md §7, Phase 6B).
+              const also = href === ROUTES.ACCOUNTS && (pathname === ROUTES.DISPUTES || pathname.startsWith(`${ROUTES.DISPUTES}/`));
+              const isCurrent = pathname === href || pathname.startsWith(`${href}/`) || also;
               return (
                 <Box component="li" key={href} sx={{ flex: { xs: "1 1 0", sm: "none" }, display: "flex" }}>
                   <ButtonBase

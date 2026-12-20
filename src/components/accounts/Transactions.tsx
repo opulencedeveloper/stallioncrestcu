@@ -23,7 +23,7 @@ import { filterQuery } from "@/utils/transaction-filters";
 
 // The member's history; staff see the same one, read only, through their
 // own address and without the download (D68).
-export default function Transactions({ accountId, historyUrl, canExport = true }: TransactionsProps) {
+export default function Transactions({ accountId, historyUrl, canExport = true, marks }: TransactionsProps) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -64,7 +64,7 @@ export default function Transactions({ accountId, historyUrl, canExport = true }
                 </Typography>
                 {canExport && <ExportLink accountId={accountId} query={query} matchCount={page.matchCount} exportLimit={page.exportLimit} />}
               </Stack>
-              <TransactionRows transactions={page.transactions} label={t.title} />
+              <TransactionRows transactions={page.transactions} label={t.title} marks={marks} />
               {page.nextCursor && (
                 <Button variant="outlined" onClick={loadMore} disabled={isLoading} sx={{ alignSelf: { xs: "stretch", sm: "center" } }}>
                   {isLoading ? t.loadingMore : t.showMore}

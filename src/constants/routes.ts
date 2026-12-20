@@ -33,6 +33,12 @@ export const ROUTES = {
   NOTIFICATION: (id: string) => `/notifications/${encodeURIComponent(id)}`,
   CARDS: "/cards",
   CARD_PIN: (id: string) => `/cards/${encodeURIComponent(id)}/pin`,
+  // Phase 6B (D76): they belong to Accounts, which stays marked.
+  DISPUTES: "/disputes",
+  DISPUTE: (id: string) => `/disputes/${encodeURIComponent(id)}`,
+  DISPUTE_TRANSACTION: (accountId: string, reference: string) => `/accounts/${encodeURIComponent(accountId)}/dispute?${new URLSearchParams({ reference })}`,
+  // A reference in an account's history: its search, which matches it.
+  ACCOUNT_REFERENCE: (id: string, reference: string) => `/accounts/${encodeURIComponent(id)}?${new URLSearchParams({ search: reference })}`,
   // Match config.app.staff. Never linked from a public or member page.
   STAFF_HOME: "/staff",
   STAFF_SIGN_IN: "/staff/sign-in",
@@ -46,5 +52,13 @@ export const ROUTES = {
   STAFF_MEMBER_ACCOUNT: (id: string, accountId: string) => `/staff/members/${encodeURIComponent(id)}/accounts/${encodeURIComponent(accountId)}`,
   STAFF_MEMBER_STATEMENT: (id: string, accountId: string, period: string) =>
     `/staff/members/${encodeURIComponent(id)}/accounts/${encodeURIComponent(accountId)}/statements/${encodeURIComponent(period)}`,
+  STAFF_MEMBER_ACCOUNT_REFERENCE: (id: string, accountId: string, reference: string) =>
+    `/staff/members/${encodeURIComponent(id)}/accounts/${encodeURIComponent(accountId)}?${new URLSearchParams({ search: reference })}`,
+  STAFF_REVERSE: (id: string, reference: string) => `/staff/members/${encodeURIComponent(id)}/reversals/new?${new URLSearchParams({ reference })}`,
+  STAFF_REVERSALS: "/staff/reversals",
+  STAFF_REVERSAL: (id: string) => `/staff/reversals/${encodeURIComponent(id)}`,
+  STAFF_DISPUTES: "/staff/disputes",
+  STAFF_DISPUTE: (id: string) => `/staff/disputes/${encodeURIComponent(id)}`,
+  STAFF_AUDIT: "/staff/audit",
   STAFF_PLACE_HOLD: (id: string, accountId?: string) => `/staff/members/${encodeURIComponent(id)}/holds/new${accountId ? `?${new URLSearchParams({ account: accountId })}` : ""}`,
 } as const;

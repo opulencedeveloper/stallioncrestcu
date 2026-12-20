@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { AccountStatus, AccountType, FeeResult, StaffHoldReason, TransactionDirection, TransactionType } from "@/utils/enum";
+import { AccountStatus, AccountType, DisputeStatus, FeeResult, StaffHoldReason, TransactionDirection, TransactionType } from "@/utils/enum";
 
 // Mirrors IAccountDto in src/lib/server/account/interface.ts.
 export interface Account {
@@ -67,6 +67,15 @@ export interface Transaction {
   balanceAfterCents: number;
   effectiveDate: string;
   postedAt: string;
+  // Phase 6B (D75, D76), on history pages: the reversal of this row's
+  // journal, the journal it reverses, and the dispute of this entry.
+  reversedBy?: string | null;
+  reverses?: string | null;
+  dispute?: { id: string; status: DisputeStatus } | null;
+  // Member pages: "Dispute this transaction" is offered. Staff pages:
+  // "Reverse transaction" is.
+  disputable?: boolean;
+  reversible?: boolean;
 }
 
 // Mirrors ITransactionPageDto.
@@ -148,6 +157,18 @@ export interface TransactionRowsProps {
   listOnly?: boolean;
   // A statement: the table in print, with room for the footer line under it.
   printable?: boolean;
+  // History pages (Phase 6B): "Reversed", "Reversal of …" and "Disputed"
+  // with their links, and the row's own action.
+  marks?: TransactionMarks;
+}
+
+export interface TransactionMarks {
+  // Where a reference shows in this account's history (a search for it).
+  referenceHref: (reference: string) => string;
+  // A dispute's page; null when this viewer can't open it.
+  disputeHref: ((id: string) => string) | null;
+  // "Dispute this transaction" (member) or "Reverse transaction" (staff).
+  action: ((row: Transaction) => ReactNode) | null;
 }
 
 export interface TransactionFiltersProps {
@@ -188,4 +209,5 @@ export interface TransactionsProps extends AccountIdProps {
   // Staff pages: the member's history through the staff address (D68).
   historyUrl?: string;
   canExport?: boolean;
+  marks?: TransactionMarks;
 }
