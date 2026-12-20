@@ -26,6 +26,7 @@
     "jobs:watch": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/jobs-run.ts watch",
     "db:walkthrough-clock": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/walkthrough-clock.ts",
     "ledger:verify": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/ledger-verify.ts",
+    "screens:signed-in": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/signed-in-screens.ts",
     "secrets:check": "gitleaks git --redact --no-banner ."
   },
   "dependencies": {
