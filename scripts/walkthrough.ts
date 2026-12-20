@@ -26,8 +26,8 @@ const option = (name: string) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const ALL_SPECS = ["1a", "1b", "2", "3", "4a", "4b", "5a", "5b"];
-const phase = (option("phase") ?? "5b").toLowerCase();
+const ALL_SPECS = ["1a", "1b", "2", "3", "4a", "4b", "5a", "5b", "6a"];
+const phase = (option("phase") ?? "6a").toLowerCase();
 if (!ALL_SPECS.includes(phase)) throw new Error(`Unknown phase "${phase}". One of: ${ALL_SPECS.join(", ")}`);
 const only = option("run");
 const onlySpec = option("spec")?.toLowerCase();
