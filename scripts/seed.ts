@@ -70,8 +70,14 @@ async function main() {
     const staffCredentials = config.seed.staff;
     staffCredentials.forEach((c) => checkPassword(c.password, `${c.prefix}_PASSWORD`));
     for (const { role, email, password } of staffCredentials) {
-      if (await staffService.findByEmail(email)) {
-        console.log(`Staff ${role}: already present, left unchanged`);
+      const existing = await staffService.findByEmail(email);
+      if (existing) {
+        // Staff from before Phase 6B: a public id for the audit viewer (D78).
+        const issued = await staffService.ensurePublicId(existing.id);
+        if (issued) {
+          await auditService.record({ actor: { type: AuditActorType.System }, action: AuditAction.StaffPublicIdIssued, outcome: AuditOutcome.Success, target: { type: AuditTargetType.Staff, id: existing.id } });
+        }
+        console.log(`Staff ${role}: already present${issued ? ", staff id issued" : ", left unchanged"}`);
         continue;
       }
       const staff = await staffService.create({ name: STAFF_NAMES[role], email, role, passwordHash: await passwords.hash(password) });

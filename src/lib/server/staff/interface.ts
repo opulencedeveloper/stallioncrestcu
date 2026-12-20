@@ -13,6 +13,9 @@ export interface IStaff {
   mfa: IMfa;
   securityVersion: number;
   lastSignInAt: Date | null;
+  // For the audit viewer's actor filter (D78): made with the staff record,
+  // for older staff by the seed or at their next sign-in.
+  publicId?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -47,4 +50,9 @@ export interface IStaffToolsDto {
   holds: boolean;
   lock: boolean;
   revokeSessions: boolean;
+  // Phase 6B (D75, D77, D78).
+  reversals: boolean;
+  approveReversals: boolean;
+  disputes: boolean;
+  audit: boolean;
 }

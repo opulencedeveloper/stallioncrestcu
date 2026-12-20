@@ -127,6 +127,10 @@ class StaffController {
         holds: can(Permission.HoldsManage),
         lock: can(Permission.MembersLock),
         revokeSessions: can(Permission.MemberSessionsRevoke),
+        reversals: can(Permission.ReversalsRequest),
+        approveReversals: can(Permission.ReversalsApprove),
+        disputes: can(Permission.DisputesResolve),
+        audit: can(Permission.AuditReadOwn) || can(Permission.AuditReadAll),
       },
     };
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Profile found.", data });
@@ -205,6 +209,9 @@ class StaffController {
       targetId: staff.id,
       sessionId: session.id,
     });
+    if (await staffService.ensurePublicId(staff.id)) {
+      await authService.audit(STAFF, AuditAction.StaffPublicIdIssued, AuditOutcome.Success, { actorId: staff.id, role: staff.role, targetId: staff.id, sessionId: session.id });
+    }
     const response = utils.customResponse({
       status: 200,
       message: MessageResponse.Success,

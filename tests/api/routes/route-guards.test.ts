@@ -74,8 +74,9 @@ describe("every route file under src/app/api is public on purpose or guarded", (
     if (name in PENDING_ROUTES) {
       expect(source).toContain(`auth.requirePendingSignIn(req, PendingSignInKind.${PENDING_ROUTES[name]})`);
     } else if (name.startsWith("v1/staff")) {
-      // Every staff route names the permission it needs.
-      expect(source).toMatch(/auth\.requireStaff\(req, Permission\.\w+\)/);
+      // Every staff route names the permission it needs, or (the audit log
+      // viewer, D78) the permissions of which it needs one.
+      expect(source).toMatch(/auth\.requireStaff\(req, (Permission\.\w+|\[Permission\.\w+(, Permission\.\w+)+\])\)/);
     } else {
       expect(source).toContain("auth.requireMember(req)");
     }

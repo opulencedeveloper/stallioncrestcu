@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { ClientSession } from "mongoose";
+import mongoose, { ClientSession } from "mongoose";
 import config from "../config";
 import { requestContext } from "../utils/request-context";
 import AuditLog from "./entity";
@@ -67,6 +67,22 @@ class AuditService {
       expectedSeq++;
     }
     return null;
+  }
+
+  // For the audit log viewer (D78): whether each record's hash matches its
+  // content, and its prevHash the hash of the record before it. Read only;
+  // the whole chain is checked by ledger:verify.
+  public async checkRecords(records: (IAuditLog & { _id: unknown })[]): Promise<Map<number, boolean>> {
+    const before = await AuditLog.find({ seq: mongoose.trusted({ $in: records.map(({ seq }) => seq - 1) }) }, { seq: 1, hash: 1 }).lean();
+    const hashes = new Map(before.map(({ seq, hash }) => [seq, hash]));
+    return new Map(
+      records.map((record) => {
+        const { _id, hash, ...body } = record;
+        void _id;
+        const previous = record.seq === 1 ? GENESIS_HASH : hashes.get(record.seq - 1);
+        return [record.seq, this.hashOf(body) === hash && previous === record.prevHash];
+      }),
+    );
   }
 
   private hashOf(body: Omit<IAuditLog, "hash">) {

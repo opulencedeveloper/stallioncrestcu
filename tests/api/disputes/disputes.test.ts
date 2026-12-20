@@ -31,7 +31,7 @@ import {
 } from "../../support/reversals";
 import { createSignedInStaff } from "../../support/security";
 import { placeHold, publicIdOf } from "../../support/staff-members";
-import { createPayer, payMember, sendOwn, type Payer } from "../../support/transfers";
+import { createPayer, payMember, rowsOf, sendOwn, type Payer } from "../../support/transfers";
 
 const TIMEOUT = 120_000;
 const journalOf = async (type: JournalType) => (await Journal.findOne({ type }).sort({ _id: -1 }).lean())!;
@@ -59,6 +59,7 @@ describe("E9: a member disputes a $60.00 bill payment; staff post provisional cr
     expect((await account(member.checking.id)).balanceCents).toBe(50000);
     const quote = await quoteDispute(member, member.checking.publicId!, reference);
     expect(quote.data).toMatchObject({ transaction: { reference, type: "billpay", date: "2027-03-09", amountCents: 6000 }, disputable: true, why: null, maxCents: 6000, dispute: null });
+    expect((await rowsOf(member, member.checking.publicId!)).find((each) => each.reference === reference)).toMatchObject({ disputable: true, dispute: null });
 
     const key = randomUUID();
     const submitted = await submitDispute(member, body, { key });
@@ -107,6 +108,9 @@ describe("E9: a member disputes a $60.00 bill payment; staff post provisional cr
     expect(received.body).toBe(`We received your dispute ${reference8} about $60.00 to Velmorra Electric ${received.body.match(/••••\d{4}/)![0]}. We'll tell you what we decide.`);
     expect((await account(member.checking.id)).balanceCents).toBe(50000);
     expect(await gl()).toEqual({ provisional: 0, loss: 0 });
+    // C's row of P says disputed, with the dispute (E9).
+    const row = (await rowsOf(member, member.checking.publicId!)).find((each) => each.reference === reference)!;
+    expect(row).toMatchObject({ dispute: { id: stored.publicId, status: "submitted" }, disputable: false });
     // The same key: the first answer.
     expect((await submitDispute(member, body, { key })).body).toEqual(submitted.body);
     // A second dispute of the same entry.

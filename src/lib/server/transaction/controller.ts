@@ -9,7 +9,7 @@ import { utils } from "../utils";
 import { calendarDate } from "../utils/calendar-date";
 import { csv } from "../utils/csv";
 import { MessageResponse } from "../utils/enum";
-import { TransactionDirection } from "./enum";
+import { HistoryView, TransactionDirection } from "./enum";
 import { ITransactionDto, ITransactionFilters, ITransactionPageDto, ITransactionQuery } from "./interface";
 import { transactionService } from "./service";
 
@@ -55,15 +55,16 @@ class TransactionController {
   }
 
   // One page of an account's history: the member's own and staff's (D68).
-  public async page(account: AccountDocument, { cursor, limit, ...filters }: ITransactionQuery): Promise<ITransactionPageDto> {
+  public async page(account: AccountDocument, { cursor, limit, ...filters }: ITransactionQuery, view = HistoryView.Member): Promise<ITransactionPageDto> {
     const [rows, matchCount, types] = await Promise.all([
       transactionService.find(account, filters, { beforeVersion: cursor, limit: limit + 1 }),
       transactionService.count(account, filters),
       transactionService.types(account),
     ]);
     const page = rows.slice(0, limit);
+    const marks = await transactionService.marks(page, view);
     const data: ITransactionPageDto = {
-      transactions: page.map((row) => row.dto),
+      transactions: page.map((row, index) => ({ ...row.dto, ...marks[index] })),
       nextCursor: rows.length > limit ? page[page.length - 1].version : null,
       matchCount,
       exportLimit: config.transactions.maxExportRows,

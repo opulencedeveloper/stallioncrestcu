@@ -22,7 +22,7 @@ async function handler(req: NextRequest, { params }: RouteContext<"/api/v1/staff
   const validation = checkDepositValidator.validateSide({ ...Object.fromEntries(req.nextUrl.searchParams), side });
   if (!validation.valid) return utils.notFound();
 
-  return checkDepositController.staffImage(id, validation.value.side);
+  return checkDepositController.staffImage(session.value, id, validation.value.side);
 }
 
 export const GET = utils.withErrorHandling(handler);

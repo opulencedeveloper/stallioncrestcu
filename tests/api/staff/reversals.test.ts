@@ -16,8 +16,8 @@ import { CookieJar } from "../../support/http";
 import { account } from "../../support/ledger";
 import { approveReversal, cancelReversal, quoteReversal, rejectReversal, requestReversal, reversalOf, reversals } from "../../support/reversals";
 import { createSignedInStaff, exhaust } from "../../support/security";
-import { placeHold, publicIdOf } from "../../support/staff-members";
-import { createPayer, payMember, sendOwn, setBalance } from "../../support/transfers";
+import { historyView, placeHold, publicIdOf } from "../../support/staff-members";
+import { createPayer, payMember, rowsOf, sendOwn, setBalance } from "../../support/transfers";
 
 const TIMEOUT = 120_000;
 const actions = async (action: AuditAction) => (await AuditLog.find({ action }).sort({ seq: 1 }).lean()).map(({ reason, outcome }) => [reason, outcome]);
@@ -47,6 +47,8 @@ describe("E8: a teller reverses a member-to-member transfer of $300.00 (D75), fi
   it("quotes, posts at once under $1,000.00, and writes the journal, the request, the audit records and the notifications", async () => {
     const { a, b, journal, reference } = await e8();
     const teller = await createSignedInStaff(StaffRole.Teller);
+    const before = (await historyView(teller, await publicIdOf(b.id), b.checking.publicId!)).data!.transactions as unknown as { reference: string; reversible: boolean }[];
+    expect(before[0]).toMatchObject({ reference, reversible: true });
 
     const quote = await quoteReversal(teller, reference);
     expect(quote.status).toBe(200);
@@ -120,6 +122,17 @@ describe("E8: a teller reverses a member-to-member transfer of $300.00 (D75), fi
     expect(toA.body).toMatch(new RegExp(`^\\$300\\.00 came back to your checking ••••\\d{4}: the transfer ${reference} of Mar 8, 2027 was reversed by Stallion Crest\\.$`));
     expect(toB.body).toMatch(new RegExp(`^\\$300\\.00 was taken from your checking ••••\\d{4}: the transfer ${reference} of Mar 8, 2027 was reversed by Stallion Crest\\.$`));
     for (const note of notes) expect(JSON.stringify(note)).not.toMatch(/Sent twice|posted_in_error/);
+
+    // Both histories: J's row says reversed, the reversal's row links back (E8).
+    for (const [who, id, balance] of [[a, a.checking.publicId!, 100000], [b, b.checking.publicId!, 50000]] as const) {
+      const [newest, older] = await rowsOf(who, id);
+      expect(newest).toMatchObject({ reference: reversal.reference, type: "reversal", reverses: reference, reversedBy: null, balanceAfterCents: balance, disputable: false });
+      expect(older).toMatchObject({ reference, reversedBy: reversal.reference, reverses: null });
+    }
+    const staffRows = (await historyView(teller, await publicIdOf(b.id), b.checking.publicId!)).data!.transactions as unknown as { reference: string; reversible: boolean }[];
+    expect(staffRows.slice(0, 2).map(({ reference: ref }) => ref)).toEqual([reversal.reference, reference]);
+    // A reversal, the reversed transfer and opening deposits: none reversible.
+    expect(staffRows.every(({ reversible }) => reversible === false)).toBe(true);
 
     // The same key: the first answer, nothing moves. Any other key: refused.
     const again = await requestReversal(teller, { reference, reason: "posted_in_error", note: "Sent twice, member called" }, { key });

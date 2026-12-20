@@ -30,6 +30,16 @@ export interface ITransactionDto {
   balanceAfterCents: number;
   effectiveDate: string;
   postedAt: string;
+  // Phase 6B (D75, D76), on history pages only: the reversal of this row's
+  // journal, the journal this one reverses, and the dispute of this entry
+  // that counts.
+  reversedBy?: string | null;
+  reverses?: string | null;
+  dispute?: { id: string; status: string } | null;
+  // The member's own page: whether "Dispute" is offered (the quote says why
+  // not). Staff pages: whether "Reverse transaction" is.
+  disputable?: boolean;
+  reversible?: boolean;
 }
 
 export interface ITransactionPageDto {

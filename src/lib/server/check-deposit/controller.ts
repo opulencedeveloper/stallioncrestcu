@@ -77,6 +77,7 @@ class CheckDepositController {
 
   public async queue(staff: StaffSession, page: number) {
     const data = await checkDepositService.queue(staff, page);
+    await checkDepositService.auditStaffRead(staff, AuditAction.CheckDepositsListed, null, { results: data.deposits.length, page: data.page });
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Check deposits waiting.", data });
   }
 
@@ -87,11 +88,14 @@ class CheckDepositController {
   public async staffGet(staff: StaffSession, publicId: string) {
     const deposit = await checkDepositService.staffDetails(staff, publicId);
     if (!deposit) return utils.notFound();
+    await checkDepositService.auditStaffRead(staff, AuditAction.CheckDepositViewed, publicId, {});
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Check deposit found.", data: { deposit } });
   }
 
-  public async staffImage(publicId: string, side: CheckImageSide) {
-    return this.image(await checkDepositService.staffImage(publicId, side), side);
+  public async staffImage(staff: StaffSession, publicId: string, side: CheckImageSide) {
+    const image = await checkDepositService.staffImage(publicId, side);
+    if (image) await checkDepositService.auditStaffRead(staff, AuditAction.CheckImageViewed, publicId, { kind: side });
+    return this.image(image, side);
   }
 
   public async claim(staff: StaffSession, publicId: string) {

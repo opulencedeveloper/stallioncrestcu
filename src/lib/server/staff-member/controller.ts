@@ -4,6 +4,7 @@ import { IStoredAnswer } from "../idempotency/interface";
 import { notificationService } from "../notification/service";
 import { statementController } from "../statement/controller";
 import { transactionController } from "../transaction/controller";
+import { HistoryView } from "../transaction/enum";
 import { ITransactionQuery } from "../transaction/interface";
 import { utils } from "../utils";
 import { StaffSession } from "../utils/auth";
@@ -37,7 +38,7 @@ class StaffMemberController {
   public async transactions(staff: StaffSession, publicId: string, accountId: string, query: ITransactionQuery) {
     return this.run(staff, AuditAction.StaffMemberHistoryViewed, publicId, async () => {
       const { member, account } = await staffMemberService.accountOf(publicId, accountId);
-      const data = await transactionController.page(account, query);
+      const data = await transactionController.page(account, query, HistoryView.Staff);
       const filters = FILTER_KINDS.filter((name) => query[name] !== undefined && query[name] !== "");
       await staffMemberService.auditRead(staff, AuditAction.StaffMemberHistoryViewed, member, { account: accountId, filters, nextPage: query.cursor !== undefined });
       return this.ok("Transactions found.", data);

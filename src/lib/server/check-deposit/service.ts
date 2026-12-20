@@ -230,6 +230,20 @@ class CheckDepositService {
     return deposit ? this.staffDto(deposit, staff, session) : null;
   }
 
+  // Staff reads of a member's deposits are recorded (D79): the queue, one
+  // deposit and each image shown. Not inside a transaction: nothing changes.
+  public async auditStaffRead(staff: StaffSession, action: AuditAction, publicId: string | null, details: Record<string, unknown>) {
+    const deposit = publicId ? await CheckDeposit.findOne({ publicId }, { _id: 1, memberId: 1 }).lean() : null;
+    await auditService.record({
+      actor: { type: AuditActorType.Staff, id: staff.staffId, role: staff.role },
+      action,
+      outcome: AuditOutcome.Success,
+      target: deposit ? { type: AuditTargetType.CheckDeposit, id: String(deposit._id) } : null,
+      sessionId: staff.sessionId,
+      details: { ...(publicId && { deposit: publicId.slice(0, 8) }), ...details },
+    });
+  }
+
   public async staffImage(publicId: string, side: CheckImageSide): Promise<Buffer | null> {
     const deposit = await CheckDeposit.findOne({ publicId }).lean();
     return deposit ? this.imageOf(deposit, side) : null;

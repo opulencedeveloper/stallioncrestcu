@@ -15,6 +15,7 @@ const staffSchema = new Schema<IStaff>(
     mfa: { type: mfaSchema, select: false, default: () => ({}) },
     securityVersion: { type: Number, required: true, default: 0 },
     lastSignInAt: { type: Date, default: null },
+    publicId: { type: String, unique: true, sparse: true },
   },
   {
     timestamps: true,

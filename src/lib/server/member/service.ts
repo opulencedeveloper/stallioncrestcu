@@ -213,6 +213,17 @@ class MemberService {
     return found.length === 1 ? found[0] : null;
   }
 
+  // By Member number as it is shown, older ones included (the audit log
+  // viewer's target filter, D78). Null for anything else.
+  async findByMemberNumber(text: string): Promise<MemberDocument | null> {
+    const { oldDemoIdPrefix, demoIdAlphabet, demoIdGroupLength } = config.demo;
+    const group = `([${demoIdAlphabet}]{${demoIdGroupLength}})`;
+    const [, first, second] = new RegExp(`^${group}-?${group}$`).exec(text.trim().toUpperCase()) ?? [];
+    if (!first) return null;
+    const number = `${first}-${second}`;
+    return Member.findOne({ demoId: mongoose.trusted({ $in: [number, `${oldDemoIdPrefix}${number}`] }) });
+  }
+
   // "Riley E.": all another member ever sees of someone.
   maskedName(member: { firstName: string; lastName: string }) {
     const [initial = ""] = member.lastName.trim();

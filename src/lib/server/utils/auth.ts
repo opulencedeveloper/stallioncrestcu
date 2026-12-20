@@ -101,7 +101,9 @@ class Auth {
   // The signed-in staff person, if their role has this permission. The role
   // comes from the database, not the token, so a change or a disabled
   // account takes effect at once. Every staff route names a permission.
-  public async requireStaff(req: NextRequest, permission: Permission): Promise<ValueCheck<StaffSession>> {
+  // `permission`: one, or a list of which any one is enough (the audit
+  // viewer: own actions or all, D78).
+  public async requireStaff(req: NextRequest, permission: Permission | readonly Permission[]): Promise<ValueCheck<StaffSession>> {
     const claims = await token.verifyAccessToken(TokenAudience.StaffAccess, this.cookie(req, CookieName.StaffAccess));
     const session = claims
       ? await sessionService.findLive(claims.sessionId, SessionSubjectType.Staff, claims.subjectId)
@@ -118,13 +120,14 @@ class Auth {
         }),
       };
     }
-    if (!staffService.can(staff.role, permission)) {
+    const permissions: readonly Permission[] = typeof permission === "string" ? [permission] : permission;
+    if (!permissions.some((each) => staffService.can(staff.role, each))) {
       await auditService.record({
         actor: { type: AuditActorType.Staff, id: staff.id, role: staff.role },
         action: AuditAction.StaffPermissionDenied,
         outcome: AuditOutcome.Failure,
         sessionId: session.id,
-        reason: permission,
+        reason: permissions.join(" "),
       });
       return {
         valid: false,

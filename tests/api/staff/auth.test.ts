@@ -50,11 +50,27 @@ describe("first staff sign-in (STAFF-001, SEC-008)", () => {
     // Phase 6A: the tools the role holds (design.md §7).
     expect([status, body.data]).toEqual([
       200,
-      { name: "Casey Placeholder", role: "support", reviewsCheckDeposits: false, tools: { members: true, checkDeposits: false, holds: false, lock: true, revokeSessions: true } },
+      { name: "Casey Placeholder", role: "support", reviewsCheckDeposits: false, tools: { members: true, checkDeposits: false, holds: false, lock: true, revokeSessions: true, reversals: false, approveReversals: false, disputes: false, audit: true } },
     ]);
     const raw = await Staff.collection.findOne({ email });
     expect(JSON.stringify(raw)).not.toContain(key);
     expect((await Session.findOne().lean())!.mfaVerifiedAt).not.toBeNull();
+    // Made with the staff record (D78): nothing to issue at sign-in.
+    expect(raw!.publicId).toMatch(/^[a-z2-9]{16}$/);
+    expect(await AuditLog.countDocuments({ action: AuditAction.StaffPublicIdIssued })).toBe(0);
+  });
+
+  it("staff from before Phase 6B get a public id at their next sign-in, once, audited (D78)", async () => {
+    const staff = await createSignedInStaff(StaffRole.Teller);
+    await Staff.collection.updateOne({ email: staff.email }, { $unset: { publicId: 1 } });
+    for (let i = 0; i < 2; i++) {
+      const jar = new CookieJar();
+      await staffSignInWith(staff.email, STAFF_PASSWORD, jar);
+      await forgetLastCode();
+      expect((await staffEnterCode(totpCode(staff.key), jar)).status).toBe(200);
+    }
+    expect((await Staff.collection.findOne({ email: staff.email }))!.publicId).toMatch(/^[a-z2-9]{16}$/);
+    expect(await AuditLog.countDocuments({ action: AuditAction.StaffPublicIdIssued, "target.id": staff.id })).toBe(1);
   });
 
   it("the setup token runs out, and can't be used again after the setup", async () => {

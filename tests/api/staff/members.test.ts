@@ -37,6 +37,8 @@ const ALLOWED = new Set([
   "checkDeposits.steps", "checkDeposits.steps.at", "checkDeposits.steps.status", "checkDeposits.rejectReason", "checkDeposits.firstReleaseOn", "checkDeposits.firstReleaseCents", "checkDeposits.secondReleaseOn", "checkDeposits.imagesDeleted",
   // history and statements
   "transactions", "transactions.reference", "transactions.type", "transactions.memo", "transactions.direction", "transactions.amountCents", "transactions.balanceAfterCents", "transactions.effectiveDate", "transactions.postedAt",
+  // Phase 6B (D75, D76): reversed or a reversal, the dispute that counts, and whether staff may reverse it.
+  "transactions.reversedBy", "transactions.reverses", "transactions.dispute", "transactions.dispute.id", "transactions.dispute.status", "transactions.reversible",
   "matchCount", "exportLimit", "types", "period", "startDate", "endDate", "openingBalanceCents", "creditsCents", "debitsCents", "closingBalanceCents", "memberName", "fee",
   "statements.period", "statements.startDate", "statements.endDate", "statements.openingBalanceCents", "statements.creditsCents", "statements.debitsCents", "statements.closingBalanceCents",
   "account.member", "member.status",
