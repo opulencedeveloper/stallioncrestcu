@@ -54,8 +54,9 @@ function MemberSearch({ query }: { query: string }) {
             nextCursor: page.nextCursor,
           }));
         },
+        // A query the search can't use: said under the field (400, field q).
         errorRes: ({ status, data }) => {
-          if (status !== 422 || cursor) return;
+          if (status !== 400 || cursor || (data.data as { field?: string } | null)?.field !== "q") return;
           setFound(null);
           setFieldError(data.description);
           return false;

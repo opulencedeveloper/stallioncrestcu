@@ -22,7 +22,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FocusEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import BackLink from "@/components/shared/BackLink";
 import StaffNotFound from "@/components/staff/members/StaffNotFound";
 import { DONE_PARAM, HOLD_PLACED, STAFF_MEMBER_API } from "@/components/staff/members/api";
@@ -50,6 +50,14 @@ type Field = "account" | "amount" | "reason" | "note" | "until";
 // dialog that says exactly what will happen. One key for the hold: kept
 // after a lost answer, so trying again places one; a double press sends
 // once.
+// Focus on a multi-line field shows only its cursor line (Chromium): the
+// rest of its frame could stay under the footer line. Show the whole frame
+// (scroll-padding on html keeps it clear of the sticky bars).
+function showWholeField(event: FocusEvent<HTMLTextAreaElement>) {
+  const frame = event.currentTarget.closest(".MuiOutlinedInput-root");
+  requestAnimationFrame(() => frame?.scrollIntoView({ block: "nearest" }));
+}
+
 export default function PlaceHoldPage({ memberId }: StaffMemberIdProps) {
   const router = useRouter();
   const chosen = useSearchParams().get("account");
@@ -65,6 +73,9 @@ export default function PlaceHoldPage({ memberId }: StaffMemberIdProps) {
   const [until, setUntil] = useState("");
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [review, setReview] = useState<{ amountCents: number; account: StaffAccount } | null>(null);
+  // A refusal for one field closes the dialog and focuses that field once
+  // the dialog is gone (it would otherwise give the focus back to Review).
+  const [focusAfter, setFocusAfter] = useState<Field | null>(null);
   const key = useRef(crypto.randomUUID());
   // What was last sent with the key: a changed hold gets a new key.
   const sent = useRef<string | null>(null);
@@ -149,11 +160,11 @@ export default function PlaceHoldPage({ memberId }: StaffMemberIdProps) {
           const field = (data.data as { field?: string } | null)?.field;
           const mapped: Field | null = field === "amountCents" ? "amount" : field === "until" ? "until" : field === "accountId" ? "account" : null;
           if (!mapped) return;
+          setFocusAfter(mapped);
           setReview(null);
           setErrors({ [mapped]: data.description });
           // The available balance may have changed: read it again.
           load();
-          setTimeout(() => focus(mapped));
           return false;
         },
       });
@@ -246,7 +257,7 @@ export default function PlaceHoldPage({ memberId }: StaffMemberIdProps) {
                       required={reason === StaffHoldReason.Other}
                       multiline
                       minRows={2}
-                      slotProps={{ htmlInput: { maxLength: MAX_NOTE_LENGTH, "data-testid": "hold-note" } }}
+                      slotProps={{ htmlInput: { maxLength: MAX_NOTE_LENGTH, "data-testid": "hold-note", onFocus: showWholeField } }}
                     />
                     <TextField
                       id="hold-until"
@@ -273,9 +284,18 @@ export default function PlaceHoldPage({ memberId }: StaffMemberIdProps) {
       <Dialog
         open={Boolean(review)}
         onClose={isLoading ? undefined : () => setReview(null)}
+        disableRestoreFocus={Boolean(focusAfter)}
+        slotProps={{
+          paper: { sx: { m: 2, width: "100%", maxWidth: 520 } },
+          transition: {
+            onExited: () => {
+              if (focusAfter) focus(focusAfter);
+              setFocusAfter(null);
+            },
+          },
+        }}
         aria-labelledby="hold-confirm-title"
         aria-describedby="hold-confirm-body"
-        slotProps={{ paper: { sx: { m: 2, width: "100%", maxWidth: 520 } } }}
       >
         <DialogTitle id="hold-confirm-title">{t.confirmTitle}</DialogTitle>
         <DialogContent>
