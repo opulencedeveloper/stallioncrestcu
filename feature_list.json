@@ -96,5 +96,6 @@
   { "id": "OPS-004", "phase": 7, "description": "Speed: phone first visit under 2.5 s to main content on the production build (profile recorded); API reads p95 under 300 ms locally", "passes": false, "dropped": "owner-approved 2026-12-15" },
   { "id": "OPS-005", "phase": 7, "description": "Accessibility pass: axe 0 violations, 48 px targets, no clipped amounts, nothing under the FAB on phone and desktop", "passes": true },
   {"id": "MEM-011", "phase": 7, "description": "Public pages Accounts and rates, Features, Security and Help, linked from the header and footer of every public page, with every rate, fee and term read from the app's own settings", "passes": true},
-  {"id": "MEM-012", "phase": 7, "description": "Account opening: identity check and one membership per Social Security number (specimen numbers excepted), the same neutral refusal for both, details completed later by earlier members, unfinished applications deleted", "passes": true}
+  {"id": "MEM-012", "phase": 7, "description": "Account opening: identity check and one membership per Social Security number (specimen numbers excepted), the same neutral refusal for both, details completed later by earlier members, unfinished applications deleted", "passes": true},
+  {"id": "STAFF-010", "phase": 7, "description": "Cash deposits and withdrawals at the counter by tellers and Managers, through the ledger, with a second person who must be a Manager at $1,000.00 or more in a day", "passes": false}
 ]
