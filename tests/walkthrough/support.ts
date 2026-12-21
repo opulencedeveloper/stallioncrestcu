@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import type { Browser, BrowserContext, Page, Request, TestInfo } from "@playwright/test";
+import type { Browser, BrowserContext, BrowserContextOptions, Page, Request, TestInfo } from "@playwright/test";
 import { siteNotice } from "@/resources/layout";
+import { withoutIds } from "../support/address-names";
 import { BANNED_UI_WORDS } from "../support/banned-words";
 
 // Shared by every phase walkthrough: a step recorder that writes the results
@@ -136,8 +137,8 @@ export class Walkthrough {
   // A separate browser profile: its own cookies and storage.
   // `address` is the client address it comes from (D32): different people
   // have different ones, and limits count per address. Documentation range.
-  async openBrowser(address?: string): Promise<BrowserContext> {
-    const context = await this.browser.newContext(address ? { extraHTTPHeaders: { "X-Forwarded-For": address } } : {});
+  async openBrowser(address?: string, options: BrowserContextOptions = {}): Promise<BrowserContext> {
+    const context = await this.browser.newContext({ ...options, ...(address ? { extraHTTPHeaders: { "X-Forwarded-For": address } } : {}) });
     this.contexts.add(context);
     // Reported as they happen, so violations survive page navigations.
     await context.exposeBinding("__reportCsp", (_source, text: string) => void this.cspViolations.push(scrub(text)));
@@ -255,6 +256,7 @@ export class Walkthrough {
     this.designed.add(key);
     // While loading, the network is busy on purpose (see designWhileLoading).
     if (state !== "loading") await settle(page);
+    await showBands(page);
     // Colours are measured once transitions are over (a button fading from
     // disabled to enabled takes 250 ms). Endless ones, like a skeleton's
     // pulse, have no end to wait for.
@@ -352,7 +354,7 @@ function headerProblems(pathname: string, headers: Record<string, string>): stri
   return checks.filter(([, ok]) => !ok).map(([name]) => `${pathname}: ${name} missing`);
 }
 
-const REGULATOR_TERMS = /\b(FDIC|NCUA)\b|Equal Housing|federally insured|insured by|NCUSIF/i;
+export const REGULATOR_TERMS = /\b(FDIC|NCUA)\b|Equal Housing|federally insured|insured by|NCUSIF/i;
 
 // Also for pages outside the design checks (printed ones).
 export async function safeguardProblems(page: Page) {
@@ -393,6 +395,23 @@ export async function safeguardProblems(page: Page) {
     banned && `banned wording: "${banned}"`,
     term && `regulator term "${term}"`,
   ].filter((p): p is string => Boolean(p));
+}
+
+// The public pages' bands fade in the first time they scroll into view
+// (design.md §13.8): each one still waiting is scrolled to, as a reader
+// would, and the page put back where it was. The caller then waits for every
+// animation to end; nothing here sleeps for a fixed time.
+export async function showBands(page: Page) {
+  const from = await page.evaluate(() => (document.querySelector("[data-reveal=pending]") ? window.scrollY : null));
+  if (from === null) return;
+  const pending = page.locator("[data-reveal=pending]");
+  while (await pending.count()) {
+    const band = await pending.first().elementHandle();
+    if (!band) continue;
+    await band.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await page.waitForFunction((el) => (el as HTMLElement).dataset.reveal === "shown", band, { timeout: 5_000 });
+  }
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), from);
 }
 
 async function designCheck(page: Page, state: string): Promise<DesignResult> {
@@ -631,8 +650,6 @@ function designProblems(d: DesignResult) {
   return problems.length ? `${d.page} (${d.state}): ${problems.join("; ")}` : null;
 }
 
-// Account ids are random: named, not shown, in the results.
-const withoutIds = (pathname: string) => pathname.replace(/\/staff\/members\/[^/]+/, "/staff/members/[id]").replace(/\/holds\/(?!new$)[^/]+/, "/holds/[id]").replace(/\/accounts\/(?!certificates\/)[^/]+/, "/accounts/[id]").replace(/\/certificates\/(?!new$|terms$|quote$)[^/]+/, "/certificates/[id]").replace(/\/check-deposits\/(?!images$|sample$|waiting$)[^/]+/, "/check-deposits/[id]").replace(/\/\d{4}-\d{2}$/, "/[period]").replace(/\/transfers\/(?!internal|member|external|recipient|billpay)[^/]+/, "/transfers/[reference]").replace(/\/linked-accounts\/(?!new|banks)[^/]+/, "/linked-accounts/[id]").replace(/\/payees\/(?!new|billers)[^/]+/, "/payees/[id]").replace(/\/schedules\/[^/]+/, "/schedules/[id]").replace(/\/notifications\/(?!read$|read-all$|unread-count$)[^/]+/, "/notifications/[id]").replace(/\/cards\/[^/]+/, "/cards/[id]").replace(/\/reversals\/(?!quote$|new$)[^/]+/, "/reversals/[id]").replace(/\/disputes\/(?!quote$)[^/]+/, "/disputes/[id]");
 const designName = (page: Page) => withoutIds(new URL(page.url()).pathname);
 
 function safePath(url: string) {

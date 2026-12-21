@@ -71,6 +71,8 @@ const S = {
 const SIGN_IN_FAILURE = "Email or password is incorrect.";
 const VERIFY_FAILURE = "That code is incorrect or has expired. Check it, or request a new code.";
 const PUBLIC_PAGES = ["/", "/sign-in", "/sign-up", "/verify-email"];
+// In the header, the menu and the footer, in this order (Phase 7A).
+const PUBLIC_LINKS = ["/accounts-and-rates", "/features", "/security-center", "/help"];
 // What a step that removes or revokes the access token sets out to cause.
 const EXPIRED_TOKEN = ["/members/me", "/accounts", "/notifications/unread-count"].map((path) => ({ path: `/api/v1${path}`, status: 401 }));
 
@@ -117,7 +119,9 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
     await w.step(S.header, async () => {
       await visit(page, "/");
       const followed = await followEach(w, page, page.locator("header a:visible"));
-      if (isDesktop) expect(followed).toEqual(["/", "/#products", "/#how-it-works", "/#faq", "/sign-in", "/sign-up"]);
+      if (isDesktop) expect(followed).toEqual(["/", ...PUBLIC_LINKS, "/sign-in", "/sign-up"]);
+      // On a phone the bar holds the wordmark; the rest is in the menu.
+      else expect(followed).toEqual(["/"]);
     });
 
     await w.step(S.menu, async () => {
@@ -136,25 +140,28 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await openMenu.click();
         await expect(page.getByRole("navigation", { name: "Menu" })).toBeVisible();
       });
-      expect(followed).toEqual(["/#products", "/#how-it-works", "/#faq", "/sign-in", "/sign-up"]);
+      expect(followed).toEqual([...PUBLIC_LINKS, "/sign-in", "/sign-up"]);
     });
 
     await w.step(S.footer, async () => {
       await visit(page, "/");
       const followed = await followEach(w, page, page.locator("footer a"));
-      expect(followed).toEqual(["/sign-in", "/sign-up"]);
+      expect(followed).toEqual(["/", ...PUBLIC_LINKS, "/sign-in", "/sign-up"]);
     });
 
     await w.step(S.buttons, async () => {
       await visit(page, "/");
-      expect(await followEach(w, page, page.locator("main a"))).toEqual(["/sign-up", "/sign-in", "/sign-up"]);
+      expect(await followEach(w, page, page.locator("main a"))).toEqual(["/sign-up", "/sign-in", ...PUBLIC_LINKS, "/sign-up", "/sign-in"]);
       await expect(page.getByTestId("site-notice").locator("a, button")).toHaveCount(0);
-      const questions = page.locator("#faq").getByRole("button");
-      for (let i = 0; i < (await questions.count()); i++) {
-        await questions.nth(i).click();
-        await expect(page.locator(`#faq-${i}-content`)).toBeVisible();
+      // Three short questions, each with its answer in view (Phase 7A: they no
+      // longer open and close here; the Help page's do, phase-7a step 6).
+      const questions = page.locator("#questions").getByRole("heading", { level: 3 });
+      await expect(questions).toHaveCount(3);
+      for (const question of await questions.all()) {
+        await question.scrollIntoViewIfNeeded();
+        await expect(question).toBeVisible();
+        expect((await question.locator("xpath=following-sibling::p").innerText()).length).toBeGreaterThan(40);
       }
-      await w.design(page, "questions open");
     });
 
     await w.step(S.authLinks, async () => {
@@ -675,9 +682,10 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await page.keyboard.press("Tab");
       }
       expect(stops.at(-1)?.what).toBe('a "Open an account"');
-      // A floor that proves the walk went through the page. On a phone it has 12 stops since the
-      // Inbox link left the menu (D48); a desktop has more.
-      expect(stops.length).toBeGreaterThanOrEqual(12);
+      // Every link and button of the page: the skip link, the header (the
+      // wordmark and the menu button on a phone; the wordmark, four pages and
+      // two actions on a desktop), eight in the page and seven in the footer.
+      expect(stops.length).toBe(isDesktop ? 23 : 18);
       // And back up, where the sticky bars could cover the focused link.
       for (let i = 0; i < stops.length - 1; i++) {
         await page.keyboard.press("Shift+Tab");

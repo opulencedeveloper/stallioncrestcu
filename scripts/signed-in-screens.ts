@@ -132,6 +132,8 @@ async function shoot(browser: Browser, name: string) {
     await page.clock.setFixedTime(FIXED);
     const snap = async (label: string) => {
       await settled(page);
+      // The staff bar asks for its waiting count only after it knows the role.
+      if (label.startsWith("staff-")) await page.getByTestId("staff-nav-deposits").waitFor();
       await page.screenshot({ path: path.join(out, `${size}-${label}.png`), fullPage: true, animations: "disabled", caret: "hide" });
     };
     await memberSignIn(page, saved.member.email, saved.member.password);
