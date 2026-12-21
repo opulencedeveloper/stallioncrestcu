@@ -155,7 +155,11 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
       if (submit) {
         const box = submit.getBoundingClientRect();
         if (box.height < 48 || parseFloat(getComputedStyle(submit).borderTopLeftRadius) < box.height / 2) problems.push("the main button is not a pill");
-        if (box.width < form.getBoundingClientRect().width - 1) problems.push("the main button is not full width");
+        // With Back beside it (sign-up from its second step, from 600 px),
+        // the two fill the width together, and it is the wider one.
+        const row = [...submit.parentElement!.querySelectorAll<HTMLElement>(":scope > button")].map((el) => el.getBoundingClientRect()).filter((each) => Math.abs(each.top - box.top) < 1);
+        const width = Math.max(...row.map((each) => each.right)) - Math.min(...row.map((each) => each.left));
+        if (width < form.getBoundingClientRect().width - 1 || row.some((each) => each.width > box.width)) problems.push("the main button is not full width");
       }
       return { fields: fields.length, problems };
     });
