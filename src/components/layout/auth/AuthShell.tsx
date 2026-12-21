@@ -38,7 +38,7 @@ export default function AuthShell({ children }: ChildrenProps) {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", lg: "5fr 7fr" },
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "5fr 7fr" },
           flex: 1,
           bgcolor: c.surface,
         }}

@@ -6,7 +6,7 @@ import PhoneMockup from "@/components/public/PhoneMockup";
 import PillButton from "@/components/public/PillButton";
 import PointList from "@/components/public/PointList";
 import PublicCard from "@/components/public/PublicCard";
-import { display, heroItem } from "@/components/public/styles";
+import { cardColumns, display, heroItem } from "@/components/public/styles";
 import { ROUTES } from "@/constants/routes";
 import { landingContent } from "@/resources/landing";
 import { PUBLIC_PAGES } from "@/resources/public-site";
@@ -17,9 +17,9 @@ const grid = {
   display: "grid",
   gap: 3,
   gridTemplateColumns: {
-    xs: "1fr",
-    sm: "repeat(2, minmax(0, 1fr))",
-    lg: "repeat(3, minmax(0, 1fr))",
+    xs: "minmax(0, 1fr)",
+    sm: cardColumns(2),
+    lg: cardColumns(3),
   },
 } as const;
 
@@ -37,7 +37,7 @@ export default function Landing({ facts }: { facts: PublicFacts }) {
             gap: { xs: 6, md: 4 },
             alignItems: "center",
             gridTemplateColumns: {
-              xs: "1fr",
+              xs: "minmax(0, 1fr)",
               md: "minmax(0, 7fr) minmax(0, 5fr)",
             },
           }}
@@ -177,7 +177,7 @@ export default function Landing({ facts }: { facts: PublicFacts }) {
             display: "grid",
             gap: 5,
             gridTemplateColumns: {
-              xs: "1fr",
+              xs: "minmax(0, 1fr)",
               md: "minmax(0, 5fr) minmax(0, 7fr)",
             },
           }}

@@ -73,7 +73,14 @@ export default function PublicHeader() {
     >
       <Toolbar
         disableGutters
-        sx={{ minHeight: 64, gap: 2, width: "100%", ...contentWidth }}
+        // With enlarged text the bar takes a second row, never more width.
+        sx={{
+          minHeight: 64,
+          columnGap: 2,
+          flexWrap: "wrap",
+          width: "100%",
+          ...contentWidth,
+        }}
       >
         <Link
           underline="none"
@@ -93,7 +100,12 @@ export default function PublicHeader() {
         <Box
           component="nav"
           aria-label={t.navLabel}
-          sx={{ display: { xs: "none", md: "flex" }, gap: 0.5, mx: "auto" }}
+          sx={{
+            display: { xs: "none", md: "flex" },
+            flexWrap: "wrap",
+            gap: 0.5,
+            mx: "auto",
+          }}
         >
           {publicNav.map((item) => (
             <Button

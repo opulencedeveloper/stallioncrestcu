@@ -29,7 +29,7 @@ export default function PageHero({
           gap: { xs: 6, md: 4 },
           alignItems: "center",
           gridTemplateColumns: {
-            xs: "1fr",
+            xs: "minmax(0, 1fr)",
             md: aside ? "minmax(0, 7fr) minmax(0, 5fr)" : "1fr",
           },
         }}

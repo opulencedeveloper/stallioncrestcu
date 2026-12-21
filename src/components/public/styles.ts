@@ -85,3 +85,8 @@ export const contentWidth = {
   mx: "auto",
   px: { xs: 2, sm: 3, md: 4 },
 };
+
+// Up to `most` cards beside each other, fewer when the text is enlarged and
+// a column would be narrower than its words (200% text, §13.4).
+export const cardColumns = (most: number) =>
+  `repeat(auto-fit, minmax(max((100% - ${(most - 1) * 24}px) / ${most}, min(100%, 15rem)), 1fr))`;

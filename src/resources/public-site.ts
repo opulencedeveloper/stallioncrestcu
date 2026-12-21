@@ -1,3 +1,4 @@
+import { mfaContent, signInContent } from "@/resources/auth";
 import type { PublicFacts } from "@/types/public-site";
 
 // The four public pages, the public header and the footer (design.md §13.6,
@@ -328,7 +329,7 @@ export const helpContent = (facts: PublicFacts) => ({
         },
         {
           q: "I forgot my password.",
-          a: `Choose "Forgot password?" on the sign-in page. We email a code that works for ${facts.signIn.resetMinutes}. Once you've set a new password, every device is signed out and you sign in with the new one.`,
+          a: `Choose "${signInContent.forgot}" on the sign-in page. We email a code that works for ${facts.signIn.resetMinutes}. Once you've set a new password, every device is signed out and you sign in with the new one.`,
         },
       ],
     },
@@ -341,7 +342,7 @@ export const helpContent = (facts: PublicFacts) => ({
         },
         {
           q: "I lost my authenticator app.",
-          a: 'Choose "Use a recovery code" after your password. Each recovery code works once.',
+          a: `Choose "${mfaContent.useRecovery}" after your password. Each recovery code works once.`,
         },
       ],
     },

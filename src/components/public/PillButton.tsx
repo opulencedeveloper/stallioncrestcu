@@ -61,7 +61,9 @@ export default function PillButton({
           px: 3.5,
           fontSize: "1rem",
           fontWeight: 600,
-          whiteSpace: "nowrap",
+          // One line at normal size; enlarged text wraps inside the pill.
+          textAlign: "center",
+          maxWidth: "100%",
           transition: "background-color 150ms, transform 150ms",
           "&:active": { transform: "scale(0.98)" },
           "@media (prefers-reduced-motion: reduce)": {

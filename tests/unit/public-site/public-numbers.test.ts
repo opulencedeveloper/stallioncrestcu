@@ -89,7 +89,6 @@ describe("no number is typed in the public copy", () => {
   const allowed = [
     "1st", // the day of the month interest is paid and the fee is charged: a rule, not a setting
     "argon2", // the name of the password hash
-    "555-0100 to 555-0199", // the fictional phone range, as the sign-up form's own help text says it
   ];
   const copyFiles = ["src/resources/landing.ts", "src/resources/public-site.ts"];
 

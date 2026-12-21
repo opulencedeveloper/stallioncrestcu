@@ -37,7 +37,7 @@ export default async function SecurityPage() {
                 display: "grid",
                 gap: 4,
                 gridTemplateColumns: {
-                  xs: "1fr",
+                  xs: "minmax(0, 1fr)",
                   md: "minmax(0, 4fr) minmax(0, 8fr)",
                 },
               }}

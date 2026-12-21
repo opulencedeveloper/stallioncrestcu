@@ -35,6 +35,8 @@ const authForms = {
     opacity: "1 !important",
     color: c.onSurfaceVariant,
   },
+  // 32 px as everywhere; with enlarged text the longest word still fits.
+  "& h1": { fontSize: "min(2rem, 14vw)", overflowWrap: "break-word" },
   "& .MuiButton-root": { borderRadius: 9999, minHeight: 48 },
   "& .MuiButton-sizeLarge": { minHeight: 56 },
 } as const;
@@ -55,7 +57,14 @@ export default function PublicScope({
         ...(variant === "auth" && authForms),
       }}
     >
-      <GlobalStyles styles={riseKeyframes} />
+      <GlobalStyles
+        styles={{
+          ...riseKeyframes,
+          // 72 px as everywhere, growing with enlarged text as the public
+          // header does, so a focused link never stops under it.
+          "html:has([data-band])": { scrollPaddingTop: "4.5rem" },
+        }}
+      />
       {children}
     </Box>
   );

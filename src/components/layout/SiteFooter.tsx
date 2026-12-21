@@ -29,7 +29,7 @@ export default function SiteFooter() {
           ...contentWidth,
           display: "grid",
           gap: { xs: 4, md: 6 },
-          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "1fr 1fr" },
         }}
       >
         <Box>
@@ -44,7 +44,7 @@ export default function SiteFooter() {
           sx={{
             display: "grid",
             gap: 4,
-            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+            gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "1fr 1fr" },
           }}
         >
           {t.columns.map((column) => (

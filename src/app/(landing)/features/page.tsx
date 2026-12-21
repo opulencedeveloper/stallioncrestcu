@@ -6,7 +6,7 @@ import ClosingBand from "@/components/public/ClosingBand";
 import PageHero from "@/components/public/PageHero";
 import PhoneMockup from "@/components/public/PhoneMockup";
 import PublicCard from "@/components/public/PublicCard";
-import { display } from "@/components/public/styles";
+import { cardColumns, display } from "@/components/public/styles";
 import { publicFacts } from "@/lib/server/public-site/facts";
 import { describePage } from "@/resources/layout";
 import {
@@ -45,9 +45,9 @@ export default async function FeaturesPage() {
                 display: "grid",
                 gap: 3,
                 gridTemplateColumns: {
-                  xs: "1fr",
-                  sm: "repeat(2, minmax(0, 1fr))",
-                  lg: `repeat(${Math.min(group.items.length, 4)}, minmax(0, 1fr))`,
+                  xs: "minmax(0, 1fr)",
+                  sm: cardColumns(2),
+                  lg: cardColumns(Math.min(group.items.length, 4)),
                 },
               }}
             >
