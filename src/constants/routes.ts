@@ -57,6 +57,10 @@ export const ROUTES = {
     `/staff/members/${encodeURIComponent(id)}/accounts/${encodeURIComponent(accountId)}?${new URLSearchParams({ search: reference })}`,
   STAFF_REVERSE: (id: string, reference: string) => `/staff/members/${encodeURIComponent(id)}/reversals/new?${new URLSearchParams({ reference })}`,
   STAFF_REVERSALS: "/staff/reversals",
+  // Cash at the counter (Phase 7C, design.md §16).
+  STAFF_CASH: "/staff/cash",
+  STAFF_CASH_REQUEST: (id: string) => `/staff/cash/${encodeURIComponent(id)}`,
+  STAFF_CASH_NEW: (id: string, direction: string) => `/staff/members/${encodeURIComponent(id)}/cash/new?${new URLSearchParams({ direction })}`,
   STAFF_REVERSAL: (id: string) => `/staff/reversals/${encodeURIComponent(id)}`,
   STAFF_DISPUTES: "/staff/disputes",
   STAFF_DISPUTE: (id: string) => `/staff/disputes/${encodeURIComponent(id)}`,

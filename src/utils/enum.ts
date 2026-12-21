@@ -359,6 +359,32 @@ export enum ReversalView {
   All = "all",
 }
 
+// Cash at the counter (Phase 7C): these four mirror src/lib/server/cash/enum.ts.
+export enum CashDirection {
+  Deposit = "deposit",
+  Withdrawal = "withdrawal",
+}
+
+export enum CashStatus {
+  Pending = "pending",
+  Posted = "posted",
+  Rejected = "rejected",
+  Cancelled = "cancelled",
+}
+
+export enum CashRejectReason {
+  NotJustified = "not_justified",
+  WrongAmount = "wrong_amount",
+  MemberNotPresent = "member_not_present",
+  Other = "other",
+}
+
+export enum CashView {
+  Mine = "mine",
+  Queue = "queue",
+  All = "all",
+}
+
 // Mirrors DisputeStatus in src/lib/server/dispute/enum.ts.
 export enum DisputeStatus {
   Submitted = "submitted",

@@ -533,7 +533,7 @@ test("phase 1B walkthrough", async ({ browser }, info) => {
         // (Reversals, Disputes and the Audit log since 6B).
         await expect(page.locator('main a:not([data-testid="staff-tools"] a)')).toHaveCount(0);
         for (const href of await page.getByTestId("staff-tools").locator("a").evaluateAll((links) => links.map((link) => link.getAttribute("href")))) {
-          expect(["/staff/members", "/staff/check-deposits", "/staff/reversals", "/staff/disputes", "/staff/audit"]).toContain(href);
+          expect(["/staff/members", "/staff/check-deposits", "/staff/reversals", "/staff/cash", "/staff/disputes", "/staff/audit"]).toContain(href);
         }
         await ready(page);
         await w.design(page);

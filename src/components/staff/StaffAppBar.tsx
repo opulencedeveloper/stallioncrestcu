@@ -33,7 +33,7 @@ function NavItem({ href, label, testId, pathname }: { href: string; label: strin
 
 // The staff console's top bar, with the destinations the role may use
 // (design.md §7, Phase 6A and 6B): Home, then Members, Check deposits,
-// Reversals, Disputes and Audit log for the roles that hold them, as
+// Reversals, Cash (Phase 7C), Disputes and Audit log for the roles that hold them, as
 // /staff/me's tools say.
 export default function StaffAppBar() {
   const { isLoading, sendHttpRequest } = useHttp();
@@ -131,6 +131,7 @@ export default function StaffAppBar() {
             {waiting !== null && <CheckDepositsNavItem waiting={waiting} isCurrent={pathname.startsWith(ROUTES.STAFF_CHECK_DEPOSITS)} />}
             {/* Phase 6B: only what the role holds (design.md §7). */}
             {tools?.reversals && <NavItem href={ROUTES.STAFF_REVERSALS} label={t.reversalsTool} testId="staff-nav-reversals" pathname={pathname} />}
+            {tools?.cash && <NavItem href={ROUTES.STAFF_CASH} label={t.cashTool} testId="staff-nav-cash" pathname={pathname} />}
             {tools?.disputes && <NavItem href={ROUTES.STAFF_DISPUTES} label={t.disputesTool} testId="staff-nav-disputes" pathname={pathname} />}
             {tools?.audit && <NavItem href={ROUTES.STAFF_AUDIT} label={t.auditTool} testId="staff-nav-audit" pathname={pathname} />}
           </Box>

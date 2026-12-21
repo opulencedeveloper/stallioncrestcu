@@ -94,6 +94,11 @@ export default function StaffHome() {
                     {profile.tools.approveReversals ? t.reversalsToolQueue : t.reversalsToolMine}
                   </ToolCard>
                 )}
+                {profile.tools.cash && (
+                  <ToolCard testId="staff-tool-cash" title={t.cashTool} href={ROUTES.STAFF_CASH}>
+                    {profile.tools.approveCash ? t.cashToolQueue : t.cashToolMine}
+                  </ToolCard>
+                )}
                 {profile.tools.disputes && (
                   <ToolCard testId="staff-tool-disputes" title={t.disputesTool} href={ROUTES.STAFF_DISPUTES}>
                     {t.disputesToolText}

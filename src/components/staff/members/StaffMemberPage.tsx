@@ -50,7 +50,7 @@ import {
 import { StaffProfile, StaffTools } from "@/types/security";
 import { StaffAccount, StaffHold, StaffMember, StaffMemberIdProps } from "@/types/staff";
 import { formatDate, formatEventTime, formatLongDate } from "@/utils/date";
-import { AccountStatus, AccountType, HoldKind, MemberStatus } from "@/utils/enum";
+import { AccountStatus, AccountType, CashDirection, HoldKind, MemberStatus } from "@/utils/enum";
 import { addressLines } from "@/utils/membership";
 import { payeeName } from "@/utils/external-transfers";
 import { formatCents } from "@/utils/money";
@@ -281,6 +281,17 @@ export default function StaffMemberPage({ memberId }: StaffMemberIdProps) {
                           </Box>
                         ))}
                       </Rows>
+                    )}
+                    {/* Phase 7C (design.md §16): cash at the counter, for roles with CashPost. */}
+                    {tools?.cash && view.accounts.some((account) => HOLDABLE.includes(account.type) && account.status === AccountStatus.Open) && (
+                      <Stack direction="row" role="group" aria-label={t.cashLabel} useFlexGap sx={{ flexWrap: "wrap", gap: 1, mt: 2 }}>
+                        <Button variant="outlined" href={ROUTES.STAFF_CASH_NEW(memberId, CashDirection.Deposit)} data-testid="member-cash-deposit">
+                          {t.depositCash}
+                        </Button>
+                        <Button variant="outlined" href={ROUTES.STAFF_CASH_NEW(memberId, CashDirection.Withdrawal)} data-testid="member-cash-withdraw">
+                          {t.withdrawCash}
+                        </Button>
+                      </Stack>
                     )}
                   </Section>
 
