@@ -47,8 +47,8 @@ type EntryRecord = ILedgerEntry & { _id: Types.ObjectId };
 
 // The internal accounts by what staff see of them.
 const GL_NAMES: Record<string, string> = {
-  [GlCode.FeeIncome]: "Fee income (Stallion Crest)",
-  [GlCode.DemoFunding]: "Opening funds (Stallion Crest)",
+  [GlCode.FeeIncome]: `Fee income (${config.app.shortName})`,
+  [GlCode.DemoFunding]: `Opening funds (${config.app.shortName})`,
 };
 
 const OPEN_DISPUTE = [DisputeStatus.Submitted, DisputeStatus.ProvisionalCredit];
@@ -368,7 +368,7 @@ class ReversalService {
           memberId,
           kind: NotificationKind.TransactionReversed,
           title: "Transaction reversed",
-          body: `${[...credited, ...debited].join("; ")}: the ${this.typeWords(journal)} ${journal.reference} of ${formatDate(journal.effectiveDate)} was reversed by Stallion Crest.`,
+          body: `${[...credited, ...debited].join("; ")}: the ${this.typeWords(journal)} ${journal.reference} of ${formatDate(journal.effectiveDate)} was reversed by ${config.app.shortName}.`,
           link: { type: NotificationLinkType.Account, id: firstAccount(memberId).publicId! },
           journalId: String(reversal._id),
           withEmail: debited.length > 0,
@@ -479,7 +479,7 @@ class ReversalService {
     const isMember = account.kind === AccountKind.Member;
     const available = account.balanceCents - account.holdsCents;
     return {
-      account: isMember ? this.capital(this.nameOf(account)) : (GL_NAMES[account.glCode ?? ""] ?? "Stallion Crest"),
+      account: isMember ? this.capital(this.nameOf(account)) : (GL_NAMES[account.glCode ?? ""] ?? config.app.shortName),
       owner: isMember ? (owners.get(String(account.memberId)) ?? null) : null,
       side,
       amountCents: entry.amountCents,

@@ -1,41 +1,69 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { BRAND } from "@/constants/brand";
 
 interface LogoProps {
-  // White text and mark, for the navy brand panel.
+  // White T and word, for dark surfaces (the brand panel, the dark bands,
+  // the card face). The coin is gold on both.
   inverse?: boolean;
   size?: "small" | "medium";
+  // The mark alone, where the whole logo doesn't fit.
+  markOnly?: boolean;
 }
 
-// Stallion Crest wordmark with an abstract crest (our own drawing, design.md
-// R1). Decorative: the visible name is the accessible text.
-export default function Logo({ inverse = false, size = "medium" }: LogoProps) {
+// The mark's own drawing (owner, 2026-12-21; design.md R1): a solid T with a
+// curved inner corner on the left and a gold coin under its right arm, in a
+// 48 × 48 box. No frame, shield, crest, gradient or shadow. The same paths
+// are in src/app/icon.svg, favicon.ico and apple-icon.png.
+export const LOGO_T_PATH = "M5 7H43V16H29V42H20V25C20 20 16.5 16 11.5 16H5Z";
+export const LOGO_COIN = { cx: 37, cy: 25.5, r: 5.5 } as const;
+export const LOGO_COLORS = { navy: "#1B3A6B", white: "#FFFFFF", gold: "#D9A92B" } as const;
+
+// Units of the 48-unit box. The T leaves 5 units free at its sides, so 6 more
+// around the logo give the clear space of at least the coin's width (11).
+const BOX_UNITS = 48;
+const EXTRA_CLEAR_UNITS = 6;
+
+// Decorative: the visible word is the accessible text; the mark alone takes
+// the name as its label.
+export default function Logo({ inverse = false, size = "medium", markOnly = false }: LogoProps) {
   const mark = size === "small" ? 28 : 36;
+  const clear = (mark * EXTRA_CLEAR_UNITS) / BOX_UNITS;
   return (
-    <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+    <Box
+      data-testid="logo"
+      data-logo={markOnly ? "mark" : "full"}
+      sx={{ display: "inline-flex", alignItems: "center", gap: `${clear}px`, p: `${clear}px`, flex: "none" }}
+    >
       <Box
         component="svg"
-        viewBox="0 0 32 32"
-        aria-hidden="true"
+        viewBox={`0 0 ${BOX_UNITS} ${BOX_UNITS}`}
+        role={markOnly ? "img" : undefined}
+        aria-label={markOnly ? BRAND.NAME : undefined}
+        aria-hidden={markOnly ? undefined : "true"}
         focusable="false"
-        sx={{ width: mark, height: mark, flex: "none" }}
+        data-testid="logo-mark"
+        sx={{ width: mark, height: mark, flex: "none", display: "block" }}
       >
-        <path d="M16 2 L28 7 V16 C28 23 22.5 28 16 30 C9.5 28 4 23 4 16 V7 Z" fill={inverse ? "#FFFFFF" : "#1B3A6B"} />
-        <path d="M16 6 L24 9.5 V16 C24 21 20.5 24.5 16 26 C11.5 24.5 8 21 8 16 V9.5 Z" fill="#D9A92B" />
-        <path d="M12 20 L14.5 12 L16 15 L17.5 12 L20 20 Z" fill={inverse ? "#1B3A6B" : "#1B3A6B"} />
+        <path d={LOGO_T_PATH} fill={inverse ? LOGO_COLORS.white : LOGO_COLORS.navy} />
+        <circle cx={LOGO_COIN.cx} cy={LOGO_COIN.cy} r={LOGO_COIN.r} fill={LOGO_COLORS.gold} />
       </Box>
-      <Typography
-        component="span"
-        sx={{
-          fontWeight: 600,
-          fontSize: size === "small" ? "1rem" : "1.125rem",
-          lineHeight: 1.2,
-          color: inverse ? "#FFFFFF" : "primary.main",
-          whiteSpace: "nowrap",
-        }}
-      >
-        Stallion Crest
-      </Typography>
+      {!markOnly && (
+        <Typography
+          component="span"
+          data-testid="logo-word"
+          sx={{
+            fontWeight: 600,
+            letterSpacing: "-0.02em",
+            fontSize: size === "small" ? "1.0625rem" : "1.25rem",
+            lineHeight: 1.2,
+            color: inverse ? LOGO_COLORS.white : LOGO_COLORS.navy,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {BRAND.NAME}
+        </Typography>
+      )}
     </Box>
   );
 }

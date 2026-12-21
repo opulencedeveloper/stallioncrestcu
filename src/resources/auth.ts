@@ -1,4 +1,5 @@
 import { maskEmail } from "@/utils/email";
+import { BRAND } from "@/constants/brand";
 
 export const authBrandContent = {
   promise: "Banking that counts every cent.",
@@ -65,11 +66,11 @@ export const verifyEmailContent = {
 
 export const signInContent = {
   title: "Sign in",
-  subtitle: "Welcome back to Stallion Crest.",
+  subtitle: `Welcome back to ${BRAND.NAME}.`,
   email: "Email",
   password: "Password",
   submit: "Sign in",
-  newHere: "New to Stallion Crest?",
+  newHere: `New to ${BRAND.NAME}?`,
   openAccount: "Open an account",
   forgot: "Forgot your password?",
   resetDone: "Your password was changed. Sign in with the new one.",
@@ -104,7 +105,7 @@ export const resetPasswordContent = {
 
 export const mfaContent = {
   title: "Enter your code",
-  subtitle: "Open your authenticator app and enter the 6-digit code for Stallion Crest.",
+  subtitle: `Open your authenticator app and enter the 6-digit code for ${BRAND.NAME}.`,
   recoveryTitle: "Use a recovery code",
   recoverySubtitle: "Enter one of the recovery codes you saved. Each one works once.",
   code: "6-digit code",

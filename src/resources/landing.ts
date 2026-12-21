@@ -1,4 +1,5 @@
 import type { PublicFacts } from "@/types/public-site";
+import { BRAND } from "@/constants/brand";
 
 // Landing page copy (design.md §13.6). True today; every number comes from
 // config through `facts` (D85), none is typed here. No regulator names or
@@ -107,6 +108,6 @@ export const landingContent = (facts: PublicFacts) => ({
   },
   mockup: {
     label:
-      "A phone showing the Stallion Crest app: a checking balance, a savings balance and recent activity",
+      `A phone showing the ${BRAND.NAME} app: a checking balance, a savings balance and recent activity`,
   },
 });

@@ -199,7 +199,7 @@ class AuditLogService {
     }
     for (const id of byType.get(AuditTargetType.Account) ?? []) {
       const account = await accountService.findById(id);
-      if (account) set(AuditTargetType.Account, id, account.glCode ? "Stallion Crest" : `${account.type.charAt(0).toUpperCase()}${account.type.slice(1)} ${accountService.maskedNumber(account)}`);
+      if (account) set(AuditTargetType.Account, id, account.glCode ? config.app.shortName : `${account.type.charAt(0).toUpperCase()}${account.type.slice(1)} ${accountService.maskedNumber(account)}`);
     }
     if (byType.has(AuditTargetType.Journal)) for (const journal of await Journal.find(inIds(AuditTargetType.Journal), { reference: 1 }).lean()) set(AuditTargetType.Journal, journal._id, journal.reference);
     if (byType.has(AuditTargetType.Transfer)) for (const transfer of await Transfer.find(inIds(AuditTargetType.Transfer), { reference: 1 }).lean()) set(AuditTargetType.Transfer, transfer._id, transfer.reference);

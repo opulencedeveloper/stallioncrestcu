@@ -1,15 +1,15 @@
-# Stallion Crest Credit Union
+# Tavrenholt
 
 **Student project. Not a real financial institution.**
 
-A portfolio project that behaves like a US credit union's online banking: membership, two-factor sign-in, a double-entry ledger, accounts, history, statements, transfers, bill pay and schedules, also with invented other banks and billers. There is no real money, no real bank connection and no real customer.
+Tavrenholt (named Stallion Crest Credit Union until 2026-12-21; the repository, folder and database names keep the old name) is a portfolio project that behaves like a US credit union's online banking: membership, two-factor sign-in, a double-entry ledger, accounts, history, statements, transfers, bill pay and schedules, also with invented other banks and billers. There is no real money, no real bank connection and no real customer.
 
 ## What is simulated, and what is never here
 
 - All money is simulated. Balances only change through ledger journals with an audit trail: no screen, route or staff tool can set or type a balance.
 - Never enter a real person's details, apart from an email address that can receive your code. The Social Security number field accepts only numbers that belong to nobody (see "Opening a membership"), phone numbers must be fictional (555-0100 to 555-0199), and accounts elsewhere can only be at the app's own five invented banks.
 - Codes and security alerts go by email. On a laptop every email is printed in the terminal and nothing is sent; only a hosted app sends real email. No page ever shows a code.
-- The routing number is a fixed fake one that no real bank can have: its prefix is outside every valid range and it fails the routing checksum. The check for mobile deposit is drawn on Osterfell Bank, one of the invented banks below, never on Stallion Crest.
+- The routing number is a fixed fake one that no real bank can have: its prefix is outside every valid range and it fails the routing checksum. The check for mobile deposit is drawn on Osterfell Bank, one of the invented banks below, never on Tavrenholt.
 - Nothing can be uploaded: no photo, image or document. Mobile check deposit uses a check the app makes and draws on the page. No check is ever returned (bounced) in this project: an approved check is collected, simulated, two business days after it counts.
 - No transfer ever leaves the project, no card number is usable, and there are no real interest rates or market data.
 - No page is meant for search engines (`noindex` everywhere).

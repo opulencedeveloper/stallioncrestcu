@@ -1,4 +1,5 @@
 import { AccountStatus, AccountType, StaffHoldReason, TransactionDirection, TransactionType } from "@/utils/enum";
+import { BRAND } from "@/constants/brand";
 
 export const accountNames: Record<AccountType, string> = {
   [AccountType.Checking]: "Checking",
@@ -93,7 +94,7 @@ export const accountsContent = {
   overdraftOff: "Overdraft protection is off.",
   // Staff holds (D69; design.md §7, Phase 6A): never the note or who placed it.
   holdsTitle: "Holds",
-  staffHold: (amount: string) => `${amount} · Held by Stallion Crest`,
+  staffHold: (amount: string) => `${amount} · Held by ${BRAND.NAME}`,
   holdUntil: (date: string) => `Until ${date}`,
   holdUntilReleased: "Until it's released",
 };
@@ -106,7 +107,7 @@ export const staffHoldReasonText: Record<StaffHoldReason, string> = {
   [StaffHoldReason.LegalOrder]: "A legal order.",
   [StaffHoldReason.AccountReview]: "We're reviewing your account.",
   [StaffHoldReason.DepositReview]: "We're reviewing a deposit.",
-  [StaffHoldReason.Other]: "Held by Stallion Crest.",
+  [StaffHoldReason.Other]: `Held by ${BRAND.NAME}.`,
 };
 
 export const transactionsContent = {

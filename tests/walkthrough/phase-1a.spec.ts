@@ -183,7 +183,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       await expect(page.getByRole("heading", { name: "Open a membership" })).toBeVisible();
       await page.locator("main").getByRole("link", { name: "Sign in" }).click();
       await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-      await page.locator('a[aria-label="Stallion Crest home"]:visible').click();
+      await page.locator('a[aria-label="Tavrenholt home"]:visible').click();
       await expect.poll(() => pathOf(page)).toBe("/");
     });
 

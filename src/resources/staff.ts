@@ -1,4 +1,5 @@
 import { StaffRole } from "@/utils/enum";
+import { BRAND } from "@/constants/brand";
 
 export const staffSignInContent = {
   chip: "STAFF",
@@ -18,7 +19,7 @@ export const staffSetupContent = {
 };
 
 export const staffHomeContent = {
-  homeLabel: "Stallion Crest staff home",
+  homeLabel: `${BRAND.NAME} staff home`,
   chip: "STAFF",
   greeting: (name: string) => `Welcome, ${name}`,
   role: "Role",

@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Browser, BrowserContext, BrowserContextOptions, Page, Request, TestInfo } from "@playwright/test";
 import { siteNotice } from "@/resources/layout";
 import { withoutIds } from "../support/address-names";
-import { BANNED_UI_WORDS } from "../support/banned-words";
+import { BANNED_UI_WORDS, OLD_NAME_WORDS } from "../support/banned-words";
 
 // Shared by every phase walkthrough: a step recorder that writes the results
 // file the report counts from, console and CSP capture,
@@ -381,6 +381,7 @@ export async function safeguardProblems(page: Page) {
   const words = [seen.text, seen.title, seen.description, ...seen.names];
   const found = (pattern: RegExp) => words.map((text) => pattern.exec(text)?.[0]).find(Boolean);
   const term = found(REGULATOR_TERMS);
+  const oldName = words.map((text) => new RegExp(`.{0,20}(${OLD_NAME_WORDS.source}).{0,20}`, "i").exec(text)?.[0]).find(Boolean);
   const demo = words.map((text) => /.{0,20}demo.{0,20}/i.exec(text)?.[0]).find(Boolean);
   // The owner's list of 2026-12-21, with the footer line taken out first.
   const banned = words.map((text) => new RegExp(`.{0,20}(${BANNED_UI_WORDS.source}).{0,20}`, "i").exec(text.split(siteNotice).join(" "))?.[0]).find(Boolean);
@@ -390,11 +391,12 @@ export async function safeguardProblems(page: Page) {
     seen.linePx < 12 && `footer line ${seen.linePx} px`,
     seen.lineButtons > 0 && "footer line has a button",
     !(seen.robots.length && seen.robots.every((r) => r.includes("noindex"))) && "noindex meta",
-    !seen.title.includes("Stallion Crest") && `title "${seen.title}"`,
+    !seen.title.includes("Tavrenholt") && `title "${seen.title}"`,
     !seen.description.startsWith(siteNotice) && "meta description",
     demo && `the word "demo": "${demo}"`,
     banned && `banned wording: "${banned}"`,
     term && `regulator term "${term}"`,
+    oldName && `the old name or mark: "${oldName}"`,
     seen.uploads > 0 && "something that takes a file or a camera (SAFE-006)",
   ].filter((p): p is string => Boolean(p));
 }

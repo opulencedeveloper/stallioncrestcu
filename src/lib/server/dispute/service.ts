@@ -428,7 +428,7 @@ class DisputeService {
     if (request) {
       return request.status === ReversalStatus.Posted
         ? new DisputeRefused(DisputeRefusal.Reversed, 409, "This transaction was reversed, so the money already came back.")
-        : new DisputeRefused(DisputeRefusal.ReversalPending, 409, "Stallion Crest is already reversing this transaction.");
+        : new DisputeRefused(DisputeRefusal.ReversalPending, 409, `${config.app.shortName} is already reversing this transaction.`);
     }
     if (calendarDate.addDays(entry.effectiveDate, config.disputes.windowDays) < calendarDate.today()) {
       return new DisputeRefused(DisputeRefusal.TooLate, 422, `More than ${config.disputes.windowDays} days have passed since this transaction.`);
@@ -563,7 +563,7 @@ class DisputeService {
       entries: entries.map((entry, index) => {
         const each = accounts[index];
         const isMember = each?.kind === AccountKind.Member;
-        return { account: isMember ? this.capital(this.nameOf(each!)) : "Stallion Crest", side: entry.side, amountCents: entry.amountCents };
+        return { account: isMember ? this.capital(this.nameOf(each!)) : config.app.shortName, side: entry.side, amountCents: entry.amountCents };
       }),
       account: account ? { type: account.type, maskedNumber: accountService.maskedNumber(account), availableCents: Math.max(0, account.balanceCents - account.holdsCents), open: account.status === AccountStatus.Open } : null,
       memberId: member?.publicId ?? null,

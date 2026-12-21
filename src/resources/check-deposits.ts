@@ -1,4 +1,5 @@
 import { CheckDepositStatus, CheckRejectReason, CheckSide } from "@/utils/enum";
+import { BRAND } from "@/constants/brand";
 
 // Mobile check deposit (D63-D66, D101; design.md §14.3).
 export const depositContent = {
@@ -151,7 +152,7 @@ export const drawnCheckContent = {
   memoText: "For mobile deposit",
   signature: "AUTHORIZED SIGNATURE",
   endorseHere: "ENDORSE HERE",
-  endorsement: "For mobile deposit only at Stallion Crest",
+  endorsement: `For mobile deposit only at ${BRAND.NAME}`,
   belowLine: "DO NOT WRITE, STAMP OR SIGN BELOW THIS LINE",
   backNumberShort: "Check no.",
   footer: "Student project. Not a real financial institution.",

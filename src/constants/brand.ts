@@ -1,0 +1,11 @@
+// The product's name, in one place (owner, 2026-12-21: "Tavrenholt", the
+// short and the full name alike, with nothing after it). The browser reads
+// it from here and the server through config.app (src/lib/server/config),
+// which reads it from here too, so changing this one line renames every
+// page, title, email, notification and the authenticator entry. Names users
+// never see (databases, cookies, the token issuer, the account number
+// prefix, the key labels) are listed in docs/architecture.md §2 and don't
+// follow it.
+export const BRAND = {
+  NAME: "Tavrenholt",
+} as const;

@@ -1,4 +1,5 @@
 import { ROUTES } from "@/constants/routes";
+import { BRAND } from "@/constants/brand";
 
 export const dashboardContent = {
   greeting: (name: string) => `Welcome, ${name}`,
@@ -18,7 +19,7 @@ export const dashboardContent = {
 // 2026-12-19: the fifth item, no overflow menu).
 export const memberNavContent = {
   label: "Main",
-  homeLabel: "Stallion Crest home",
+  homeLabel: `${BRAND.NAME} home`,
   items: {
     home: { label: "Home", href: ROUTES.DASHBOARD },
     accounts: { label: "Accounts", href: ROUTES.ACCOUNTS },

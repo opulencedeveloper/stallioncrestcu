@@ -1,10 +1,12 @@
+import { BRAND } from "@/constants/brand";
+
 // The safeguard sentence (PROJECT_SPEC.md, owner 2026-12-15): on every page,
 // in every page description and on printed statements. Never soften it.
 export const siteNotice = "Student project. Not a real financial institution.";
 
 export const siteContent = {
-  name: "Stallion Crest",
-  fullName: "Stallion Crest Credit Union",
+  name: BRAND.NAME,
+  fullName: BRAND.NAME,
 };
 
 // The description of a page: the safeguard sentence, then what the page is.

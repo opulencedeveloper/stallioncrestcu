@@ -1,4 +1,5 @@
 import "server-only";
+import { BRAND } from "../../../constants/brand";
 import { AccountType } from "../account/enum";
 import { EmailTransport } from "../email/enum";
 import { Permission, StaffRole } from "../staff/enum";
@@ -28,8 +29,9 @@ const HOSTING_VARIABLES = [
 const config = {
   isProduction: process.env.NODE_ENV === "production",
   app: {
-    name: "Stallion Crest Credit Union",
-    shortName: "Stallion Crest",
+    // One name, from src/constants/brand.ts (owner, 2026-12-21).
+    name: BRAND.NAME,
+    shortName: BRAND.NAME,
     // The safeguard sentence, at the end of every email. Mirrors siteNotice
     // in src/resources/layout.ts (a test compares them).
     notice: "Student project. Not a real financial institution.",
@@ -327,7 +329,7 @@ const config = {
     commonPasswords: [
       "123456789012", "password1234", "qwertyuiopas", "passwordpassword",
       "111111111111", "000000000000", "letmeinletmein", "iloveyou1234",
-      "welcome12345", "administrator", "changeme1234", "stallioncrest",
+      "welcome12345", "administrator", "changeme1234", "stallioncrest", "tavrenholt",
     ],
   },
   otp: {
@@ -351,7 +353,7 @@ const config = {
   // Two-factor sign-in (TOTP, RFC 6238).
   mfa: {
     // Shown in the authenticator app next to the account.
-    issuer: "Stallion Crest",
+    issuer: BRAND.NAME,
     digits: 6,
     periodSeconds: 30,
     // Codes one step early or late are accepted (clocks differ).
@@ -479,7 +481,7 @@ const config = {
     resend: {
       url: "https://api.resend.com/emails",
       // Required by Resend.
-      userAgent: "stallion-crest/1.0",
+      userAgent: "tavrenholt/1.0",
       timeoutMs: 5_000,
       retryAfterMs: 300,
       maxWaitMs: 1_500,

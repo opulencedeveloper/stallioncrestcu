@@ -8,6 +8,7 @@ import SkipLink from "@/components/shared/SkipLink";
 import ThemeRegistry from "@/components/shared/ThemeRegistry";
 import { describePage, siteContent } from "@/resources/layout";
 import { sideNavWidthVar } from "@/theme/tokens";
+import { BRAND } from "@/constants/brand";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"], display: "swap" });
 
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
     default: siteContent.fullName,
     template: `%s · ${siteContent.name}`,
   },
-  description: describePage("Online banking for Stallion Crest members."),
+  description: describePage(`Online banking for ${BRAND.NAME} members.`),
   applicationName: siteContent.name,
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
   formatDetection: { email: false, address: false, telephone: false },

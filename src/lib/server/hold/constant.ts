@@ -1,4 +1,5 @@
 import { StaffHoldReason } from "./enum";
+import config from "../config";
 
 // A staff hold's reason as the member reads it (D69): never the staff note.
 // Mirrors staffHoldReasonText in src/resources/accounts.ts (a test compares
@@ -8,7 +9,7 @@ export const STAFF_HOLD_REASON_TEXT: Record<StaffHoldReason, string> = {
   [StaffHoldReason.LegalOrder]: "A legal order.",
   [StaffHoldReason.AccountReview]: "We're reviewing your account.",
   [StaffHoldReason.DepositReview]: "We're reviewing a deposit.",
-  [StaffHoldReason.Other]: "Held by Stallion Crest.",
+  [StaffHoldReason.Other]: `Held by ${config.app.shortName}.`,
 };
 
 // "$300.00 of your checking ••••1234 is on hold: we're reviewing your

@@ -7,6 +7,7 @@ import {
   ResolveForMemberReason,
   TransactionType,
 } from "@/utils/enum";
+import { BRAND } from "@/constants/brand";
 
 // Member disputes (D76) and their resolution by staff (D77).
 
@@ -31,7 +32,7 @@ export const staffDisputeStatusNames: Record<DisputeStatus, string> = {
   [DisputeStatus.Submitted]: "Submitted",
   [DisputeStatus.ProvisionalCredit]: "Provisional credit",
   [DisputeStatus.ResolvedMember]: "Resolved for the member",
-  [DisputeStatus.ResolvedBank]: "Resolved for the credit union",
+  [DisputeStatus.ResolvedBank]: `Resolved for ${BRAND.NAME}`,
   [DisputeStatus.Withdrawn]: "Withdrawn",
 };
 
@@ -172,12 +173,12 @@ export const staffDisputeContent = {
     [DisputeAction.Withdrawn]: "Withdrawn",
     [DisputeAction.ProvisionalCredit]: "Provisional credit posted",
     [DisputeAction.ResolvedMember]: "Resolved for the member",
-    [DisputeAction.ResolvedBank]: "Resolved for the credit union",
+    [DisputeAction.ResolvedBank]: `Resolved for ${BRAND.NAME}`,
   } as Record<DisputeAction, string>,
   actions: "Actions",
   credit: "Post provisional credit",
   forMember: "Resolve for the member",
-  forBank: "Resolve for the credit union",
+  forBank: `Resolve for ${BRAND.NAME}`,
   creditBody: (cents: string, account: string) => `Credit ${cents} to ${account} now, while you look into it.`,
   forMemberWithCredit: (cents: string) => `The ${cents} provisional credit becomes final. The member's balance doesn't change.`,
   forMemberNoCredit: (cents: string, account: string) => `Credit ${cents} to ${account}. This is final.`,
@@ -188,7 +189,7 @@ export const staffDisputeContent = {
   noteLabel: "Note for staff",
   notOpen: "This account isn't open, so no money can move into or out of it now.",
   resolvedMember: (by: string, at: string) => `Resolved for the member by ${by} · ${at}`,
-  resolvedBank: (by: string, at: string) => `Resolved for the credit union by ${by} · ${at}`,
+  resolvedBank: (by: string, at: string) => `Resolved for ${BRAND.NAME} by ${by} · ${at}`,
   withdrawn: (at: string) => `Withdrawn by the member · ${at}`,
   done: "Done. The member is told.",
 };

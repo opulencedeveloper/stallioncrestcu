@@ -128,7 +128,7 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
   const expectAuthLook = async (page: Page) => {
     await expectAuthLayout(page, viewport);
     if (viewport.width >= 1200) {
-      const panel = page.locator('aside[aria-label="Stallion Crest"]');
+      const panel = page.locator('aside[aria-label="Tavrenholt"]');
       await expect(panel).toHaveCSS("background-color", "rgb(0, 0, 0)");
       await expect(panel.getByRole("listitem")).toHaveCount(3);
       expect(await page.locator("main").evaluate((el) => {
@@ -197,7 +197,7 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
         expect(response.headers()["x-robots-tag"], path).toContain("noindex");
         await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
         const title = await page.title();
-        expect(title, path).toMatch(/Stallion Crest/);
+        expect(title, path).toMatch(/Tavrenholt/);
         titles.add(title);
         const description = (await page.locator('meta[name="description"]').getAttribute("content"))!;
         expect(description.startsWith(NOTICE), path).toBe(true);
@@ -252,7 +252,7 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
         await visit(page, path);
         if (!isPhone) {
           await expect(menuButton(page)).toBeHidden();
-          await expect(page.getByRole("banner").getByRole("link")).toHaveText(["Stallion Crest", ...NAV.map(({ label }) => label), "Sign in", "Open an account"]);
+          await expect(page.getByRole("banner").getByRole("link")).toHaveText(["Tavrenholt", ...NAV.map(({ label }) => label), "Sign in", "Open an account"]);
           continue;
         }
         await menuButton(page).focus();
@@ -390,7 +390,7 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
       expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
       expect(await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts.reduce((sum, value) => sum + value, 0))).toBe(0);
 
-      const mockup = page.getByRole("img", { name: "A phone showing the Stallion Crest app: a checking balance, a savings balance and recent activity" });
+      const mockup = page.getByRole("img", { name: "A phone showing the Tavrenholt app: a checking balance, a savings balance and recent activity" });
       await expect(mockup).toBeVisible();
       expect(
         await mockup.evaluate((el) => {
@@ -521,8 +521,8 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
       await visit(page, "/accounts-and-rates");
       const rowOf = async (account: string) =>
         isPhone
-          ? page.getByRole("list", { name: "Rates for Stallion Crest accounts" }).getByRole("listitem").filter({ has: page.getByRole("heading", { name: account }) }).locator("dd").allInnerTexts()
-          : page.getByRole("table", { name: "Rates for Stallion Crest accounts" }).getByRole("row").filter({ has: page.getByRole("rowheader", { name: account }) }).getByRole("cell").allInnerTexts();
+          ? page.getByRole("list", { name: "Rates for Tavrenholt accounts" }).getByRole("listitem").filter({ has: page.getByRole("heading", { name: account }) }).locator("dd").allInnerTexts()
+          : page.getByRole("table", { name: "Rates for Tavrenholt accounts" }).getByRole("row").filter({ has: page.getByRole("rowheader", { name: account }) }).getByRole("cell").allInnerTexts();
       const [checking, savings, certificate] = [await rowOf("Checking"), await rowOf("Savings"), await rowOf("Share certificate")];
       expect(checking[2]).toBe("$5.00, waived at an average daily balance of $500.00");
       const about = async (id: string) => page.locator(`#${id}`).innerText();
@@ -692,7 +692,7 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
       }
       // The rates on the narrow page: stacked cards, every value in view.
       await visit(page, "/accounts-and-rates");
-      const values = page.getByRole("list", { name: "Rates for Stallion Crest accounts" }).locator("dd");
+      const values = page.getByRole("list", { name: "Rates for Tavrenholt accounts" }).locator("dd");
       await expect(values).toHaveCount(12);
       for (const value of await values.all()) await expect(value).toBeVisible();
       // The pages behind the password.

@@ -10,6 +10,7 @@ import { ROUTES } from "@/constants/routes";
 import { authBrandContent } from "@/resources/auth";
 import { colorTokens as c, darkBandTokens as d } from "@/theme/tokens";
 import { ChildrenProps } from "@/types/shared";
+import { BRAND } from "@/constants/brand";
 
 const darkLinkFocus = {
   "&:focus-visible": { outline: `3px solid ${d.onDark}`, outlineOffset: 2 },
@@ -45,7 +46,7 @@ export default function AuthShell({ children }: ChildrenProps) {
       >
         <Box
           component="aside"
-          aria-label="Stallion Crest"
+          aria-label={BRAND.NAME}
           sx={{
             display: { xs: "none", lg: "flex" },
             flexDirection: "column",
@@ -58,7 +59,7 @@ export default function AuthShell({ children }: ChildrenProps) {
           <Link
             underline="none"
             href={ROUTES.HOME}
-            aria-label="Stallion Crest home"
+            aria-label={`${BRAND.NAME} home`}
             sx={{ ...homeLinkSx, ...darkLinkFocus }}
           >
             <Logo inverse />
@@ -118,7 +119,7 @@ export default function AuthShell({ children }: ChildrenProps) {
             <Link
               underline="none"
               href={ROUTES.HOME}
-              aria-label="Stallion Crest home"
+              aria-label={`${BRAND.NAME} home`}
               sx={{ ...homeLinkSx, ...darkLinkFocus }}
             >
               <Logo inverse />
@@ -154,7 +155,7 @@ export default function AuthShell({ children }: ChildrenProps) {
                 <Link
                   underline="none"
                   href={ROUTES.HOME}
-                  aria-label="Stallion Crest home"
+                  aria-label={`${BRAND.NAME} home`}
                   sx={homeLinkSx}
                 >
                   <Logo />

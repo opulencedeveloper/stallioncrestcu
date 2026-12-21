@@ -157,7 +157,7 @@ class AuthController {
     if (verified === "declined") return utils.customResponse({ status: 422, message: MessageResponse.NotOpened, description: NOT_OPENED_MESSAGE, data: null });
     return this.completeSignIn(verified, req, {
       redirectTo,
-      description: "Email verified. Welcome to Stallion Crest.",
+      description: `Email verified. Welcome to ${config.app.shortName}.`,
       securityVersion: verified.securityVersion,
       isEmailVerification: true,
     });

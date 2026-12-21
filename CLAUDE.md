@@ -1,8 +1,8 @@
 @AGENTS.md
 
-# CLAUDE.md: Stallion Crest Credit Union
+# CLAUDE.md: Tavrenholt
 
-A portfolio project that behaves like a US credit union's online banking. **It is a student project: no real money, no real bank connections, no real customers.**
+Tavrenholt (called Stallion Crest Credit Union until 2026-12-21; the product's name is in `src/constants/brand.ts`, and the internal names that keep the old one are listed in docs/architecture.md §2) is a portfolio project that behaves like a US credit union's online banking. **It is a student project: no real money, no real bank connections, no real customers.**
 
 ## Source of truth (read these, don't rely on memory)
 - [PROJECT_SPEC.md](PROJECT_SPEC.md): scope. Changes only with the owner's approval, written in with the date.

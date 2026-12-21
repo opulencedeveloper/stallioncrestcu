@@ -1,3 +1,10 @@
+CHANGE (owner, 2026-12-21, Phase 7C), at the top because it renames the product. Where an older line in this file says something else, this wins; the history below keeps its words.
+- The product is called **Tavrenholt**, both its short and its full name, without "Credit Union" after it, because other businesses online use names with "Stallion". Every page, title, description, label for screen readers, email, notification, the check's endorsement, the authenticator entry, the staff console and the names of the credit union's own accounts shown to staff say Tavrenholt; where the app spoke of "the credit union" about itself, it says Tavrenholt. "Membership", "member" and "Member number" stay.
+- The name comes from one place (src/constants/brand.ts, read by the server's config too).
+- Unchanged, because stored data, sign-ins or the owner's settings depend on them: the database names, the Docker project name, the npm package name, cookie names, the token issuer, the account number prefix, the key labels in identity-vault.ts, the GitHub repository and its folder (docs/architecture.md §2). Records already written keep their words.
+- The logo is the owner's T with a gold coin (docs/design.md §15); the shield-shaped crest is gone. A safeguard test refuses "Stallion", "crest" and "shield" in anything users see.
+- Phase 7C also adds cash deposits and withdrawals at the counter by a teller or a Manager, with a second Manager for $1,000.00 or more in a day, and a second Manager account from the seed (docs/architecture.md D103 onwards).
+
 STALLIONCRESTCU: project brief and Phase 0 (read fully before doing anything)
  
 WHAT THIS IS

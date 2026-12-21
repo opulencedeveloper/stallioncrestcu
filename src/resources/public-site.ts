@@ -1,5 +1,6 @@
 import { mfaContent, signInContent } from "@/resources/auth";
 import type { PublicFacts } from "@/types/public-site";
+import { BRAND } from "@/constants/brand";
 
 // The four public pages, the public header and the footer (design.md §13.6,
 // MEM-011). True to the app and the docs; every number comes from config
@@ -21,7 +22,7 @@ export const publicNav = [
 ] as const;
 
 export const publicHeaderContent = {
-  homeLabel: "Stallion Crest home",
+  homeLabel: `${BRAND.NAME} home`,
   navLabel: "Main",
   menuLabel: "Menu",
   signIn: "Sign in",
@@ -43,7 +44,7 @@ export const publicFooterContent = {
       ],
     },
   ],
-  line: "Online banking for Stallion Crest members.",
+  line: `Online banking for ${BRAND.NAME} members.`,
 };
 
 export const pageTitles = {
@@ -56,8 +57,8 @@ export const pageTitles = {
 export const pageDescriptions = {
   accountsAndRates:
     "Checking, savings and a share certificate, with their rates, fees and terms.",
-  features: "What members can do in the Stallion Crest app.",
-  security: "How Stallion Crest protects a member's sign-in and money.",
+  features: `What members can do in the ${BRAND.NAME} app.`,
+  security: `How ${BRAND.NAME} protects a member's sign-in and money.`,
   help: "Answers about signing up, signing in, moving money and check deposits.",
 };
 
@@ -69,7 +70,7 @@ export const accountsAndRatesContent = (facts: PublicFacts) => ({
   },
   table: {
     title: "Rates at a glance",
-    caption: "Rates for Stallion Crest accounts",
+    caption: `Rates for ${BRAND.NAME} accounts`,
     columns: ["Account", "Interest rate", "APY", "Monthly fee", "Term"],
     rows: [
       {
@@ -238,7 +239,7 @@ export const featuresContent = (facts: PublicFacts) => ({
   ],
   mockup: {
     label:
-      "A phone showing the Stallion Crest app: a checking balance, a savings balance and recent activity",
+      `A phone showing the ${BRAND.NAME} app: a checking balance, a savings balance and recent activity`,
   },
   closing: {
     title: "Open a membership and try every feature.",

@@ -9,7 +9,7 @@ import { blockedConnections } from "../../support/network-guard";
 // Real email (SAFE-007, D48) against a fake of Resend's API. Nothing here
 // can reach the network: tests/support/network-guard.ts.
 const KEY = "re_fake-key-for-tests";
-const FROM = "Stallion Crest <hello@mail.stallion-crest.net>";
+const FROM = "Tavrenholt <hello@mail.tavrenholt.example>";
 const TO = "jordan.reader@mail-provider.net";
 const CODE = "482913";
 
@@ -58,7 +58,7 @@ describe("email through Resend (SAFE-007)", () => {
     const [{ url, init, body }] = sent;
     expect(url).toBe("https://api.resend.com/emails");
     expect(init.method).toBe("POST");
-    expect(init.headers).toMatchObject({ Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "User-Agent": "stallion-crest/1.0" });
+    expect(init.headers).toMatchObject({ Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "User-Agent": "tavrenholt/1.0" });
     expect(Object.keys(body).sort()).toEqual(["from", "html", "subject", "text", "to"]);
     expect(body).toMatchObject({ from: FROM, to: [TO] });
     expect(body.text).toContain(`Your verification code is ${CODE}.`);
@@ -190,7 +190,7 @@ describe("email in the terminal (SAFE-007)", () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     expect(await emailService.sendVerificationCode("jordan@example.com", CODE)).toBe(true);
     const printed = log.mock.calls.flat().join("\n");
-    for (const part of ["To:      jordan@example.com", "Subject: Your Stallion Crest verification code", CODE, config.app.notice]) expect(printed).toContain(part);
+    for (const part of ["To:      jordan@example.com", "Subject: Your Tavrenholt verification code", CODE, config.app.notice]) expect(printed).toContain(part);
     expect(info.mock.calls.flat().join("\n")).not.toContain(CODE);
     expect(sent).toEqual([]);
     const kept = await record();

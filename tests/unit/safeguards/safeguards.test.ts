@@ -8,7 +8,8 @@ import config from "@/lib/server/config";
 import { memberService } from "@/lib/server/member/service";
 import { describePage, siteNotice } from "@/resources/layout";
 import GlobalError from "@/app/global-error";
-import { BANNED_UI_WORDS } from "../../support/banned-words";
+import { BANNED_UI_WORDS, OLD_NAME_WORDS } from "../../support/banned-words";
+import { BRAND } from "@/constants/brand";
 
 // ABA routing checksum: 3·(d1+d4+d7) + 7·(d2+d5+d8) + (d3+d6+d9) ≡ 0 (mod 10).
 function abaChecksumOk(routing: string) {
@@ -178,6 +179,73 @@ describe("no test, simulation or made-up wording in anything users see (owner, 2
     }
     expect(allowed(siteNotice)).toBe(true);
     expect(BANNED_UI_WORDS.test("Mockup")).toBe(false);
+  });
+});
+
+// Phase 7C (owner, 2026-12-21): the product is Tavrenholt, named in one
+// place, and its old name and mark are gone from everything users see. The
+// internal names that keep the old name (docs/architecture.md §2) are run
+// together, so a whole-word search never finds them; the test proves both.
+describe("the name Tavrenholt, and no old name, crest or shield (owner, 2026-12-21)", () => {
+  // The only places the old name may stay: users never see them.
+  const INTERNAL_NAMES = /stallioncrestcu(_dev|_test|_walkthrough|_demo)?\b|stallioncrestcu\/(ssn|linked-account)\/(seal|hash)\/v1|"stallioncrest"/g;
+  const texts = (file: string) => {
+    const kind = file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+    const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, kind);
+    const out: string[] = [];
+    const walk = (node: ts.Node) => {
+      if (ts.isImportDeclaration(node)) return;
+      if (ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)) out.push(node.text.trim());
+      ts.forEachChild(node, walk);
+    };
+    walk(source);
+    return out.filter(Boolean);
+  };
+  const sources = () => filesUnder(path.resolve("src")).filter((name) => /\.tsx?$/.test(name));
+
+  it("the name is Tavrenholt, the short and the full name alike, and config reads it from the one constant", () => {
+    expect(BRAND.NAME).toBe("Tavrenholt");
+    expect(config.app.name).toBe(BRAND.NAME);
+    expect(config.app.shortName).toBe(BRAND.NAME);
+    expect(config.mfa.issuer).toBe(BRAND.NAME);
+  });
+
+  it("no other file in src types the name: it comes from src/constants/brand.ts", () => {
+    const holders = sources()
+      .filter((file) => texts(file).some((text) => /Tavrenholt/.test(text)))
+      .map((file) => path.relative(process.cwd(), file));
+    expect(holders).toEqual(["src/constants/brand.ts"]);
+  });
+
+  it("no plain string holds the name's placeholder instead of the name", () => {
+    const found = sources().flatMap((file) => texts(file).filter((text) => /\$\{(BRAND\.NAME|config\.app\.(short)?[nN]ame)\}/.test(text) && !/`/.test(text)).map((text) => `${path.relative(process.cwd(), file)}: ${text}`));
+    const plain = found.filter((line) => fs.readFileSync(path.resolve(line.split(":")[0]), "utf8").includes(`"${line.slice(line.indexOf(": ") + 2)}"`));
+    expect(plain).toEqual([]);
+  });
+
+  it("no text in src says the old name, crest or shield", () => {
+    const found = sources().flatMap((file) =>
+      texts(file)
+        .filter((text) => OLD_NAME_WORDS.test(text.replace(INTERNAL_NAMES, " ")))
+        .map((text) => `${path.relative(process.cwd(), file)}: ${text}`),
+    );
+    expect(found).toEqual([]);
+  });
+
+  it("no public file, page address or browser icon says it", () => {
+    const files = [...filesUnder(path.resolve("public")), ...filesUnder(path.resolve("src/app")).filter((file) => /\.(svg|ico|png)$/.test(file))];
+    expect(files.filter((file) => OLD_NAME_WORDS.test(path.basename(file)) || OLD_NAME_WORDS.test(fs.readFileSync(file, "latin1")))).toEqual([]);
+    const pages = filesUnder(path.resolve("src/app")).map((file) => path.relative("src/app", file));
+    expect(pages.filter((file) => OLD_NAME_WORDS.test(file.replace(/[/_.()[\]-]+/g, " ")))).toEqual([]);
+  });
+
+  it("the pattern catches each word, whole and in any case, and never the internal names", () => {
+    for (const text of ["Stallion Crest", "STALLION", "the crest", "a Shield", "shields"]) expect(OLD_NAME_WORDS.test(text), text).toBe(true);
+    for (const text of ["stallioncrestcu_dev", "stallioncrestcu_walkthrough", "stallioncrestcu/ssn/seal/v1", "stallioncrestcu", "crestfallen", "Tavrenholt"]) expect(OLD_NAME_WORDS.test(text), text).toBe(false);
+  });
+
+  it("the weak-password list keeps the old name and has the new one", () => {
+    expect(config.password.commonPasswords).toEqual(expect.arrayContaining(["stallioncrest", "tavrenholt"]));
   });
 });
 
