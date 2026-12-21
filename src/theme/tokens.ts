@@ -104,6 +104,8 @@ export const minTargetPx = 48;
 export const siteNoticeZIndex = 1600;
 // Two lines of it, for a narrow phone or large text.
 export const siteNoticeHeightPx = 48;
+// The public header shows its page links from this width on (design.md §13.6).
+export const publicHeaderWidePx = 1000;
 // 0 except on phones with a bottom navigation (see MuiCssBaseline).
 export const bottomNavHeightVar = "--bottom-nav-height";
 export const bottomNavHeightPx = 80;

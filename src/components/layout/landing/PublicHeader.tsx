@@ -21,8 +21,13 @@ import { publicHeaderContent as t, publicNav } from "@/resources/public-site";
 import {
   colorTokens as c,
   darkBandTokens as d,
+  publicHeaderWidePx,
   siteNoticeHeightPx,
 } from "@/theme/tokens";
+
+// From here on the wordmark, the four links and both pills fit one row at
+// normal text size; below it the links are in the drawer.
+const wide = `@media (min-width: ${publicHeaderWidePx}px)`;
 
 const navLinkSx = {
   color: d.onDark,
@@ -49,7 +54,7 @@ const navLinkSx = {
   ...focusRing("dark"),
 } as const;
 
-// The public top bar (design.md §13.6): dark, 64 px, sticky. From `md` the
+// The public top bar (design.md §13.6): dark, 64 px, sticky. From 1000 px the
 // four page links sit in the bar; below it they move into a drawer from the
 // menu button, with "Sign in" and "Open an account". The drawer keeps focus
 // inside, closes on Escape and gives focus back to the button (MUI's modal),
@@ -101,7 +106,8 @@ export default function PublicHeader() {
           component="nav"
           aria-label={t.navLabel}
           sx={{
-            display: { xs: "none", md: "flex" },
+            display: "none",
+            [wide]: { display: "flex" },
             flexWrap: "wrap",
             gap: 0.5,
             mx: "auto",
@@ -123,8 +129,9 @@ export default function PublicHeader() {
           direction="row"
           spacing={1}
           sx={{
-            ml: { xs: "auto", md: 0 },
+            ml: "auto",
             display: { xs: "none", sm: "flex" },
+            [wide]: { ml: 0 },
           }}
         >
           <PillButton href={ROUTES.SIGN_IN} tone="onDarkOutlined">
@@ -140,8 +147,8 @@ export default function PublicHeader() {
           aria-controls="public-menu"
           onClick={() => setOpen(true)}
           sx={{
-            display: { md: "none" },
             ml: { xs: "auto", sm: 0 },
+            [wide]: { display: "none" },
             color: d.onDark,
             ...focusRing("dark"),
           }}
