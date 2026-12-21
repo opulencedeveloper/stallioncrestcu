@@ -98,7 +98,7 @@ describe("the scan of every audit record those requests wrote (AUD-001)", () => 
   });
 
   it("catches each planted mistake", async () => {
-    const secrets = { values: new Set(["SC0000012345", "482913", "jordan.sample@example.com", STAFF_NOTE]), memberVisible: [], staffNotes: 0 };
+    const secrets = { values: new Set(["SC0000012345", "482913", "jordan.sample@example.com", STAFF_NOTE, "2580"]), memberVisible: [], staffNotes: 0 };
     const base = { action: "transfer.posted", seq: 1, details: {} } as unknown as IAuditLog;
     const planted = (details: Record<string, unknown>) => scan({ ...base, details } as IAuditLog, secrets);
     expect(planted({ reason: "none" })).toEqual([]);
@@ -110,6 +110,11 @@ describe("the scan of every audit record those requests wrote (AUD-001)", () => 
     expect(planted({ refreshToken: "x" })).not.toEqual([]);
     expect(planted({ value: "Q".repeat(43) })).not.toEqual([]);
     expect(planted({ pin: "2580" })).not.toEqual([]);
+    // A card's last 4 is random and shown to members by design (D56): one
+    // that happens to equal a PIN typed in the cases is not a leak (it failed
+    // a full run on 2026-12-21); the PIN anywhere else still is.
+    expect(planted({ last4: "2580" })).toEqual([]);
+    expect(planted({ message: "PIN 2580 set" })).not.toEqual([]);
     // A record id or a request id is not taken for a secret; a token in a request id is.
     expect(planted({ journal: "6b27d6600ef6a0deed482913" })).toEqual([]);
     expect(scan({ ...base, requestId: "cov-2393dd3f-f73e-485d-88b5-d480313204fe" } as IAuditLog, secrets)).toEqual([]);

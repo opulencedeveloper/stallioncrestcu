@@ -289,6 +289,9 @@ export function scan(record: IAuditLog, secrets: Secrets): string[] {
       if (OBJECT_ID.test(value) || (path === ".requestId" && REQUEST_ID.test(value))) return;
       if (TOKEN_LIKE.test(value)) problems.push(`${where} ${path}: looks like a token`);
       if (FULL_EMAIL.test(value)) problems.push(`${where} ${path}: a full email address`);
+      // A card's last 4 is random and shown by design (D56): equal to a PIN
+      // typed in the cases only by chance, so not compared with them.
+      if (path.endsWith(".last4") && /^\d{4}$/.test(value)) return;
       for (const secret of secrets.values) {
         const hit = /^\d+$/.test(secret) ? new RegExp(`(^|\\D)${secret}(\\D|$)`).test(value) : value.toLowerCase().includes(secret.toLowerCase());
         if (hit) problems.push(`${where} ${path}: holds a secret value`);
