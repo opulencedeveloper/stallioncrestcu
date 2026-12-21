@@ -163,6 +163,12 @@ CHANGE (owner decisions with the Phase 7A prompt, dated 2026-12-21). Where an ol
 - compliance_admin is shown as "Manager" on every page and in every email and message (owner, 2026-12-20). Label only: the stored value stays compliance_admin.
 - The signed-in member app and the staff console stay light and unchanged; dark bands only on the public pages and the auth brand panel.
 - The footer line stays everywhere: "Student project. Not a real financial institution."
+
+CHANGE (owner decisions with the Phase 7B prompt, dated 2026-12-21). Where an older line in this file says something else, these win.
+- The rest of Phase 7 is split again, each its own session, review and STOP:
+  7B. Account opening like a normal bank's, linking an account at another bank by routing and account number, check deposit with a check the app draws and no upload.
+  7C. Teller and Manager cash deposits and withdrawals with a second Manager.
+  7D. Hosting (cPanel, Atlas, Resend), called 7B in the note above.
  
 SESSIONS (new session per phase)
 - One phase per Claude Code session. Never switch sessions in the middle of a phase.

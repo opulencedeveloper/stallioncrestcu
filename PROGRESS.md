@@ -1,18 +1,27 @@
 # PROGRESS
 
 ## Current state (2026-12-21)
-**Phase 7A (public site and sign-in redesign, the four public pages, the trailing-slash header fix, the "Manager" label, the accessibility pass) is done and waits for the owner's review.** Report: docs/qa/2026-12-21T07-22-32-255Z-phase-7a/REPORT.md. **Next: Phase 7B (hosting), only with the owner's reviewed 7B prompt.** Phase 7 is split: 7A, then 7B near the presentation (owner, 2026-12-21; PROJECT_SPEC.md, architecture.md §11).
+**Phase 7B (account opening like a normal bank's, linked accounts by routing and account number, check deposit without uploads) is in progress.** Rules: PROJECT_SPEC.md (the note of 2026-12-21, Phase 7B) and architecture.md D93 onwards.
+
+**The plan changed (owner, 2026-12-21):** 7B is this phase. 7C is teller and Manager cash deposits and withdrawals with a second Manager. 7D is hosting (cPanel, Atlas, Resend), which older notes call 7B.
+
+**Phase 7A was reviewed and approved by the owner on 2026-12-21** (final commit c2aac4c; walkthroughs and unit and API tests on f29be6b: 446 of 446 steps, 3,247 tests): 83 of 86 features. The reviewer rechecked docs/qa/2026-12-21T07-22-32-255Z-phase-7a from the repo: 22 results files and 2 ledger-verify files, recounted from the steps, all as reported. The first final set on 6e8478f (2026-12-21T06-10-39-501Z-phase-7a) stays as a record. D82 to D92 are approved. Accepted as they are: the two final runs side by side (D92); Next.js's own 308 for repeated slashes without our headers (it stays on our origin; the host's Apache may add them in 7D); Help without "Is Stallion Crest a real bank?" (D91); the landing questions always open; the changed 1A, 1B, 5B and 6B steps. Still open: the 1A 05:40 dev-phone timeout, real Resend sending, the ECONNRESET line.
+
+**Features Phase 7B should make pass (task 1d):** `SAFE-006`, `MOV-013` and `MEM-001` (their texts change with the owner's approval, so they are false until re-proven) and `MEM-012` (new). That would make 84 of 87. `OPS-003` is Phase 7D; `OPS-004` and `MEM-010` stay dropped.
+
+## State at the end of Phase 7A (2026-12-21)
+Public site and sign-in redesign, the four public pages, the trailing-slash header fix, the "Manager" label, the accessibility pass. Report: docs/qa/2026-12-21T07-22-32-255Z-phase-7a/REPORT.md.
 
 - **Walkthroughs:** the final set on f29be6b, 446 of 446 steps (223 a run, eleven specs), 0 console errors, 0 CSP violations. A first set on 6e8478f (docs/qa/2026-12-21T06-10-39-501Z-phase-7a, kept) failed one phone 6A keyboard step; fixed in d29c340.
 - **Tests:** 3,247 unit and API tests (1,741 unit, 1,506 API) pass on f29be6b. ledger:verify OK on test, walkthrough and dev. Dev money snapshot the same before and after (content bae512c8dae390a1; the seed corrected card names, no money).
-- **Features:** MEM-011 and OPS-005 pass. 83 of 86. OPS-003 is 7B; OPS-004 and MEM-010 are dropped.
-- **Decisions:** D82 to D92 (architecture.md §12), waiting for review.
+- **Features:** MEM-011 and OPS-005 pass. 83 of 86. OPS-003 is 7D (hosting); OPS-004 and MEM-010 are dropped.
+- **Decisions:** D82 to D92 (architecture.md §12), approved.
 - **Working on it:** `npm run walkthrough` does both runs side by side (D92), about 57 minutes. Keep the Mac plugged in: it slept on battery once and API tests timed out (run long commands under `caffeinate -i`).
-- **Open for the owner:** the rules users no longer get explained, and whether 7B needs a guard against real personal details (the report's last section).
+- **Was open for the owner, answered by the Phase 7B prompt:** the rules users no longer get explained, and the guard against real personal details.
 
 **Phase 6B was reviewed and approved by the owner on 2026-12-21** (commit 7f850ac; walkthroughs on 174a857, 418 of 418 steps; unit and API tests on 84c6981, 2,519 tests): 81 features passing. The reviewer rechecked docs/qa/2026-12-20T20-43-04-793Z-phase-6b from the repo: 20 results files and 2 ledger-verify files, recounted from the steps, all as reported; worked examples E8, E9, E18 and E19 recomputed and consistent. The first final set on 747d9cf (2026-12-20T19-50-08-417Z-phase-6b) stays as a record. D75 to D81 are approved (architecture.md §12). Accepted as they are: the changed steps (the 6A 320 px search typing the full name again; 6A support navigation including Audit log; 1B home cards that may link to Reversals, Disputes and Audit log); /staff/audit/actors answering actions with their words; staff public ids; disputes only on finished ach_out and billpay, so a disputed one is never returned; two dispute routes for three actions; the SAFE-008 wording "ledger and hold services"; the four role-derived /staff/me tool flags; the history marks in the staff answer's allowed fields; D80's naming correction (the check-deposit approval's amountCents, the staff history's minCents and maxCents); the request-context change in 2b46bb3 (sessionId and role on records written inside a request, refusals naming their target); the stricter phone overflow check; the reverse coverage check of 84c6981. Still open: the 1A 05:40 dev-phone timeout has no proven cause (if a page-load wait fails again, investigate the request it names; don't just rerun); real Resend sending, sharp on the host and the one "uncaughtException: aborted (ECONNRESET)" from the Next server during 1A's other-origin step are Phase 7B items.
 
-**Features Phase 7A should make pass (task 1d):** `MEM-011` (new, added with the owner's approval in the 7A prompt) and `OPS-005`, with `MEM-009` still passing after the redesign (re-proven by the changed 1A steps and phase-7a steps 8 and 10). That would make 83 of 86. `OPS-003` is Phase 7B; `OPS-004` and `MEM-010` stay dropped.
+**Features Phase 7A should make pass (task 1d):** `MEM-011` (new, added with the owner's approval in the 7A prompt) and `OPS-005`, with `MEM-009` still passing after the redesign (re-proven by the changed 1A steps and phase-7a steps 8 and 10). That would make 83 of 86. `OPS-003` is hosting (then called 7B, now 7D); `OPS-004` and `MEM-010` stay dropped.
 
 **Found at the start of 7A (task 1c):** the landing page copy is out of date: it still says savings interest "is not calculated yet" and calls certificates and cards "Planned" (src/resources/landing.ts). Interest, certificates and cards were built in 5A and 5B. It is replaced by the new landing page (task 4), with every rate read from config.
 
