@@ -8,6 +8,8 @@ const walkthroughDb = process.env.MONGODB_WALKTHROUGH_DB_NAME;
 assertTestDatabase(walkthroughDb, "_walkthrough");
 
 const port = Number(process.env.WALKTHROUGH_PORT ?? 3100);
+// Its own per server, so two runs side by side don't clear each other's.
+const outputDir = `test-results/playwright-${port}`;
 const baseURL = `http://localhost:${port}`;
 // scripts/walkthrough.ts starts its own server (dev or production build).
 const externalServer = process.env.WALKTHROUGH_EXTERNAL_SERVER === "1";
@@ -22,8 +24,8 @@ export default defineConfig({
   // for a dev server to compile a page on its first visit.
   timeout: 20 * 60_000,
   expect: { timeout: 30_000 },
-  outputDir: "test-results/playwright",
-  reporter: [["list"], ["json", { outputFile: "test-results/playwright/results.json" }]],
+  outputDir,
+  reporter: [["list"], ["json", { outputFile: `${outputDir}/results.json` }]],
   use: {
     baseURL,
     browserName: "chromium",

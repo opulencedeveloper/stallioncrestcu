@@ -10,6 +10,10 @@
 // (steps, timings, counts; never cookies, tokens, codes or emails) and a
 // summary. Each run ends with ledger:verify on the walkthrough database, and
 // a problem there fails the run.
+// The two runs share one build and go side by side: each is this script again
+// with --run, its own server, port and walkthrough database, so neither can
+// touch the other's data. They only write their files; the summary is made
+// here, from both.
 // Failed steps are counted from those files, not from the console. A single
 // run or spec (--run, --spec) is for working on the suite: it writes under test-results/,
 // which git ignores, never to docs/qa/.
@@ -18,6 +22,7 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { assertTestDatabase } from "../tests/support/db-guard";
+import { checkedStates, neverChecked, pageRoutes, SPECIAL_PAGES, UNREACHABLE } from "../tests/support/route-coverage";
 import { createWalkthroughHistory } from "../tests/support/walkthrough-history";
 import { createWalkthroughStaff } from "../tests/support/walkthrough-staff";
 
@@ -26,8 +31,8 @@ const option = (name: string) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const ALL_SPECS = ["1a", "1b", "2", "3", "4a", "4b", "5a", "5b", "6a", "6b"];
-const phase = (option("phase") ?? "6b").toLowerCase();
+const ALL_SPECS = ["1a", "1b", "2", "3", "4a", "4b", "5a", "5b", "6a", "6b", "7a"];
+const phase = (option("phase") ?? "7a").toLowerCase();
 if (!ALL_SPECS.includes(phase)) throw new Error(`Unknown phase "${phase}". One of: ${ALL_SPECS.join(", ")}`);
 const only = option("run");
 const onlySpec = option("spec")?.toLowerCase();
@@ -52,7 +57,9 @@ const RUNS = ALL_RUNS.filter((r) => !only || `${r.mode}-${r.project}` === only);
 if (!RUNS.length) throw new Error(`Unknown run "${only}". One of: ${ALL_RUNS.map((r) => `${r.mode}-${r.project}`).join(", ")}`);
 
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-const outDir = path.join(...(only || onlySpec ? ["test-results", "walkthrough"] : ["docs", "qa"]), `${stamp}-phase-${phase}`);
+// Set for a run started by this script itself: where the whole set goes.
+const partOf = process.env.WALKTHROUGH_PART_OF;
+const outDir = partOf ?? path.join(...(only || onlySpec ? ["test-results", "walkthrough"] : ["docs", "qa"]), `${stamp}-phase-${phase}`);
 fs.mkdirSync(outDir, { recursive: true });
 
 // The job route only runs with this; a new one each time, never printed.
@@ -107,13 +114,39 @@ function verifyLedger(name: string) {
   fs.writeFileSync(verifyFile(name), `${JSON.stringify({ startedAt, ok: result.status === 0, output }, null, 2)}\n`);
 }
 
+// Each run in a process of its own, with its own port and database.
+function sideBySide() {
+  return Promise.all(
+    RUNS.map((r, i) => {
+      const name = `${r.mode}-${r.project}`;
+      const database = i === 0 ? walkthroughDb! : walkthroughDb!.replace(/_walkthrough$/, `_${r.project}_walkthrough`);
+      const child = spawn(process.execPath, [...process.execArgv, "scripts/walkthrough.ts", ...args, "--run", name], {
+        env: { ...process.env, WALKTHROUGH_PART_OF: outDir, WALKTHROUGH_PORT: String(port + i), MONGODB_WALKTHROUGH_DB_NAME: database },
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      const log = fs.createWriteStream(path.join("test-results", `${name}.log`));
+      child.stdout.pipe(log);
+      child.stderr.pipe(log);
+      console.log(`${name}: running, output in test-results/${name}.log`);
+      return new Promise<void>((resolve) => child.on("close", () => resolve()));
+    }),
+  );
+}
+
 async function main() {
   console.log(`Walkthrough phase ${phase.toUpperCase()} → ${outDir}`);
   keepAwake();
+  if (RUNS.length > 1) {
+    fs.mkdirSync("test-results", { recursive: true });
+    if (run("npx", ["next", "build"]) !== 0) throw new Error("next build failed");
+    // A run that dies leaves its files short, and the summary counts that.
+    await sideBySide();
+    return summarize();
+  }
   for (const mode of ["dev", "prod"] as const) {
     const runs = RUNS.filter((r) => r.mode === mode);
     if (!runs.length) continue;
-    if (mode === "prod" && run("npx", ["next", "build"]) !== 0) throw new Error("next build failed");
+    if (mode === "prod" && !partOf && run("npx", ["next", "build"]) !== 0) throw new Error("next build failed");
     const server = spawn("npx", ["next", mode === "dev" ? "dev" : "start", "-p", String(port)], {
       env: serverEnv,
       stdio: ["ignore", "ignore", "inherit"],
@@ -146,7 +179,7 @@ async function main() {
       stop(server);
     }
   }
-  return summarize();
+  return partOf ? 0 : summarize();
 }
 
 interface Design {
@@ -161,7 +194,7 @@ interface Design {
   underFab: unknown[];
   noticeCovered: unknown[];
   behindBottomNav: unknown[];
-  safeguardProblems: unknown[];
+  safeguardProblems: string[];
   horizontalOverflowPx: number;
 }
 interface Step {
@@ -236,6 +269,18 @@ function summarize() {
       );
     }
   }
+  // The owner's banned wording (D91), counted on its own: every check above
+  // looked for it in the text, title, description and accessible names.
+  const checks = present.flatMap(({ data }) => data.steps.flatMap((step) => step.design));
+  const banned = checks.filter((d) => d.safeguardProblems.some((problem) => problem.startsWith("banned wording"))).length;
+  lines.push("", `Banned wording (D91: test, sample, simulated, fake and the rest of the owner's list, the footer line excepted): found in ${banned} of ${checks.length} checks.`);
+  // Every page of the app, at both sizes (OPS-005, D90). Only a full set can
+  // have seen them all.
+  if (!only && !onlySpec && phase === ALL_SPECS.at(-1)) {
+    const missing = neverChecked(checkedStates(outDir));
+    failed += missing.length;
+    lines.push("", "## Page coverage", "", `${pageRoutes().length} page routes and ${SPECIAL_PAGES.length} special pages (not found, error), each at phone and desktop: ${missing.length ? `never checked: ${missing.join(", ")}` : "every one checked"}. Not reachable from a browser: ${UNREACHABLE.join(", ")} (only when the root layout itself fails).`);
+  }
   lines.push("", "## Expected 4xx responses per step", "", "Chrome logs these as console errors; each is what the step sets out to cause, so they are listed here and not counted above.", "");
   for (const { name, data } of present) {
     for (const step of data.steps) {
@@ -265,6 +310,6 @@ main()
   .then((code) => process.exit(code))
   .catch((error) => {
     console.error(`Walkthrough failed: ${error instanceof Error ? error.message : String(error)}`);
-    summarize();
+    if (!partOf) summarize();
     process.exit(1);
   });
