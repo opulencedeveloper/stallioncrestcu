@@ -8,12 +8,13 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, EMAIL_NOT_SENT_KEY, PENDING_EMAIL_KEY } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
 import { useStoredValue } from "@/hooks/useStoredValue";
 import { verifyEmailContent as t } from "@/resources/auth";
+import { MessageResponse } from "@/utils/enum";
 
 export default function VerifyEmailForm() {
   const router = useRouter();
@@ -33,6 +34,14 @@ export default function VerifyEmailForm() {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState<number>(AUTH_RULES.RESEND_COOLDOWN_SECONDS);
+
+  // The right code, but no membership (D96): the application is gone, so the
+  // form is replaced and only a new start is offered.
+  const [isNotOpened, setIsNotOpened] = useState(false);
+  const notOpenedTitle = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (isNotOpened) notOpenedTitle.current?.focus();
+  }, [isNotOpened]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -64,6 +73,13 @@ export default function VerifyEmailForm() {
         const data = res.data.data as { redirectTo?: string };
         router.replace(data.redirectTo ?? ROUTES.DASHBOARD);
       },
+      errorRes: (res) => {
+        if (res.data.message !== MessageResponse.NotOpened) return;
+        sessionStorage.removeItem(PENDING_EMAIL_KEY);
+        sessionStorage.removeItem(EMAIL_NOT_SENT_KEY);
+        setIsNotOpened(true);
+        return false;
+      },
     });
   };
 
@@ -81,6 +97,19 @@ export default function VerifyEmailForm() {
   };
 
   const error = verify.error ?? resend.error;
+
+  if (isNotOpened) {
+    return (
+      <Stack spacing={3} data-testid="not-opened">
+        <Typography ref={notOpenedTitle} variant="h1" tabIndex={-1}>
+          {t.notOpened}
+        </Typography>
+        <Button href={ROUTES.SIGN_UP} variant="contained" size="large" fullWidth>
+          {t.startAgain}
+        </Button>
+      </Stack>
+    );
+  }
 
   return (
     <Box component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="verify-title">

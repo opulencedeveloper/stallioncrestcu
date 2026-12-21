@@ -45,5 +45,15 @@ export function formatSsn(text: string): string {
   return [digits.slice(0, 3), digits.slice(3, 5), digits.slice(5)].filter(Boolean).join("-");
 }
 
+// The same while the caret is somewhere in the text: it stays after the
+// digit it was after, whatever dashes come or go. Null when a tenth digit is
+// typed or pasted, which changes nothing.
+export function formatSsnAt(text: string, caret: number): { value: string; caret: number } | null {
+  if (text.replace(/\D/g, "").length > 9) return null;
+  const value = formatSsn(text);
+  const before = text.slice(0, caret).replace(/\D/g, "").length;
+  return { value, caret: formatSsn(value.replace(/\D/g, "").slice(0, before)).length };
+}
+
 // All anyone ever sees of a number again.
 export const maskedSsn = (last4: string) => `•••-••-${last4}`;

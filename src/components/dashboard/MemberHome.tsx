@@ -1,6 +1,7 @@
 "use client";
 
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Skeleton from "@mui/material/Skeleton";
@@ -12,9 +13,11 @@ import MemberPage from "@/components/dashboard/MemberPage";
 import RecentTransactions from "@/components/dashboard/RecentTransactions";
 import LoadError from "@/components/shared/LoadError";
 import MoveMoneyButton from "@/components/shared/MoveMoneyButton";
+import { ROUTES } from "@/constants/routes";
 import { useAccounts } from "@/hooks/useAccounts";
 import { useMemberProfile } from "@/hooks/useMemberProfile";
 import { dashboardContent as t } from "@/resources/dashboard";
+import { memberDetailsContent as details } from "@/resources/membership";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "America/New_York" });
 
@@ -49,6 +52,18 @@ export default function MemberHome() {
       )}
         <MoveMoneyButton />
       </Stack>
+
+      {profile?.needsDetails && (
+        <Card component="section" aria-labelledby="finish-details-title" data-testid="finish-details">
+          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+            <Stack spacing={1.5} sx={{ alignItems: "flex-start" }}>
+              <Typography id="finish-details-title" variant="h2" sx={{ fontSize: "1.375rem" }}>{details.finishTitle}</Typography>
+              <Typography color="textSecondary">{details.finishCard}</Typography>
+              <Button href={ROUTES.YOUR_DETAILS} variant="contained">{details.finishButton}</Button>
+            </Stack>
+          </CardContent>
+        </Card>
+      )}
 
       <Stack component="section" spacing={2} aria-labelledby="accounts-title">
         <Stack direction="row" useFlexGap sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>

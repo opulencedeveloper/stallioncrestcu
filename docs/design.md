@@ -464,7 +464,7 @@ All text follows §13.9 (no word that calls anything a test or made up) and no f
 - **Review:** a description list per step with an "Edit" button named by its step ("Edit contact"); the number as "•••-••-1234", read as "ending in 1234"; the password only as "Set". Two checkboxes; "Read what this means" is a disclosure button that opens the consent text in place. Then "Open my membership".
 - **Not opened** (after the code): a page state with the heading "We can't open your membership online with these details." and "Start again". The same for every cause.
 
-### 14.2 Your details (`/your-details`) and Home
+### 14.2 Your details (`/security/details`, linked from the Security page) and Home
 - Read only, two groups of description lists (Contact; Identity and membership). Phone, address and names as stored; the number as "•••-••-1234".
 - While details are missing: the same fields as in sign-up, one form, "Save my details". Home shows a card "Finish your details" with one sentence and a button to it, under the greeting; it goes once done.
 - **Staff member view:** the new rows sit in the existing details card, in the same words.

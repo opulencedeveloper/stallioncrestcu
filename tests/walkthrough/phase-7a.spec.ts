@@ -4,7 +4,7 @@ import http from "node:http";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { StaffRole } from "@/lib/server/staff/enum";
 import type { WalkthroughHistory } from "../support/walkthrough-history";
-import { cookieNames, expectAuthLayout, expectHome, expectRealPage, fillSignUp, focusStop, pathOf, PASSWORD, ready, signOut, submitCode, submitSignIn, submitSignUp, visit, type FocusStop, type Person } from "./actions";
+import { cookieNames, expectAuthLayout, expectHome, expectRealPage, fillSignUp, pressContinue, focusStop, pathOf, PASSWORD, ready, signOut, submitCode, submitSignIn, submitSignUp, visit, type FocusStop, type Person } from "./actions";
 import { openAccount } from "./account-actions";
 import { codeSentTo } from "./mailbox";
 import { Authenticator, confirmSetup, enterCode, expectStaffHome, recoveryCodes, requestReset, startTwoFactor, submitStaffSignIn } from "./security-actions";
@@ -575,16 +575,21 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
       async () => {
         // Sign-up, its errors, the code, member home.
         await visit(page, "/sign-up");
-        expect(await expectAuthLook(page)).toBeGreaterThanOrEqual(10);
-        await showsAndHides(page, page.locator("#sign-up-password"));
-        await page.getByRole("button", { name: "Continue" }).click();
-        const email = page.locator("#sign-up-email");
-        await expect(email).toHaveAttribute("aria-invalid", "true");
-        await expect(email).toHaveAccessibleDescription("Enter a valid email address");
+        expect(await expectAuthLook(page)).toBeGreaterThanOrEqual(4);
+        await pressContinue(page);
         // The first field with an error has the focus.
-        await expect(page.locator("#sign-up-firstName")).toBeFocused();
-        expect(await expectAuthLook(page)).toBeGreaterThanOrEqual(10);
+        const first = page.locator("#sign-up-firstName");
+        await expect(first).toBeFocused();
+        await expect(first).toHaveAttribute("aria-invalid", "true");
+        await expect(first).toHaveAccessibleDescription("First name is required");
+        expect(await expectAuthLook(page)).toBeGreaterThanOrEqual(4);
         await fillSignUp(page, nova);
+        // Back from the review, the password step is as it was.
+        await page.getByRole("button", { name: "Edit password" }).click();
+        await showsAndHides(page, page.locator("#sign-up-password"));
+        expect(await expectAuthLook(page)).toBe(1);
+        await page.locator("#sign-up-password").fill(PASSWORD);
+        await pressContinue(page);
         await submitSignUp(page, nova);
         await ready(page);
         expect(await expectAuthLook(page)).toBe(1);

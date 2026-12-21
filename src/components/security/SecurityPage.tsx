@@ -11,6 +11,7 @@ import SecurityAlerts from "@/components/security/SecurityAlerts";
 import SecuritySection from "@/components/security/SecuritySection";
 import TwoFactorSettings from "@/components/security/TwoFactorSettings";
 import { ROUTES } from "@/constants/routes";
+import { memberDetailsContent } from "@/resources/membership";
 import { securityContent as t } from "@/resources/security";
 
 export default function SecurityPage() {
@@ -24,6 +25,11 @@ export default function SecurityPage() {
             <Typography variant="h1">{t.title}</Typography>
             <Typography color="textSecondary">{t.intro}</Typography>
           </Stack>
+          <SecuritySection id="details" title={t.detailsTitle} intro={memberDetailsContent.securityIntro}>
+            <Button href={ROUTES.YOUR_DETAILS} variant="outlined" sx={{ alignSelf: "flex-start" }}>
+              {memberDetailsContent.view}
+            </Button>
+          </SecuritySection>
           <SecuritySection id="password" title={t.passwordTitle} intro={t.passwordBody}>
             <Button href={ROUTES.FORGOT_PASSWORD} variant="outlined" sx={{ alignSelf: "flex-start" }}>
               {t.passwordReset}

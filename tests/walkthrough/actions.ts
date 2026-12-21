@@ -1,5 +1,6 @@
 import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { settle, type Walkthrough } from "./support";
+import { numberedSsn } from "../support/ssn";
 
 // What a real visitor does, shared by the walkthrough steps: opening pages,
 // following links, filling in the forms. Emails: mailbox.ts.
@@ -100,24 +101,106 @@ export async function requestsDuring(page: Page, path: RegExp, body: () => Promi
   return seen;
 }
 
-export async function fillSignUp(page: Page, person: Person, overrides: Partial<Record<"email" | "phone" | "dateOfBirth" | "password", string>> = {}) {
-  await page.getByLabel("First name").fill(person.firstName);
-  await page.getByLabel("Last name").fill(person.lastName);
-  await page.getByLabel("Date of birth").fill(overrides.dateOfBirth ?? "1990-04-12");
-  await page.getByRole("textbox", { name: "Email" }).fill(overrides.email ?? person.email);
-  await page.getByLabel("Phone").fill(overrides.phone ?? "212-555-0142");
-  await page.getByLabel("Street address").fill("100 Example Street");
-  await page.getByLabel("City").fill("Springfield");
-  await page.getByLabel("State").selectOption("IL");
-  await page.getByLabel("ZIP code").fill("62701");
-  await page.getByLabel(/^Password/).fill(overrides.password ?? PASSWORD);
-  await page.getByLabel("I confirm the details I've entered are correct.").check();
+// Identity numbers no other member of any run has: one per second since
+// 2026, from pairs the phone and desktop runs don't share, and none of the
+// seed's (pair 24).
+let lastNumber = 0;
+export function newSsn(page: Page) {
+  lastNumber = Math.max(lastNumber + 1, Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 1000));
+  const perPair = 999_800;
+  const n = lastNumber % (3 * perPair);
+  return numberedSsn(n % perPair, ((page.viewportSize()?.width ?? 0) < 600 ? 20 : 25) + Math.floor(n / perPair));
 }
+
+export interface Application {
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  ssn: string;
+  citizenship: string;
+  email: string;
+  phone: string;
+  line2: string;
+  employment: string;
+  occupation: string;
+  eligibility: string;
+  password: string;
+}
+
+export const ssnField = (page: Page) => page.getByRole("textbox", { name: "Social Security number" });
+export const SIGN_UP_STEPS = ["About you", "Contact", "Work and membership", "Password", "Review and agree"];
+
+export async function expectSignUpStep(page: Page, step: number) {
+  await expect(page.getByRole("heading", { level: 2, name: SIGN_UP_STEPS[step - 1], exact: true })).toBeVisible();
+  await expect(page.getByTestId("sign-up-step")).toHaveText(`Step ${step} of 5`);
+}
+
+export const pressContinue = (page: Page) => page.getByRole("button", { name: "Continue", exact: true }).click();
+
+// One step of the application (Phase 7B, D95), as far as `answers` say.
+export async function fillSignUpStep(page: Page, step: number, answers: Partial<Application>) {
+  if (step === 1) {
+    if (answers.firstName !== undefined) await page.getByLabel("First name").fill(answers.firstName);
+    if (answers.lastName !== undefined) await page.getByLabel("Last name").fill(answers.lastName);
+    if (answers.dateOfBirth !== undefined) await page.getByLabel("Date of birth").fill(answers.dateOfBirth);
+    if (answers.ssn !== undefined) await ssnField(page).fill(answers.ssn);
+    if (answers.citizenship) await page.getByRole("radio", { name: answers.citizenship, exact: true }).check();
+  }
+  if (step === 2) {
+    if (answers.email !== undefined) await page.getByRole("textbox", { name: "Email" }).fill(answers.email);
+    if (answers.phone !== undefined) await page.getByLabel("Phone").fill(answers.phone);
+    await page.getByLabel("Address line 1").fill("100 Example Street");
+    if (answers.line2 !== undefined) await page.getByLabel("Address line 2 (optional)").fill(answers.line2);
+    await page.getByLabel("City").fill("Springfield");
+    await page.getByLabel("State").selectOption("IL");
+    await page.getByLabel("ZIP code").fill("62701");
+  }
+  if (step === 3) {
+    if (answers.employment) await page.getByRole("radio", { name: answers.employment, exact: true }).check();
+    if (answers.occupation !== undefined) await page.getByRole("textbox", { name: "Occupation" }).fill(answers.occupation);
+    if (answers.eligibility) await page.getByRole("radio", { name: answers.eligibility }).check();
+  }
+  if (step === 4 && answers.password !== undefined) await page.getByLabel(/^Password/).fill(answers.password);
+}
+
+export async function tickConsents(page: Page) {
+  await page.getByLabel("I confirm the details I've entered are correct.").check();
+  await page.getByLabel("I agree to receive documents electronically.").check();
+}
+
+// The whole application, from its first step to the review with both boxes
+// ticked, and the answers it gave.
+export async function fillSignUp(page: Page, person: Person, overrides: Partial<Application> = {}): Promise<Application> {
+  const answers: Application = {
+    ...person,
+    dateOfBirth: "1990-04-12",
+    ssn: newSsn(page),
+    citizenship: "US citizen",
+    phone: "212-555-0142",
+    line2: "",
+    employment: "Employed",
+    occupation: "Carpenter",
+    eligibility: "I live, work or study in the community",
+    password: PASSWORD,
+    ...overrides,
+  };
+  if (!["Employed", "Self-employed"].includes(answers.employment)) delete (answers as Partial<Application>).occupation;
+  for (const step of [1, 2, 3, 4]) {
+    await expectSignUpStep(page, step);
+    await fillSignUpStep(page, step, answers);
+    await pressContinue(page);
+  }
+  await expectSignUpStep(page, 5);
+  await tickConsents(page);
+  return answers;
+}
+
+export const openMembership = (page: Page) => page.getByRole("button", { name: "Open my membership" }).click();
 
 // Submits the filled-in application and returns what the visitor then sees,
 // without the parts that always differ (their email, the countdown).
 export async function submitSignUp(page: Page, person: Person) {
-  await page.getByRole("button", { name: "Continue" }).click();
+  await openMembership(page);
   await expect(page).toHaveURL(/\/verify-email$/);
   await expect(page.getByRole("heading", { name: "Verify your email" })).toBeVisible();
   // Where the code went, without the whole address.

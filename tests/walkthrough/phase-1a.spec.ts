@@ -6,7 +6,14 @@ import {
   expectAuthLayout,
   expectBalances,
   expectHome,
+  expectSignUpStep,
   fillSignUp,
+  fillSignUpStep,
+  newSsn,
+  openMembership,
+  pressContinue,
+  SIGN_UP_STEPS,
+  type Application,
   focusStop,
   followEach,
   pathOf,
@@ -33,6 +40,8 @@ import { settle, Walkthrough } from "./support";
 // What can't be waited for in a browser (10-minute code expiry, 30-minute
 // idle and 12-hour absolute timeouts, refresh-token reuse) is covered by the
 // API and unit tests.
+
+const PHONE_HELP = "Use a 555 number from 555-0100 to 555-0199. For example, 212-555-0142.";
 
 const S = {
   landing: "Landing page: footer line, no \"demo\", no regulator terms, noindex",
@@ -198,64 +207,101 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
   // ── Sign-up form checks ──────────────────────────────────────────────
   await w.group([], async () => {
     const page = await w.openTab(await w.openBrowser());
-    const submit = page.getByRole("button", { name: "Continue" });
     const helper = (field: string) => page.locator(`#sign-up-${field}-helper-text`);
+    const invalid = page.locator('form [aria-invalid="true"], form [data-invalid="true"]');
 
     await w.step(S.emptyForm, async () => {
       await visit(page, "/sign-up");
-      // No SSN field anywhere; the Member number replaces it.
-      expect(await page.locator("form input, form select").evaluateAll((els) => els.map((el) => el.getAttribute("name") ?? "").filter((n) => /ssn|social|tax/i.test(n)))).toEqual([]);
-      // The page asks for an email address that can receive the code and
-      // promises no Social Security number (SAFE-006; no "made up" wording
-      // since the owner's decision of 2026-12-21), and there is nowhere to
-      // upload a document.
-      await expect(page.locator("main")).toContainText("Tell us about yourself, with an email address where you can receive your code. You'll get a Member number; we never ask for a Social Security number.");
-      await expect(page.locator('input[type="file"]')).toHaveCount(0);
-      // A submit before the page's scripts are ready must never put the
-      // password in the address bar.
+      await expect(page.locator("main")).toContainText("Have your Social Security number ready, and an email address where you can receive your code.");
+      // A submit before the page's scripts are ready must never put what was
+      // typed in the address bar.
       expect(await page.locator("form").evaluate((form: HTMLFormElement) => form.method)).toBe("post");
+      const steps: { shown: () => Promise<void>; wrong: number }[] = [
+        {
+          wrong: 5,
+          shown: async () => {
+            await expect(helper("firstName")).toHaveText("First name is required");
+            await expect(helper("lastName")).toHaveText("Last name is required");
+            await expect(helper("dateOfBirth")).toHaveText("Enter your date of birth");
+            await expect(helper("ssn")).toHaveText("Enter all 9 digits");
+            await expect(page.locator("#sign-up-citizenship-error")).toHaveText("Choose your citizenship");
+          },
+        },
+        {
+          wrong: 6,
+          shown: async () => {
+            await expect(helper("email")).toHaveText("Enter a valid email address");
+            await expect(helper("phone")).toHaveText(PHONE_HELP);
+            await expect(helper("address-line1")).toHaveText("Street address is required");
+            await expect(helper("address-city")).toHaveText("City is required");
+            await expect(helper("address-state")).toHaveText("Choose a US state");
+            await expect(helper("address-zip")).toHaveText("ZIP code must be 5 digits");
+          },
+        },
+        {
+          wrong: 2,
+          shown: async () => {
+            await expect(page.locator("#sign-up-employmentStatus-error")).toHaveText("Choose your employment status");
+            await expect(page.locator("#sign-up-eligibility-error")).toHaveText("Choose how you're eligible to join");
+          },
+        },
+        { wrong: 1, shown: async () => expect(helper("password")).toHaveText("Password must be at least 12 characters") },
+        {
+          wrong: 2,
+          shown: async () => {
+            await expect(page.locator("#sign-up-acceptTerms-error")).toHaveText("Confirm that your details are correct");
+            await expect(page.locator("#sign-up-acceptElectronicDocuments-error")).toHaveText("Agree to receive documents electronically");
+          },
+        },
+      ];
+      const good = { ...avery, dateOfBirth: "1990-04-12", ssn: newSsn(page), citizenship: "US citizen", phone: "212-555-0142", employment: "Retired", eligibility: "A family member belongs", password: PASSWORD };
       const sent = await requestsDuring(page, /\/api\/v1\/auth\/sign-up/, async () => {
-        await submit.click();
-        await expect(helper("firstName")).toHaveText("First name is required");
-        await expect(helper("lastName")).toHaveText("Last name is required");
-        await expect(helper("dateOfBirth")).toHaveText("Enter your date of birth");
-        await expect(helper("email")).toHaveText("Enter a valid email address");
-        await expect(helper("phone")).toHaveText("Enter a valid phone number");
-        await expect(helper("address-line1")).toHaveText("Street address is required");
-        await expect(helper("address-city")).toHaveText("City is required");
-        await expect(helper("address-state")).toHaveText("Choose a US state");
-        await expect(helper("address-zip")).toHaveText("ZIP code must be 5 digits");
-        await expect(helper("password")).toHaveText("Password must be at least 12 characters");
-        await expect(page.locator("#sign-up-accept-error")).toHaveText("Confirm that your details are correct");
-        await expect(page.locator('form [aria-invalid="true"]')).toHaveCount(10);
+        for (const [index, { shown, wrong }] of steps.entries()) {
+          const step = index + 1;
+          await expectSignUpStep(page, step);
+          await expect(page.locator('input[type="file"]')).toHaveCount(0);
+          await (step < 5 ? pressContinue(page) : openMembership(page));
+          await shown();
+          await expect(invalid).toHaveCount(wrong);
+          await w.design(page, `step ${step} errors`);
+          await fillSignUpStep(page, step, good);
+          if (step < 5) await pressContinue(page);
+        }
       });
       expect(sent).toEqual([]);
-      await w.design(page, "form errors");
     });
 
     await w.step(S.badFields, async () => {
-      await visit(page, "/sign-up");
-      const today = new Date();
-      const under18 = `${today.getUTCFullYear() - 17}-01-15`;
-      const cases = [
-        { field: "email", bad: { email: "not-an-email" }, message: "Enter a valid email address" },
-        { field: "phone", bad: { phone: "212-867-5309" }, message: "Enter a valid phone number" },
-        { field: "dateOfBirth", bad: { dateOfBirth: under18 }, message: "You must be at least 18" },
-        { field: "password", bad: { password: "short" }, message: "Password must be at least 12 characters" },
+      const under18 = `${new Date().getUTCFullYear() - 17}-01-15`;
+      const cases: { step: number; field: string; bad: Partial<Application>; message: string }[] = [
+        { step: 1, field: "dateOfBirth", bad: { dateOfBirth: under18 }, message: "You must be at least 18" },
+        { step: 2, field: "email", bad: { email: "not-an-email" }, message: "Enter a valid email address" },
+        { step: 2, field: "phone", bad: { phone: "212-867-5309" }, message: PHONE_HELP },
+        { step: 4, field: "password", bad: { password: "short" }, message: "Password must be at least 12 characters" },
       ];
       const sent = await requestsDuring(page, /\/api\/v1\/auth\/sign-up/, async () => {
-        for (const { field, bad, message } of cases) {
-          await fillSignUp(page, avery, bad);
-          await submit.click();
-          await expect(helper(field)).toHaveText(message);
-          await expect(page.locator('form [aria-invalid="true"]')).toHaveCount(1);
-          await expect(page.locator("#sign-up-accept-error")).toHaveCount(0);
-        }
+        await visit(page, "/sign-up");
         await fillSignUp(page, avery);
-        await page.getByLabel("I confirm the details I've entered are correct.").uncheck();
-        await submit.click();
-        await expect(page.locator("#sign-up-accept-error")).toHaveText("Confirm that your details are correct");
-        await expect(page.locator('form [aria-invalid="true"]')).toHaveCount(0);
+        for (const { step, field, bad, message } of cases) {
+          await page.getByRole("button", { name: `Edit ${SIGN_UP_STEPS[step - 1]}` }).click();
+          await fillSignUpStep(page, step, bad);
+          await pressContinue(page);
+          await expect(helper(field)).toHaveText(message);
+          await expect(invalid).toHaveCount(1);
+          await fillSignUpStep(page, step, { ...avery, dateOfBirth: "1990-04-12", phone: "212-555-0142", password: PASSWORD });
+          await pressContinue(page);
+          await expectSignUpStep(page, 5);
+        }
+        for (const [label, field, message] of [
+          ["I confirm the details I've entered are correct.", "acceptTerms", "Confirm that your details are correct"],
+          ["I agree to receive documents electronically.", "acceptElectronicDocuments", "Agree to receive documents electronically"],
+        ]) {
+          await page.getByLabel(label).uncheck();
+          await openMembership(page);
+          await expect(page.locator(`#sign-up-${field}-error`)).toHaveText(message);
+          await expect(invalid).toHaveCount(1);
+          await page.getByLabel(label).check();
+        }
         await settle(page);
       });
       expect(sent).toEqual([]);

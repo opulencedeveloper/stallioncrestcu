@@ -668,6 +668,9 @@ function clean(error: unknown) {
 // Keeps codes, keys, tokens and emails out of the results file.
 export function scrub(text: string) {
   return text
+    // Identity and account numbers, the ones this app accepts included.
+    .replace(/\b\d{3}-\d{2}-\d{4}\b/g, "[number]")
+    .replace(/\b\d{9,17}\b/g, "[number]")
     .replace(/\b\d{6}\b/g, "[code]")
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]")
     .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[jwt]")

@@ -8,7 +8,9 @@ export const authBrandContent = {
 
 export const signUpContent = {
   title: "Open a membership",
-  subtitle: "Tell us about yourself, with an email address where you can receive your code. You'll get a Member number; we never ask for a Social Security number.",
+  subtitle: "It takes a few minutes. Have your Social Security number ready, and an email address where you can receive your code.",
+  stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
+  steps: ["About you", "Contact", "Work and membership", "Password", "Review and agree"],
   firstName: "First name",
   lastName: "Last name",
   email: "Email",
@@ -18,18 +20,24 @@ export const signUpContent = {
   dateOfBirth: "Date of birth",
   dateOfBirthHelp: "Format YYYY-MM-DD; you must be at least 18.",
   phone: "Phone",
-  phoneHelp: "For example, 212-555-0142.",
-  addressLine1: "Street address",
+  phoneHelp: "Use a 555 number from 555-0100 to 555-0199. For example, 212-555-0142.",
+  addressLine1: "Address line 1",
+  addressLine2: "Address line 2 (optional)",
+  addressLine2Help: "Apartment or suite",
   city: "City",
   state: "State",
   zip: "ZIP code",
-  acceptTerms: "I confirm the details I've entered are correct.",
-  submit: "Continue",
+  next: "Continue",
+  back: "Back",
+  submit: "Open my membership",
+  submitting: "Sending your application…",
+  edit: "Edit",
+  editStep: (step: string) => `Edit ${step.toLowerCase()}`,
+  name: "Name",
+  address: "Address",
+  passwordSet: "Set",
   haveAccount: "Already a member?",
   signIn: "Sign in",
-  sectionDetails: "Your details",
-  sectionContact: "Contact",
-  sectionPassword: "Password",
   showPassword: "Show password",
   hidePassword: "Hide password",
 };
@@ -50,6 +58,9 @@ export const verifyEmailContent = {
   resendIn: (seconds: number) => `Send a new code in ${seconds} s`,
   resent: "If an application is waiting for this email, we sent it a new code.",
   backToSignIn: "Back to sign in",
+  // The same for every cause (D96).
+  notOpened: "We can't open your membership online with these details.",
+  startAgain: "Start again",
 };
 
 export const signInContent = {

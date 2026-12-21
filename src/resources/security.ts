@@ -3,6 +3,8 @@ export const securityContent = {
   intro: "Your password, two-factor sign-in, devices and alerts.",
   tryAgain: "Try again",
 
+  detailsTitle: "Your details",
+
   passwordTitle: "Password",
   passwordBody: "To change it, we send a code. Every device is signed out afterwards.",
   passwordReset: "Reset your password",

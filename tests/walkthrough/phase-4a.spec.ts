@@ -6,7 +6,7 @@ import type { PastMember } from "../support/history";
 import type { WalkthroughHistory } from "../support/walkthrough-history";
 import { applyFilters, clearFilters, downloadCsv, openAccount, openFilters, rowsOn } from "./account-actions";
 import {
-  expectHome, fillSignUp, focusStop, masked as maskedEmail, memberNav, pathOf, ready, requestsDuring, signOut, submitCode, submitSignIn, submitSignUp, visit, type FocusStop, type Person,
+  expectHome, fillSignUp, openMembership, focusStop, masked as maskedEmail, memberNav, pathOf, ready, requestsDuring, signOut, submitCode, submitSignIn, submitSignUp, visit, type FocusStop, type Person,
 } from "./actions";
 import {
   addDays, ALSO_WORKS, cancelButton, chooseSample, CLOSED, dateOf, expectMoney, expectState, holidayMonday, link, linkedRow, moveClock, NO_ACCOUNT, NO_MONEY, openLinkedAccounts, openTransfer,
@@ -159,7 +159,7 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
       await visit(applying, "/sign-up");
       await fillSignUp(applying, parker);
       failNextEmail();
-      await applying.getByRole("button", { name: "Continue" }).click();
+      await openMembership(applying);
       await expect(applying.getByRole("heading", { name: "Verify your email" })).toBeVisible();
       await expect(applying.locator("main").getByRole("alert")).toContainText("We couldn't send the email with your code. Send it again.");
       await expect(applying.getByTestId("verify-sent-to")).toHaveText(`Your code goes to ${maskedEmail(parker.email)}.`);

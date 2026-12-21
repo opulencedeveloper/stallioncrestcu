@@ -8,14 +8,15 @@
 // (tests/support/history.ts): the deposits go through ledgerService with
 // their audit records, and the card is issued with checking (D56).
 // WALKTHROUGH_MEMBER is {"firstName","lastName","email","password",
-// "deposits":{"checking","savings"}} in cents. Prints nothing about the member.
+// "deposits":{"checking","savings"}} in cents, and "withoutDetails":true for
+// a member from before Phase 7B (D98). Prints nothing about the member.
 import { assertTestDatabase } from "../tests/support/db-guard";
 
 process.env.MONGODB_DB_NAME = process.env.MONGODB_WALKTHROUGH_DB_NAME;
 assertTestDatabase(process.env.MONGODB_DB_NAME, "_walkthrough");
 
 async function main() {
-  const member = JSON.parse(process.env.WALKTHROUGH_MEMBER ?? "null") as { firstName: string; lastName: string; email: string; password: string; deposits: { checking: number; savings: number } };
+  const member = JSON.parse(process.env.WALKTHROUGH_MEMBER ?? "null") as { firstName: string; lastName: string; email: string; password: string; deposits: { checking: number; savings: number }; withoutDetails?: boolean };
   if (!member?.email || !member.password || !Number.isSafeInteger(member.deposits?.checking) || !Number.isSafeInteger(member.deposits?.savings)) throw new Error("WALKTHROUGH_MEMBER is incomplete");
   const { connectDB, disconnectDB } = await import("../src/lib/server/utils/db");
   const { createPastMember } = await import("../tests/support/history");

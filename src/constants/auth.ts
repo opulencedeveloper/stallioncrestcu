@@ -63,6 +63,7 @@ export const AUTH_REALMS = {
 
 export const MEMBER_API = {
   ME: "/members/me",
+  DETAILS: "/members/me/details",
 } as const;
 
 export const AUTH_RULES = {

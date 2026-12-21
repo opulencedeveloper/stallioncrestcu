@@ -29,6 +29,7 @@ export const ROUTES = {
   RESET_PASSWORD: "/reset-password",
   MFA: "/mfa",
   SECURITY: "/security",
+  YOUR_DETAILS: "/security/details",
   NOTIFICATIONS: "/notifications",
   NOTIFICATION: (id: string) => `/notifications/${encodeURIComponent(id)}`,
   CARDS: "/cards",

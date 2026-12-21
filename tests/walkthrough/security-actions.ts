@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { Secret, TOTP } from "otpauth";
-import { expectHome, fillSignUp, ready, submitCode, submitSignUp, visit, type Person } from "./actions";
+import { expectHome, fillSignUp, ready, submitCode, submitSignUp, visit, type Application, type Person } from "./actions";
 import { codeSentTo } from "./mailbox";
 
 // What a member or a staff person does in the Phase 1B steps. Codes are
@@ -42,12 +42,13 @@ export class Authenticator {
 }
 
 // Applies and verifies in one browser, which ends on member home.
-export async function joinAs(page: Page, person: Person) {
+export async function joinAs(page: Page, person: Person, answers: Partial<Application> = {}) {
   await visit(page, "/sign-up");
-  await fillSignUp(page, person);
+  const given = await fillSignUp(page, person, answers);
   await submitSignUp(page, person);
   await submitCode(page, await codeSentTo(person.email, "verification_code"));
   await expectHome(page, person);
+  return given;
 }
 
 // The answer to whatever `action` sends to that address.

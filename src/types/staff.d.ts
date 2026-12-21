@@ -1,8 +1,9 @@
 import { Account, InterestSummary, StatementSummary } from "@/types/account";
 import { CheckDeposit } from "@/types/check-deposit";
+import { Address } from "@/types/member";
 import { Payee } from "@/types/payee";
 import { Schedule } from "@/types/schedule";
-import { CardStatus, HoldKind, MemberLockReason, MemberStatus, StaffHoldReason } from "@/utils/enum";
+import { CardStatus, Citizenship, Eligibility, EmploymentStatus, HoldKind, MemberLockReason, MemberStatus, StaffHoldReason } from "@/utils/enum";
 
 // Staff console types (Phase 6A).
 
@@ -72,6 +73,14 @@ export interface StaffMember {
     memberNumber: string;
     email: string;
     phone: string;
+    address: Address;
+    // Null until a member from before Phase 7B finishes their details; only
+    // the last 4 of the number ever comes (D99).
+    ssnLast4: string | null;
+    citizenship: Citizenship | null;
+    employmentStatus: EmploymentStatus | null;
+    occupation: string | null;
+    eligibility: Eligibility | null;
     status: MemberStatus;
     joinedOn: string;
     twoStepOn: boolean;

@@ -419,3 +419,24 @@ export enum AuditOutcome {
   Success = "success",
   Failure = "failure",
 }
+
+// Mirror the enums of src/lib/server/member/enum.ts (D95).
+export enum Citizenship {
+  UsCitizen = "us_citizen",
+  PermanentResident = "permanent_resident",
+  Neither = "neither",
+}
+
+export enum EmploymentStatus {
+  Employed = "employed",
+  SelfEmployed = "self_employed",
+  Retired = "retired",
+  Student = "student",
+  NotWorking = "not_working",
+}
+
+export enum Eligibility {
+  Community = "community",
+  Family = "family",
+  Association = "association",
+}

@@ -15,9 +15,10 @@ import Snackbar from "@mui/material/Snackbar";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import HoldAmount from "@/components/accounts/HoldAmount";
 import CardStatusChip from "@/components/cards/CardStatusChip";
+import { staffIdentityRows } from "@/components/membership/identity-rows";
 import DepositStatusChip from "@/components/check-deposits/DepositStatusChip";
 import { scheduleTitle } from "@/components/schedules/ScheduleRows";
 import { ScheduleStatusChip } from "@/components/schedules/ScheduleStatusChip";
@@ -49,6 +50,7 @@ import { StaffProfile, StaffTools } from "@/types/security";
 import { StaffAccount, StaffHold, StaffMember, StaffMemberIdProps } from "@/types/staff";
 import { formatDate, formatEventTime, formatLongDate } from "@/utils/date";
 import { AccountStatus, AccountType, HoldKind, MemberStatus } from "@/utils/enum";
+import { addressLines } from "@/utils/membership";
 import { payeeName } from "@/utils/external-transfers";
 import { formatCents } from "@/utils/money";
 
@@ -202,6 +204,14 @@ export default function StaffMemberPage({ memberId }: StaffMemberIdProps) {
                       <dd>{member.email}</dd>
                       <dt>{t.phone}</dt>
                       <dd className="tabular">{member.phone}</dd>
+                      <dt>{t.address}</dt>
+                      <dd data-testid="member-address">{addressLines(member.address).map((line) => <Box component="span" key={line} sx={{ display: "block" }}>{line}</Box>)}</dd>
+                      {(staffIdentityRows(member) ?? [{ label: t.identity, value: t.identityMissing }]).map(({ label, value }) => (
+                        <Fragment key={label}>
+                          <dt>{label}</dt>
+                          <dd>{value}</dd>
+                        </Fragment>
+                      ))}
                       <dt>{t.joined}</dt>
                       <dd>{formatDate(member.joinedOn)}</dd>
                       <dt>{t.status}</dt>

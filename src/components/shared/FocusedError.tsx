@@ -1,7 +1,7 @@
 "use client";
 
 import Alert from "@mui/material/Alert";
-import { ReactNode, useEffect, useId, useRef } from "react";
+import { ReactNode, useId, useLayoutEffect, useRef } from "react";
 
 interface Props {
   children: ReactNode;
@@ -14,7 +14,7 @@ interface Props {
 export default function FocusedError({ children, testId }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const textId = useId();
-  useEffect(() => ref.current?.focus(), []);
+  useLayoutEffect(() => ref.current?.focus(), []);
   return (
     <Alert ref={ref} severity="error" role="group" aria-labelledby={textId} tabIndex={-1} data-testid={testId} sx={{ mb: 3 }}>
       <span id={textId}>{children}</span>
