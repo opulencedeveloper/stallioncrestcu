@@ -82,6 +82,9 @@ export const theme = createTheme({
           scrollPaddingTop: 72,
           scrollPaddingBottom: `calc(var(${bottomNavHeightVar}) + ${siteNoticeHeightPx + 8}px)`,
         },
+        // While a snackbar shows (staff pages, 56 to 64 px up, one or two
+        // lines), focus stops above it too.
+        "html:has(.MuiSnackbar-root)": { scrollPaddingBottom: 140 },
         [`@media (max-width: ${breakpointTokens.sm - 0.05}px)`]: {
           "html:has([data-member-nav])": { [bottomNavHeightVar]: `${bottomNavHeightPx}px` },
         },

@@ -276,7 +276,7 @@ export async function focusStop(page: Page): Promise<FocusStop | null> {
       if (r.top <= 0) continue;
       if (box.bottom > r.top + 0.5 && box.top < r.bottom && drawnOver(bar, r)) covered.push(name);
     }
-    const problems = [!hasRing && "no visible focus ring", !onTop && "hidden or off screen", ...covered].filter(Boolean);
+    const problems = [!hasRing && "no visible focus ring", !onTop && `hidden or off screen (${Math.round(rect.top)} to ${Math.round(rect.bottom)} px of ${window.innerHeight}, page at ${Math.round(window.scrollY)}, over it: ${hit?.tagName.toLowerCase() ?? "nothing"})`, ...covered].filter(Boolean);
     return {
       what: `${el.tagName.toLowerCase()} "${label}"`,
       id: el.id,
