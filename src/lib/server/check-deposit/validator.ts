@@ -41,7 +41,7 @@ class CheckDepositValidator extends BaseValidator {
       .min(1)
       .max(config.checkDeposits.perCheckCents)
       .required()
-      .messages({ "any.required": AMOUNT_FORMAT, "number.base": AMOUNT_FORMAT, "number.integer": AMOUNT_FORMAT, "number.min": AMOUNT_FORMAT, "number.max": "The sample check can be up to $5,000.00" }),
+      .messages({ "any.required": AMOUNT_FORMAT, "number.base": AMOUNT_FORMAT, "number.integer": AMOUNT_FORMAT, "number.min": AMOUNT_FORMAT, "number.max": "The check can be up to $5,000.00" }),
   });
 
   private pageSchema = Joi.object<{ page?: number }>({ page: Joi.number().integer().min(1).max(10_000).messages({ "number.base": "Page must be a number" }) });

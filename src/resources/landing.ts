@@ -1,77 +1,112 @@
-// Landing page copy (design.md §1). No regulator names or claims, no real
-// rates or market data: every number here is this project's own setting.
-export const heroContent = {
-  eyebrow: "Student project",
-  title: "Banking that works like the real thing, with none of the real money.",
-  body: "Stallion Crest is a student's version of a US credit union's online banking. Open a membership with made-up details and see how a real ledger keeps every cent of simulated money in place.",
-  primaryCta: "Open an account",
-  secondaryCta: "Sign in",
-  note: "Everything here is simulated. Never enter real personal or financial information.",
-};
+import type { PublicFacts } from "@/types/public-site";
 
-export const statsContent = {
-  label: "At a glance",
-  items: [
-    { value: "$0.00", label: "real money moved", isAmount: true },
-    { value: "100%", label: "simulated transactions", isAmount: false },
-    { value: "0", label: "real bank connections", isAmount: false },
-    { value: "48 px", label: "minimum touch targets", isAmount: false },
-  ],
-};
-
-export const productsContent = {
-  title: "Accounts",
-  intro: "Each one follows the rules a real credit union uses, run on simulated money.",
-  items: [
-    {
-      key: "checking",
-      title: "Checking",
-      body: "An everyday account with its full history, filters, monthly statements and a CSV export.",
-    },
-    {
-      key: "savings",
-      title: "Savings",
-      body: "Interest rate 2.00%. Interest is not calculated yet.",
-    },
-    {
-      key: "certificate",
-      title: "Share certificate",
-      body: "Planned: a 12-month term at an interest rate of 3.50%.",
-    },
-    {
-      key: "transfers",
-      title: "Transfers",
-      body: "Between your own accounts, to other members, and to or from made-up banks, all inside this project.",
-    },
-    {
-      key: "cards",
-      title: "Cards",
-      body: "Planned: masked card numbers only, with freeze, unfreeze and report-lost. Never a usable card number.",
-    },
-  ],
-};
-
-export const howItWorksContent = {
-  title: "How it works",
-  steps: [
-    { title: "Apply with made-up details", body: "There is no Social Security number field. You get a generated Member number instead." },
-    { title: "Verify your email", body: "Use an address you can read. We send it a 6-digit code, and it is the only real detail you give." },
-    { title: "Explore simulated banking", body: "Checking and savings open with a simulated opening deposit, each with its history and statements." },
-  ],
-};
-
-export const faqContent = {
-  title: "Questions",
-  items: [
-    { q: "Is Stallion Crest a real bank?", a: "No. It is a student project. There is no real money, no real bank connection and no insurance of any kind." },
-    { q: "What should I enter when I sign up?", a: "Only made-up details, apart from an email address that can receive your code. The form accepts fictional phone numbers (555-0100 to 555-0199) and gives you a Member number instead of asking for an SSN." },
-    { q: "Where is my verification code?", a: "In the mailbox of the address you signed up with. It expires after 10 minutes, and you can ask for a new one after a minute. Look in the spam folder too." },
-    { q: "Can anyone change my balance?", a: "No. Balances only change through ledger transactions with an audit trail; staff can never type or set a balance." },
-  ],
-};
-
-export const ctaContent = {
-  title: "Try it",
-  body: "It takes about a minute, with made-up details and an email address for your code.",
-  action: "Open an account",
-};
+// Landing page copy (design.md §13.6). True today; every number comes from
+// config through `facts` (D85), none is typed here. No regulator names or
+// claims, no claims a student project can't make.
+export const landingContent = (facts: PublicFacts) => ({
+  hero: {
+    eyebrow: "Online banking",
+    title: "Banking that counts every cent.",
+    body: "Checking, savings and share certificates, with every balance worked out from a double-entry ledger. Open a membership online with an email address where you can receive your code.",
+    primary: "Open an account",
+    secondary: "Sign in",
+  },
+  accounts: {
+    title: "Three accounts, one ledger",
+    intro:
+      "Every balance is worked out from the ledger, entry by entry, so the number you see is the one the ledger holds.",
+    items: [
+      {
+        key: "checking",
+        title: "Checking",
+        body: `Your everyday account, with a debit card, history, statements and overdraft protection from savings. A ${facts.checking.fee} monthly fee unless the month's average daily balance is ${facts.checking.waiverAverage} or more.`,
+        figure: facts.checking.fee,
+        figureLabel: "monthly fee, waived over the average",
+      },
+      {
+        key: "savings",
+        title: "Savings",
+        body: `Interest worked out every day and paid on the 1st of the month. Interest rate ${facts.savings.rate}, APY ${facts.savings.apy}.`,
+        figure: facts.savings.apy,
+        figureLabel: "annual percentage yield (APY)",
+      },
+      {
+        key: "certificate",
+        title: "Share certificate",
+        body: `Term ${facts.certificate.term}, at a locked rate: Interest rate ${facts.certificate.rate}, APY ${facts.certificate.apy}. Open one with ${facts.certificate.min} up to ${facts.certificate.max}.`,
+        figure: facts.certificate.apy,
+        figureLabel: "annual percentage yield (APY)",
+        highlight: "Locked rate",
+      },
+    ],
+    link: "See accounts and rates",
+  },
+  features: {
+    title: "Everything a member can do",
+    items: [
+      {
+        title: "Move money",
+        body: "Between your own accounts at once, to another member by email or Member number, and to or from your accounts at other banks.",
+      },
+      {
+        title: "Pay bills",
+        body: "Pay your billers now, on a date, or on a schedule that repeats.",
+      },
+      {
+        title: "Cards",
+        body: "A virtual debit card with a masked number. Freeze it, set a PIN, or report it lost.",
+      },
+      {
+        title: "Check deposit",
+        body: "Photograph your check, front and back. A staff member reviews it.",
+      },
+      {
+        title: "Notifications",
+        body: "A notification center for money, cards and sign-ins, with an email for the ones that matter most.",
+      },
+      {
+        title: "Statements",
+        body: "Monthly statements you can print, and every transaction as a CSV file.",
+      },
+    ],
+    link: "See all features",
+  },
+  security: {
+    title: "Security, in plain words",
+    points: [
+      "Passwords are stored as one-way hashes, never as text.",
+      "Two-factor sign-in with an authenticator app, and recovery codes if you lose it.",
+      "Too many wrong passwords lock sign-in for a while, without saying whether an account exists.",
+      "No staff member can set or type a balance. Money moves only through the ledger, with an audit trail.",
+    ],
+    link: "How we protect members",
+  },
+  questions: {
+    title: "Questions",
+    items: [
+      {
+        q: "How is savings interest paid?",
+        a: `It is worked out every day and paid on the 1st of the month: Interest rate ${facts.savings.rate}, APY ${facts.savings.apy}.`,
+      },
+      {
+        q: "What do I enter when I sign up?",
+        a: "Your name, date of birth, address and phone, and an email address where you can receive your code. You get a Member number; there is no Social Security number field.",
+      },
+      {
+        q: "Where is my code?",
+        a: `In the mailbox of the address you signed up with. It has ${facts.signIn.codeDigits} digits and works for ${facts.signIn.codeMinutes}.`,
+      },
+    ],
+    link: "More answers in Help",
+  },
+  closing: {
+    title: "Open a membership online.",
+    body: "Checking and savings from the first day, and a Member number of your own.",
+    primary: "Open an account",
+    secondary: "Sign in",
+  },
+  mockup: {
+    label:
+      "A phone showing the Stallion Crest app: a checking balance, a savings balance and recent activity",
+  },
+});

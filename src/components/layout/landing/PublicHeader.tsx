@@ -4,99 +4,215 @@ import CloseRounded from "@mui/icons-material/CloseRounded";
 import MenuRounded from "@mui/icons-material/MenuRounded";
 import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
-import Link from "@mui/material/Link";
 import Button from "@mui/material/Button";
-import Container from "@mui/material/Container";
 import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
-import List from "@mui/material/List";
-import ListItemButton from "@mui/material/ListItemButton";
-import ListItemText from "@mui/material/ListItemText";
+import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
+import PillButton from "@/components/public/PillButton";
+import { contentWidth, focusRing } from "@/components/public/styles";
 import Logo from "@/components/shared/Logo";
 import { ROUTES } from "@/constants/routes";
-import { headerContent } from "@/resources/layout";
-import { siteNoticeHeightPx } from "@/theme/tokens";
+import { publicHeaderContent as t, publicNav } from "@/resources/public-site";
+import {
+  colorTokens as c,
+  darkBandTokens as d,
+  siteNoticeHeightPx,
+} from "@/theme/tokens";
 
-// Sticky public top bar (design.md §1, §7). Under
-// `md` the links move into a drawer.
+const navLinkSx = {
+  color: d.onDark,
+  fontWeight: 500,
+  fontSize: "1rem",
+  minHeight: 48,
+  px: 1.5,
+  borderRadius: 9999,
+  position: "relative",
+  transition: "background-color 150ms",
+  "&:hover": { bgcolor: "rgba(255,255,255,0.12)" },
+  "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+  // The current page: a gold line under its name, and aria-current.
+  "&[aria-current=page]::after": {
+    content: '""',
+    position: "absolute",
+    left: 12,
+    right: 12,
+    bottom: 8,
+    height: 2,
+    borderRadius: 1,
+    bgcolor: c.tertiary,
+  },
+  ...focusRing("dark"),
+} as const;
+
+// The public top bar (design.md §13.6): dark, 64 px, sticky. From `md` the
+// four page links sit in the bar; below it they move into a drawer from the
+// menu button, with "Sign in" and "Open an account". The drawer keeps focus
+// inside, closes on Escape and gives focus back to the button (MUI's modal),
+// and leaves room at the bottom for the footer line.
 export default function PublicHeader() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname() ?? "/";
+  const current = (href: string) => (pathname === href ? "page" : undefined);
 
   return (
     <AppBar
       position="sticky"
-      color="inherit"
       elevation={0}
-      sx={{ top: 0, bgcolor: "background.paper", borderBottom: 1, borderColor: "outlineVariant" }}
+      sx={{
+        top: 0,
+        bgcolor: d.canvasDark,
+        color: d.onDark,
+        borderBottom: `1px solid ${d.hairlineDark}`,
+        backgroundImage: "none",
+      }}
     >
-      <Container maxWidth="lg">
-        <Toolbar disableGutters sx={{ minHeight: 64, gap: 2 }}>
-          <Link underline="none" href={ROUTES.HOME}
-            aria-label={headerContent.homeLabel}
-            sx={{ display: "inline-flex", alignItems: "center", minHeight: 48, textDecoration: "none", borderRadius: 1,
-              "&:focus-visible": { outline: "3px solid", outlineColor: "secondary.main", outlineOffset: 2 } }}
-          >
-            <Logo />
-          </Link>
-          <Box component="nav" aria-label="Main" sx={{ display: { xs: "none", md: "flex" }, gap: 0.5, mx: "auto" }}>
-            {headerContent.nav.map((item) => (
-              <Button key={item.href} href={item.href} color="inherit" sx={{ fontWeight: 500 }}>
-                {item.label}
-              </Button>
-            ))}
-          </Box>
-          <Stack direction="row" spacing={1} sx={{ ml: { xs: "auto", md: 0 }, display: { xs: "none", sm: "flex" } }}>
-            <Button href={ROUTES.SIGN_IN} variant="outlined" color="primary">
-              {headerContent.signIn}
+      <Toolbar
+        disableGutters
+        sx={{ minHeight: 64, gap: 2, width: "100%", ...contentWidth }}
+      >
+        <Link
+          underline="none"
+          href={ROUTES.HOME}
+          aria-label={t.homeLabel}
+          aria-current={current(ROUTES.HOME)}
+          sx={{
+            display: "inline-flex",
+            alignItems: "center",
+            minHeight: 48,
+            borderRadius: 1,
+            ...focusRing("dark"),
+          }}
+        >
+          <Logo inverse />
+        </Link>
+        <Box
+          component="nav"
+          aria-label={t.navLabel}
+          sx={{ display: { xs: "none", md: "flex" }, gap: 0.5, mx: "auto" }}
+        >
+          {publicNav.map((item) => (
+            <Button
+              key={item.href}
+              href={item.href}
+              aria-current={current(item.href)}
+              disableRipple
+              sx={navLinkSx}
+            >
+              {item.label}
             </Button>
-            <Button href={ROUTES.SIGN_UP} variant="contained" color="tertiary">
-              {headerContent.openAccount}
-            </Button>
-          </Stack>
-          <IconButton
-            aria-label={headerContent.openMenu}
-            aria-expanded={open}
-            aria-controls="public-menu"
-            onClick={() => setOpen(true)}
-            sx={{ display: { md: "none" }, ml: { xs: "auto", sm: 0 } }}
-          >
-            <MenuRounded />
-          </IconButton>
-        </Toolbar>
-      </Container>
+          ))}
+        </Box>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{
+            ml: { xs: "auto", md: 0 },
+            display: { xs: "none", sm: "flex" },
+          }}
+        >
+          <PillButton href={ROUTES.SIGN_IN} tone="onDarkOutlined">
+            {t.signIn}
+          </PillButton>
+          <PillButton href={ROUTES.SIGN_UP} tone="onDark">
+            {t.openAccount}
+          </PillButton>
+        </Stack>
+        <IconButton
+          aria-label={t.openMenu}
+          aria-expanded={open}
+          aria-controls="public-menu"
+          onClick={() => setOpen(true)}
+          sx={{
+            display: { md: "none" },
+            ml: { xs: "auto", sm: 0 },
+            color: d.onDark,
+            ...focusRing("dark"),
+          }}
+        >
+          <MenuRounded />
+        </IconButton>
+      </Toolbar>
       <Drawer
         id="public-menu"
         anchor="right"
         open={open}
         onClose={() => setOpen(false)}
-        slotProps={{ paper: { sx: { width: 300, pb: `${siteNoticeHeightPx}px` } } }}
+        slotProps={{
+          paper: {
+            sx: {
+              width: "min(320px, 85vw)",
+              bgcolor: d.canvasDark,
+              color: d.onDark,
+              backgroundImage: "none",
+              pb: `${siteNoticeHeightPx + 8}px`,
+            },
+          },
+        }}
       >
-        <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", px: 2, py: 1 }}>
-          <Typography variant="h5" component="h2">
-            {headerContent.menuTitle}
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: "center",
+            justifyContent: "space-between",
+            pl: 2.5,
+            pr: 1,
+            py: 1,
+          }}
+        >
+          <Typography variant="h5" component="h2" sx={{ color: "inherit" }}>
+            {t.menuTitle}
           </Typography>
-          <IconButton aria-label={headerContent.closeMenu} onClick={() => setOpen(false)}>
+          <IconButton
+            aria-label={t.closeMenu}
+            onClick={() => setOpen(false)}
+            sx={{ color: d.onDark, ...focusRing("dark") }}
+          >
             <CloseRounded />
           </IconButton>
         </Stack>
-        <List component="nav" aria-label="Menu">
-          {headerContent.nav.map((item) => (
-            <ListItemButton key={item.href} href={item.href} onClick={() => setOpen(false)}>
-              <ListItemText primary={item.label} />
-            </ListItemButton>
+        <Stack component="nav" aria-label={t.menuLabel} sx={{ px: 1.5 }}>
+          {publicNav.map((item) => (
+            <Button
+              key={item.href}
+              href={item.href}
+              aria-current={current(item.href)}
+              onClick={() => setOpen(false)}
+              disableRipple
+              sx={{
+                ...navLinkSx,
+                justifyContent: "flex-start",
+                fontSize: "1.125rem",
+                "&[aria-current=page]::after": {
+                  ...navLinkSx["&[aria-current=page]::after"],
+                  right: "auto",
+                  width: 32,
+                },
+              }}
+            >
+              {item.label}
+            </Button>
           ))}
-        </List>
-        <Stack spacing={1.5} sx={{ p: 2 }}>
-          <Button href={ROUTES.SIGN_IN} variant="outlined" onClick={() => setOpen(false)}>
-            {headerContent.signIn}
-          </Button>
-          <Button href={ROUTES.SIGN_UP} variant="contained" color="tertiary" onClick={() => setOpen(false)}>
-            {headerContent.openAccount}
-          </Button>
+        </Stack>
+        <Stack spacing={1.5} sx={{ p: 2.5 }}>
+          <PillButton
+            href={ROUTES.SIGN_IN}
+            tone="onDarkOutlined"
+            onClick={() => setOpen(false)}
+          >
+            {t.signIn}
+          </PillButton>
+          <PillButton
+            href={ROUTES.SIGN_UP}
+            tone="onDark"
+            onClick={() => setOpen(false)}
+          >
+            {t.openAccount}
+          </PillButton>
         </Stack>
       </Drawer>
     </AppBar>

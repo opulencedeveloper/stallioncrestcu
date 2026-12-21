@@ -9,6 +9,26 @@
 
 **Found at the start of 7A (task 1c):** the landing page copy is out of date: it still says savings interest "is not calculated yet" and calls certificates and cards "Planned" (src/resources/landing.ts). Interest, certificates and cards were built in 5A and 5B. It is replaced by the new landing page (task 4), with every rate read from config.
 
+### Continue from here (Phase 7A, stopped at a safe point, 2026-12-21)
+The session got too long mid-phase. Everything below is committed and pushed; nothing is half-written.
+
+**Done in 7A so far:**
+- Task 1 a–d (trailing slash 35e14d4, Manager 1863947 + 74796c7, landing copy finding, feature ids aa08e0f); task 2 design (4883176: design.md §13, D82–D90); task 8 "before" pictures (aa4f230; before and before-again differ by 0 pixels on all 14; kept outside the repo in the session scratch folder, so the next session must take "before" again from a build of 35e14d4 if that folder is gone).
+- Tasks 3–6 code: dark public header with drawer, dark footer, PublicScope, the landing rebuilt, the four pages `/accounts-and-rates`, `/features`, `/security-center`, `/help` (Help as native `<details>` with motion), the auth pages restyled (black brand panel, dark strip, labels above 56 px fields with 12 px corners, pill buttons), motion as design.md §13.8. Every public number from `publicFacts()` (it calls connectDB first so the money clock matches the member pages). Looked at by hand on the production build at 320, 390 and 1440 px: no sideways scroll, no console errors (a clipped fee at 320 px in the rate cards was fixed).
+- **Owner decision 2026-12-21 01:21 (no test, simulation or "made up" wording in the UI):** done in code, tests and docs (design.md §8, §9, §13.9; architecture.md D91; PROJECT_SPEC.md; CLAUDE.md). Owner's answers the same night: the sign-up checkbox reads "I confirm the details I've entered are correct."; check deposit says "Get a check to deposit" and refuses with "This check can't be accepted"; the drawn check has no watermark; the seed's people get ordinary names and the seed corrects earlier records (audited, no money). Every changed text with before and after is in the scratch logs of this session and must be listed in the report from `git show` of the wording commit.
+- Tests added: public numbers = config (7), design reference brand safeguard (660), banned UI words (in safeguards.test.ts, shared pattern tests/support/banned-words.ts, also in the walkthrough's `safeguardProblems`), seed corrections (failing first), the audit scan's card-last-4 flake (failing first: a random last 4 equal to a typed PIN failed one full run).
+- **Not yet run since these changes: the seed on dev.** Run `npm run seed` first in the next session (it now renames the seeded people), then the "before" money snapshot, as the prompt's dev order says.
+
+**Left in 7A, in this order:**
+1. Walkthrough: change the 1A steps for the new header (four page links, aria-current), menu, footer, landing buttons and questions, auth links and the keyboard path on the landing (list each changed step); the harness waits for motion (scroll bands into view, `document.getAnimations()` finished) before design checks; add the banned-words check result to the report.
+2. `tests/walkthrough/phase-7a.spec.ts` with the 14 steps and the owner's motion additions (steps 7, 10, 11); add "7a" to scripts/walkthrough.ts (eleven specs). Step 6: Help has no support line and no "About" group any more (owner, 2026-12-21).
+3. Route coverage test (D90) and the missing design check on `/staff/members/[publicId]/accounts/[accountId]/statements/[period]`; the address check of the four pages against member and staff paths.
+4. The 320 px sticky-bar look (keyboard screenshots, not committed).
+5. Task 8 "after" pictures and the comparison (the staff chip now reads "STAFF · Manager"; the seed names don't appear: the pictures use the walkthrough copy).
+6. Single-spec runs on the production build, then tell the owner before the final set (plugged in, lid open, about 2 hours), final set 2 runs × 11 specs, report, secrets:check, PROGRESS.md and feature_list.json.
+
+**Open for the owner (list in the report):** rules users no longer get explained since 2026-12-21 (the 555-0100 to 555-0199 phone range; only the app's own check can be deposited; why the sign-up checkbox exists); and the sign-up page no longer tells people to enter made-up details, while the data rules (fake data only, no SSN) stay: decide in 7B whether a real visitor needs another guard against entering real personal details. One older lint warning stays in tests/walkthrough/phase-6b.spec.ts (`reversal40` unused, from 6B).
+
 ## State at the end of Phase 6B (2026-12-21)
 Rules: PROJECT_SPEC.md and architecture.md D75 to D81 (waiting for review), E8 and E9 rewritten, E18 and E19, §9.1 (the audit coverage table).
 

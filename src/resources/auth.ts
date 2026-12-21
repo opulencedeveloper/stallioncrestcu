@@ -1,18 +1,14 @@
 import { maskEmail } from "@/utils/email";
 
 export const authBrandContent = {
-  promise: "Simulated money, real banking flows.",
-  points: [
-    "Simulated money, real banking flows",
-    "Database-backed sessions with rotating tokens",
-    "Built as a student project",
-  ],
-  note: "No real money, no real bank connections.",
+  promise: "Banking that counts every cent.",
+  points: ["Checking, savings and share certificates", "Two-factor sign-in", "An alert for every new device"],
+  note: "Every balance is worked out from the ledger, entry by entry.",
 };
 
 export const signUpContent = {
   title: "Open a membership",
-  subtitle: "Use made-up details only, apart from an email address that can receive your code. You'll get a Member number instead of giving a Social Security number.",
+  subtitle: "Tell us about yourself, with an email address where you can receive your code. You'll get a Member number; we never ask for a Social Security number.",
   firstName: "First name",
   lastName: "Last name",
   email: "Email",
@@ -22,12 +18,12 @@ export const signUpContent = {
   dateOfBirth: "Date of birth",
   dateOfBirthHelp: "Format YYYY-MM-DD; you must be at least 18.",
   phone: "Phone",
-  phoneHelp: "A fictional number from 555-0100 to 555-0199, e.g. 212-555-0142.",
+  phoneHelp: "For example, 212-555-0142.",
   addressLine1: "Street address",
   city: "City",
   state: "State",
   zip: "ZIP code",
-  acceptTerms: "I understand this is a student project, every detail I enter apart from my email address is made up, and no real money is involved.",
+  acceptTerms: "I confirm the details I've entered are correct.",
   submit: "Continue",
   haveAccount: "Already a member?",
   signIn: "Sign in",

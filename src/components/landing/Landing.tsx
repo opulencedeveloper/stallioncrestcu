@@ -1,203 +1,262 @@
-import AccountBalanceRounded from "@mui/icons-material/AccountBalanceRounded";
-import CreditCardRounded from "@mui/icons-material/CreditCardRounded";
-import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
-import SavingsRounded from "@mui/icons-material/SavingsRounded";
-import SwapHorizRounded from "@mui/icons-material/SwapHorizRounded";
-import WorkspacePremiumRounded from "@mui/icons-material/WorkspacePremiumRounded";
-import Accordion from "@mui/material/Accordion";
-import AccordionDetails from "@mui/material/AccordionDetails";
-import AccordionSummary from "@mui/material/AccordionSummary";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Container from "@mui/material/Container";
-import Grid from "@mui/material/Grid";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import type { ReactNode } from "react";
+import Band from "@/components/public/Band";
+import PhoneMockup from "@/components/public/PhoneMockup";
+import PillButton from "@/components/public/PillButton";
+import PointList from "@/components/public/PointList";
+import PublicCard from "@/components/public/PublicCard";
+import { display, heroItem } from "@/components/public/styles";
 import { ROUTES } from "@/constants/routes";
-import { ctaContent, faqContent, heroContent, howItWorksContent, productsContent, statsContent } from "@/resources/landing";
+import { landingContent } from "@/resources/landing";
+import { PUBLIC_PAGES } from "@/resources/public-site";
+import { colorTokens as c, darkBandTokens as d } from "@/theme/tokens";
+import type { PublicFacts } from "@/types/public-site";
 
-const productIcons: Record<string, ReactNode> = {
-  checking: <AccountBalanceRounded />,
-  savings: <SavingsRounded />,
-  certificate: <WorkspacePremiumRounded />,
-  transfers: <SwapHorizRounded />,
-  cards: <CreditCardRounded />,
-};
+const grid = {
+  display: "grid",
+  gap: 3,
+  gridTemplateColumns: {
+    xs: "1fr",
+    sm: "repeat(2, minmax(0, 1fr))",
+    lg: "repeat(3, minmax(0, 1fr))",
+  },
+} as const;
 
-// Abstract crest pattern for the hero (our own drawing; no photos).
-function CrestPattern() {
+// The landing page (design.md §13.6): a dark hero with the mockup, then
+// alternating bands, each labelled by its heading. Every number comes from
+// config through `facts` (D85).
+export default function Landing({ facts }: { facts: PublicFacts }) {
+  const t = landingContent(facts);
   return (
-    <Box
-      component="svg"
-      aria-hidden="true"
-      focusable="false"
-      viewBox="0 0 400 400"
-      sx={{ position: "absolute", right: { xs: -120, md: -40 }, top: "50%", transform: "translateY(-50%)", width: { xs: 360, md: 520 }, opacity: 0.12, pointerEvents: "none" }}
-    >
-      <path d="M200 20 L360 80 V200 C360 290 290 355 200 380 C110 355 40 290 40 200 V80 Z" fill="none" stroke="#FFFFFF" strokeWidth="14" />
-      <path d="M200 70 L310 112 V200 C310 265 262 312 200 330 C138 312 90 265 90 200 V112 Z" fill="none" stroke="#D9A92B" strokeWidth="10" />
-    </Box>
-  );
-}
-
-export default function Landing() {
-  return (
-    <Box component="main" id="main" tabIndex={-1}>
-      <Box
-        component="section"
-        aria-labelledby="hero-title"
-        sx={{
-          position: "relative",
-          overflow: "hidden",
-          color: "#FFFFFF",
-          background: "linear-gradient(135deg, #1B3A6B 0%, #23458A 55%, #3A55C4 100%)",
-          py: { xs: 7, md: 12 },
-        }}
-      >
-        <CrestPattern />
-        <Container maxWidth="lg" sx={{ position: "relative" }}>
-          <Stack spacing={3} sx={{ maxWidth: 680 }}>
-            <Typography variant="overline" sx={{ color: "#FFF0C7" }}>
-              {heroContent.eyebrow}
+    <Box component="main" id="main" tabIndex={-1} sx={{ outline: "none" }}>
+      <Band tone="dark" labelledBy="hero-title" hero>
+        <Box
+          sx={{
+            display: "grid",
+            gap: { xs: 6, md: 4 },
+            alignItems: "center",
+            gridTemplateColumns: {
+              xs: "1fr",
+              md: "minmax(0, 7fr) minmax(0, 5fr)",
+            },
+          }}
+        >
+          <Stack spacing={3} sx={{ minWidth: 0 }}>
+            <Typography
+              sx={{
+                color: c.tertiary,
+                fontWeight: 600,
+                letterSpacing: "0.04em",
+                textTransform: "uppercase",
+                fontSize: "0.875rem",
+                ...heroItem(0),
+              }}
+            >
+              {t.hero.eyebrow}
             </Typography>
             <Typography
               id="hero-title"
-              variant="h1"
-              sx={{ fontSize: { xs: "2.25rem", md: "2.8125rem" }, lineHeight: { xs: 1.22, md: 1.16 }, fontWeight: 500 }}
+              component="h1"
+              sx={{
+                ...display.hero,
+                color: d.onDark,
+                overflowWrap: "break-word",
+                ...heroItem(0),
+              }}
             >
-              {heroContent.title}
+              {t.hero.title}
             </Typography>
-            <Typography sx={{ fontSize: "1.125rem", color: "#E8EDF8" }}>{heroContent.body}</Typography>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-              <Button href={ROUTES.SIGN_UP} variant="contained" color="tertiary" size="large">
-                {heroContent.primaryCta}
-              </Button>
-              <Button
-               
-                href={ROUTES.SIGN_IN}
-                variant="outlined"
-                size="large"
-                sx={{ color: "#FFFFFF", borderColor: "#FFFFFF", "&:hover": { borderColor: "#FFFFFF", bgcolor: "rgba(255,255,255,0.08)" } }}
-              >
-                {heroContent.secondaryCta}
-              </Button>
+            <Typography
+              sx={{
+                ...display.prose,
+                color: d.onDarkMuted,
+                maxWidth: 620,
+                ...heroItem(1),
+              }}
+            >
+              {t.hero.body}
+            </Typography>
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={2}
+              sx={heroItem(2)}
+            >
+              <PillButton href={ROUTES.SIGN_UP} tone="onDark" large>
+                {t.hero.primary}
+              </PillButton>
+              <PillButton href={ROUTES.SIGN_IN} tone="onDarkOutlined" large>
+                {t.hero.secondary}
+              </PillButton>
             </Stack>
-            <Typography variant="body2" sx={{ color: "#E8EDF8" }}>
-              {heroContent.note}
-            </Typography>
           </Stack>
-        </Container>
-      </Box>
+          <Box sx={heroItem(3)}>
+            <PhoneMockup label={t.mockup.label} />
+          </Box>
+        </Box>
+      </Band>
 
-      <Box component="section" aria-label={statsContent.label} sx={{ bgcolor: "tertiary.light", color: "tertiary.dark", py: 4 }}>
-        <Container maxWidth="lg">
-          <Grid container spacing={3}>
-            {statsContent.items.map((item) => (
-              <Grid key={item.label} size={{ xs: 6, md: 3 }}>
-                <Typography
-                  component="p"
-                  variant="h3"
-                  className="tabular"
-                  {...(item.isAmount && { "data-amount": "" })}
-                  sx={{ color: "inherit" }}
-                >
-                  {item.value}
-                </Typography>
-                <Typography variant="body2" sx={{ color: "inherit" }}>
-                  {item.label}
-                </Typography>
-              </Grid>
-            ))}
-          </Grid>
-        </Container>
-      </Box>
-
-      <Container component="section" id="products" aria-labelledby="products-title" maxWidth="lg" sx={{ py: { xs: 6, md: 8 } }}>
-        <Typography id="products-title" variant="h2" sx={{ mb: 1 }}>
-          {productsContent.title}
+      <Band tone="light" labelledBy="accounts-title" id="accounts">
+        <Typography
+          id="accounts-title"
+          component="h2"
+          sx={{ ...display.section, mb: 2 }}
+        >
+          {t.accounts.title}
         </Typography>
-        <Typography color="textSecondary" sx={{ mb: 4 }}>
-          {productsContent.intro}
+        <Typography
+          sx={{
+            ...display.prose,
+            color: c.onSurfaceVariant,
+            maxWidth: 720,
+            mb: 5,
+          }}
+        >
+          {t.accounts.intro}
         </Typography>
-        <Grid container spacing={3}>
-          {productsContent.items.map((item) => (
-            <Grid key={item.key} size={{ xs: 12, sm: 6, lg: 4 }}>
-              <Card sx={{ height: "100%" }}>
-                <CardContent sx={{ p: 3 }}>
-                  <Box
-                    sx={{ width: 48, height: 48, borderRadius: 2, display: "grid", placeItems: "center", bgcolor: "primary.light", color: "primary.dark", mb: 2 }}
-                  >
-                    {productIcons[item.key]}
-                  </Box>
-                  <Typography variant="h3" component="h3" sx={{ fontSize: "1.25rem", mb: 1 }}>
-                    {item.title}
-                  </Typography>
-                  <Typography color="textSecondary">{item.body}</Typography>
-                </CardContent>
-              </Card>
-            </Grid>
+        <Box sx={grid}>
+          {t.accounts.items.map((item) => (
+            <PublicCard
+              key={item.key}
+              title={item.title}
+              stamp={item.highlight}
+            >
+              <Typography
+                component="p"
+                className="tabular"
+                sx={{
+                  ...display.section,
+                  fontSize: "clamp(32px, 3vw + 1rem, 48px)",
+                  color: c.onSurface,
+                  mt: 1,
+                }}
+              >
+                {item.figure}
+              </Typography>
+              <Typography sx={{ mb: 2 }}>{item.figureLabel}</Typography>
+              <Typography>{item.body}</Typography>
+            </PublicCard>
           ))}
-        </Grid>
-      </Container>
+        </Box>
+        <PillButton
+          href={PUBLIC_PAGES.ACCOUNTS_AND_RATES}
+          tone="onLightOutlined"
+          sx={{ mt: 5 }}
+        >
+          {t.accounts.link}
+        </PillButton>
+      </Band>
 
-      <Box component="section" id="how-it-works" aria-labelledby="how-title" sx={{ bgcolor: "surfaceContainer", py: { xs: 6, md: 8 } }}>
-        <Container maxWidth="lg">
-          <Typography id="how-title" variant="h2" sx={{ mb: 4 }}>
-            {howItWorksContent.title}
-          </Typography>
-          <Grid container spacing={3} component="ol" sx={{ listStyle: "none", p: 0, m: 0 }}>
-            {howItWorksContent.steps.map((step, index) => (
-              <Grid key={step.title} size={{ xs: 12, md: 4 }} component="li">
-                <Stack spacing={1}>
-                  <Box
-                    aria-hidden="true"
-                    sx={{ width: 40, height: 40, borderRadius: "50%", bgcolor: "primary.main", color: "primary.contrastText", display: "grid", placeItems: "center", fontWeight: 600 }}
-                  >
-                    {index + 1}
-                  </Box>
-                  <Typography variant="h3" component="h3" sx={{ fontSize: "1.25rem" }}>
-                    {step.title}
-                  </Typography>
-                  <Typography color="textSecondary">{step.body}</Typography>
-                </Stack>
-              </Grid>
-            ))}
-          </Grid>
-        </Container>
-      </Box>
-
-      <Container component="section" id="faq" aria-labelledby="faq-title" maxWidth="md" sx={{ py: { xs: 6, md: 8 } }}>
-        <Typography id="faq-title" variant="h2" sx={{ mb: 3 }}>
-          {faqContent.title}
+      <Band tone="dark" labelledBy="features-title" id="features">
+        <Typography
+          id="features-title"
+          component="h2"
+          sx={{ ...display.section, mb: 5 }}
+        >
+          {t.features.title}
         </Typography>
-        {faqContent.items.map((item, index) => (
-          <Accordion key={item.q} disableGutters variant="outlined" sx={{ "&:not(:last-of-type)": { borderBottom: 0 } }}>
-            <AccordionSummary expandIcon={<ExpandMoreRounded />} id={`faq-${index}-header`} aria-controls={`faq-${index}-content`}>
-              <Typography component="h3" variant="h5">
+        <Box sx={grid}>
+          {t.features.items.map((item) => (
+            <PublicCard key={item.title} title={item.title} onDark>
+              <Typography>{item.body}</Typography>
+            </PublicCard>
+          ))}
+        </Box>
+        <PillButton
+          href={PUBLIC_PAGES.FEATURES}
+          tone="onDarkOutlined"
+          sx={{ mt: 5 }}
+        >
+          {t.features.link}
+        </PillButton>
+      </Band>
+
+      <Band tone="soft" labelledBy="security-title" id="security">
+        <Box
+          sx={{
+            display: "grid",
+            gap: 5,
+            gridTemplateColumns: {
+              xs: "1fr",
+              md: "minmax(0, 5fr) minmax(0, 7fr)",
+            },
+          }}
+        >
+          <Box>
+            <Typography
+              id="security-title"
+              component="h2"
+              sx={{ ...display.section, mb: 4 }}
+            >
+              {t.security.title}
+            </Typography>
+            <PillButton href={PUBLIC_PAGES.SECURITY} tone="onLightOutlined">
+              {t.security.link}
+            </PillButton>
+          </Box>
+          <PointList points={t.security.points} />
+        </Box>
+      </Band>
+
+      <Band tone="light" labelledBy="questions-title" id="questions">
+        <Typography
+          id="questions-title"
+          component="h2"
+          sx={{ ...display.section, mb: 5 }}
+        >
+          {t.questions.title}
+        </Typography>
+        <Box sx={grid}>
+          {t.questions.items.map((item) => (
+            <Box key={item.q}>
+              <Typography component="h3" sx={{ ...display.card, mb: 1.5 }}>
                 {item.q}
               </Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-              <Typography color="textSecondary">{item.a}</Typography>
-            </AccordionDetails>
-          </Accordion>
-        ))}
-      </Container>
+              <Typography sx={{ color: c.onSurfaceVariant }}>
+                {item.a}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+        <PillButton
+          href={PUBLIC_PAGES.HELP}
+          tone="onLightOutlined"
+          sx={{ mt: 5 }}
+        >
+          {t.questions.link}
+        </PillButton>
+      </Band>
 
-      <Box component="section" aria-labelledby="cta-title" sx={{ bgcolor: "primary.main", color: "primary.contrastText", py: { xs: 6, md: 8 } }}>
-        <Container maxWidth="md" sx={{ textAlign: "center" }}>
-          <Typography id="cta-title" variant="h2" sx={{ color: "inherit", mb: 1 }}>
-            {ctaContent.title}
+      <Band tone="dark" labelledBy="closing-title">
+        <Stack
+          spacing={3}
+          sx={{
+            alignItems: { xs: "stretch", sm: "center" },
+            textAlign: { sm: "center" },
+          }}
+        >
+          <Typography
+            id="closing-title"
+            component="h2"
+            sx={{ ...display.section, maxWidth: 900 }}
+          >
+            {t.closing.title}
           </Typography>
-          <Typography sx={{ color: "inherit", mb: 3 }}>{ctaContent.body}</Typography>
-          <Button href={ROUTES.SIGN_UP} variant="contained" color="tertiary" size="large">
-            {ctaContent.action}
-          </Button>
-        </Container>
-      </Box>
+          <Typography
+            sx={{ ...display.prose, color: d.onDarkMuted, maxWidth: 640 }}
+          >
+            {t.closing.body}
+          </Typography>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+            <PillButton href={ROUTES.SIGN_UP} tone="onDark" large>
+              {t.closing.primary}
+            </PillButton>
+            <PillButton href={ROUTES.SIGN_IN} tone="onDarkOutlined" large>
+              {t.closing.secondary}
+            </PillButton>
+          </Stack>
+        </Stack>
+      </Band>
     </Box>
   );
 }

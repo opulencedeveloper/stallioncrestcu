@@ -90,7 +90,7 @@ class AuthValidator extends BaseValidator {
     .required()
     .messages({
       "string.empty": "Phone is required",
-      "string.pattern.base": "Use a fictional number from 555-0100 to 555-0199, e.g. 212-555-0142",
+      "string.pattern.base": "Enter a valid phone number",
       "any.required": "Phone is required",
     });
 
@@ -139,8 +139,8 @@ class AuthValidator extends BaseValidator {
     address: this.addressSchema,
     phone: this.phoneField,
     acceptTerms: Joi.boolean().valid(true).required().messages({
-      "any.only": "Confirm that this is a student project and every detail is made up",
-      "any.required": "Confirm that this is a student project and every detail is made up",
+      "any.only": "Confirm that your details are correct",
+      "any.required": "Confirm that your details are correct",
     }),
   });
 

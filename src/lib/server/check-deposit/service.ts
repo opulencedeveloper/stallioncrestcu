@@ -60,7 +60,7 @@ export const REJECT_REASON_TEXT: Record<CheckRejectReason, string> = {
   [CheckRejectReason.ImageUnreadable]: "The picture of the check couldn't be read",
   [CheckRejectReason.AmountMismatch]: "The amount doesn't match the check",
   [CheckRejectReason.NotEndorsed]: "The back of the check isn't endorsed",
-  [CheckRejectReason.NotSample]: "It isn't the Stallion Crest sample check",
+  [CheckRejectReason.NotSample]: "This check can't be accepted",
   [CheckRejectReason.Duplicate]: "This check was already deposited",
   [CheckRejectReason.Other]: "We couldn't accept this check",
 };

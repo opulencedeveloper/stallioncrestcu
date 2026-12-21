@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     default: siteContent.fullName,
     template: `%s · ${siteContent.name}`,
   },
-  description: describePage("Online banking with simulated accounts and no real money."),
+  description: describePage("Online banking for Stallion Crest members."),
   applicationName: siteContent.name,
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
   formatDetection: { email: false, address: false, telephone: false },

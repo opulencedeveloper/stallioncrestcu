@@ -151,7 +151,7 @@ describe("the sample check (D63)", () => {
       expect([answer.res.headers.get("content-type"), answer.res.headers.get("cache-control"), answer.res.headers.get("content-disposition")]).toEqual([
         "image/png",
         "no-store",
-        `attachment; filename="sample-check-${side}.png"`,
+        `attachment; filename="check-${side}.png"`,
       ]);
       expect(await sharp(answer.bytes).metadata()).toMatchObject({ format: "png", width: 1200, height: 540 });
     }

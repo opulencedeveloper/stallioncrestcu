@@ -18,7 +18,7 @@ export const billerCategoryNames: Record<BillerCategory, string> = {
 // The payees page and adding one (D52).
 export const payeesContent = {
   title: "Payees",
-  intro: "Who you pay bills to. The billers are made up, like everything here.",
+  intro: "Who you pay bills to.",
   loading: "Loading your payees",
   empty: "You haven't added a payee yet.",
   add: "Add a payee",

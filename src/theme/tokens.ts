@@ -45,6 +45,49 @@ export const contrastPairs: { fg: keyof typeof colorTokens; bg: keyof typeof col
   { fg: "outline", bg: "surfaceContainer", min: 3 },
 ];
 
+// Phase 7A (design.md §13.3): the dark bands of the public pages, the
+// public header and footer, and the auth brand panel. Never used by the
+// signed-in member app or the staff console.
+export const darkBandTokens = {
+  canvasDark: "#000000",
+  surfaceElevatedDark: "#16181A",
+  onDark: "#FFFFFF",
+  onDarkMuted: "#B4B9C2",
+  // Decoration only, never a boundary that carries meaning.
+  hairlineDark: "#2E3135",
+} as const;
+
+// Every pair the public pages use, light and dark tokens together.
+type AnyToken = keyof typeof colorTokens | keyof typeof darkBandTokens;
+export const publicContrastPairs: { fg: AnyToken; bg: AnyToken; min: number; what: string }[] = [
+  { fg: "onDark", bg: "canvasDark", min: 4.5, what: "text on black" },
+  { fg: "onDark", bg: "surfaceElevatedDark", min: 4.5, what: "text on a dark card" },
+  { fg: "onDarkMuted", bg: "canvasDark", min: 4.5, what: "secondary text on black" },
+  { fg: "onDarkMuted", bg: "surfaceElevatedDark", min: 4.5, what: "secondary text on a dark card" },
+  { fg: "tertiary", bg: "canvasDark", min: 4.5, what: "gold on black" },
+  { fg: "canvasDark", bg: "tertiary", min: 4.5, what: "black text on gold" },
+  { fg: "tertiary", bg: "surfaceElevatedDark", min: 3, what: "the gold stamp on a dark card" },
+  { fg: "primary", bg: "surface", min: 4.5, what: "navy on white" },
+  { fg: "onPrimary", bg: "primary", min: 4.5, what: "the navy pill" },
+  { fg: "canvasDark", bg: "onDark", min: 4.5, what: "the white pill" },
+  { fg: "onDark", bg: "canvasDark", min: 3, what: "the focus ring on black" },
+  { fg: "onDark", bg: "surfaceElevatedDark", min: 3, what: "the focus ring on a dark card" },
+  { fg: "secondary", bg: "surface", min: 3, what: "the focus ring on white" },
+  { fg: "outline", bg: "surface", min: 3, what: "auth input borders" },
+];
+
+export const anyToken = (name: AnyToken): string => (name in darkBandTokens ? darkBandTokens[name as keyof typeof darkBandTokens] : colorTokens[name as keyof typeof colorTokens]);
+
+// Phase 7A public shapes and sizes (design.md §13.4, §13.5).
+export const publicTokens = {
+  cardRadiusPx: 20,
+  inputRadiusPx: 12,
+  bandPaddingPx: { phone: 64, desktop: 88 },
+  contentMaxPx: 1280,
+  heroPillPx: 56,
+  easing: "cubic-bezier(0.2, 0, 0, 1)",
+} as const;
+
 // 8 px grid: theme.spacing(n) = 8n px.
 export const spacingUnit = 8;
 

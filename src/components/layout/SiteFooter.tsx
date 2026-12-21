@@ -1,45 +1,91 @@
 import Box from "@mui/material/Box";
-import Container from "@mui/material/Container";
 import Link from "@mui/material/Link";
-import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import { contentWidth, focusRing } from "@/components/public/styles";
 import Logo from "@/components/shared/Logo";
-import { footerContent } from "@/resources/layout";
+import { publicFooterContent as t } from "@/resources/public-site";
+import { darkBandTokens as d } from "@/theme/tokens";
 
-// Links at the end of the pages of signed-out visitors: the landing pages
-// and the member and staff sign-in pages render it in their layouts.
-// Signed-in, not-found and error pages show only the safeguard line,
-// SiteNotice, which the root layout renders after every page (owner, Phase
-// 5A review).
+// The footer of the pages of signed-out visitors (design.md §9, §13.6): the
+// public pages and the member and staff sign-in pages render it in their
+// layouts. Dark, the wordmark, two link columns and one plain line; no
+// social, legal or regulator links. Signed-in, not-found and error pages
+// show only the safeguard line, SiteNotice, which the root layout renders
+// after every page, below this footer (owner, Phase 5A review).
 export default function SiteFooter() {
   return (
     <Box
       component="footer"
       data-screen-only=""
-      sx={{ mt: "auto", bgcolor: "surfaceContainer", borderTop: 1, borderColor: "outlineVariant", py: { xs: 4, md: 5 } }}
+      sx={{
+        mt: "auto",
+        bgcolor: d.canvasDark,
+        color: d.onDark,
+        py: { xs: 6, md: 8 },
+      }}
     >
-      <Container maxWidth="lg">
-        <Stack spacing={3}>
-          <Logo size="small" />
-          <Box component="nav" aria-label={footerContent.linksLabel}>
-            <Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", columnGap: 1 }}>
-              {footerContent.links.map((link) => (
-                <Link
-                  key={link.href}
-                 
-                  href={link.href}
-                  sx={{ display: "inline-flex", alignItems: "center", minHeight: 48, px: 1 }}
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </Stack>
-          </Box>
-          <Typography variant="body2" color="textSecondary">
-            {footerContent.builtWith}
+      <Box
+        sx={{
+          ...contentWidth,
+          display: "grid",
+          gap: { xs: 4, md: 6 },
+          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+        }}
+      >
+        <Box>
+          <Logo inverse />
+          <Typography sx={{ mt: 2, color: d.onDarkMuted, maxWidth: 360 }}>
+            {t.line}
           </Typography>
-        </Stack>
-      </Container>
+        </Box>
+        <Box
+          component="nav"
+          aria-label={t.label}
+          sx={{
+            display: "grid",
+            gap: 4,
+            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+          }}
+        >
+          {t.columns.map((column) => (
+            <Box key={column.title}>
+              <Typography
+                component="h2"
+                sx={{
+                  fontWeight: 600,
+                  fontSize: "1rem",
+                  mb: 1,
+                  color: d.onDark,
+                }}
+              >
+                {column.title}
+              </Typography>
+              <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      underline="hover"
+                      sx={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        minHeight: 48,
+                        minWidth: 48,
+                        color: d.onDarkMuted,
+                        fontWeight: 500,
+                        "&:hover": { color: d.onDark },
+                        ...focusRing("dark"),
+                      }}
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </Box>
+            </Box>
+          ))}
+        </Box>
+      </Box>
     </Box>
   );
 }

@@ -10,7 +10,6 @@ import { CheckImageSide } from "./enum";
 // 2026-12-19, D63). Neither is a real company.
 export const SAMPLE_BANK = "Osterfell Bank";
 export const SAMPLE_PAYER = "Thornquell Supply Co.";
-export const SAMPLE_WATERMARK = "SAMPLE · VOID · NOT A REAL CHECK";
 export const SAMPLE_ENDORSEMENT = "For mobile deposit only at Stallion Crest";
 // The name SVG drawings carry, not an address: nothing is asked of it.
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
@@ -88,14 +87,13 @@ class SampleCheck {
     <text x="${WIDTH - 170}" y="304" font-size="20">DOLLARS</text>
     <text x="48" y="362" font-size="22" font-weight="700">${SAMPLE_BANK}</text>
     <text x="48" y="420" font-size="18">MEMO</text>
-    <text x="120" y="420" font-size="20">Sample for mobile deposit</text>
+    <text x="120" y="420" font-size="20">For mobile deposit</text>
     <line x1="110" y1="428" x2="560" y2="428" stroke="#1b2b26"/>
     <line x1="${WIDTH - 460}" y1="428" x2="${WIDTH - 48}" y2="428" stroke="#1b2b26"/>
-    <text x="${WIDTH - 254}" y="452" font-size="16" text-anchor="middle">SAMPLE SIGNATURE</text>
+    <text x="${WIDTH - 254}" y="452" font-size="16" text-anchor="middle">AUTHORIZED SIGNATURE</text>
     <text x="48" y="490" font-size="26" font-family="DejaVu Sans Mono, Courier New, monospace">: ${routing} :   ${account} ;   ${number}</text>
     <text x="${WIDTH - 48}" y="516" font-size="14" text-anchor="end">${FOOTER}</text>
   </g>
-  ${this.watermark()}
 </svg>`;
   }
 
@@ -116,16 +114,10 @@ class SampleCheck {
     <line x1="48" y1="228" x2="520" y2="228" stroke="#1b2b26"/>
     <text x="48" y="270" font-size="16">DO NOT WRITE, STAMP OR SIGN BELOW THIS LINE</text>
     <line x1="48" y1="280" x2="520" y2="280" stroke="#1b2b26" stroke-width="2"/>
-    <text x="48" y="516" font-size="14">Sample back no. ${number}</text>
+    <text x="48" y="516" font-size="14">Check no. ${number}</text>
     <text x="${WIDTH - 48}" y="516" font-size="14" text-anchor="end">${FOOTER}</text>
   </g>
-  ${this.watermark()}
 </svg>`;
-  }
-
-  // Large, diagonal and across the whole check.
-  private watermark(): string {
-    return `<text x="${WIDTH / 2}" y="${HEIGHT / 2 + 20}" font-family="${FONT}" font-size="64" font-weight="700" fill="#b3261e" fill-opacity="0.35" text-anchor="middle" transform="rotate(-20 ${WIDTH / 2} ${HEIGHT / 2})">${SAMPLE_WATERMARK}</text>`;
   }
 
   private escape(text: string): string {

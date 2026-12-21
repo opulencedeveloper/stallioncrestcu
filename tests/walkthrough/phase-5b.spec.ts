@@ -41,7 +41,7 @@ const S = {
   closeEarly: "Close early: the dialog's interest, penalty and amount; exactly those amounts arrive; closed at $0.00, still listed as closed with its statement",
   renew: "30 days before maturity the notice comes (notification and email); at maturity the certificate renews at that day's rate; closing in the grace period costs no penalty",
   payOut: "A certificate set to move the money matures: the final interest, the money arrives in checking, the certificate is closed",
-  sample: "Download the sample check, front and back: PNG images, the watermark across the front, nothing that says demo, no Stallion Crest routing number on the page",
+  sample: "Download the check, front and back: PNG images, no watermark (owner, 2026-12-21), nothing that says demo, no Stallion Crest routing number on the page",
   refusals: "Deposit refusals: a text file named .jpg, a GIF, an image over 2 MB, over 4000 px, an amount over $5,000.00, over $10,000.00 in a day; plain messages, nothing submitted",
   deposit: "Deposit a check to checking: previews, review, submit; Submitted; the available balance unchanged; a notification",
   queue: "Staff sign in as a teller (two-step sign-in); the queue shows the deposit with the count; opening it claims it; a second teller sees it read only; a support user can't open the queue; the served image has no metadata; another member gets not found for the deposit and its images",
@@ -717,21 +717,22 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
       await openAccount(page, "checking");
       await expect(page.getByTestId("deposit-check-link")).toHaveText("Deposit a check");
       await openDeposit(page);
-      await expect(page.getByTestId("deposit-warning")).toHaveText("Never upload a real check. Use the sample check below.");
+      await expect(page.getByTestId("deposit-warning")).toHaveText("Deposit the check you get below.");
       await w.design(page, "deposit a check");
       const text = await page.locator("main").innerText();
       expect(text).not.toMatch(/990000001|970000002/);
       sample = await getSample(page, "1,234.56", "gus-1");
       for (const side of ["front", "back"] as const) {
         const { bytes, suggested } = sample[side];
-        expect(suggested).toBe(`sample-check-${side}.png`);
+        expect(suggested).toBe(`check-${side}.png`);
         expect(/demo/i.test(suggested)).toBe(false);
         expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
         const meta = await sharp(bytes).metadata();
         expect([meta.format, meta.width, meta.height]).toEqual(["png", 1200, 540]);
         expect(bytes.includes(Buffer.from("990000001"))).toBe(false);
       }
-      // The watermark: reddish pixels right across the front.
+      // No watermark since the owner's decision of 2026-12-21: no reddish
+      // pixel anywhere on either side (there were thousands across the front).
       const reddish = async (bytes: Buffer) => {
         const { data, info: size } = await sharp(bytes).removeAlpha().raw().toBuffer({ resolveWithObject: true });
         const halves = [0, 0];
@@ -741,9 +742,8 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
         }
         return halves;
       };
-      const front = await reddish(sample.front.bytes);
-      expect(front[0], "left half").toBeGreaterThan(2_000);
-      expect(front[1], "right half").toBeGreaterThan(2_000);
+      expect(await reddish(sample.front.bytes), "front").toEqual([0, 0]);
+      expect(await reddish(sample.back.bytes), "back").toEqual([0, 0]);
       // The same address refuses an amount out of range.
       expect((await download(page, "/api/v1/check-deposits/sample?side=front&amountCents=500001")).status).toBe(400);
     }, { expect: [api("/check-deposits/sample", 400)] });

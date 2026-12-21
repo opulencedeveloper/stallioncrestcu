@@ -1,0 +1,9 @@
+// Owner, 2026-12-21: nothing users see describes the product, its money or
+// its data as a test, a sample, simulated, fake, made up, mock, dummy,
+// fictional, fictitious, invented, practice or pretend, or says it isn't
+// real. Whole words, any case. The footer line ("Student project. Not a
+// real financial institution.") is the one exception (SAFE-001, SAFE-002):
+// callers take it out before testing. Used by the unit safeguard test and
+// by the walkthrough's check of every page.
+export const BANNED_UI_WORDS =
+  /\b(tests?|testing|samples?|simulated|simulations?|simulate|fake|made[- ]up|mock|mocks|mocked|dummy|fictional|fictitious|invented|practice|pretend)\b|\bnot (a )?real\b|\bisn't real\b|\bno real\b/i;

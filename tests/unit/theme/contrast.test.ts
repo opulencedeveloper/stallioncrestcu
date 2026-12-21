@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colorTokens, contrastPairs, minTargetPx } from "@/theme/tokens";
+import { anyToken, colorTokens, contrastPairs, darkBandTokens, minTargetPx, publicContrastPairs } from "@/theme/tokens";
 import { theme } from "@/theme/theme";
 
 // WCAG 2.1 relative luminance and contrast ratio.
@@ -22,6 +22,26 @@ describe("design tokens meet WCAG 2.1 AA (design.md §2)", () => {
     expect(contrast(colorTokens.onSurface, colorTokens.surface)).toBeCloseTo(17.06, 1);
     expect(contrast(colorTokens.onSurfaceVariant, colorTokens.surfaceContainer)).toBeCloseTo(6.44, 1);
     expect(contrast(colorTokens.outline, colorTokens.surface)).toBeCloseTo(4.3, 1);
+  });
+});
+
+describe("Phase 7A dark-band tokens and public pairs (design.md §13.3)", () => {
+  it.each(publicContrastPairs.map((p) => [p.what, p.fg, p.bg, p.min] as const))("%s: %s on %s ≥ %d:1", (_what, fg, bg, min) => {
+    expect(contrast(anyToken(fg), anyToken(bg))).toBeGreaterThanOrEqual(min);
+  });
+
+  it("matches the documented ratios", () => {
+    const ratio = (fg: Parameters<typeof anyToken>[0], bg: Parameters<typeof anyToken>[0]) => contrast(anyToken(fg), anyToken(bg));
+    expect(ratio("onDark", "surfaceElevatedDark")).toBeCloseTo(17.8, 1);
+    expect(ratio("onDarkMuted", "canvasDark")).toBeCloseTo(10.66, 1);
+    expect(ratio("onDarkMuted", "surfaceElevatedDark")).toBeCloseTo(9.04, 1);
+    expect(ratio("tertiary", "canvasDark")).toBeCloseTo(9.66, 1);
+    expect(ratio("tertiary", "surfaceElevatedDark")).toBeCloseTo(8.19, 1);
+  });
+
+  it("the canvas is true black, and secondary is not used as a ring on it", () => {
+    expect(darkBandTokens.canvasDark).toBe("#000000");
+    expect(contrast(colorTokens.secondary, darkBandTokens.canvasDark)).toBeLessThan(3.5);
   });
 });
 

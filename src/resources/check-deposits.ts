@@ -4,10 +4,10 @@ import { CheckDepositStatus, CheckImageSide, CheckRejectReason } from "@/utils/e
 export const depositContent = {
   title: "Deposit a check",
   moveMoney: "Move money",
-  warning: "Never upload a real check. Use the sample check below.",
-  sampleTitle: "Get a sample check",
+  warning: "Deposit the check you get below.",
+  sampleTitle: "Get a check to deposit",
   sampleIntro: "Choose the amount, then download the front and the back. Upload those pictures below.",
-  sampleAmount: "Amount on the sample check",
+  sampleAmount: "Amount on the check",
   sampleFront: "Download the front",
   sampleBack: "Download the back",
   account: "Deposit to",
@@ -68,7 +68,7 @@ export const depositContent = {
   imagesDeleted: "The images were deleted 30 days after the decision. The details stay.",
   imagesKept: "The images are deleted 30 days after the decision. The details stay.",
   menuTitle: "Deposit a check",
-  menuBody: "Upload photos of the sample check. Staff review it before the money is added.",
+  menuBody: "Upload photos of your check. Staff review it before the money is added.",
   allDeposits: "All check deposits",
 };
 
@@ -85,7 +85,7 @@ export const rejectReasonNames: Record<CheckRejectReason, string> = {
   [CheckRejectReason.ImageUnreadable]: "The picture of the check couldn't be read",
   [CheckRejectReason.AmountMismatch]: "The amount doesn't match the check",
   [CheckRejectReason.NotEndorsed]: "The back of the check isn't endorsed",
-  [CheckRejectReason.NotSample]: "It isn't the Stallion Crest sample check",
+  [CheckRejectReason.NotSample]: "This check can't be accepted",
   [CheckRejectReason.Duplicate]: "This check was already deposited",
   [CheckRejectReason.Other]: "We couldn't accept this check",
 };

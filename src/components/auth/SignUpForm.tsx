@@ -48,12 +48,12 @@ function validate(values: typeof empty, acceptTerms: boolean) {
   else if (!isAtLeastYearsOld(values.dateOfBirth, AUTH_RULES.MIN_AGE_YEARS))
     errors.dateOfBirth = `You must be at least ${AUTH_RULES.MIN_AGE_YEARS}`;
   if (!AUTH_RULES.PHONE_PATTERN.test(values.phone.trim()))
-    errors.phone = "Use a fictional number from 555-0100 to 555-0199, e.g. 212-555-0142";
+    errors.phone = "Enter a valid phone number";
   if (!values["address.line1"].trim()) errors["address.line1"] = "Street address is required";
   if (!values["address.city"].trim()) errors["address.city"] = "City is required";
   if (!values["address.state"]) errors["address.state"] = "Choose a US state";
   if (!AUTH_RULES.ZIP_PATTERN.test(values["address.zip"].trim())) errors["address.zip"] = "ZIP code must be 5 digits";
-  if (!acceptTerms) errors.acceptTerms = "Confirm that this is a student project and every detail is made up";
+  if (!acceptTerms) errors.acceptTerms = "Confirm that your details are correct";
   return errors;
 }
 

@@ -13,7 +13,7 @@ export const staffMemberSearchContent = {
   title: "Members",
   intro: "Find a member by their Member number, their whole email address, or at least 3 letters of their last name.",
   field: "Member number, email or last name",
-  helper: "A last name needs at least 3 letters; you can add a first name: Sample Av.",
+  helper: "A last name needs at least 3 letters; you can add a first name: Rivera Al.",
   search: "Search",
   searching: "Searching…",
   loading: "Searching members",

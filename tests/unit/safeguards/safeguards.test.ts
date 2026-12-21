@@ -8,6 +8,7 @@ import config from "@/lib/server/config";
 import { memberService } from "@/lib/server/member/service";
 import { describePage, siteNotice } from "@/resources/layout";
 import GlobalError from "@/app/global-error";
+import { BANNED_UI_WORDS } from "../../support/banned-words";
 
 // ABA routing checksum: 3·(d1+d4+d7) + 7·(d2+d5+d8) + (d3+d6+d9) ≡ 0 (mod 10).
 function abaChecksumOk(routing: string) {
@@ -137,6 +138,61 @@ describe('the word "demo" is gone from everything users see (owner, 2026-12-15)'
         .map(([line, where]) => `${where}: ${line.trim()}`),
     );
     expect(found).toEqual([]);
+  });
+});
+
+describe("no test, simulation or made-up wording in anything users see (owner, 2026-12-21)", () => {
+  // Exact code names users never see, each with its reason. Nothing else.
+  const codeNames = new Set([
+    "sample-title", // element ids of the check deposit page
+    "sample-amount",
+    "sample-", // the start of a test id, `sample-${side}`
+    "./sample", // a module path
+    "/api/v1/check-deposits/sample?side=", // an API path: the address the image is fetched from, never shown
+    "practice", // EmailTransport.Practice, a stored code
+    "simulated", // EmailFailure.Simulated, a stored code
+    "The clock can be moved only in the test and walkthrough databases", // thrown only by test and walkthrough scripts
+  ]);
+  const allowed = (text: string) => text === siteNotice || codeNames.has(text);
+
+  it("no text in src says it", () => {
+    const found: string[] = [];
+    for (const file of filesUnder(path.resolve("src")).filter((name) => /\.tsx?$/.test(name))) {
+      const kind = file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+      const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, kind);
+      const walk = (node: ts.Node) => {
+        if (ts.isImportDeclaration(node)) return;
+        const text = ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node) ? node.text.trim() : "";
+        if (BANNED_UI_WORDS.test(text) && !allowed(text)) found.push(`${path.relative(process.cwd(), file)}: ${text}`);
+        ts.forEachChild(node, walk);
+      };
+      walk(source);
+    }
+    expect(found).toEqual([]);
+  });
+
+  it("no public file or page address says it", () => {
+    expect(filesUnder(path.resolve("public")).filter((file) => BANNED_UI_WORDS.test(path.basename(file)) || BANNED_UI_WORDS.test(fs.readFileSync(file, "latin1")))).toEqual([]);
+    const pages = filesUnder(path.resolve("src/app")).map((file) => path.relative("src/app", file)).filter((file) => !file.startsWith("api/"));
+    expect(pages.filter((file) => BANNED_UI_WORDS.test(file.replace(/[/_.()[\]-]+/g, " ")))).toEqual([]);
+  });
+
+  it("the drawn check and its file names say none of it", () => {
+    // Every <text> of the drawing (its constants are string literals, checked above).
+    const source = fs.readFileSync(path.resolve("src/lib/server/check-deposit/sample.ts"), "utf8");
+    const texts = [...source.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(([, text]) => text);
+    expect(texts.length).toBeGreaterThan(10);
+    expect(texts.filter((text) => BANNED_UI_WORDS.test(text))).toEqual([]);
+    expect(source).not.toMatch(/watermark/i);
+    expect(fs.readFileSync(path.resolve("src/lib/server/check-deposit/controller.ts"), "utf8")).toContain('filename="check-${side}.png"');
+  });
+
+  it("the pattern catches each word and lets the footer line through", () => {
+    for (const word of ["test", "Sample", "SIMULATED", "fake", "made up", "made-up", "mock", "dummy", "fictional", "fictitious", "invented", "practice", "pretend", "not a real check", "isn't real", "no real money"]) {
+      expect(BANNED_UI_WORDS.test(`a ${word} b`), word).toBe(true);
+    }
+    expect(allowed(siteNotice)).toBe(true);
+    expect(BANNED_UI_WORDS.test("Mockup")).toBe(false);
   });
 });
 

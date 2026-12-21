@@ -200,7 +200,7 @@ export const transfersContent = {
 
 export const linkedAccountsContent = {
   title: "Linked accounts",
-  intro: "Your accounts at other banks, for moving money there and back. They are made up, like everything here.",
+  intro: "Your accounts at other banks, for moving money there and back.",
   loading: "Loading your linked accounts",
   empty: "You haven't linked an account at another bank yet.",
   link: "Link an account",

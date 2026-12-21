@@ -3,6 +3,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import type { Browser, BrowserContext, Page, Request, TestInfo } from "@playwright/test";
 import { siteNotice } from "@/resources/layout";
+import { BANNED_UI_WORDS } from "../support/banned-words";
 
 // Shared by every phase walkthrough: a step recorder that writes the results
 // file the report counts from, console and CSP capture,
@@ -378,6 +379,8 @@ export async function safeguardProblems(page: Page) {
   const found = (pattern: RegExp) => words.map((text) => pattern.exec(text)?.[0]).find(Boolean);
   const term = found(REGULATOR_TERMS);
   const demo = words.map((text) => /.{0,20}demo.{0,20}/i.exec(text)?.[0]).find(Boolean);
+  // The owner's list of 2026-12-21, with the footer line taken out first.
+  const banned = words.map((text) => new RegExp(`.{0,20}(${BANNED_UI_WORDS.source}).{0,20}`, "i").exec(text.split(siteNotice).join(" "))?.[0]).find(Boolean);
   return [
     seen.line.trim() !== siteNotice && `footer line wording "${seen.line}"`,
     !seen.lineVisible && "footer line not visible",
@@ -387,6 +390,7 @@ export async function safeguardProblems(page: Page) {
     !seen.title.includes("Stallion Crest") && `title "${seen.title}"`,
     !seen.description.startsWith(siteNotice) && "meta description",
     demo && `the word "demo": "${demo}"`,
+    banned && `banned wording: "${banned}"`,
     term && `regulator term "${term}"`,
   ].filter((p): p is string => Boolean(p));
 }

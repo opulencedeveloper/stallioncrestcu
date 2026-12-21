@@ -198,9 +198,11 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       await visit(page, "/sign-up");
       // No SSN field anywhere; the Member number replaces it.
       expect(await page.locator("form input, form select").evaluateAll((els) => els.map((el) => el.getAttribute("name") ?? "").filter((n) => /ssn|social|tax/i.test(n)))).toEqual([]);
-      // The page asks for made-up details only (SAFE-006), and there is
-      // nowhere to upload a document.
-      await expect(page.locator("main")).toContainText("Use made-up details only, apart from an email address that can receive your code.");
+      // The page asks for an email address that can receive the code and
+      // promises no Social Security number (SAFE-006; no "made up" wording
+      // since the owner's decision of 2026-12-21), and there is nowhere to
+      // upload a document.
+      await expect(page.locator("main")).toContainText("Tell us about yourself, with an email address where you can receive your code. You'll get a Member number; we never ask for a Social Security number.");
       await expect(page.locator('input[type="file"]')).toHaveCount(0);
       // A submit before the page's scripts are ready must never put the
       // password in the address bar.
@@ -211,13 +213,13 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
         await expect(helper("lastName")).toHaveText("Last name is required");
         await expect(helper("dateOfBirth")).toHaveText("Enter your date of birth");
         await expect(helper("email")).toHaveText("Enter a valid email address");
-        await expect(helper("phone")).toHaveText(/Use a fictional number from 555-0100 to 555-0199/);
+        await expect(helper("phone")).toHaveText("Enter a valid phone number");
         await expect(helper("address-line1")).toHaveText("Street address is required");
         await expect(helper("address-city")).toHaveText("City is required");
         await expect(helper("address-state")).toHaveText("Choose a US state");
         await expect(helper("address-zip")).toHaveText("ZIP code must be 5 digits");
         await expect(helper("password")).toHaveText("Password must be at least 12 characters");
-        await expect(page.locator("#sign-up-accept-error")).toHaveText(/Confirm that this is a student project/);
+        await expect(page.locator("#sign-up-accept-error")).toHaveText("Confirm that your details are correct");
         await expect(page.locator('form [aria-invalid="true"]')).toHaveCount(10);
       });
       expect(sent).toEqual([]);
@@ -230,7 +232,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       const under18 = `${today.getUTCFullYear() - 17}-01-15`;
       const cases = [
         { field: "email", bad: { email: "not-an-email" }, message: "Enter a valid email address" },
-        { field: "phone", bad: { phone: "212-867-5309" }, message: /Use a fictional number from 555-0100 to 555-0199/ },
+        { field: "phone", bad: { phone: "212-867-5309" }, message: "Enter a valid phone number" },
         { field: "dateOfBirth", bad: { dateOfBirth: under18 }, message: "You must be at least 18" },
         { field: "password", bad: { password: "short" }, message: "Password must be at least 12 characters" },
       ];
@@ -243,9 +245,9 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
           await expect(page.locator("#sign-up-accept-error")).toHaveCount(0);
         }
         await fillSignUp(page, avery);
-        await page.getByLabel(/I understand this is a student project/).uncheck();
+        await page.getByLabel("I confirm the details I've entered are correct.").uncheck();
         await submit.click();
-        await expect(page.locator("#sign-up-accept-error")).toHaveText(/Confirm that this is a student project/);
+        await expect(page.locator("#sign-up-accept-error")).toHaveText("Confirm that your details are correct");
         await expect(page.locator('form [aria-invalid="true"]')).toHaveCount(0);
         await settle(page);
       });

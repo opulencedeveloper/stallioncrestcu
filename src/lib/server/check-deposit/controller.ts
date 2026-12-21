@@ -31,7 +31,7 @@ class CheckDepositController {
     const png = await sampleCheck.png(side, { name: `${member.firstName} ${member.lastName}`.trim(), amountCents });
     return new NextResponse(new Uint8Array(png), {
       status: 200,
-      headers: { "Content-Type": "image/png", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Disposition": `attachment; filename="sample-check-${side}.png"` },
+      headers: { "Content-Type": "image/png", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Disposition": `attachment; filename="check-${side}.png"` },
     });
   }
 
