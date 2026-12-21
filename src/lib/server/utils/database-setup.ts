@@ -1,6 +1,7 @@
 import AuditLog from "../audit/entity";
 import Card from "../card/entity";
 import Account from "../account/entity";
+import { Check, CheckDeposit } from "../check-deposit/entity";
 import Device from "../device/entity";
 import EmailOutbox, { EmailDay } from "../email/entity";
 import FeeDecision from "../fee/entity";
@@ -31,6 +32,8 @@ const MODELS = [
   // Phase 6B: their unique indexes keep one request per journal, one dispute
   // per entry and 10 open disputes per member under parallel requests.
   Dispute, JournalClaim, ReversalRequest,
+  // Phase 7B: one live deposit per check (D101).
+  Check, CheckDeposit,
 ];
 
 // Every collection with all its indexes, before the first read or write.
@@ -39,7 +42,7 @@ const MODELS = [
 export async function prepareDatabase() {
   await Promise.all(MODELS.map((model) => model.createCollection()));
   await replaceOnePerTypeIndex();
-  await dropOldLinkedAccountIndex();
+  await dropOldIndexes();
   await Promise.all(MODELS.map((model) => model.createIndexes()));
 }
 
@@ -54,10 +57,16 @@ async function replaceOnePerTypeIndex() {
   if (old) await Account.collection.dropIndex("memberId_1_type_1");
 }
 
-// Phase 7B: the index of the list of ready-made accounts (D51). Records have
-// no sampleId any more, so it would allow one account per bank. The old form
-// of the record was never used outside tests, so nothing else changes.
-async function dropOldLinkedAccountIndex() {
-  const name = "memberId_1_bankId_1_sampleId_1";
-  if ((await LinkedAccount.collection.indexes()).some((index) => index.name === name)) await LinkedAccount.collection.dropIndex(name);
+// Phase 7B: unique indexes on fields that records no longer have (a linked
+// account's place in the old list, D51; a deposit's two images, D63). They
+// would allow one account per bank and one deposit in all. The old forms of
+// the records were never used outside tests, so nothing else changes.
+async function dropOldIndexes() {
+  const old = [
+    [LinkedAccount, ["memberId_1_bankId_1_sampleId_1"]],
+    [CheckDeposit, ["frontImageId_1", "backImageId_1", "imagesDeletedAt_1_imagesDeleteAfter_1"]],
+  ] as const;
+  for (const [model, names] of old) {
+    for (const { name } of await model.collection.indexes()) if (names.some((each) => each === name)) await model.collection.dropIndex(name!);
+  }
 }

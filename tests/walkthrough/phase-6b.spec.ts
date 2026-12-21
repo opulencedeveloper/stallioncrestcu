@@ -1,12 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { StaffRole } from "@/lib/server/staff/enum";
 import { formatCents } from "@/utils/money";
 import { expectHome, focusStop, ready, requestsDuring, signOut, submitSignIn, visit, type FocusStop } from "./actions";
-import { addDays, holidayMonday, runAllJobs } from "./external-actions";
+import { addDays, holidayMonday, runAllJobs, WORKS } from "./external-actions";
+import { depositNewCheck } from "./check-actions";
 import { emailsTo } from "./mailbox";
 import { openNewest } from "./notification-actions";
 import { setClock } from "./payment-actions";
@@ -105,9 +104,6 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
   const nextAddress = () => `203.0.113.${++lastAddress}`;
   const w = new Walkthrough(browser, info, { phase: "6B", mode: process.env.WALKTHROUGH_MODE ?? "dev", network: "no throttling", viewport }, Object.values(S));
   const newTab = async () => w.openTab(await w.openBrowser(nextAddress()));
-  const files = path.join("test-results", "walkthrough-files", info.project.name);
-  fs.rmSync(files, { recursive: true, force: true });
-  fs.mkdirSync(files, { recursive: true });
 
   // ── Dates ────────────────────────────────────────────────────────────
   const year = Number(holidayMonday().slice(0, 4)) + 2;
@@ -304,40 +300,7 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
     `Checking ${account.maskedNumber} · ${owner}: ${formatCents(cents, { sign: "always" })}, available ${formatCents(account.availableCents)} → ${formatCents(account.availableCents + cents)}`;
   const balancesOf = async (page: Page) => (await accountsOf(page)).map(({ id, balanceCents, availableCents }) => ({ id, balanceCents, availableCents }));
 
-  // ── Check images (as in 5B and 6A) ───────────────────────────────────
-  const getSample = async (page: Page, amount: string, name: string) => {
-    await page.locator("#sample-amount").fill(amount);
-    const sides = {} as Record<"front" | "back", string>;
-    for (const side of ["front", "back"] as const) {
-      const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId(`sample-${side}`).click()]);
-      const target = path.join(files, `${name}-${side}.png`);
-      fs.writeFileSync(target, fs.readFileSync((await file.path())!));
-      sides[side] = target;
-    }
-    return sides;
-  };
-  const depositCheck = async (page: Page, amount: string) => {
-    await visit(page, "/move-money/deposit-check");
-    await expectTitle(page, "Deposit a check");
-    await settle(page);
-    const sample = await getSample(page, amount, "eli");
-    const choice = page.locator("#deposit-accountId option", { hasText: "Checking" });
-    await page.locator("#deposit-accountId").selectOption((await choice.first().getAttribute("value"))!);
-    await page.locator("#deposit-amountCents").fill(amount);
-    for (const side of ["front", "back"] as const) {
-      const answer = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/check-deposits/images");
-      await page.getByTestId(`${side}-input`).setInputFiles(sample[side]);
-      expect((await answer).status()).toBe(201);
-      await expect(page.getByTestId(`${side}-preview`)).toBeVisible();
-    }
-    await page.getByTestId("deposit-review").click();
-    await expectTitle(page, "Review your deposit");
-    await settle(page);
-    await page.getByTestId("deposit-submit").click();
-    await expectTitle(page, "Deposit submitted");
-    await settle(page);
-    return (await page.locator("main").getByRole("link", { name: "View this deposit" }).getAttribute("href"))!.split("/").pop()!;
-  };
+  const depositCheck = (page: Page, amount: string) => depositNewCheck(page, "Checking", amount);
 
   // ── A: the people of this spec ───────────────────────────────────────
   setClock(A, "09:00");
@@ -393,7 +356,7 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
       ref.fay1000 = await moveOwn(page, checking.id, savings.id, 1_000_00);
     });
     await at(eli, async (page, checking, savings) => {
-      const linked = await ask(page, "/linked-accounts", "POST", { bankId: "larkmoor", accountId: "larkmoor-everyday-checking" });
+      const linked = await ask(page, "/linked-accounts", "POST", { routingNumber: "960000003", type: "checking", accountNumber: WORKS.number });
       expect(linked.status, linked.json.description).toBe(201);
       const sent = await ask(page, "/transfers/external", "POST", { kind: "external_out", accountId: checking.id, linkedAccountId: (linked.json.data.linkedAccount as { id: string }).id, amountCents: 100_00 }, randomUUID());
       expect(sent.status, sent.json.description).toBe(201);

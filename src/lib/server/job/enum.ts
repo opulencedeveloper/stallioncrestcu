@@ -17,8 +17,8 @@ export enum JobName {
   CertificateNotice = "certificate-notice",
   InterestPosting = "interest-posting",
   MonthlyFee = "monthly-fee",
-  // Phase 5B: check images past their keeping date (D63).
-  CheckImages = "check-images",
+  // Phase 7B: checks no deposit took within 24 hours (D101).
+  UnusedChecks = "unused-checks",
   // Phase 7B: applications whose email was never verified (D97).
   UnfinishedApplications = "unfinished-applications",
 }

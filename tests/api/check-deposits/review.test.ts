@@ -12,7 +12,7 @@ import Notification from "@/lib/server/notification/entity";
 import { NotificationKind } from "@/lib/server/notification/enum";
 import { StaffRole } from "@/lib/server/staff/enum";
 import { TransferUsage } from "@/lib/server/transfer/entity";
-import { approve, approveDeposit, claim, depositOf, photo, queue, reject, runCheckJobs, staffDeposit, staffImage, submitDeposit, upload, waitingCount } from "../../support/checks";
+import { approve, approveDeposit, claim, depositOf, makeCheck, queue, reject, runCheckJobs, staffDeposit, submitDeposit, waitingCount } from "../../support/checks";
 import { glBalance, goTo } from "../../support/external";
 import { CookieJar } from "../../support/http";
 import { moneyState } from "../../support/ledger";
@@ -32,26 +32,22 @@ describe("staff review of check deposits (STAFF-005, D66)", () => {
       const { status, queue: found } = await queue(staff);
       expect(status).toBe(200);
       expect(found!.deposits).toHaveLength(1);
-      expect(found!.deposits[0]).toMatchObject({ amountCents: 250_00, accountType: "checking", memberName: "Jordan R.", status: CheckDepositStatus.Submitted, claim: null, hasDuplicate: false });
+      expect(found!.deposits[0]).toMatchObject({ amountCents: 250_00, accountType: "checking", memberName: "Jordan R.", status: CheckDepositStatus.Submitted, claim: null, wasRejected: false });
       expect(found!.deposits[0].memberNumber).toMatch(/^••••-[A-Z0-9]{4}$/);
       expect((await waitingCount(staff)).waiting).toBe(1);
     }
     expect((await queue(support)).status).toBe(403);
     expect((await waitingCount(support)).status).toBe(403);
     expect((await staffDeposit(support, deposit!.id)).status).toBe(403);
-    expect((await staffImage(support, deposit!.id, "front")).status).toBe(403);
     expect((await claim(support, deposit!.id)).status).toBe(403);
     expect((await approve(support, deposit!.id, 250_00)).status).toBe(403);
     expect((await reject(support, deposit!.id, { reason: "other" })).status).toBe(403);
-    expect(await AuditLog.countDocuments({ action: AuditAction.StaffPermissionDenied })).toBe(7);
+    expect(await AuditLog.countDocuments({ action: AuditAction.StaffPermissionDenied })).toBe(6);
     for (const jar of [payer.jar, new CookieJar()]) {
       expect((await queue({ jar })).status).toBe(401);
       expect((await claim({ jar }, deposit!.id)).status).toBe(401);
     }
-    // Images for the reviewer, with the same headers as the member's.
-    const front = await staffImage(teller, deposit!.id, "front");
-    expect([front.status, front.res.headers.get("cache-control"), front.res.headers.get("x-content-type-options")]).toEqual([200, "no-store", "nosniff"]);
-    expect((await staffImage(teller, "0".repeat(16), "front")).status).toBe(404);
+    expect((await staffDeposit(teller, "0".repeat(16))).status).toBe(404);
   });
 
   it("a claim lasts 30 minutes: another reviewer sees it read only with who has it, then can take it", async () => {
@@ -144,19 +140,39 @@ describe("staff review of check deposits (STAFF-005, D66)", () => {
     expect((await ledgerVerifier.run()).problems).toEqual([]);
   }, TIMEOUT);
 
-  it("the same photo in another deposit, any member's: a warning with a link, never a refusal", async () => {
-    const avery = await createPayer("Avery", "Sample");
-    const riley = await createPayer("Riley", "Example");
-    const same = await photo();
-    const first = await submitDeposit(avery, 100_00, { front: (await upload(avery, "front", same)).image!.id });
-    const second = await submitDeposit(riley, 100_00, { front: (await upload(riley, "front", same)).image!.id });
-    expect(second.status).toBe(201);
+  it("approves only when the amount read, the check's and the member's are the same (D101)", async () => {
+    const payer = await createPayer("Avery", "Sample");
     const teller = await createSignedInStaff();
+    const { check } = await makeCheck(payer, 125_00);
+    const { deposit } = await submitDeposit(payer, 152_00, { check: check!.id });
+    await claim(teller, deposit!.id);
+    for (const read of [125_00, 152_00, 100_00]) {
+      const answer = await approve(teller, deposit!.id, read);
+      expect([answer.status, answer.reason]).toEqual([422, "amount_mismatch"]);
+      expect((answer.body.data as { field: string }).field).toBe("amountCents");
+    }
+    expect(await Journal.countDocuments({ type: JournalType.CheckDeposit })).toBe(0);
+  });
+
+  it("a check deposited before and rejected: staff see when, with the earlier deposit; the first one doesn't", async () => {
+    await goTo("2027-03-09", 9);
+    const payer = await createPayer("Avery", "Sample");
+    const teller = await createSignedInStaff();
+    const first = await submitDeposit(payer, 100_00);
+    await claim(teller, first.deposit!.id);
+    // 11:30 PM in New York is the next day in UTC: the New York date counts.
+    await goTo("2027-03-09", 23, 30);
+    await claim(teller, first.deposit!.id);
+    await reject(teller, first.deposit!.id, { reason: "amount_mismatch" });
+    await goTo("2027-03-10", 9);
+    const second = await submitDeposit(payer, 100_00, { check: first.checkId });
     const { deposit } = await staffDeposit(teller, second.deposit!.id);
-    expect(deposit).toMatchObject({ hasDuplicate: true, duplicates: [{ id: first.deposit!.id, side: "front", sameMember: false }] });
-    expect((await queue(teller)).queue!.deposits.every(({ hasDuplicate }) => hasDuplicate)).toBe(true);
-    // The member's last 5 deposits come with it.
-    expect(deposit!.recent).toEqual([]);
+    expect(deposit).toMatchObject({ wasRejected: true, earlierRejection: { id: first.deposit!.id, rejectedOn: "2027-03-09" }, check: { id: first.checkId, amountCents: 100_00 } });
+    expect((await queue(teller)).queue!.deposits.map(({ wasRejected }) => wasRejected)).toEqual([true]);
+    expect((await staffDeposit(teller, first.deposit!.id)).deposit).toMatchObject({ wasRejected: false, earlierRejection: null });
+    // The member isn't told the staff's side of it.
+    expect(JSON.stringify((await depositOf(payer, second.deposit!.id)).body)).not.toMatch(/earlierRejection|wasRejected|staffNote/);
+    expect((await approveDeposit(teller, second.deposit!.id, 100_00)).status).toBe(200);
   });
 
   it("20 approvals at once, then 20 collections: CHECK_CLEARING takes each exactly once", async () => {
@@ -181,7 +197,7 @@ describe("staff review of check deposits (STAFF-005, D66)", () => {
     const ids = [];
     for (let i = 0; i < 22; i++) {
       await goTo("2027-03-09", 9, i + 1);
-      // Two photos each: past the hourly upload limit, which isn't what this checks.
+      // Past the hourly limit of new checks, which isn't what this checks.
       await freshRateLimits();
       ids.push((await submitDeposit(payer, 100 + i)).deposit!.id);
     }

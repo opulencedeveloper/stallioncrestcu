@@ -247,18 +247,16 @@ export enum CheckDepositStatus {
   Rejected = "rejected",
 }
 
-// Mirrors CheckImageSide.
-export enum CheckImageSide {
+// The two sides of a drawn check (D101).
+export enum CheckSide {
   Front = "front",
   Back = "back",
 }
 
 // Mirrors CheckRejectReason.
 export enum CheckRejectReason {
-  ImageUnreadable = "image_unreadable",
   AmountMismatch = "amount_mismatch",
   NotEndorsed = "not_endorsed",
-  NotSample = "not_sample",
   Duplicate = "duplicate",
   Other = "other",
 }

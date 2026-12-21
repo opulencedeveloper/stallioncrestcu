@@ -4,43 +4,45 @@ import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { FormEvent, useLayoutEffect, useState } from "react";
-import PhotoField from "@/components/check-deposits/PhotoField";
-import SampleCheckDownloads from "@/components/check-deposits/SampleCheckDownloads";
+import { FormEvent, useLayoutEffect, useRef } from "react";
+import CheckView from "@/components/check-deposits/CheckView";
+import GetCheck from "@/components/check-deposits/GetCheck";
 import MemberPage from "@/components/dashboard/MemberPage";
 import Amount from "@/components/shared/Amount";
 import BackLink from "@/components/shared/BackLink";
 import LoadError from "@/components/shared/LoadError";
 import TransferSummary from "@/components/transfers/TransferSummary";
-import { CHECK_LIMITS } from "@/constants/check-deposit";
 import { ROUTES } from "@/constants/routes";
 import { useDepositCheck } from "@/hooks/useDepositCheck";
 import { useHeadingFocus } from "@/hooks/useFlowSteps";
 import { accountNames } from "@/resources/accounts";
 import { depositContent as t } from "@/resources/check-deposits";
 import { DepositErrors } from "@/types/check-deposit";
-import { CheckImageSide, FlowStep } from "@/utils/enum";
-import { formatCents, parseDollarsToCents } from "@/utils/money";
+import { FlowStep } from "@/utils/enum";
+import { formatCents } from "@/utils/money";
 
-const ORDER: (keyof DepositErrors)[] = ["accountId", "amountCents", "frontImageId", "backImageId"];
-const SIDES = [CheckImageSide.Front, CheckImageSide.Back];
+const ORDER: (keyof DepositErrors)[] = ["accountId", "amountCents"];
 
-// Deposit a check with the server-made sample check (D63; design.md,
-// Phase 5B).
+// Deposit a check the app makes for the member, drawn in the page: nothing
+// is ever uploaded (D101; design.md §14.3).
 export default function DepositCheckPage() {
   const flow = useDepositCheck();
   const { step, open, form, errors, error, request, done, isLoading, limits } = flow;
-  const [sampleAmount, setSampleAmount] = useState("125.00");
   const hasErrors = Object.keys(errors).filter((name) => errors[name as keyof DepositErrors]).length > 0;
   const heading = useHeadingFocus(step, hasErrors);
-  const sampleCents = parseDollarsToCents(sampleAmount);
-  const sampleOk = sampleCents !== null && sampleCents > 0 && sampleCents <= CHECK_LIMITS.perCheckCents;
+  // Getting a check or going back to choose one: its heading is next.
+  const checkTitle = useRef<HTMLHeadingElement>(null);
+  const checkId = flow.check?.id ?? null;
+  const shownId = useRef(checkId);
+  useLayoutEffect(() => {
+    if (shownId.current === checkId) return;
+    shownId.current = checkId;
+    checkTitle.current?.focus();
+  }, [checkId]);
 
   useLayoutEffect(() => {
     const first = ORDER.find((name) => errors[name]);
@@ -65,27 +67,17 @@ export default function DepositCheckPage() {
         {(error || errors.form) && step !== FlowStep.Done && <Alert severity="error" role="alert" data-testid="deposit-error">{errors.form ?? error}</Alert>}
 
         {step === FlowStep.Details && (
-          <Stack spacing={3} sx={{ maxWidth: 640 }}>
-            <Alert severity="warning" data-testid="deposit-warning"><strong>{t.warning}</strong></Alert>
-            <Card component="section" aria-labelledby="sample-title">
-              <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-                <Stack spacing={2}>
-                  <Typography id="sample-title" variant="h2" sx={{ fontSize: "1.25rem" }}>{t.sampleTitle}</Typography>
-                  <Typography color="textSecondary">{t.sampleIntro}</Typography>
-                  <TextField
-                    id="sample-amount"
-                    label={t.sampleAmount}
-                    value={sampleAmount}
-                    onChange={(event) => setSampleAmount(event.target.value)}
-                    error={!sampleOk}
-                    helperText={sampleOk ? undefined : sampleCents !== null && sampleCents > CHECK_LIMITS.perCheckCents ? t.overCheck(formatCents(CHECK_LIMITS.perCheckCents)) : t.amountError}
-                    slotProps={{ htmlInput: { inputMode: "decimal", autoComplete: "off", maxLength: 20 } }}
-                    sx={{ maxWidth: 320 }}
-                  />
-                  <SampleCheckDownloads amountCents={sampleOk ? sampleCents : null} />
-                </Stack>
-              </CardContent>
-            </Card>
+          <Stack spacing={3} sx={{ maxWidth: 840 }}>
+            <Typography color="textSecondary">{t.intro}</Typography>
+            {flow.check ? (
+              <Stack component="section" spacing={2} aria-labelledby="check-title">
+                <Typography id="check-title" ref={checkTitle} tabIndex={-1} variant="h2" sx={{ fontSize: "1.25rem", "&:focus": { outline: "none" } }}>{t.yourCheck}</Typography>
+                <CheckView check={flow.check} />
+                <Button variant="text" onClick={flow.changeCheck} disabled={isLoading} sx={{ alignSelf: "flex-start" }}>{t.useAnother}</Button>
+              </Stack>
+            ) : (
+              <GetCheck titleRef={checkTitle} waiting={flow.waiting} isLoading={flow.isGetting} error={flow.checkError} onGet={flow.getCheck} onChoose={flow.chooseCheck} />
+            )}
 
             {request?.isUnknown && (
               <Alert severity="warning" role="alert" data-testid="deposit-unknown">
@@ -94,7 +86,7 @@ export default function DepositCheckPage() {
               </Alert>
             )}
             {!flow.accounts && (flow.loadError ? <LoadError message={flow.loadError} onRetry={flow.load} /> : <Skeleton variant="rounded" height={240} role="status" aria-label={t.loading} />)}
-            {flow.accounts && (
+            {flow.accounts && flow.check && (
               <Box component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="deposit-title">
                 <Stack spacing={3}>
                   <TextField
@@ -120,21 +112,9 @@ export default function DepositCheckPage() {
                     error={Boolean(errors.amountCents)}
                     helperText={errors.amountCents ?? (limits ? t.limits(formatCents(limits.perCheckCents), formatCents(limits.perDayCents), formatCents(limits.leftTodayCents)) : undefined)}
                     required
-                    slotProps={{ htmlInput: { inputMode: "decimal", autoComplete: "off", maxLength: 20 } }}
+                    slotProps={{ inputLabel: { shrink: true }, htmlInput: { inputMode: "decimal", autoComplete: "off", maxLength: 20 } }}
                   />
-                  {SIDES.map((side) => (
-                    <PhotoField
-                      key={side}
-                      side={side}
-                      preview={flow.previews[side]}
-                      hasImage={Boolean(form[side])}
-                      error={errors[side === CheckImageSide.Front ? "frontImageId" : "backImageId"]}
-                      isUploading={flow.uploading === side}
-                      isDisabled={Boolean(flow.uploading)}
-                      onChoose={flow.choose}
-                    />
-                  ))}
-                  <Button type="submit" variant="contained" size="large" disabled={isLoading || Boolean(flow.uploading)} data-testid="deposit-review">
+                  <Button type="submit" variant="contained" size="large" disabled={isLoading} data-testid="deposit-review">
                     {t.review}
                   </Button>
                 </Stack>
@@ -158,15 +138,9 @@ export default function DepositCheckPage() {
               rows={[
                 [t.rows.account, nameOf(request.account)],
                 [t.rows.amount, <Amount key="amount" cents={request.amountCents} />],
-                [t.rows.front, t.rows.added],
-                [t.rows.back, t.rows.added],
+                [t.rows.check, t.rows.checkNumber(request.check.number)],
               ]}
             />
-            <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: "wrap" }}>
-              {SIDES.map((side) => flow.previews[side] && (
-                <Box key={side} component="img" src={flow.previews[side]} alt={t.preview(t.sides[side])} sx={{ width: { xs: "100%", sm: 240 }, height: "auto", border: 1, borderColor: "outlineVariant", borderRadius: 1 }} />
-              ))}
-            </Stack>
             <Typography variant="body2" color="textSecondary">{t.doneBody}</Typography>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
               <Button variant="contained" size="large" onClick={flow.send} disabled={isLoading} data-testid="deposit-submit">

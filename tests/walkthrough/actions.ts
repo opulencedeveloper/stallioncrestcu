@@ -315,8 +315,7 @@ export async function focusStop(page: Page): Promise<FocusStop | null> {
     // MUI's outlined inputs show focus as a 2 px border on their frame.
     const frame = el.closest(".MuiOutlinedInput-root")?.querySelector("fieldset");
     // Its hidden input has focus; the round control around it shows it.
-    // A hidden file input (the check photos) shows it on its label.
-    const control = el.matches("input[type=checkbox], input[type=radio]") ? el.closest(".MuiButtonBase-root") : el.matches("input[type=file]") ? el.closest("label") : null;
+    const control = el.matches("input[type=checkbox], input[type=radio]") ? el.closest(".MuiButtonBase-root") : null;
     const hasRing = ringOn(el) || ringOn(control) || (el.matches("input, select, textarea") && Boolean(frame) && parseFloat(getComputedStyle(frame!).borderTopWidth) >= 2);
     const rect = el.getBoundingClientRect();
     const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 24));
@@ -367,4 +366,47 @@ export async function focusStop(page: Page): Promise<FocusStop | null> {
       problem: problems.length ? problems.join(", ") : null,
     };
   });
+}
+
+// A person who only has a keyboard: Tab until the thing has the focus, with
+// every stop on the way checked.
+export function keyboardOn(page: Page) {
+  const stops: FocusStop[] = [];
+  const record = async () => {
+    const stop = await focusStop(page);
+    if (stop) stops.push(stop);
+  };
+  const isOn = (target: Locator) => target.evaluate((el) => el === document.activeElement);
+  const to = async (target: Locator) => {
+    for (let i = 0; i < 80; i++) {
+      if (await isOn(target)) return;
+      await page.keyboard.press("Tab");
+      await record();
+    }
+    throw new Error(`Not reached with Tab: ${target}; the last stops: ${stops.slice(-15).map(({ what }) => what).join(", ")}`);
+  };
+  return {
+    to,
+    press: async (target: Locator, key = "Enter") => {
+      await to(target);
+      await page.keyboard.press(key);
+    },
+    type: async (target: Locator, text: string) => {
+      await to(target);
+      await page.keyboard.type(text);
+    },
+    // Into the group, then with the arrows to the one that is meant.
+    pick: async (radio: Locator) => {
+      const inGroup = () => radio.evaluate((el: HTMLInputElement) => (document.activeElement as HTMLInputElement | null)?.type === "radio" && (document.activeElement as HTMLInputElement).name === el.name);
+      for (let i = 0; i < 40 && !(await inGroup()); i++) {
+        await page.keyboard.press("Tab");
+        await record();
+      }
+      for (let i = 0; i < 12 && !(await isOn(radio)); i++) await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Space");
+      await expect(radio).toBeChecked();
+      await record();
+    },
+    problems: () => stops.filter(({ problem }) => problem).map(({ what, problem }) => `${what}: ${problem}`),
+  };
 }

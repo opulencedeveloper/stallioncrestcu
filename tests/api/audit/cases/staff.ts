@@ -9,7 +9,6 @@ import { GET as staffMe } from "@/app/api/v1/staff/me/route";
 import { GET as waitingRoute } from "@/app/api/v1/staff/check-deposits/waiting/route";
 import { GET as queueRoute } from "@/app/api/v1/staff/check-deposits/route";
 import { GET as staffDepositRoute } from "@/app/api/v1/staff/check-deposits/[id]/route";
-import { GET as staffImageRoute } from "@/app/api/v1/staff/check-deposits/[id]/images/[side]/route";
 import { AuditAction } from "@/lib/server/audit/enum";
 import { JournalType } from "@/lib/server/ledger/enum";
 import { Journal } from "@/lib/server/ledger/entity";
@@ -21,7 +20,7 @@ import { reach } from "../../../support/audit-coverage";
 import { approve, claim, reject, submitDeposit } from "../../../support/checks";
 import { addPayee, payBill } from "../../../support/payees";
 import { runThrough } from "../../../support/external";
-import { call, CookieJar, makeRequest, type CallOptions } from "../../../support/http";
+import { call, CookieJar, type CallOptions } from "../../../support/http";
 import {
   approveReversal, cancelReversal, creditDispute, disputeQueue, forCreditUnion, forMember, quoteReversal, referenceOf, rejectReversal, requestReversal,
   resolveDispute, reversalOf, reversals, staffDispute, submitDispute,
@@ -38,8 +37,6 @@ const tag = (probe: Probe, staff: SignedIn, session = true) => ({ headers: probe
 const madeUp = (probe: Probe, staff: SignedIn) => ({ headers: probe.as(staffActor(staff), { madeUp: true }) });
 const read = (probe: Probe, staff: SignedIn, handler: Parameters<typeof call>[0], url: string, params?: Record<string, string>, extra: Partial<CallOptions> = {}) =>
   call(handler, url, { jar: staff.jar, ...(params && { params }), ...tag(probe, staff), ...extra });
-const bytes = async (probe: Probe, staff: SignedIn, handler: (req: never, context: never) => Promise<Response>, url: string, params: Record<string, string>) =>
-  (await handler(makeRequest(url, { jar: staff.jar, ...tag(probe, staff) }) as never, { params: Promise.resolve(params) } as never)).status;
 
 // A member-to-member transfer of $40.00 and the staff who can act on it.
 async function transferToReverse(cents = 4000) {
@@ -167,13 +164,6 @@ export const staffCases: Record<string, Case> = {
     expect((await read(probe, teller, staffDepositRoute, `/api/v1/staff/check-deposits/${id}`, { id })).status).toBe(200);
     expect((await read(probe, support, staffDepositRoute, `/api/v1/staff/check-deposits/${id}`, { id })).status).toBe(403);
   },
-  "GET /api/v1/staff/check-deposits/[id]/images/[side]": async (probe) => {
-    const teller = await createSignedInStaff(StaffRole.Teller);
-    const support = await createSignedInStaff(StaffRole.Support);
-    const { id } = await deposit();
-    expect(await bytes(probe, teller, staffImageRoute as never, `/api/v1/staff/check-deposits/${id}/images/front`, { id, side: "front" })).toBe(200);
-    expect(await bytes(probe, support, staffImageRoute as never, `/api/v1/staff/check-deposits/${id}/images/front`, { id, side: "front" })).toBe(403);
-  },
   "POST /api/v1/staff/check-deposits/[id]/claim": async (probe) => {
     const teller = await createSignedInStaff(StaffRole.Teller);
     const other = await createSignedInStaff(StaffRole.Teller);
@@ -196,10 +186,10 @@ export const staffCases: Record<string, Case> = {
     const teller = await createSignedInStaff(StaffRole.Teller);
     const support = await createSignedInStaff(StaffRole.Support);
     const { id } = await deposit();
-    expect((await reject(teller, id, { reason: "image_unreadable" }, tag(probe, teller))).status).toBe(409);
+    expect((await reject(teller, id, { reason: "not_endorsed" }, tag(probe, teller))).status).toBe(409);
     await claim(teller, id);
     expect((await reject(teller, id, { reason: "other", note: STAFF_NOTE }, tag(probe, teller))).status).toBe(200);
-    expect((await reject(support, id, { reason: "image_unreadable" }, tag(probe, support))).status).toBe(403);
+    expect((await reject(support, id, { reason: "not_endorsed" }, tag(probe, support))).status).toBe(403);
   },
 
   // ----- Members, holds, locks (6A) -----

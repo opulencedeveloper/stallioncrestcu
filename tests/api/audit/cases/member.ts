@@ -16,10 +16,8 @@ import { GET as cardList } from "@/app/api/v1/cards/route";
 import { GET as closeQuoteRoute } from "@/app/api/v1/certificates/[id]/close-quote/route";
 import { GET as certificateGet } from "@/app/api/v1/certificates/[id]/route";
 import { GET as certificateQuote } from "@/app/api/v1/certificates/quote/route";
-import { GET as depositImage } from "@/app/api/v1/check-deposits/[id]/images/[side]/route";
 import { GET as depositGet } from "@/app/api/v1/check-deposits/[id]/route";
 import { GET as depositList } from "@/app/api/v1/check-deposits/route";
-import { GET as sampleRoute } from "@/app/api/v1/check-deposits/sample/route";
 import { GET as bankList } from "@/app/api/v1/linked-accounts/banks/route";
 import { GET as linkedList } from "@/app/api/v1/linked-accounts/route";
 import { GET as notificationGet } from "@/app/api/v1/notifications/[id]/route";
@@ -39,7 +37,7 @@ import { Journal } from "@/lib/server/ledger/entity";
 import { memberActor, type Probe } from "../../../support/audit-coverage";
 import { reach } from "../../../support/audit-coverage";
 import { openCertificate, changeChoice, closeCertificate } from "../../../support/certificates";
-import { photo, submitDeposit, upload } from "../../../support/checks";
+import { checksOf, makeCheck, submitDeposit } from "../../../support/checks";
 import { cancel, link, rename, runThrough, submit, unlink, WORKS, OUT } from "../../../support/external";
 import { call, makeRequest, type CallOptions } from "../../../support/http";
 import { addPayee, payBill, removePayee, renamePayee } from "../../../support/payees";
@@ -185,10 +183,15 @@ export const memberCases: Record<string, Case> = {
     expect((await closeCertificate(who, certificate!.id, who.savings.publicId, tag(probe, who))).status).toBeGreaterThanOrEqual(400);
   },
 
-  "POST /api/v1/check-deposits/images": async (probe) => {
+  "POST /api/v1/check-deposits/checks": async (probe) => {
     const who = await createPayer();
-    expect((await upload(who, "front", await photo(), tag(probe, who))).status).toBe(201);
-    expect((await upload(who, "front", Buffer.from("GIF89a not an image"), tag(probe, who))).status).toBeGreaterThanOrEqual(400);
+    expect((await makeCheck(who, 20000, tag(probe, who))).status).toBe(201);
+    expect((await makeCheck(who, 600_000, tag(probe, who))).status).toBe(400);
+  },
+  "GET /api/v1/check-deposits/checks": async (probe) => {
+    const who = await createPayer();
+    await makeCheck(who);
+    expect((await checksOf(who, "", tag(probe, who))).checks).toHaveLength(1);
   },
   "POST /api/v1/check-deposits": async (probe) => {
     const who = await createPayer();
@@ -203,17 +206,6 @@ export const memberCases: Record<string, Case> = {
     const who = await createPayer();
     const { deposit } = await submitDeposit(who, 20000);
     expect((await read(probe, who, depositGet, `/api/v1/check-deposits/${deposit!.id}`, { id: deposit!.id })).status).toBe(200);
-  },
-  "GET /api/v1/check-deposits/[id]/images/[side]": async (probe) => {
-    const who = await createPayer();
-    const { deposit } = await submitDeposit(who, 20000);
-    const res = await depositImage(makeRequest(`/api/v1/check-deposits/${deposit!.id}/images/front`, { jar: who.jar, ip: who.ip, ...tag(probe, who) }) as never, { params: Promise.resolve({ id: deposit!.id, side: "front" }) } as never);
-    expect(res.status).toBe(200);
-  },
-  "GET /api/v1/check-deposits/sample": async (probe) => {
-    const who = await createPayer();
-    const res = await sampleRoute(makeRequest("/api/v1/check-deposits/sample?amountCents=20000&side=front", { jar: who.jar, ip: who.ip, ...tag(probe, who) }) as never, undefined as never);
-    expect(res.status).toBe(200);
   },
 
   "POST /api/v1/disputes": async (probe) => {

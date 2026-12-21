@@ -15,9 +15,10 @@ import Snackbar from "@mui/material/Snackbar";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import HoldAmount from "@/components/accounts/HoldAmount";
 import CardStatusChip from "@/components/cards/CardStatusChip";
+import DetailList from "@/components/membership/DetailList";
 import { staffIdentityRows } from "@/components/membership/identity-rows";
 import DepositStatusChip from "@/components/check-deposits/DepositStatusChip";
 import { scheduleTitle } from "@/components/schedules/ScheduleRows";
@@ -194,45 +195,21 @@ export default function StaffMemberPage({ memberId }: StaffMemberIdProps) {
               <Box sx={{ display: "grid", gap: 3, alignItems: "start", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) minmax(0, 1fr)" } }}>
                 <Stack spacing={3} sx={{ minWidth: 0 }}>
                   <Section id="profile" title={t.profile}>
-                    <Box
-                      component="dl"
-                      sx={{ m: 0, display: "grid", gridTemplateColumns: "minmax(0, auto) minmax(0, 1fr)", columnGap: 2, rowGap: 1, "& dt": { color: "text.secondary" }, "& dd": { m: 0, fontWeight: 500, overflowWrap: "anywhere" } }}
-                    >
-                      <dt>{t.memberNumber}</dt>
-                      <dd className="tabular">{member.memberNumber}</dd>
-                      <dt>{t.email}</dt>
-                      <dd>{member.email}</dd>
-                      <dt>{t.phone}</dt>
-                      <dd className="tabular">{member.phone}</dd>
-                      <dt>{t.address}</dt>
-                      <dd data-testid="member-address">{addressLines(member.address).map((line) => <Box component="span" key={line} sx={{ display: "block" }}>{line}</Box>)}</dd>
-                      {(staffIdentityRows(member) ?? [{ label: t.identity, value: t.identityMissing }]).map(({ label, value }) => (
-                        <Fragment key={label}>
-                          <dt>{label}</dt>
-                          <dd>{value}</dd>
-                        </Fragment>
-                      ))}
-                      <dt>{t.joined}</dt>
-                      <dd>{formatDate(member.joinedOn)}</dd>
-                      <dt>{t.status}</dt>
-                      <dd data-testid="member-status-words">{memberStatusNames[member.status]}</dd>
-                      <dt>{t.twoStep}</dt>
-                      <dd>{member.twoStepOn ? t.on : t.off}</dd>
-                      <dt>{t.sessions}</dt>
-                      <dd data-testid="member-sessions">{member.activeSessions}</dd>
-                      {member.lock && (
-                        <>
-                          <dt>{t.locked}</dt>
-                          <dd data-testid="member-lock-line">{t.lockedLine(formatEventTime(member.lock.at), lockReasonNames[member.lock.reason], member.lock.by)}</dd>
-                          {member.lock.note && (
-                            <>
-                              <dt>{t.staffNote}</dt>
-                              <dd>{member.lock.note}</dd>
-                            </>
-                          )}
-                        </>
-                      )}
-                    </Box>
+                    <DetailList
+                      rows={[
+                        { label: t.memberNumber, value: <span className="tabular">{member.memberNumber}</span> },
+                        { label: t.email, value: member.email },
+                        { label: t.phone, value: <span className="tabular">{member.phone}</span> },
+                        { label: t.address, value: addressLines(member.address).map((line) => <Box component="span" key={line} sx={{ display: "block" }}>{line}</Box>), testId: "member-address" },
+                        ...(staffIdentityRows(member) ?? [{ label: t.identity, value: t.identityMissing }]),
+                        { label: t.joined, value: formatDate(member.joinedOn) },
+                        { label: t.status, value: memberStatusNames[member.status], testId: "member-status-words" },
+                        { label: t.twoStep, value: member.twoStepOn ? t.on : t.off },
+                        { label: t.sessions, value: member.activeSessions, testId: "member-sessions" },
+                        ...(member.lock ? [{ label: t.locked, value: t.lockedLine(formatEventTime(member.lock.at), lockReasonNames[member.lock.reason], member.lock.by), testId: "member-lock-line" }] : []),
+                        ...(member.lock?.note ? [{ label: t.staffNote, value: member.lock.note }] : []),
+                      ]}
+                    />
                   </Section>
 
                   <Section id="cards" title={t.cards}>
@@ -242,7 +219,7 @@ export default function StaffMemberPage({ memberId }: StaffMemberIdProps) {
                       <Rows label={t.cards} testId="member-card-list">
                         {view.cards.map((card) => (
                           <Box component="li" key={card.id} sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
-                            <Typography className="tabular">{t.cardLine(card.last4, card.expMonth, card.expYear)}</Typography>
+                            <Typography className="tabular" sx={{ whiteSpace: "normal" }}>{t.cardLine(card.last4, card.expMonth, card.expYear)}</Typography>
                             <CardStatusChip status={card.status} />
                           </Box>
                         ))}

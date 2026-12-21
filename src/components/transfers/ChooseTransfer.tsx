@@ -1,6 +1,6 @@
 import AccountBalanceRounded from "@mui/icons-material/AccountBalanceRounded";
 import GroupRounded from "@mui/icons-material/GroupRounded";
-import PhotoCameraRounded from "@mui/icons-material/PhotoCameraRounded";
+import RequestQuoteRounded from "@mui/icons-material/RequestQuoteRounded";
 import ReceiptLongRounded from "@mui/icons-material/ReceiptLongRounded";
 import SwapHorizRounded from "@mui/icons-material/SwapHorizRounded";
 import Box from "@mui/material/Box";
@@ -52,7 +52,7 @@ export default function ChooseTransfer({ heading, onChoose }: TransferStepProps 
         <Box component="li" sx={{ display: "flex" }}>
           <ButtonBase href={ROUTES.DEPOSIT_CHECK} data-testid="choose-deposit-check" sx={choiceSx}>
             <Box component="span" aria-hidden="true" sx={iconSx}>
-              <PhotoCameraRounded />
+              <RequestQuoteRounded />
             </Box>
             <Box component="span" sx={{ minWidth: 0 }}>
               <Typography component="span" sx={{ display: "block", fontWeight: 600 }}>{d.menuTitle}</Typography>

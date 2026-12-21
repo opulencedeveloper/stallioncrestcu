@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkDepositRules } from "@/lib/server/check-deposit/rules";
-import { sampleCheck } from "@/lib/server/check-deposit/sample";
+import { amountInWords } from "@/utils/check-words";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
 
 const at = (date: string, hour: number, minute = 0) => new Date(calendarDate.momentOf(date, hour).getTime() + minute * 60_000);
@@ -28,12 +28,12 @@ describe("check deposit rules (D64)", () => {
     expect([checkDepositRules.leftToday(0), checkDepositRules.leftToday(9_999_99), checkDepositRules.leftToday(12_000_00)]).toEqual([10_000_00, 1, 0]);
   });
 
-  it("the amount in words on the sample check", () => {
-    expect(sampleCheck.inWords(1_200_00)).toBe("One thousand two hundred and 00/100");
-    expect(sampleCheck.inWords(1)).toBe("Zero and 01/100");
-    expect(sampleCheck.inWords(5_000_00)).toBe("Five thousand and 00/100");
-    expect(sampleCheck.inWords(999_99)).toBe("Nine hundred ninety-nine and 99/100");
-    expect(sampleCheck.inWords(4_321_15)).toBe("Four thousand three hundred twenty-one and 15/100");
-    expect(sampleCheck.inWords(17_00)).toBe("Seventeen and 00/100");
+  it("the amount in words on the drawn check", () => {
+    expect(amountInWords(1_200_00)).toBe("One thousand two hundred and 00/100");
+    expect(amountInWords(1)).toBe("Zero and 01/100");
+    expect(amountInWords(5_000_00)).toBe("Five thousand and 00/100");
+    expect(amountInWords(999_99)).toBe("Nine hundred ninety-nine and 99/100");
+    expect(amountInWords(4_321_15)).toBe("Four thousand three hundred twenty-one and 15/100");
+    expect(amountInWords(17_00)).toBe("Seventeen and 00/100");
   });
 });

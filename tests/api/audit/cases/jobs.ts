@@ -5,12 +5,12 @@ import Account from "@/lib/server/account/entity";
 import { AccountStatus } from "@/lib/server/account/enum";
 import { JobLock } from "@/lib/server/job/entity";
 import { JobName } from "@/lib/server/job/enum";
-import { CheckImage } from "@/lib/server/check-deposit/entity";
+import { Check } from "@/lib/server/check-deposit/entity";
 import Member from "@/lib/server/member/entity";
 import { ANONYMOUS } from "../../../support/audit-coverage";
 import { reach } from "../../../support/audit-coverage";
 import { openCertificate } from "../../../support/certificates";
-import { approve, claim, photo, submitDeposit, upload } from "../../../support/checks";
+import { approve, claim, makeCheck, submitDeposit } from "../../../support/checks";
 import { link, NO_ACCOUNT, OUT, runThrough, submit, WORKS } from "../../../support/external";
 import { call } from "../../../support/http";
 import { application } from "../../../support/members";
@@ -177,13 +177,13 @@ export const jobCases: Record<string, Case> = {
     await fresh();
     await probe.job(JobName.MonthlyFee);
   },
-  "job check-images": async (probe) => {
+  "job unused-checks": async (probe) => {
     await reach("2027-03-08", 10);
     const who = await createPayer();
-    await upload(who, "front", await photo());
-    expect(await CheckImage.countDocuments({})).toBe(1);
+    await makeCheck(who);
+    expect(await Check.countDocuments({})).toBe(1);
     await reach("2027-03-10", 10);
     await fresh();
-    await probe.job(JobName.CheckImages);
+    await probe.job(JobName.UnusedChecks);
   },
 };

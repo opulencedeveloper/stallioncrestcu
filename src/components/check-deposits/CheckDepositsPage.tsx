@@ -1,6 +1,6 @@
 "use client";
 
-import PhotoCameraRounded from "@mui/icons-material/PhotoCameraRounded";
+import RequestQuoteRounded from "@mui/icons-material/RequestQuoteRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -35,14 +35,14 @@ export default function CheckDepositsPage() {
             <Typography variant="h1">{t.listTitle}</Typography>
             <Typography color="textSecondary">{t.listIntro}</Typography>
           </Stack>
-          <Button variant="contained" href={ROUTES.DEPOSIT_CHECK} startIcon={<PhotoCameraRounded />}>{t.newDeposit}</Button>
+          <Button variant="contained" href={ROUTES.DEPOSIT_CHECK} startIcon={<RequestQuoteRounded />}>{t.newDeposit}</Button>
         </Stack>
       </Stack>
       <Card>
         <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
           {error && <LoadError message={error} onRetry={load} />}
           {!page && !error && <RowsSkeleton label={t.listLoading} />}
-          {page?.deposits.length === 0 && <EmptyState testId="deposits-empty" icon={<PhotoCameraRounded />} text={t.none} />}
+          {page?.deposits.length === 0 && <EmptyState testId="deposits-empty" icon={<RequestQuoteRounded />} text={t.none} />}
           {page && page.deposits.length > 0 && (
             <Box component="ul" aria-label={t.listTitle} data-testid="deposits" sx={{ listStyle: "none", m: 0, p: 0 }}>
               {page.deposits.map((deposit, index) => (

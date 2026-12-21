@@ -82,9 +82,6 @@ const config = {
     // Prefix 99 is outside every valid ABA range and the number fails the
     // ABA checksum, so it can never be a real bank's (architecture.md D3).
     routingNumber: "990000001",
-    // The sample check's paying bank (owner, 2026-12-19): the same kind of
-    // number, prefix 97 and checksum 78, never Stallion Crest's own (D63).
-    sampleCheckRoutingNumber: "970000002",
     // The Member number, "XXXX-XXXX": letters and digits, never a 9-digit
     // SSN-shaped number (architecture.md D93). Members from before
     // 2026-12-15 are stored with this prefix and shown without it.
@@ -236,18 +233,17 @@ const config = {
     graceDays: 10,
     noticeDays: 30,
   },
-  // Mobile check deposit (D63-D66).
+  // Mobile check deposit (D63-D66, D101).
   checkDeposits: {
     perCheckCents: 5_000_00,
     perDayCents: 10_000_00,
-    // 2 MB = 2,097,152 bytes, refused before the body is read whole.
-    maxImageBytes: 2 * 1024 * 1024,
-    maxImageSide: 4000,
-    // Against decompression bombs: sharp refuses more pixels than this.
-    maxImagePixels: 16_000_000,
-    unsubmittedImageMs: 24 * 60 * MINUTE_MS,
-    decidedImageDays: 30,
-    uploadsPerHour: 20,
+    // On the check the app makes (D101): the invented bank and the invented
+    // payer (searched on the web 2026-12-19, D63). Neither is a real company.
+    bankId: "osterfell",
+    payer: "Thornquell Supply Co.",
+    // One that no deposit took is deleted after this.
+    unusedCheckMs: 24 * 60 * MINUTE_MS,
+    checksShown: 20,
     claimMs: 30 * MINUTE_MS,
     // Regulation CC's next-day amount since 2025-07-01 (Q18, D64).
     firstReleaseCents: 275_00,
@@ -601,10 +597,9 @@ const config = {
       certificateChanges: { limit: 60, windowMs: 15 * MINUTE_MS },
       certificateChangesAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
       checkDeposits: { limit: 300, windowMs: 15 * MINUTE_MS },
-      checkSample: { limit: 60, windowMs: 15 * MINUTE_MS },
-      checkUpload: { limit: 60, windowMs: 60 * MINUTE_MS },
-      // At most 20 uploads an hour per member (D63).
-      checkUploadAccount: { limit: 20, windowMs: 60 * MINUTE_MS },
+      checkCreate: { limit: 60, windowMs: 60 * MINUTE_MS },
+      // At most 20 new checks an hour per member (D101).
+      checkCreateAccount: { limit: 20, windowMs: 60 * MINUTE_MS },
       staffCheckDeposits: { limit: 600, windowMs: 15 * MINUTE_MS },
       staffCheckReview: { limit: 120, windowMs: 15 * MINUTE_MS },
       staffCheckReviewAccount: { limit: 60, windowMs: 15 * MINUTE_MS },

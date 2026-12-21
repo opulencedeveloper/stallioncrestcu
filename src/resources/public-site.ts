@@ -201,7 +201,7 @@ export const featuresContent = (facts: PublicFacts) => ({
       items: [
         {
           title: "Checks made out to you",
-          body: "Get a check to deposit, made out to you, then photograph its front and back.",
+          body: "Get a check made out to you, front and back, and deposit it in a few steps.",
         },
         {
           title: "Reviewed by staff",
@@ -312,7 +312,7 @@ export const helpContent = (facts: PublicFacts) => ({
       items: [
         {
           q: "What do I need to sign up?",
-          a: "Your name, date of birth, address, a phone number and an email address where you can receive your code. There is no Social Security number field: you get a Member number instead.",
+          a: "Your name, date of birth, Social Security number and citizenship; your address, a phone number and an email address where you can receive your code; your work, and how you're eligible to join. Afterwards only the last four digits of your Social Security number are shown.",
         },
         {
           q: "What happens after I sign up?",
@@ -373,7 +373,7 @@ export const helpContent = (facts: PublicFacts) => ({
       items: [
         {
           q: "Which check can I deposit?",
-          a: `Use the check the app gives you on the Deposit a check page. Photos must be JPEG or PNG, up to ${facts.checkDeposit.maxImageMb} each; up to ${facts.checkDeposit.perCheck} a check and ${facts.checkDeposit.perDay} a day.`,
+          a: `On the Deposit a check page, get a check for the amount you choose. It's made out to you and drawn on the page, front and back. Then choose checking or savings, type the amount shown on the check and submit. You can deposit up to ${facts.checkDeposit.perCheck} a check and ${facts.checkDeposit.perDay} a day.`,
         },
         {
           q: "When is the money available?",

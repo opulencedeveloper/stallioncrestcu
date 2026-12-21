@@ -80,7 +80,8 @@ export default function MemberNav() {
         data-screen-only=""
         sx={{ display: { lg: "none" }, top: 0, bgcolor: "background.paper", borderBottom: 1, borderColor: "outlineVariant" }}
       >
-        <Toolbar disableGutters sx={{ minHeight: 64, px: { xs: 2, sm: 3 }, justifyContent: "space-between" }}>
+        {/* One row; at 200% text on a phone the buttons go below the logo. */}
+        <Toolbar disableGutters sx={{ minHeight: 64, px: { xs: 2, sm: 3 }, flexWrap: "wrap", justifyContent: "space-between" }}>
           <HomeLink />
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <NotificationBell count={unread} />
@@ -157,9 +158,10 @@ export default function MemberNav() {
                       component="span"
                       sx={{ display: "grid", placeItems: "center", width: { xs: 64, sm: 56, lg: 24 }, height: { xs: 32, lg: 24 }, borderRadius: `${shapeTokens.lg}px`, bgcolor: { xs: isCurrent ? "primary.light" : "transparent", lg: "transparent" } }}
                     >
-                      <Icon aria-hidden="true" />
+                      <Icon aria-hidden="true" sx={{ fontSize: 24 }} />
                     </Box>
-                    <Typography component="span" sx={{ fontSize: { xs: "0.75rem", lg: "0.875rem" }, lineHeight: 1.3333, fontWeight: 600 }}>
+                    {/* Large text grows as far as five labels fit side by side. */}
+                    <Typography component="span" sx={{ fontSize: { xs: "clamp(12px, 0.75rem, 3.4vw)", sm: "0.75rem", lg: "0.875rem" }, lineHeight: 1.3333, fontWeight: 600 }}>
                       {label}
                     </Typography>
                   </ButtonBase>

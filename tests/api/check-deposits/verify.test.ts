@@ -1,9 +1,9 @@
 import mongoose from "mongoose";
 import { beforeEach, describe, expect, it } from "vitest";
-import { CheckDeposit, CheckImage } from "@/lib/server/check-deposit/entity";
+import { Check, CheckDeposit } from "@/lib/server/check-deposit/entity";
 import { JournalType } from "@/lib/server/ledger/enum";
 import { ledgerVerifier } from "@/lib/server/ledger/verifier";
-import { approveDeposit, claim, reject, runCheckJobs, submitDeposit } from "../../support/checks";
+import { approveDeposit, claim, makeCheck, reject, runCheckJobs, submitDeposit } from "../../support/checks";
 import { goTo } from "../../support/external";
 import { ledgerCheck } from "../../support/ledger";
 import { createSignedInStaff } from "../../support/security";
@@ -14,10 +14,12 @@ let approved: string;
 let collected: string;
 let rejected: string;
 let waiting: string;
+let unused: string;
 const byId = async (publicId: string) => (await CheckDeposit.findOne({ publicId }).lean())!;
 
 // Four deposits: one approved and collected (2027-03-09 → 03-11), one
-// approved on 03-10 and not collected yet, one rejected, one waiting.
+// approved on 03-10 and not collected yet, one rejected, one waiting; and a
+// check nobody deposited, made on 03-11.
 beforeEach(async () => {
   await goTo("2027-03-09", 10);
   const payer = await createPayer("Avery", "Sample");
@@ -26,13 +28,14 @@ beforeEach(async () => {
   await approveDeposit(teller, collected, 1_200_00);
   rejected = (await submitDeposit(payer, 300_00)).deposit!.id;
   await claim(teller, rejected);
-  await reject(teller, rejected, { reason: "image_unreadable" });
+  await reject(teller, rejected, { reason: "not_endorsed" });
   waiting = (await submitDeposit(payer, 400_00)).deposit!.id;
   await goTo("2027-03-10", 10);
   approved = (await submitDeposit(payer, 500_00)).deposit!.id;
   await approveDeposit(teller, approved, 500_00);
   await goTo("2027-03-11", 10);
   await runCheckJobs();
+  unused = (await makeCheck(payer, 600_00)).check!.id;
 });
 
 const MISTAKES: Record<string, { plant: () => Promise<unknown>; says: (id: string) => string; on: () => string }> = {
@@ -76,38 +79,72 @@ const MISTAKES: Record<string, { plant: () => Promise<unknown>; says: (id: strin
     on: () => rejected,
     says: () => "Limit usage on 2027-03-09: 190000 cents in 3, the transfers add up to 160000 in 2",
   },
-  "an image stored past its deletion date": {
-    plant: async () => {
-      await goTo("2027-04-12", 10);
-      return raw("check_images").updateOne({ depositId: (await byId(rejected))._id, side: "front" }, { $set: { deleteAfter: new Date("2027-04-09T14:00:00Z") } });
-    },
+  "a deposit whose check is gone": {
+    plant: async () => raw("checks").deleteOne({ _id: (await byId(waiting)).checkId }),
+    on: () => waiting,
+    says: (id) => `Check deposit ${id}: has no check of the member's own`,
+  },
+  "a deposit with another member's check": {
+    plant: async () => raw("checks").updateOne({ _id: (await byId(rejected)).checkId }, { $set: { memberId: new mongoose.Types.ObjectId() } }),
     on: () => rejected,
-    says: () => "stored past its deletion date",
+    says: (id) => `Check deposit ${id}: has no check of the member's own`,
   },
-  "an image deleted with its file still there": {
-    plant: async () => raw("check_images").updateOne({ depositId: (await byId(waiting))._id, side: "back" }, { $set: { deletedAt: new Date() } }),
-    on: () => waiting,
-    says: () => "deleted, but its file is still stored",
+  "an approved deposit for another amount than its check": {
+    plant: async () => raw("checks").updateOne({ _id: (await byId(approved)).checkId }, { $set: { amountCents: 500_01 } }),
+    on: () => approved,
+    says: (id) => `Check deposit ${id}: approved for 50000, its check says 50001`,
   },
-  "a waiting deposit's image set to go": {
-    plant: async () => raw("check_images").updateOne({ depositId: (await byId(waiting))._id, side: "front" }, { $set: { deleteAfter: new Date("2027-03-12T00:00:00Z") } }),
+  "a deposited check marked to be deleted": {
+    plant: async () => raw("checks").updateOne({ _id: (await byId(waiting)).checkId }, { $set: { deleteAfter: new Date("2027-03-12T00:00:00Z") } }),
     on: () => waiting,
-    says: (id) => `Check deposit ${id}: an image is kept until 2027-03-12T00:00:00.000Z`,
+    says: (id) => `Check deposit ${id}: its check is marked to be deleted`,
+  },
+  "one check in two deposits at once": {
+    plant: async () => {
+      await raw("check_deposits").dropIndex("one_live_deposit_per_check");
+      await raw("check_deposits").updateOne({ publicId: waiting }, { $set: { checkId: (await byId(approved)).checkId } });
+    },
+    on: () => waiting,
+    says: () => "in 2 deposits at once",
+  },
+  "a rejected deposit that still holds its check": {
+    plant: async () => raw("check_deposits").updateOne({ publicId: rejected }, { $set: { holdsCheck: true } }),
+    on: () => rejected,
+    says: (id) => `Check deposit ${id}: rejected, and its check says otherwise`,
+  },
+  "an unused check kept too long": {
+    plant: async () => goTo("2027-03-13", 11),
+    on: () => unused,
+    says: (id) => `Check ${id}: in no deposit, kept past its deletion date`,
+  },
+  "an unused check kept for good": {
+    plant: async () => raw("checks").updateOne({ publicId: unused }, { $set: { deleteAfter: null } }),
+    on: () => unused,
+    says: (id) => `Check ${id}: in no deposit, kept until never`,
+  },
+  "a check on a routing number that could be a bank's": {
+    plant: async () => raw("checks").updateOne({ publicId: unused }, { $set: { routingNumber: "011000015" } }),
+    on: () => unused,
+    says: (id) => `Check ${id}: a routing number that could be a bank's`,
   },
 };
 
-describe("ledger:verify for check deposits (MOV-013, STAFF-005, D63-D66)", () => {
+describe("ledger:verify for check deposits (MOV-013, STAFF-005, D63-D66, D101)", () => {
   it("finds nothing wrong, and counts the deposits", async () => {
     const report = await ledgerVerifier.run();
     expect(report.problems).toEqual([]);
     expect(report.checkDeposits).toBe(4);
-    expect(await CheckImage.countDocuments()).toBe(8);
+    expect(await Check.countDocuments()).toBe(5);
   });
 
   it.each(Object.keys(MISTAKES))("catches %s", async (name) => {
     ledgerCheck.skipNext = true;
     await MISTAKES[name].plant();
     const { problems } = await ledgerVerifier.run();
+    if (name === "one check in two deposits at once") {
+      await raw("check_deposits").deleteMany({});
+      await CheckDeposit.createIndexes();
+    }
     expect(problems.some((problem) => problem.includes(MISTAKES[name].says(MISTAKES[name].on()))), problems.join("\n")).toBe(true);
   });
 });

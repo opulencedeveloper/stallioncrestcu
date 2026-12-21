@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { CHECK_DEPOSIT_API, CHECK_LIMITS } from "@/constants/check-deposit";
 import { IDEMPOTENCY_HEADER } from "@/constants/transfers";
@@ -9,55 +9,37 @@ import { depositContent as t } from "@/resources/check-deposits";
 import { AppDispatch } from "@/store/redux";
 import { accountsActions } from "@/store/redux/accounts-slice";
 import { Account } from "@/types/account";
-import { CheckDeposit, CheckDepositPage, CheckImage, DepositErrors, DepositForm } from "@/types/check-deposit";
-import { CheckImageSide, FlowStep } from "@/utils/enum";
+import { CheckDeposit, CheckDepositPage, DepositErrors, DepositForm, DrawnCheck } from "@/types/check-deposit";
+import { FlowStep } from "@/utils/enum";
 import { formatCents, parseDollarsToCents } from "@/utils/money";
 import { openAccounts } from "@/utils/transfers";
 
-const EMPTY: DepositForm = { accountId: "", amount: "", front: null, back: null };
+const EMPTY: DepositForm = { accountId: "", amount: "" };
 const SAYS_NOTHING = [401, 403, 429];
-const FIELD: Record<CheckImageSide, "frontImageId" | "backImageId"> = { [CheckImageSide.Front]: "frontImageId", [CheckImageSide.Back]: "backImageId" };
 
 export interface DepositRequest {
   details: string;
   key: string;
   account: Account;
   amountCents: number;
-  front: CheckImage;
-  back: CheckImage;
+  check: DrawnCheck;
   isUnknown: boolean;
 }
 
-// What the browser can tell before it sends anything; the server checks the
-// bytes again (D63).
-async function checkFile(file: File): Promise<string | null> {
-  if (!["image/jpeg", "image/png"].includes(file.type)) return t.notImage;
-  if (file.size > CHECK_LIMITS.maxImageBytes) return t.tooBig;
-  try {
-    const bitmap = await createImageBitmap(file);
-    const isTooWide = bitmap.width > CHECK_LIMITS.maxImageSide || bitmap.height > CHECK_LIMITS.maxImageSide;
-    bitmap.close();
-    return isTooWide ? t.tooWide : null;
-  } catch {
-    // The server decides about a file the browser can't read.
-    return null;
-  }
-}
-
-// Deposit a check: details (with the two photos, each sent as it is
-// chosen), review, done. Submitting moves no money (D63).
+// Deposit a check: a check the server makes (or one still waiting), then
+// the details, review and done. Submitting moves no money (D63, D101).
 export function useDepositCheck() {
   const dispatch = useDispatch<AppDispatch>();
   const { accounts, error: loadError, load } = useAccounts();
   const { isLoading, error, setError, sendHttpRequest } = useHttp();
   const page = useHttp();
   const { sendHttpRequest: askPage } = page;
-  const photo = useHttp();
-  const { sendHttpRequest: sendPhoto } = photo;
+  const maker = useHttp();
+  const { sendHttpRequest: askChecks } = maker;
   const [limits, setLimits] = useState<CheckDepositPage | null>(null);
   const [form, setForm] = useState<DepositForm>(EMPTY);
-  const [previews, setPreviews] = useState<Partial<Record<CheckImageSide, string>>>({});
-  const [uploading, setUploading] = useState<CheckImageSide | null>(null);
+  const [waiting, setWaiting] = useState<DrawnCheck[]>([]);
+  const [check, setCheck] = useState<DrawnCheck | null>(null);
   const [errors, setErrors] = useState<DepositErrors>({});
   const [request, setRequest] = useState<DepositRequest | null>(null);
   const [done, setDone] = useState<CheckDeposit | null>(null);
@@ -65,44 +47,36 @@ export function useDepositCheck() {
   const { once, go, isOpen } = flow;
 
   const loadLimits = useCallback(() => askPage({ requestConfig: { url: CHECK_DEPOSIT_API.LIST, method: "GET" }, successRes: (res) => setLimits(res.data.data as CheckDepositPage) }), [askPage]);
+  const loadChecks = useCallback(() => askChecks({ requestConfig: { url: CHECK_DEPOSIT_API.CHECKS, method: "GET" }, successRes: (res) => setWaiting((res.data.data as { checks: DrawnCheck[] }).checks) }), [askChecks]);
   useEffect(() => {
     loadLimits();
-  }, [loadLimits]);
-
-  // The pictures shown are the member's own files, never sent back; let go
-  // of when the page closes.
-  const made = useRef<string[]>([]);
-  useEffect(() => () => made.current.forEach((url) => URL.revokeObjectURL(url)), []);
+    loadChecks();
+  }, [loadLimits, loadChecks]);
 
   const open = accounts ? openAccounts(accounts) : [];
   const values: DepositForm = { ...form, accountId: form.accountId || open[0]?.id || "" };
   const change = (next: Partial<DepositForm>) => setForm((before) => ({ ...before, ...next }));
 
-  const choose = async (side: CheckImageSide, file: File | undefined) => {
-    if (!file || uploading) return;
-    const field = FIELD[side];
-    const problem = await checkFile(file);
-    if (problem) {
-      setErrors((before) => ({ ...before, [field]: problem }));
-      return;
-    }
-    setErrors((before) => ({ ...before, [field]: undefined }));
-    setUploading(side);
-    await sendPhoto({
-      requestConfig: { url: CHECK_DEPOSIT_API.UPLOAD(side), method: "POST", body: file },
-      successRes: (res) => {
-        const image = (res.data.data as { image: CheckImage }).image;
-        change({ [side]: image });
-        const url = URL.createObjectURL(file);
-        made.current.push(url);
-        setPreviews((before) => ({ ...before, [side]: url }));
-      },
-      errorRes: ({ data }) => {
-        setErrors((before) => ({ ...before, [field]: data.description }));
-        return false;
-      },
-    });
-    setUploading(null);
+  const getCheck = (amountCents: number) =>
+    once(() =>
+      askChecks({
+        requestConfig: { url: CHECK_DEPOSIT_API.CHECKS, method: "POST", body: { amountCents } },
+        successRes: (res) => {
+          setErrors({});
+          setCheck((res.data.data as { check: DrawnCheck }).check);
+        },
+      }),
+    );
+
+  const chooseCheck = (chosen: DrawnCheck) => {
+    setErrors({});
+    setCheck(chosen);
+  };
+
+  const changeCheck = () => {
+    setErrors({});
+    setCheck(null);
+    loadChecks();
   };
 
   const review = () =>
@@ -113,16 +87,14 @@ export function useDepositCheck() {
       const account = open.find(({ id }) => id === values.accountId);
       const found: DepositErrors = {};
       if (!account) found.accountId = t.chooseAccount;
-      if (amountCents === null) found.amountCents = t.amountError;
+      if (!amountCents) found.amountCents = t.amountError;
       else if (amountCents > CHECK_LIMITS.perCheckCents) found.amountCents = t.overCheck(formatCents(CHECK_LIMITS.perCheckCents));
-      if (!values.front) found.frontImageId = errors.frontImageId ?? t.addPhoto(t.sides[CheckImageSide.Front]);
-      if (!values.back) found.backImageId = errors.backImageId ?? t.addPhoto(t.sides[CheckImageSide.Back]);
-      const details = JSON.stringify([values.accountId, amountCents, values.front?.id, values.back?.id]);
+      const details = JSON.stringify([values.accountId, amountCents, check?.id]);
       const same = request?.details === details ? request : null;
       if (!found.amountCents && amountCents !== null && amountCents > left && !same?.isUnknown) found.amountCents = t.overDay(formatCents(left));
       setErrors(found);
-      if (Object.keys(found).length) return;
-      setRequest({ details, key: same?.key ?? crypto.randomUUID(), account: account!, amountCents: amountCents!, front: values.front!, back: values.back!, isUnknown: same?.isUnknown ?? false });
+      if (Object.keys(found).length || !check) return;
+      setRequest({ details, key: same?.key ?? crypto.randomUUID(), account: account!, amountCents: amountCents!, check, isUnknown: same?.isUnknown ?? false });
       go(FlowStep.Review);
     });
 
@@ -139,7 +111,7 @@ export function useDepositCheck() {
           url: CHECK_DEPOSIT_API.SUBMIT,
           method: "POST",
           headers: { [IDEMPOTENCY_HEADER]: request.key },
-          body: { accountId: request.account.id, amountCents: request.amountCents, frontImageId: request.front.id, backImageId: request.back.id },
+          body: { accountId: request.account.id, amountCents: request.amountCents, checkId: request.check.id },
         },
         successRes: (res) => {
           dispatch(accountsActions.forgetAccounts());
@@ -148,7 +120,7 @@ export function useDepositCheck() {
           if (!isOpen.current) return;
           setDone((res.data.data as { deposit: CheckDeposit }).deposit);
           setForm(EMPTY);
-          setPreviews({});
+          setCheck(null);
           setRequest(null);
           go(FlowStep.Done, "replaceState");
         },
@@ -158,13 +130,18 @@ export function useDepositCheck() {
           if (SAYS_NOTHING.includes(status)) return;
           setRequest({ ...request, isUnknown: false });
           if (!isOpen.current) return false;
-          const field = (data.data as { field?: string } | null)?.field as keyof DepositErrors | undefined;
-          const list = Array.isArray(data.data) ? (data.data as { field: keyof DepositErrors; message: string }[]) : [{ field: field ?? "form", message: data.description }];
+          const answer = data.data as { field?: string } | null;
+          // The check is gone, or in another deposit: choose again.
+          if (status === 404 || answer?.field === "checkId") {
+            setCheck(null);
+            setErrors({ form: status === 404 ? t.checkGone : data.description });
+            loadChecks();
+            flow.backToDetails();
+            return false;
+          }
+          const list = Array.isArray(data.data) ? (data.data as { field: string; message: string }[]) : [{ field: answer?.field ?? "form", message: data.description }];
           const refused: DepositErrors = {};
-          for (const each of list) refused[["accountId", "amountCents", "frontImageId", "backImageId"].includes(each.field) ? each.field : "form"] ??= each.message;
-          // A photo already used or gone: choose it again.
-          if (refused.frontImageId) change({ front: null });
-          if (refused.backImageId) change({ back: null });
+          for (const { field, message } of list) refused[field === "accountId" || field === "amountCents" ? field : "form"] ??= message;
           setErrors(refused);
           loadLimits();
           flow.backToDetails();
@@ -183,15 +160,19 @@ export function useDepositCheck() {
     limitsError: page.error,
     loadLimits,
     form: values,
-    previews,
-    uploading,
+    waiting,
+    check,
+    isGetting: maker.isLoading,
+    checkError: maker.error,
     errors,
     error,
     isLoading,
     request,
     done,
     change,
-    choose,
+    getCheck,
+    chooseCheck,
+    changeCheck,
     review,
     send,
     changeDetails: flow.backToDetails,

@@ -17,7 +17,7 @@ import { Transfer } from "@/lib/server/transfer/entity";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
 import { RateLimitBucket } from "@/lib/server/utils/enum";
 import { openCertificate } from "../../support/certificates";
-import { photo, upload } from "../../support/checks";
+import { makeCheck } from "../../support/checks";
 import { link, OUT, submit } from "../../support/external";
 import { call, CookieJar, type CallOptions } from "../../support/http";
 import { moneyState } from "../../support/ledger";
@@ -208,8 +208,7 @@ const DEPOSIT_ROUTES: Record<string, MoneyRoute> = {
     body: async (who) => ({
       accountId: who.checking.publicId,
       amountCents: 100,
-      frontImageId: (await upload(who, "front", await photo())).image!.id,
-      backImageId: (await upload(who, "back", await photo())).image!.id,
+      checkId: (await makeCheck(who)).check!.id,
     }),
   },
 };

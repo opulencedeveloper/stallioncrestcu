@@ -78,8 +78,8 @@ class JobService {
         return { due: () => certificateService.dueMaturities(now), run: (id) => certificateService.mature(id) };
       case JobName.CheckCollection:
         return { due: () => checkDepositService.dueCollections(now), run: (id) => checkDepositService.collect(id) };
-      case JobName.CheckImages:
-        return { due: () => checkDepositService.dueImages(now), run: (id) => checkDepositService.deleteImage(id) };
+      case JobName.UnusedChecks:
+        return { due: () => checkDepositService.dueUnusedChecks(now), run: (id) => checkDepositService.deleteUnusedCheck(id) };
       // Transfers with other banks, check deposits' holds (D64), then staff
       // holds on their until date (D70).
       case JobName.HoldRelease:

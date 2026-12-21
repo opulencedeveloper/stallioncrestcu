@@ -21,10 +21,10 @@ export default function SignUpContact(props: SignUpStepProps) {
       <Grid size={12}>
         <TextField {...field("address.line2", t.addressLine2, t.addressLine2Help)} required={false} autoComplete="off" />
       </Grid>
-      <Grid size={{ xs: 12, sm: 6 }}>
+      <Grid size={12}>
         <TextField {...field("address.city", t.city)} autoComplete="off" />
       </Grid>
-      <Grid size={{ xs: 6, sm: 3 }}>
+      <Grid size={6}>
         <TextField {...field("address.state", t.state)} select slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}>
           <option value="" disabled>
             —
@@ -36,7 +36,7 @@ export default function SignUpContact(props: SignUpStepProps) {
           ))}
         </TextField>
       </Grid>
-      <Grid size={{ xs: 6, sm: 3 }}>
+      <Grid size={6}>
         <TextField {...field("address.zip", t.zip)} autoComplete="off" inputMode="numeric" />
       </Grid>
     </Grid>

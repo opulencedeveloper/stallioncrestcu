@@ -1,7 +1,7 @@
 "use client";
 
 import DescriptionRounded from "@mui/icons-material/DescriptionRounded";
-import PhotoCameraRounded from "@mui/icons-material/PhotoCameraRounded";
+import RequestQuoteRounded from "@mui/icons-material/RequestQuoteRounded";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
@@ -128,7 +128,7 @@ export default function AccountPage({ accountId }: AccountIdProps) {
           </Card>
           {account.interest && <InterestSummary interest={account.interest} />}
           {account.status === AccountStatus.Open && (
-            <Button href={ROUTES.DEPOSIT_CHECK} variant="outlined" startIcon={<PhotoCameraRounded />} sx={{ alignSelf: "flex-start" }} data-testid="deposit-check-link">
+            <Button href={ROUTES.DEPOSIT_CHECK} variant="outlined" startIcon={<RequestQuoteRounded />} sx={{ alignSelf: "flex-start" }} data-testid="deposit-check-link">
               {depositContent.title}
             </Button>
           )}

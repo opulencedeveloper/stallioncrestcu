@@ -1,4 +1,4 @@
-import mongoose, { ClientSession } from "mongoose";
+import { ClientSession } from "mongoose";
 import config from "../config";
 import { AccountKind, AccountType, GlCode } from "../account/enum";
 import { IAccount } from "../account/interface";
@@ -9,8 +9,9 @@ import { HoldReason, HoldStatus } from "../hold/enum";
 import { EntrySide, JournalType } from "../ledger/enum";
 import { UsageKind } from "../transfer/enum";
 import { calendarDate } from "../utils/calendar-date";
-import { CheckDeposit, CheckImage } from "./entity";
-import { CheckDepositStatus, CheckImageSide } from "./enum";
+import { Check, CheckDeposit } from "./entity";
+import { CheckDepositStatus } from "./enum";
+import { ICheck } from "./interface";
 import { checkDepositRules } from "./rules";
 
 interface Known {
@@ -29,16 +30,14 @@ interface Move {
   amountCents: number;
 }
 
-const DAY_MS = 86_400_000;
-const KEPT = new Date("9999-12-31T00:00:00.000Z").getTime();
-// The job runs at least daily: an image this late is a mistake, earlier
-// only waiting.
-const LATE_MS = DAY_MS;
+// The job runs at least daily: a check this late is a mistake, earlier only
+// waiting.
+const LATE_MS = 86_400_000;
 
 // The part of ledger:verify about mobile check deposits (architecture.md §4
 // rule 7, D63-D66): each deposit's journal, holds and collection against its
-// state, CHECK_CLEARING, the day's limit records, and the images kept no
-// longer than their date. Reads only, from the caller's snapshot.
+// state, CHECK_CLEARING, the day's limit records, and each deposit against
+// its check (D101). Reads only, from the caller's snapshot.
 class CheckDepositVerifier {
   public async run(accounts: Map<string, Known>, journals: Map<string, KnownJournal>, moves: Map<string, Move[]>, session: ClientSession) {
     const problems: string[] = [];
@@ -52,9 +51,9 @@ class CheckDepositVerifier {
       const id = String(hold.relatedId);
       holds.set(id, [...(holds.get(id) ?? []), hold]);
     }
-    const images = new Map<string, { side: CheckImageSide; memberId: unknown; depositId: unknown; deleteAfter: Date; deletedAt: Date | null; fileId: unknown; uploadedAt: Date }>();
-    for await (const image of CheckImage.find({}, null, { session }).lean().cursor()) images.set(String(image._id), image);
-    const files = new Set((await mongoose.connection.db!.collection("check_images.files").find({}, { projection: { _id: 1 }, session }).toArray()).map(({ _id }) => String(_id)));
+    const checks = new Map<string, ICheck>();
+    for await (const check of Check.find({}, null, { session }).lean().cursor()) checks.set(String(check._id), check);
+    const taken = new Map<string, number>();
 
     const claimed = new Set<string>();
     const usage = new Map<string, { sentCents: number; count: number }>();
@@ -70,10 +69,14 @@ class CheckDepositVerifier {
         problems.push(`${name}: not into the member's own checking or savings`);
       }
       if (deposit.amountCents > config.checkDeposits.perCheckCents) problems.push(`${name}: over the per-check limit`);
-      for (const [side, imageId] of [[CheckImageSide.Front, deposit.frontImageId], [CheckImageSide.Back, deposit.backImageId]] as const) {
-        const image = images.get(String(imageId));
-        if (!image || image.side !== side || String(image.depositId) !== id || String(image.memberId) !== String(deposit.memberId)) problems.push(`${name}: its ${side} image isn't its own`);
-      }
+      // Its check: this member's own, kept with it, and in no other deposit
+      // unless one of the two was rejected.
+      const checkId = String(deposit.checkId);
+      const check = checks.get(checkId);
+      if (!check || String(check.memberId) !== String(deposit.memberId)) problems.push(`${name}: has no check of the member's own`);
+      else if (check.deleteAfter) problems.push(`${name}: its check is marked to be deleted`);
+      if (deposit.holdsCheck !== (deposit.status !== CheckDepositStatus.Rejected)) problems.push(`${name}: ${deposit.status}, and its check says otherwise`);
+      taken.set(checkId, (taken.get(checkId) ?? 0) + (deposit.status === CheckDepositStatus.Rejected ? 0 : 1));
       // Counted on the day it was submitted, unless rejected.
       if (deposit.status !== CheckDepositStatus.Rejected) {
         const key = `${deposit.memberId} ${UsageKind.CheckDeposit} ${deposit.submittedOn}`;
@@ -95,6 +98,7 @@ class CheckDepositVerifier {
           problems.push(`${name}: banking day ${deposit.bankingDay} with releases ${deposit.firstReleaseOn} and ${deposit.secondReleaseOn}, approved at that moment gives ${bankingDay}, ${expected.firstReleaseOn} and ${expected.secondReleaseOn}`);
         }
         if (deposit.reviewedAmountCents !== deposit.amountCents) problems.push(`${name}: approved with another amount read`);
+        if (check && check.amountCents !== deposit.amountCents) problems.push(`${name}: approved for ${deposit.amountCents}, its check says ${check.amountCents}`);
         // Its one journal: CHECK_CLEARING → the account, dated the day it posted.
         const journalId = deposit.journalId ? String(deposit.journalId) : "";
         const journal = journals.get(journalId);
@@ -131,15 +135,6 @@ class CheckDepositVerifier {
           notCollected += deposit.amountCents;
         }
       }
-      if (deposit.imagesDeletedAt) {
-        for (const imageId of [deposit.frontImageId, deposit.backImageId]) if (!images.get(String(imageId))?.deletedAt) problems.push(`${name}: says its images are deleted, and one isn't`);
-      }
-      // Kept while it waits; 30 days after the decision.
-      const keepUntil = deposit.decidedAt ? deposit.decidedAt.getTime() + config.checkDeposits.decidedImageDays * DAY_MS : KEPT;
-      for (const imageId of [deposit.frontImageId, deposit.backImageId]) {
-        const image = images.get(String(imageId));
-        if (image && !image.deletedAt && image.deleteAfter.getTime() !== keepUntil) problems.push(`${name}: an image is kept until ${image.deleteAfter.toISOString()}`);
-      }
     }
     for (const [id, journal] of journals) {
       if ((journal.type === JournalType.CheckDeposit || journal.type === JournalType.CheckCollection) && !claimed.has(id)) problems.push(`Journal ${journal.reference}: a ${journal.type} without its deposit`);
@@ -151,20 +146,21 @@ class CheckDepositVerifier {
     const clearing = clearingId ? accounts.get(clearingId)!.account.balanceCents : 0;
     if (clearing !== notCollected) problems.push(`Internal account CHECK_CLEARING: ${clearing} cents, the approved deposits not collected add up to ${notCollected}`);
 
-    // No stored image past its date; one not submitted is kept 24 hours.
-    for (const [id, image] of images) {
-      const hasFile = Boolean(image.fileId) && files.has(String(image.fileId));
-      if (image.deletedAt) {
-        if (hasFile) problems.push(`Check image ${id}: deleted, but its file is still stored`);
+    // Each check: in one live deposit at most, on a routing number no bank can
+    // have; one no deposit took is kept 24 hours.
+    for (const [id, check] of checks) {
+      const name = `Check ${check.publicId}`;
+      const count = taken.get(id);
+      if ((count ?? 0) > 1) problems.push(`${name}: in ${count} deposits at once`);
+      if (!checkDepositRules.isFake(check.routingNumber)) problems.push(`${name}: a routing number that could be a bank's`);
+      if (count !== undefined) continue;
+      if (check.deleteAfter?.getTime() !== check.createdAt.getTime() + config.checkDeposits.unusedCheckMs) {
+        problems.push(`${name}: in no deposit, kept until ${check.deleteAfter?.toISOString() ?? "never"}`);
         continue;
       }
-      if (!image.depositId && image.deleteAfter.getTime() !== image.uploadedAt.getTime() + config.checkDeposits.unsubmittedImageMs) problems.push(`Check image ${id}: not submitted, kept until ${image.deleteAfter.toISOString()}`);
-      const late = now.getTime() - image.deleteAfter.getTime();
-      // A file already gone past its date: the job stopped between the two
-      // steps and finishes it next time.
-      if (!hasFile && late < 0) problems.push(`Check image ${id}: its file is missing`);
-      if (late > LATE_MS && hasFile) problems.push(`Check image ${id}: stored past its deletion date`);
-      else if (late >= 0) notes.push(`Check image ${id}: waiting for check-images`);
+      const late = now.getTime() - check.deleteAfter.getTime();
+      if (late > LATE_MS) problems.push(`${name}: in no deposit, kept past its deletion date`);
+      else if (late >= 0) notes.push(`${name}: waiting for unused-checks`);
     }
     return { problems, notes, deposits, usage, collectedCents };
   }

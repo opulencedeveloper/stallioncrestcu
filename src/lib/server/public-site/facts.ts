@@ -87,11 +87,6 @@ export function factsOn(today: string): IPublicFacts {
       perCheck: formatCents(config.checkDeposits.perCheckCents),
       perDay: formatCents(config.checkDeposits.perDayCents),
       firstRelease: formatCents(config.checkDeposits.firstReleaseCents),
-      maxImageMb: plural(
-        config.checkDeposits.maxImageBytes / (1024 * 1024),
-        "MB",
-        "MB",
-      ),
     },
     signIn: {
       codeDigits: config.otp.length,

@@ -1,6 +1,6 @@
 import { HydratedDocument, Types } from "mongoose";
 import { AccountType } from "../account/enum";
-import { CheckDepositStatus, CheckImageSide, CheckRejectReason } from "./enum";
+import { CheckDepositStatus, CheckRejectReason } from "./enum";
 
 export interface ICheckClaim {
   staffId: Types.ObjectId;
@@ -21,8 +21,8 @@ export interface ICheckDeposit {
   memberId: Types.ObjectId;
   accountId: Types.ObjectId;
   amountCents: number;
-  frontImageId: Types.ObjectId;
-  backImageId: Types.ObjectId;
+  checkId: Types.ObjectId;
+  holdsCheck: boolean;
   status: CheckDepositStatus;
   submittedAt: Date;
   submittedOn: string;
@@ -40,8 +40,6 @@ export interface ICheckDeposit {
   holdIds: Types.ObjectId[];
   collectionJournalId: Types.ObjectId | null;
   collectedAt: Date | null;
-  imagesDeleteAfter: Date | null;
-  imagesDeletedAt: Date | null;
   idempotencyKey: string;
   requestHash: string;
   revision: number;
@@ -50,28 +48,35 @@ export interface ICheckDeposit {
 }
 export type CheckDepositDocument = HydratedDocument<ICheckDeposit>;
 
-export interface ICheckImage {
+// A check the app made (D101).
+export interface ICheck {
   publicId: string;
   memberId: Types.ObjectId;
-  side: CheckImageSide;
-  fileId: Types.ObjectId | null;
-  sha256: string;
-  receivedBytes: number;
-  width: number;
-  height: number;
-  depositId: Types.ObjectId | null;
-  uploadedAt: Date;
-  deleteAfter: Date;
-  deletedAt: Date | null;
+  payee: string;
+  amountCents: number;
+  checkNumber: string;
+  writtenOn: string;
+  bankName: string;
+  routingNumber: string;
+  payer: string;
+  accountNumber: string;
+  backNumber: string;
+  createdAt: Date;
+  // 24 hours after it was made; null for good once a deposit took it.
+  deleteAfter: Date | null;
 }
-export type CheckImageDocument = HydratedDocument<ICheckImage>;
+export type CheckDocument = HydratedDocument<ICheck>;
 
-// POST /api/v1/check-deposits (D63).
+// POST /api/v1/check-deposits/checks (D101).
+export interface IMakeCheckBody {
+  amountCents: number;
+}
+
+// POST /api/v1/check-deposits (D63, D101).
 export interface ISubmitCheckBody {
   accountId: string;
   amountCents: number;
-  frontImageId: string;
-  backImageId: string;
+  checkId: string;
 }
 
 // POST /api/v1/staff/check-deposits/[id]/approve and …/reject (D66).
@@ -83,11 +88,18 @@ export interface IRejectCheckBody {
   note?: string;
 }
 
-export interface ICheckImageDto {
+// Every value on the check, for the page to draw (D101).
+export interface ICheckDto {
   id: string;
-  side: CheckImageSide;
-  width: number;
-  height: number;
+  payee: string;
+  amountCents: number;
+  number: string;
+  writtenOn: string;
+  bankName: string;
+  routingNumber: string;
+  payer: string;
+  accountNumber: string;
+  backNumber: string;
 }
 
 export interface ICheckStepDto {
@@ -108,7 +120,11 @@ export interface ICheckDepositDto {
   firstReleaseOn: string | null;
   firstReleaseCents: number | null;
   secondReleaseOn: string | null;
-  imagesDeleted: boolean;
+}
+
+// One deposit on its own page, with its check.
+export interface ICheckDepositDetailsDto extends ICheckDepositDto {
+  check: ICheckDto;
 }
 
 export interface ICheckDepositPageDto {
@@ -128,7 +144,8 @@ export interface IStaffCheckRowDto {
   submittedAt: string;
   status: CheckDepositStatus;
   claim: { staffName: string; since: string; isMine: boolean } | null;
-  hasDuplicate: boolean;
+  // The same check was deposited before and rejected (D101).
+  wasRejected: boolean;
 }
 
 export interface IStaffCheckQueueDto {
@@ -140,10 +157,9 @@ export interface IStaffCheckQueueDto {
 
 export interface IStaffCheckDetailsDto extends IStaffCheckRowDto {
   account: { type: AccountType; maskedNumber: string; status: string };
-  images: { front: ICheckImageDto | null; back: ICheckImageDto | null };
-  imagesDeleted: boolean;
+  check: ICheckDto;
+  earlierRejection: { id: string; rejectedOn: string } | null;
   recent: { id: string; amountCents: number; status: CheckDepositStatus; submittedAt: string; rejectReason: CheckRejectReason | null }[];
-  duplicates: { id: string; side: CheckImageSide; sameMember: boolean }[];
   canDecide: boolean;
   reviewedAmountCents: number | null;
   rejectReason: CheckRejectReason | null;

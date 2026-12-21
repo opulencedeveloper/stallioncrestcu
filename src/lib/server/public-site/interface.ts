@@ -30,7 +30,6 @@ export interface IPublicFacts {
     perCheck: string;
     perDay: string;
     firstRelease: string;
-    maxImageMb: string;
   };
   signIn: {
     codeDigits: number;

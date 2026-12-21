@@ -7,31 +7,31 @@ import CardContent from "@mui/material/CardContent";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import CheckView from "@/components/check-deposits/CheckView";
 import DepositStatusChip from "@/components/check-deposits/DepositStatusChip";
 import MemberPage from "@/components/dashboard/MemberPage";
 import NotFoundMessage from "@/components/layout/NotFoundMessage";
 import BackLink from "@/components/shared/BackLink";
 import LoadError from "@/components/shared/LoadError";
 import TransferSummary from "@/components/transfers/TransferSummary";
-import { CHECK_DEPOSIT_API, checkImageHref } from "@/constants/check-deposit";
+import { CHECK_DEPOSIT_API } from "@/constants/check-deposit";
 import { ROUTES } from "@/constants/routes";
 import { useAccountData } from "@/hooks/useAccountData";
 import { accountNames } from "@/resources/accounts";
 import { depositContent as t, rejectReasonNames } from "@/resources/check-deposits";
-import { CheckDeposit } from "@/types/check-deposit";
+import { CheckDepositDetails } from "@/types/check-deposit";
 import { formatDate, formatEventTime } from "@/utils/date";
-import { CheckDepositStatus, CheckImageSide } from "@/utils/enum";
+import { CheckDepositStatus } from "@/utils/enum";
 import { formatCents } from "@/utils/money";
 
 // One check deposit: its steps with their times, the reason if rejected,
-// the photos while they are kept (design.md, Phase 5B).
+// the check as it was drawn (design.md §14.3).
 export default function CheckDepositPage({ depositId }: { depositId: string }) {
-  const { data, isMissing, error, load } = useAccountData<{ deposit: CheckDeposit }>(CHECK_DEPOSIT_API.DETAIL(depositId));
+  const { data, isMissing, error, load } = useAccountData<{ deposit: CheckDepositDetails }>(CHECK_DEPOSIT_API.DETAIL(depositId));
   if (isMissing) return <NotFoundMessage />;
   const deposit = data?.deposit;
   const isApproved = deposit?.status === CheckDepositStatus.Approved;
   const isRejected = deposit?.status === CheckDepositStatus.Rejected;
-  const isDecided = isApproved || isRejected;
 
   return (
     <MemberPage>
@@ -74,19 +74,10 @@ export default function CheckDepositPage({ depositId }: { depositId: string }) {
               </Stack>
             </CardContent>
           </Card>
-          <Card component="section" aria-labelledby="photos-title">
+          <Card component="section" aria-labelledby="check-title">
             <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-              <Typography id="photos-title" variant="h2" sx={{ fontSize: "1.25rem", mb: 2 }}>{t.images}</Typography>
-              {deposit.imagesDeleted ? (
-                <Typography data-testid="images-deleted">{t.imagesDeleted}</Typography>
-              ) : (
-                <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-                  {[CheckImageSide.Front, CheckImageSide.Back].map((side) => (
-                    <Box key={side} component="img" src={checkImageHref(deposit.id, side)} alt={t.preview(t.sides[side])} sx={{ width: { xs: "100%", md: "calc(50% - 8px)" }, height: "auto", border: 1, borderColor: "outlineVariant", borderRadius: 1 }} />
-                  ))}
-                </Stack>
-              )}
-              {isDecided && !deposit.imagesDeleted && <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>{t.imagesKept}</Typography>}
+              <Typography id="check-title" variant="h2" sx={{ fontSize: "1.25rem", mb: 2 }}>{t.checkTitle}</Typography>
+              <CheckView check={deposit.check} />
             </CardContent>
           </Card>
         </>

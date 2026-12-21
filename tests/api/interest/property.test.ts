@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import mongoose from "mongoose";
 import { describe, expect, it } from "vitest";
 import Account from "@/lib/server/account/entity";
+import AuditLog from "@/lib/server/audit/entity";
+import { AuditAction } from "@/lib/server/audit/enum";
 import { AccountStatus, CertificateAction, GlCode } from "@/lib/server/account/enum";
 import { certificateService } from "@/lib/server/certificate/service";
-import { CheckDeposit, CheckImage } from "@/lib/server/check-deposit/entity";
-import { CheckDepositStatus, CheckImageSide, CheckRejectReason } from "@/lib/server/check-deposit/enum";
+import { Check, CheckDeposit } from "@/lib/server/check-deposit/entity";
+import { CheckDepositStatus, CheckRejectReason } from "@/lib/server/check-deposit/enum";
 import { checkDepositService } from "@/lib/server/check-deposit/service";
 import Hold from "@/lib/server/hold/entity";
 import { HoldReason, HoldReleaseReason, HoldStatus, StaffHoldReason } from "@/lib/server/hold/enum";
@@ -29,7 +30,6 @@ import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import Notification from "@/lib/server/notification/entity";
 import { NotificationKind } from "@/lib/server/notification/enum";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
-import { photo } from "../../support/checks";
 import { glBalance, goTo, runJobs } from "../../support/external";
 import { account, openAccounts, recordTransfer } from "../../support/ledger";
 import { createStaff } from "../../support/security";
@@ -373,7 +373,7 @@ function finalByHand(c: HandCertificate) {
 // early (in and out of a grace period), renewed and paid out, deposits
 // submitted, refused over the day's limit, approved before and after 5:00
 // PM, rejected and collected, with every job of `due` at random gaps of up
-// to 40 days (check-images every day, as the host's cron would). After
+// to 40 days (unused-checks every day, as the host's cron would). After
 // every day ledger:verify finds nothing and every balance and hold is what
 // a ledger kept by hand says.
 describe("14 months of random transfers, certificates, check deposits and every job (fixed seed, D57 to D66)", () => {
@@ -566,7 +566,7 @@ describe("14 months of random transfers, certificates, check deposits and every 
       JobName.CertificateNotice,
       JobName.InterestPosting,
       JobName.MonthlyFee,
-      JobName.CheckImages,
+      JobName.UnusedChecks,
     ];
     let sinceRun = 0;
     for (let day = START; day <= END; day = calendarDate.addDays(day, 1)) {
@@ -670,7 +670,7 @@ describe("14 months of random transfers, certificates, check deposits and every 
 
         // Submit a check deposit; now and then one over a limit (the
         // check's, or the day's when less than a check is left), refused
-        // with nothing submitted (its images go after 24 hours).
+        // with nothing submitted (its check goes after 24 hours).
         if (next() < 0.07) {
           const to = coin(h);
           const { perCheckCents } = config.checkDeposits;
@@ -679,9 +679,8 @@ describe("14 months of random transfers, certificates, check deposits and every 
           const overDay = left < perCheckCents;
           const amount = tryOver ? (overDay ? left + 1 : perCheckCents + 1) : 1 + pick(Math.min(perCheckCents, left));
           if (tryOver || left > 0) {
-            const front = await checkDepositService.upload(h.payer.id, "property", CheckImageSide.Front, await photo());
-            const back = await checkDepositService.upload(h.payer.id, "property", CheckImageSide.Back, await photo());
-            const body = { accountId: to.publicId, amountCents: amount, frontImageId: front.id, backImageId: back.id };
+            const check = (await checkDepositService.makeCheck(h.payer.id, "property", Math.min(amount, perCheckCents)))!;
+            const body = { accountId: to.publicId, amountCents: amount, checkId: check.id };
             if (tryOver) {
               await expect(checkDepositService.submit(body, context(h), (deposit) => ANSWER({ deposit }))).rejects.toMatchObject({
                 reason: overDay ? TransferRefusal.OverDailyLimit : TransferRefusal.OverTransferLimit,
@@ -881,7 +880,7 @@ describe("14 months of random transfers, certificates, check deposits and every 
       }
 
       // The jobs at ten: every one on random days, never more than 40 days
-      // apart; check-images every day.
+      // apart; unused-checks every day.
       sinceRun += 1;
       await goTo(day, 10);
       await JobLock.deleteMany({});
@@ -895,7 +894,7 @@ describe("14 months of random transfers, certificates, check deposits and every 
         runByHand(day);
         tally.runs += 1;
       } else {
-        const results = await runJobs([JobName.CheckImages]);
+        const results = await runJobs([JobName.UnusedChecks]);
         expect(results.every(({ failed }) => failed === 0), day).toBe(true);
       }
 
@@ -926,7 +925,7 @@ describe("14 months of random transfers, certificates, check deposits and every 
             tally.approvedCents += d.amountCents;
             if (hour >= 17) tally.afterFive += 1;
           } else {
-            await checkDepositService.reject(staff, d.id, { reason: CheckRejectReason.ImageUnreadable, note: "Blurry" });
+            await checkDepositService.reject(staff, d.id, { reason: CheckRejectReason.NotEndorsed, note: "No signature" });
             d.status = "rejected";
             d.owner.usage.set(d.submittedOn, d.owner.usage.get(d.submittedOn)! - d.amountCents);
             tally.rejected += 1;
@@ -971,7 +970,9 @@ describe("14 months of random transfers, certificates, check deposits and every 
     expect(await Notification.countDocuments({ kind: NotificationKind.CertificatePaidOut })).toBe(tally.payouts);
     expect(await CheckDeposit.countDocuments({ status: CheckDepositStatus.Approved })).toBe(tally.approved);
     expect(await CheckDeposit.countDocuments({ status: CheckDepositStatus.Rejected })).toBe(tally.rejected);
-    expect(await CheckImage.countDocuments({ deletedAt: mongoose.trusted({ $ne: null }) })).toBeGreaterThan(0);
+    // Every check of a deposit is kept; the refused ones' are gone after a day.
+    expect(await Check.countDocuments({ deleteAfter: null })).toBe(tally.submitted);
+    expect(await AuditLog.countDocuments({ action: AuditAction.CheckDeleted })).toBeGreaterThan(0);
     // The sequence did what it is for.
     console.info(`property 5B and 6A: ${JSON.stringify(tally)}`);
     expect(await Hold.countDocuments({ reason: HoldReason.Staff })).toBe(tally.staffHolds);

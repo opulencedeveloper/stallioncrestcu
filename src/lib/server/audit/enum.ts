@@ -26,7 +26,7 @@ export enum AuditTargetType {
   Notification = "notification",
   // Phase 5B.
   CheckDeposit = "check_deposit",
-  CheckImage = "check_image",
+  Check = "check",
   // Phase 6B.
   ReversalRequest = "reversal_request",
   Dispute = "dispute",
@@ -139,9 +139,9 @@ export enum AuditAction {
   CertificateRenewed = "certificate.renewed",
   CertificatePaidOut = "certificate.paid_out",
   CertificateClosedEarly = "certificate.closed_early",
-  CheckImageUploaded = "check_deposit.image.uploaded",
-  CheckImageRefused = "check_deposit.image.refused",
-  CheckImagesDeleted = "check_deposit.images.deleted",
+  // Phase 7B (D101): a check made for a member, and one never deposited.
+  CheckCreated = "check.created",
+  CheckDeleted = "check.deleted",
   CheckDepositSubmitted = "check_deposit.submitted",
   CheckDepositRefused = "check_deposit.refused",
   CheckDepositClaimed = "check_deposit.claimed",
@@ -186,7 +186,6 @@ export enum AuditAction {
   DisputeViewed = "dispute.viewed",
   CheckDepositsListed = "check_deposit.listed",
   CheckDepositViewed = "check_deposit.viewed",
-  CheckImageViewed = "check_deposit.image_viewed",
   AuditViewed = "audit.viewed",
   StaffPublicIdIssued = "staff.public_id.issued",
 }

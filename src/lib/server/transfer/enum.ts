@@ -70,6 +70,6 @@ export enum TransferRefusal {
   CertificateNotOpen = "certificate_not_open",
   ChoiceLocked = "choice_locked",
   // Check deposits (D63).
-  ImageMissing = "image_missing",
-  ImageUsed = "image_used",
+  CheckNotFound = "check_not_found",
+  CheckUsed = "check_used",
 }

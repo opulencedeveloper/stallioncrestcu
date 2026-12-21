@@ -1,8 +1,6 @@
 "use client";
 
 import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
-import ZoomInRounded from "@mui/icons-material/ZoomInRounded";
-import ZoomOutRounded from "@mui/icons-material/ZoomOutRounded";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -16,9 +14,9 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import NoteField from "@/components/shared/NoteField";
+import CheckView from "@/components/check-deposits/CheckView";
 import DepositStatusChip from "@/components/check-deposits/DepositStatusChip";
-import { STAFF_CHECK_API, staffCheckImageHref } from "@/components/staff/check-deposits/api";
-import { otherDeposits } from "@/components/staff/check-deposits/duplicates";
+import { STAFF_CHECK_API } from "@/components/staff/check-deposits/api";
 import Amount from "@/components/shared/Amount";
 import StaffLoadError from "@/components/staff/StaffLoadError";
 import TransferSummary from "@/components/transfers/TransferSummary";
@@ -29,32 +27,14 @@ import { accountNames } from "@/resources/accounts";
 import { rejectReasonNames, staffDepositContent as t } from "@/resources/check-deposits";
 import { StaffCheckDetails } from "@/types/check-deposit";
 import { formatDate, formatEventTime } from "@/utils/date";
-import { CheckDepositStatus, CheckImageSide, CheckRejectReason } from "@/utils/enum";
+import { CheckDepositStatus, CheckRejectReason } from "@/utils/enum";
 import { formatCents, parseDollarsToCents } from "@/utils/money";
 
-const ZOOMS = [1, 1.5, 2, 3];
 const DECIDED = [CheckDepositStatus.Approved, CheckDepositStatus.Rejected];
 
-// One photo, with Zoom in and Zoom out inside a region that scrolls and
-// takes the keyboard focus.
-function CheckPhoto({ id, side, label }: { id: string; side: CheckImageSide; label: string }) {
-  const [zoom, setZoom] = useState(0);
-  return (
-    <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-        <Typography component="h3" sx={{ fontWeight: 600, mr: "auto" }}>{label}</Typography>
-        <Button size="small" startIcon={<ZoomOutRounded />} onClick={() => setZoom((z) => Math.max(0, z - 1))} disabled={zoom === 0} aria-label={`${t.zoomOut}: ${label}`}>{t.zoomOut}</Button>
-        <Button size="small" startIcon={<ZoomInRounded />} onClick={() => setZoom((z) => Math.min(ZOOMS.length - 1, z + 1))} disabled={zoom === ZOOMS.length - 1} aria-label={`${t.zoomIn}: ${label}`}>{t.zoomIn}</Button>
-      </Stack>
-      <Box role="region" tabIndex={0} aria-label={t.imageRegion(label)} data-testid={`staff-image-${side}`} sx={{ overflow: "auto", maxHeight: 420, border: 1, borderColor: "outlineVariant", borderRadius: 1, "&:focus-visible": { outline: "3px solid", outlineColor: "secondary.main", outlineOffset: 2 } }}>
-        <Box component="img" src={staffCheckImageHref(id, side)} alt={label} sx={{ display: "block", width: `${ZOOMS[zoom] * 100}%`, maxWidth: "none", height: "auto" }} />
-      </Box>
-    </Stack>
-  );
-}
-
-// Review one check deposit (D66): claimed on opening, approved with the
-// amount typed from the check, or rejected with a reason.
+// Review one check deposit (D66, D101): claimed on opening, the check drawn
+// as the member saw it, approved with the amount typed from it, or rejected
+// with a reason.
 export default function StaffCheckDepositPage({ depositId }: { depositId: string }) {
   const loading = useHttp();
   const { sendHttpRequest: ask } = loading;
@@ -215,30 +195,19 @@ export default function StaffCheckDepositPage({ depositId }: { depositId: string
                   {t.inReviewBy(deposit.claim!.staffName, formatEventTime(deposit.claim!.since))}. {t.readOnly}
                 </Alert>
               )}
-              {deposit.duplicates.length > 0 && (
-                <Alert severity="warning" data-testid="staff-duplicate">
-                  {t.duplicateWarning}{" "}
-                  {otherDeposits(deposit.duplicates).map((other) => (
-                    <Link key={other.id} href={ROUTES.STAFF_CHECK_DEPOSIT(other.id)} sx={{ display: "inline-flex", alignItems: "center", minHeight: 48, mr: 2 }}>
-                      {t.duplicateLink(other.sameMember)}
-                    </Link>
-                  ))}
+              {deposit.earlierRejection && (
+                <Alert severity="warning" data-testid="staff-rejected-before">
+                  {t.rejectedBefore(formatDate(deposit.earlierRejection.rejectedOn))}{" "}
+                  <Link href={ROUTES.STAFF_CHECK_DEPOSIT(deposit.earlierRejection.id)} sx={{ display: "inline-flex", alignItems: "center", minHeight: 48 }}>{t.openEarlier}</Link>
                 </Alert>
               )}
               {message && <Alert severity="warning" role="alert">{message}</Alert>}
               {error && <Alert severity="error" role="alert" data-testid="staff-error">{error}</Alert>}
 
-              <Card component="section" aria-labelledby="staff-images-title">
+              <Card component="section" aria-labelledby="staff-check-title">
                 <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-                  <Typography id="staff-images-title" variant="h2" sx={{ fontSize: "1.25rem", mb: 2 }}>{t.front} / {t.back2}</Typography>
-                  {deposit.imagesDeleted || (!deposit.images.front && !deposit.images.back) ? (
-                    <Typography>{t.imagesDeleted}</Typography>
-                  ) : (
-                    <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-                      {deposit.images.front && <CheckPhoto id={deposit.id} side={CheckImageSide.Front} label={t.front} />}
-                      {deposit.images.back && <CheckPhoto id={deposit.id} side={CheckImageSide.Back} label={t.back2} />}
-                    </Stack>
-                  )}
+                  <Typography id="staff-check-title" variant="h2" sx={{ fontSize: "1.25rem", mb: 2 }}>{t.checkTitle}</Typography>
+                  <CheckView check={deposit.check} />
                 </CardContent>
               </Card>
 
@@ -297,7 +266,7 @@ export default function StaffCheckDepositPage({ depositId }: { depositId: string
                               error={Boolean(amountError)}
                               helperText={amountError}
                               required
-                              slotProps={{ htmlInput: { inputMode: "decimal", autoComplete: "off", maxLength: 20 } }}
+                              slotProps={{ inputLabel: { shrink: true }, htmlInput: { inputMode: "decimal", autoComplete: "off", maxLength: 20 } }}
                             />
                             <Button type="submit" variant="contained" color="success" disabled={isLoading} data-testid="staff-approve">
                               {isLoading ? t.approving : t.approve}

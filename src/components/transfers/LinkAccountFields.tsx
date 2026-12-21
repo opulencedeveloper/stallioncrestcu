@@ -22,7 +22,10 @@ export default function LinkAccountFields({ banks, values, errors, onChange }: L
     helperText: errors[name] ?? hint,
     required: isRequired,
   });
-  const digits = { htmlInput: { inputMode: "numeric" as const, autoComplete: "off" } };
+  // Labels stay above the fields: inside one, a long label is cut off on a
+  // phone with large text.
+  const inputLabel = { shrink: true };
+  const digits = { inputLabel, htmlInput: { inputMode: "numeric" as const, autoComplete: "off" } };
   return (
     <>
       <TextField
@@ -31,7 +34,7 @@ export default function LinkAccountFields({ banks, values, errors, onChange }: L
         select
         value={bank?.id ?? ""}
         onChange={({ target }) => onChange({ routingNumber: banks.find(({ id }) => id === target.value)?.routingNumber ?? "" })}
-        slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
+        slotProps={{ select: { native: true }, inputLabel }}
       >
         <option value="">{t.anyBank}</option>
         {banks.map(({ id, name }) => (
@@ -45,7 +48,7 @@ export default function LinkAccountFields({ banks, values, errors, onChange }: L
       <ChoiceField id="link-type" label={t.type} value={values.type} options={t.types} error={errors.type} onChange={(type) => onChange({ type: type as LinkedAccountType })} />
       <TextField {...field("accountNumber", t.accountNumber, t.accountNumberHint)} slotProps={digits} />
       <TextField {...field("accountNumberAgain", t.accountNumberAgain, undefined)} slotProps={digits} />
-      <TextField {...field("nickname", t.nicknameOptional, t.nicknameHint, false)} slotProps={{ htmlInput: { maxLength: MAX_NICKNAME_LENGTH, autoComplete: "off" } }} />
+      <TextField {...field("nickname", t.nicknameOptional, t.nicknameHint, false)} slotProps={{ inputLabel, htmlInput: { maxLength: MAX_NICKNAME_LENGTH, autoComplete: "off" } }} />
     </>
   );
 }

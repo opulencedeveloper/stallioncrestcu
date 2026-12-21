@@ -79,7 +79,7 @@ export default function StaffCheckDepositsPage() {
                         </Typography>
                         {row.claim && <Typography variant="body2" data-testid="staff-claim">{t.inReviewBy(row.claim.staffName, formatEventTime(row.claim.since))}</Typography>}
                       </Stack>
-                      {row.hasDuplicate && <Chip size="small" variant="outlined" label={t.duplicate} sx={{ color: "warning.main", borderColor: "currentColor", fontWeight: 600 }} />}
+                      {row.wasRejected && <Chip size="small" variant="outlined" label={t.depositedBefore} sx={{ color: "warning.main", borderColor: "currentColor", fontWeight: 600 }} />}
                     </Box>
                   ))}
                 </Box>

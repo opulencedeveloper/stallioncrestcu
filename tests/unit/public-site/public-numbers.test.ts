@@ -63,7 +63,6 @@ describe("public numbers equal config", () => {
       perCheck: formatCents(config.checkDeposits.perCheckCents),
       perDay: formatCents(config.checkDeposits.perDayCents),
       firstRelease: formatCents(config.checkDeposits.firstReleaseCents),
-      maxImageMb: `${config.checkDeposits.maxImageBytes / (1024 * 1024)} MB`,
     });
     expect(facts.disputeDays).toBe(`${config.disputes.windowDays} days`);
   });

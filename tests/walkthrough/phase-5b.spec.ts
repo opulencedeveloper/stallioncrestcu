@@ -1,17 +1,16 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import mongoose from "mongoose";
-import sharp from "sharp";
 import { StaffRole } from "@/lib/server/staff/enum";
+import type { DrawnCheck } from "@/types/check-deposit";
 import { formatDate, formatLongDate, formatMonth } from "@/utils/date";
 import { formatCents } from "@/utils/money";
 import { assertTestDatabase } from "../support/db-guard";
 import { openAccount, openAccounts, rowsOn } from "./account-actions";
 import { expectHome, focusStop, memberNav, ready, requestsDuring, signOut, submitSignIn, visit, type FocusStop } from "./actions";
 import { addDays, dateOf, holidayMonday, link, runAllJobs, WORKS } from "./external-actions";
+import { chooseWaiting, drawingOn, expectDrawn, getCheck, openDeposit, submitCheck } from "./check-actions";
 import { emailsTo } from "./mailbox";
 import { openNewest } from "./notification-actions";
 import { addPayee, ELECTRIC, setClock } from "./payment-actions";
@@ -20,8 +19,8 @@ import { settle, Walkthrough } from "./support";
 import { expectTitle } from "./transfer-actions";
 
 // Phase 5B browser walkthrough (PROJECT_SPEC.md, architecture.md §10): the
-// share certificate (D60-D62), mobile check deposit with the sample check
-// (D63-D65) and the staff review of check deposits (D66). Runs after 5A,
+// share certificate (D60-D62), mobile check deposit with the check the app
+// draws (D64, D65, D101) and the staff review of check deposits (D66). Runs after 5A,
 // whose clock ends on January 10 of the year after its holiday year. Its
 // members are made here, on the day their story starts
 // (npm run db:walkthrough-member), and its staff by npm run
@@ -41,15 +40,15 @@ const S = {
   closeEarly: "Close early: the dialog's interest, penalty and amount; exactly those amounts arrive; closed at $0.00, still listed as closed with its statement",
   renew: "30 days before maturity the notice comes (notification and email); at maturity the certificate renews at that day's rate; closing in the grace period costs no penalty",
   payOut: "A certificate set to move the money matures: the final interest, the money arrives in checking, the certificate is closed",
-  sample: "Download the check, front and back: PNG images, no watermark (owner, 2026-12-21), nothing that says demo, no Stallion Crest routing number on the page",
-  refusals: "Deposit refusals: a text file named .jpg, a GIF, an image over 2 MB, over 4000 px, an amount over $5,000.00, over $10,000.00 in a day; plain messages, nothing submitted",
-  deposit: "Deposit a check to checking: previews, review, submit; Submitted; the available balance unchanged; a notification",
-  queue: "Staff sign in as a teller (two-step sign-in); the queue shows the deposit with the count; opening it claims it; a second teller sees it read only; a support user can't open the queue; the served image has no metadata; another member gets not found for the deposit and its images",
+  check: "Get a check to deposit: front and back drawn on the page with every value of the record, a text version, no image file and no Stallion Crest routing number",
+  refusals: "Deposit refusals: a check or a deposit over $5,000.00, no amount, over $10,000.00 in a day; plain messages, nothing submitted",
+  deposit: "Deposit a check to checking: details, review, submit; Submitted; the available balance unchanged; a notification",
+  queue: "Staff sign in as a teller (two-step sign-in); the queue shows the deposit with the count; opening it claims it; a second teller sees it read only; a support user can't open the queue; the check is drawn the same for staff; another member gets not found for the deposit",
   reject: "The reviewer types a different amount: approving is refused; rejected with a reason; the member sees the reason, not the note, with a notification and an email; no money moved; the day's limit is back",
   approve: "A new deposit approved: one journal, two holds with their dates, the available and current balances shown correctly; a notification and an email; a double press approves once",
   release: "The clock moves: on the next business day $275.00 is available, on the second the rest; the check is collected (CHECK_CLEARING back to zero)",
-  duplicate: "The same image in a second deposit shows the duplicate warning to staff, with a link to the other deposit",
-  retention: "30 days after the decision the images are gone and both pages say so; the deposit's details stay",
+  again: "The rejected check is deposited again: staff see that it was deposited before and rejected on its date, with a link to that deposit",
+  kept: "Almost a year on, the deposit's check is still drawn on both pages; a check that was never deposited was gone the next day",
   keyboard: "Keyboard only: open a certificate, deposit a check and the staff review, focus always visible",
   narrow: "320 px wide with the largest amounts and the longest names, member and staff pages: nothing is cut off",
   signedOut: "After sign-out nothing of the member's or the staff member's shows; another member's certificate and deposit are not found",
@@ -173,9 +172,6 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
   const nextAddress = () => `203.0.113.${++lastAddress}`;
   const w = new Walkthrough(browser, info, { phase: "5B", mode: process.env.WALKTHROUGH_MODE ?? "dev", network: "no throttling", viewport }, Object.values(S));
   const newTab = async () => w.openTab(await w.openBrowser(nextAddress()));
-  const files = path.join("test-results", "walkthrough-files", info.project.name);
-  fs.rmSync(files, { recursive: true, force: true });
-  fs.mkdirSync(files, { recursive: true });
 
   // ── Dates ────────────────────────────────────────────────────────────
   const year = Number(holidayMonday().slice(0, 4)) + 1;
@@ -244,27 +240,6 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
       },
       { route, method, body, key },
     );
-  // Raw bytes up, as the deposit page sends a photo.
-  const upload = (page: Page, side: "front" | "back", base64: string) =>
-    page.evaluate(
-      async ({ side, base64 }) => {
-        const token = document.cookie.split("; ").find((part) => /^(__Host-)?sc_csrf=/.test(part))?.split("=")[1] ?? "";
-        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-        const answer = await fetch(`/api/v1/check-deposits/images?side=${side}`, { method: "POST", headers: { "X-CSRF-Token": decodeURIComponent(token) }, body: bytes });
-        const text = await answer.text();
-        return { status: answer.status, json: (text ? JSON.parse(text) : { data: {} }) as { description?: string; data: Record<string, unknown> } };
-      },
-      { side, base64 },
-    );
-  // Bytes down, with the headers that matter.
-  const download = (page: Page, route: string) =>
-    page.evaluate(async (route) => {
-      const answer = await fetch(route);
-      const bytes = new Uint8Array(await answer.arrayBuffer());
-      let binary = "";
-      for (const byte of bytes) binary += String.fromCharCode(byte);
-      return { status: answer.status, base64: btoa(binary), headers: Object.fromEntries(["cache-control", "x-content-type-options", "content-disposition", "content-type"].map((name) => [name, answer.headers.get(name) ?? ""])) };
-    }, route);
   const accountsOf = async (page: Page) => (await ask(page, "/accounts")).json.data.accounts as AccountRow[];
   const accountOf = async (page: Page, type: string) => (await accountsOf(page)).find((account) => account.type === type && account.status === "open")!;
   const expectEmail = async (who: { email: string }, subject: RegExp, count = 1) => {
@@ -324,58 +299,7 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
     return (answer.json.data.certificate as { id: string }).id;
   };
 
-  // ── Check images ─────────────────────────────────────────────────────
-  const save = (name: string, bytes: Buffer) => {
-    const file = path.join(files, name);
-    fs.writeFileSync(file, bytes);
-    return file;
-  };
-  const openDeposit = async (page: Page) => {
-    await memberNav(page).getByRole("link", { name: "Move money" }).click();
-    await expectTitle(page, "Move money");
-    await page.getByTestId("choose-deposit-check").click();
-    await expectTitle(page, "Deposit a check");
-    await expect(page.locator("#deposit-amountCents")).toBeVisible();
-    await settle(page);
-  };
-  // The sample check, as the member downloads it: front and back files.
-  const getSample = async (page: Page, amount: string, name: string) => {
-    await page.locator("#sample-amount").fill(amount);
-    const sides: Record<"front" | "back", { file: string; bytes: Buffer; suggested: string }> = {} as never;
-    for (const side of ["front", "back"] as const) {
-      const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId(`sample-${side}`).click()]);
-      const bytes = fs.readFileSync((await file.path())!);
-      sides[side] = { file: save(`${name}-${side}.png`, bytes), bytes, suggested: file.suggestedFilename() };
-    }
-    return sides;
-  };
-  const choosePhoto = async (page: Page, side: "front" | "back", file: string | { name: string; mimeType: string; buffer: Buffer }) => {
-    await page.getByTestId(`${side}-input`).setInputFiles(file);
-  };
-  const addPhoto = async (page: Page, side: "front" | "back", file: string) => {
-    const answer = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/check-deposits/images");
-    await choosePhoto(page, side, file);
-    expect((await answer).status()).toBe(201);
-    await expect(page.getByTestId(`${side}-preview`)).toBeVisible();
-    await expect(page.getByTestId(`${side}-preview`)).toHaveAccessibleName(`Your photo of the ${side} of the check`);
-  };
-  const photoError = (page: Page, side: "front" | "back") => page.locator(`#deposit-${side === "front" ? "frontImageId" : "backImageId"}-error`);
-  // Details, review and submit. Returns the deposit's id.
-  const depositCheck = async (page: Page, account: "Checking" | "Savings", amount: string, front: string, back: string, beforeSubmit?: () => Promise<void>) => {
-    await choose(page, "#deposit-accountId", account);
-    await page.locator("#deposit-amountCents").fill(amount);
-    await addPhoto(page, "front", front);
-    await addPhoto(page, "back", back);
-    await page.getByTestId("deposit-review").click();
-    await expectTitle(page, "Review your deposit");
-    await settle(page);
-    await beforeSubmit?.();
-    await page.getByTestId("deposit-submit").click();
-    await expectTitle(page, "Deposit submitted");
-    await expect(page.getByTestId("deposit-done")).toHaveText("Submitted. We'll tell you when it's reviewed. Your available balance doesn't change until then.");
-    await settle(page);
-    return (await page.locator("main").getByRole("link", { name: "View this deposit" }).getAttribute("href"))!.split("/").pop()!;
-  };
+  // ── Check deposits ───────────────────────────────────────────────────
   const openMemberDeposit = async (page: Page, id: string) => {
     await visit(page, `/move-money/check-deposits/${id}`);
     await expect(page.getByTestId("deposit-steps")).toBeVisible();
@@ -705,81 +629,54 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
   // ── B: check deposits (steps 8 to 15) ────────────────────────────────
   let gusFirst = "";
   let gusSecond = "";
-  let gusSecondFront = "";
+  let gusCheck: DrawnCheck;
+  let gusUnused: DrawnCheck;
+  let drawnForGus: string[] = [];
   await w.group([], async () => {
     const page = await newTab();
-    let sample: Awaited<ReturnType<typeof getSample>>;
     let tessPage: Page;
 
-    await w.step(S.sample, async () => {
-      setClock(F, "10:00");
-      await signIn(page, gus);
-      await openAccount(page, "checking");
-      await expect(page.getByTestId("deposit-check-link")).toHaveText("Deposit a check");
-      await openDeposit(page);
-      await expect(page.getByTestId("deposit-warning")).toHaveText("Deposit the check you get below.");
-      await w.design(page, "deposit a check");
-      const text = await page.locator("main").innerText();
-      expect(text).not.toMatch(/990000001|970000002/);
-      sample = await getSample(page, "1,234.56", "gus-1");
-      for (const side of ["front", "back"] as const) {
-        const { bytes, suggested } = sample[side];
-        expect(suggested).toBe(`check-${side}.png`);
-        expect(/demo/i.test(suggested)).toBe(false);
-        expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
-        const meta = await sharp(bytes).metadata();
-        expect([meta.format, meta.width, meta.height]).toEqual(["png", 1200, 540]);
-        expect(bytes.includes(Buffer.from("990000001"))).toBe(false);
-      }
-      // No watermark since the owner's decision of 2026-12-21: no reddish
-      // pixel anywhere on either side (there were thousands across the front).
-      const reddish = async (bytes: Buffer) => {
-        const { data, info: size } = await sharp(bytes).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-        const halves = [0, 0];
-        for (let i = 0; i < data.length; i += 3) {
-          const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
-          if (r - g > 30 && r - b > 30) halves[(i / 3) % size.width < size.width / 2 ? 0 : 1] += 1;
-        }
-        return halves;
-      };
-      expect(await reddish(sample.front.bytes), "front").toEqual([0, 0]);
-      expect(await reddish(sample.back.bytes), "back").toEqual([0, 0]);
-      // The same address refuses an amount out of range.
-      expect((await download(page, "/api/v1/check-deposits/sample?side=front&amountCents=500001")).status).toBe(400);
-    }, { expect: [api("/check-deposits/sample", 400)] });
+    await w.step(
+      S.check,
+      async () => {
+        setClock(F, "10:00");
+        await signIn(page, gus);
+        await openAccount(page, "checking");
+        await expect(page.getByTestId("deposit-check-link")).toHaveText("Deposit a check");
+        await openDeposit(page);
+        await expect(page.locator("main")).toContainText("Get a check made out to you, then deposit it to your checking or savings.");
+        await w.design(page, "deposit a check");
+        // One that is never deposited: gone the next day.
+        gusUnused = await getCheck(page, "9.99");
+        await page.getByRole("button", { name: "Use another check" }).click();
+        await expect(page.getByTestId("waiting-checks").locator("li")).toHaveCount(1);
+        await w.design(page, "a check waiting");
+        gusCheck = await getCheck(page, "1,234.56");
+        expect(gusCheck).toMatchObject({ payee: "Gus Fiveb", amountCents: 1_234_56, bankName: "Osterfell Bank", routingNumber: "970000002", writtenOn: F });
+        await expectDrawn(page, gusCheck);
+        await w.design(page, "the drawn check");
+        expect(await page.content()).not.toContain("990000001");
+        // The server refuses an amount out of range.
+        for (const amountCents of [0, 5_000_01]) expect((await ask(page, "/check-deposits/checks", "POST", { amountCents })).status).toBe(400);
+      },
+      { expect: [api("/check-deposits/[id]", 400)] },
+    );
 
     await w.step(
       S.refusals,
       async () => {
         await openDeposit(page);
-        // A text file named .jpg: the server reads its bytes and refuses.
-        const answer = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/check-deposits/images");
-        await choosePhoto(page, "front", { name: "check.jpg", mimeType: "image/jpeg", buffer: Buffer.from("This is a note, not a picture of a check.\n") });
-        expect((await answer).status()).toBe(415);
-        await expect(photoError(page, "front")).toHaveText("That file isn't a photo we can use. Choose a JPEG or PNG picture of the check.");
-        await expect(page.getByTestId("front-preview")).toHaveCount(0);
-        await w.design(page, "deposit, not an image");
-        // A GIF, an image over 2 MB, one over 4000 px: refused before sending.
-        const gif = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
-        const big = await sharp({ create: { width: 1400, height: 1400, channels: 3, background: "#808080", noise: { type: "gaussian", mean: 128, sigma: 60 } } }).png().toBuffer();
-        expect(big.length).toBeGreaterThan(2 * 1024 * 1024);
-        const wide = await sharp({ create: { width: 4001, height: 40, channels: 3, background: "#ffffff" } }).png().toBuffer();
-        const refusedHere = await requestsDuring(page, /\/check-deposits\/images/, async () => {
-          for (const [file, message] of [
-            [{ name: "check.gif", mimeType: "image/gif", buffer: gif }, "This file isn't a JPEG or PNG image."],
-            [{ name: "check-big.png", mimeType: "image/png", buffer: big }, "This image is over 2 MB."],
-            [{ name: "check-wide.png", mimeType: "image/png", buffer: wide }, "This image is over 4000 pixels on a side."],
-          ] as const) {
-            await choosePhoto(page, "front", file);
-            await expect(photoError(page, "front")).toHaveText(message);
+        const nothing = await requestsDuring(page, /\/check-deposits\/checks$/, async () => {
+          for (const [amount, message] of [["", "Enter an amount like 125 or 125.50"], ["0", "Enter an amount like 125 or 125.50"], ["5,000.01", "A check can be up to $5,000.00"]]) {
+            await page.locator("#check-amount").fill(amount);
+            await page.getByTestId("get-check").click();
+            await expect(page.locator("#check-amount-helper-text")).toHaveText(message);
+            await expect(page.locator("#check-amount")).toBeFocused();
           }
         });
-        expect(refusedHere).toEqual([]);
-        await w.design(page, "deposit, image too large");
-        // The server refuses them too, by their bytes.
-        expect((await upload(page, "front", gif.toString("base64"))).status).toBe(415);
-        expect((await upload(page, "front", big.toString("base64"))).status).toBe(413);
-        expect((await upload(page, "front", wide.toString("base64"))).status).toBe(413);
+        expect(nothing).toEqual([]);
+        await w.design(page, "a check over the limit");
+        await chooseWaiting(page, gusCheck);
         // Over $5,000.00 a check.
         await page.locator("#deposit-amountCents").fill("5,000.01");
         await page.getByTestId("deposit-review").click();
@@ -791,51 +688,40 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
         // Over $10,000.00 in a day: Hal's two checks of $5,000.00, then one cent more.
         const hals = await newTab();
         await signIn(hals, hal);
-        for (const n of [1, 2]) {
+        for (let n = 0; n < 2; n++) {
           await openDeposit(hals);
-          const own = await getSample(hals, "5,000.00", `hal-${n}`);
-          await depositCheck(hals, "Savings", "5,000.00", own.front.file, own.back.file);
+          await getCheck(hals, "5,000.00");
+          await submitCheck(hals, "Savings", "5,000.00");
         }
         await openDeposit(hals);
+        const third = await getCheck(hals, "0.01");
         await expect(hals.locator("#deposit-amountCents-helper-text")).toHaveText("Up to $5,000.00 a check and $10,000.00 a day. $0.00 left today.");
-        const third = await getSample(hals, "0.01", "hal-3");
         await choose(hals, "#deposit-accountId", "Checking");
         await hals.locator("#deposit-amountCents").fill("0.01");
-        await addPhoto(hals, "front", third.front.file);
-        await addPhoto(hals, "back", third.back.file);
         expect(await requestsDuring(hals, /\/api\/v1\/check-deposits$/, () => hals.getByTestId("deposit-review").click())).toEqual([]);
         await expect(hals.locator("#deposit-amountCents-helper-text")).toHaveText("You can deposit $0.00 more today");
         await w.design(hals, "deposit, over the day's limit");
-        // The server says the same: fresh photos, then the submit.
-        const front = await upload(hals, "front", third.front.bytes.toString("base64"));
-        const back = await upload(hals, "back", third.back.bytes.toString("base64"));
+        // The server says the same.
         const savings = await accountOf(hals, "savings");
-        const over = await ask(hals, "/check-deposits", "POST", { accountId: savings.id, amountCents: 1, frontImageId: (front.json.data.image as { id: string }).id, backImageId: (back.json.data.image as { id: string }).id }, randomUUID());
+        const over = await ask(hals, "/check-deposits", "POST", { accountId: savings.id, amountCents: 1, checkId: third.id }, randomUUID());
         expect(over.status).toBe(422);
         expect(over.json.description).toContain("$0.00");
         expect(((await ask(hals, "/check-deposits")).json.data.deposits as unknown[]).length).toBe(2);
         await hals.close();
       },
-      { expect: [api("/check-deposits/images", 415), api("/check-deposits/images", 413), api("/check-deposits", 422)] },
+      { expect: [api("/check-deposits", 422)] },
     );
 
     await w.step(S.deposit, async () => {
-      // The back carries GPS in its EXIF; nothing of it may be kept (step 11).
-      const gps = await sharp(sample.back.bytes)
-        .withExif({ IFD0: { Make: "Walkthrough Camera" }, IFD3: { GPSLatitudeRef: "N", GPSLatitude: "40/1 44/1 0/1", GPSLongitudeRef: "W", GPSLongitude: "73/1 59/1 0/1" } })
-        .jpeg()
-        .toBuffer();
-      expect((await sharp(gps).metadata()).exif).toBeTruthy();
-      expect(gps.includes(Buffer.from("Walkthrough Camera"))).toBe(true);
-      const backWithGps = save("gus-1-back-gps.jpg", gps);
       const checking = await accountOf(page, "checking");
       await openDeposit(page);
+      await chooseWaiting(page, gusCheck);
       await expect(page.locator("#deposit-amountCents-helper-text")).toHaveText("Up to $5,000.00 a check and $10,000.00 a day. $10,000.00 left today.");
-      gusFirst = await depositCheck(page, "Checking", "1,234.56", sample.front.file, backWithGps, async () => {
+      drawnForGus = await drawingOn(page);
+      gusFirst = await submitCheck(page, "Checking", "1,234.56", async () => {
         await expect(page.getByTestId("transfer-summary")).toContainText(`Deposit to${`Checking ${checking.maskedNumber}`}`);
         await expect(page.getByTestId("transfer-summary")).toContainText("Amount$1,234.56");
-        await expect(page.getByRole("img", { name: "Your photo of the front of the check" })).toBeVisible();
-        await expect(page.getByRole("img", { name: "Your photo of the back of the check" })).toBeVisible();
+        await expect(page.getByTestId("transfer-summary")).toContainText(`CheckNo. ${gusCheck.number}`);
         await w.design(page, "deposit review");
       });
       await w.design(page, "deposit submitted");
@@ -843,6 +729,8 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
       await expect(title(page)).toHaveText("Check deposit of $1,234.56");
       await expect(page.getByTestId("deposit-status")).toHaveText("Submitted");
       await expect(page.getByTestId("deposit-steps")).toContainText("Submitted");
+      await expectDrawn(page, gusCheck);
+      expect(await drawingOn(page)).toEqual(drawnForGus);
       await w.design(page, "a submitted deposit");
       await visit(page, "/move-money/check-deposits");
       await expect(page.getByTestId("deposits").locator("li")).toHaveCount(1);
@@ -887,7 +775,8 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
         await openReview(tessPage, gusFirst);
         await expect(tessPage.getByTestId("deposit-status").first()).toHaveText("In review");
         await expect(tessPage.getByTestId("staff-approve")).toBeVisible();
-        await expect(tessPage.getByTestId("staff-image-front")).toBeVisible();
+        await expectDrawn(tessPage, gusCheck);
+        expect(await drawingOn(tessPage)).toEqual(drawnForGus);
         await expect(tessPage.locator("main")).toContainText("No earlier deposits.");
         await tessPage.getByRole("button", { name: "Zoom in: Front" }).click();
         await expect(tessPage.getByRole("button", { name: "Zoom out: Front" })).toBeEnabled();
@@ -910,31 +799,17 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
         await expect(depositsItem(sidPage)).toHaveCount(0);
         expect((await ask(sidPage, "/staff/check-deposits")).status).toBe(403);
         expect((await ask(sidPage, `/staff/check-deposits/${gusFirst}`)).status).toBe(403);
-        expect((await download(sidPage, `/api/v1/staff/check-deposits/${gusFirst}/images/front`)).status).toBe(403);
         await visit(sidPage, "/staff/check-deposits");
         await expect(sidPage.locator("main").getByRole("alert")).toContainText("Your role doesn't allow this.");
         await expect(sidPage.getByTestId("staff-queue")).toHaveCount(0);
         await w.design(sidPage, "staff queue, no permission");
         await sidPage.close();
-        // The served images keep no metadata, for staff and for the member.
-        for (const [who, route] of [
-          [tessPage, `/api/v1/staff/check-deposits/${gusFirst}/images/back`],
-          [page, `/api/v1/check-deposits/${gusFirst}/images/back`],
-        ] as const) {
-          const served = await download(who, route);
-          expect(served.status).toBe(200);
-          expect(served.headers).toEqual({ "cache-control": "no-store", "x-content-type-options": "nosniff", "content-disposition": 'inline; filename="check-back.jpg"', "content-type": "image/jpeg" });
-          const bytes = Buffer.from(served.base64, "base64");
-          const meta = await sharp(bytes).metadata();
-          expect([meta.format, meta.exif, meta.xmp, meta.iptc]).toEqual(["jpeg", undefined, undefined, undefined]);
-          expect(bytes.includes(Buffer.from("Walkthrough Camera"))).toBe(false);
-          expect(bytes.includes(Buffer.from("Exif"))).toBe(false);
-        }
-        // Another member: not found, for the deposit and its images.
+        // Another member: not found, for the deposit and for its check.
         const other = await newTab();
         await signIn(other, ida);
         expect((await ask(other, `/check-deposits/${gusFirst}`)).status).toBe(404);
-        expect((await download(other, `/api/v1/check-deposits/${gusFirst}/images/front`)).status).toBe(404);
+        const idas = await accountOf(other, "checking");
+        expect((await ask(other, "/check-deposits", "POST", { accountId: idas.id, amountCents: 1_234_56, checkId: gusCheck.id }, randomUUID())).status).toBe(404);
         await visit(other, `/move-money/check-deposits/${gusFirst}`);
         await expect(other.getByTestId("not-found")).toBeVisible();
         await w.design(other, "deposit not found");
@@ -946,9 +821,8 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
           api("/staff/check-deposits/[id]/approve", 409),
           api("/staff/check-deposits", 403),
           api("/staff/check-deposits/[id]", 403),
-          api("/staff/check-deposits/[id]/images/front", 403),
           api("/check-deposits/[id]", 404),
-          api("/check-deposits/[id]/images/front", 404),
+          api("/check-deposits", 404),
         ],
       },
     );
@@ -992,6 +866,7 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
         expect([checking.balanceCents, checking.availableCents]).toEqual([2_000_00, 2_000_00]);
         expect((await ask(page, "/check-deposits")).json.data.leftTodayCents).toBe(10_000_00);
         await openDeposit(page);
+        await chooseWaiting(page, gusCheck);
         await expect(page.locator("#deposit-amountCents-helper-text")).toHaveText("Up to $5,000.00 a check and $10,000.00 a day. $10,000.00 left today.");
       },
       { expect: [api("/staff/check-deposits/[id]/approve", 422)] },
@@ -1000,9 +875,8 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
     await w.step(S.approve, async () => {
       setClock(F, "10:40");
       await openDeposit(page);
-      const second = await getSample(page, "1,200.00", "gus-2");
-      gusSecondFront = second.front.file;
-      gusSecond = await depositCheck(page, "Checking", "1,200.00", second.front.file, second.back.file);
+      await getCheck(page, "1,200.00");
+      gusSecond = await submitCheck(page, "Checking", "1,200.00");
       setClock(F, "11:00");
       await openReview(tessPage, gusSecond);
       await expect(tessPage.getByTestId("staff-recent")).toContainText("$1,234.56");
@@ -1071,21 +945,23 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
       await w.design(tessPage, "staff review, collected");
     });
 
-    await w.step(S.duplicate, async () => {
+    await w.step(S.again, async () => {
       setClock(f(2), "10:00");
       await openDeposit(page);
-      const fresh = await getSample(page, "50.00", "gus-3");
-      const third = await depositCheck(page, "Savings", "50.00", gusSecondFront, fresh.back.file);
+      await chooseWaiting(page, gusCheck);
+      const third = await submitCheck(page, "Savings", "1,234.56");
       await openQueue(tessPage);
-      await expect(queueRow(tessPage, third)).toContainText("Possible duplicate");
-      await w.design(tessPage, "staff queue with a duplicate");
+      await expect(queueRow(tessPage, third)).toContainText("Deposited before");
+      await w.design(tessPage, "staff queue, deposited before");
       await queueRow(tessPage, third).getByRole("link").click();
-      await expect(tessPage.getByTestId("staff-duplicate")).toContainText("The same photo is in another deposit.");
+      await expect(tessPage.getByTestId("staff-rejected-before")).toContainText(`This check was deposited before and rejected on ${dateOf(F)}.`);
+      await expectDrawn(tessPage, gusCheck);
       await settle(tessPage);
-      await w.design(tessPage, "staff review, duplicate");
-      await tessPage.getByTestId("staff-duplicate").getByRole("link", { name: "Open the other deposit (same member)" }).click();
-      await expect(tessPage).toHaveURL(new RegExp(`/staff/check-deposits/${gusSecond}$`));
-      await expect(title(tessPage)).toHaveText("Check deposit of $1,200.00");
+      await w.design(tessPage, "staff review, deposited before");
+      await tessPage.getByTestId("staff-rejected-before").getByRole("link", { name: "Open the earlier deposit" }).click();
+      await expect(tessPage).toHaveURL(new RegExp(`/staff/check-deposits/${gusFirst}$`));
+      await expect(title(tessPage)).toHaveText("Check deposit of $1,234.56");
+      await expect(tessPage.getByTestId("deposit-status").first()).toHaveText("Rejected");
       await settle(tessPage);
     });
   });
@@ -1135,19 +1011,17 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
       await press(page, /^a "Deposit a check/);
       await expectTitle(page, "Deposit a check");
       await settle(page);
-      const own = await getSample(page, "75.00", "kit");
+      await tabTo(page, "check-amount");
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.type("75.00");
+      await press(page, 'button "Get a check"');
+      await expect(page.locator("#check-title")).toBeFocused();
+      await settle(page);
+      await press(page, 'button "Zoom in: Front of the check"');
+      await press(page, 'button "Read the check as text"');
+      await expect(page.getByTestId("check-text")).toBeVisible();
       await tabTo(page, "deposit-amountCents");
       await page.keyboard.type("75.00");
-      for (const side of ["frontImageId", "backImageId"] as const) {
-        await tabTo(page, `deposit-${side}`);
-        const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
-        const answer = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/check-deposits/images");
-        await chooser.setFiles(side === "frontImageId" ? own.front.file : own.back.file);
-        expect((await answer).status()).toBe(201);
-        // As a person: the preview is in place before going on.
-        await expect(page.getByTestId(`${side === "frontImageId" ? "front" : "back"}-preview`)).toBeVisible();
-        await settle(page);
-      }
       await press(page, 'button "Review"');
       await expectTitle(page, "Review your deposit");
       await settle(page);
@@ -1164,7 +1038,7 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
       await expect(staff).toHaveURL(new RegExp(`/staff/check-deposits/${kitDeposit}$`));
       await expect(staff.getByTestId("staff-approve")).toBeVisible();
       await settle(staff);
-      await press(staff, 'button "Zoom in: Front"');
+      await press(staff, 'button "Zoom in: Front of the check"');
       await tabTo(staff, /Front of the check, scrollable/);
       await staff.keyboard.press("ArrowRight");
       await tabTo(staff, "staff-amount");
@@ -1214,8 +1088,10 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
       await at(page, "maturity choice");
       await openDeposit(page);
       await at(page, "deposit a check");
-      const own = await getSample(page, "5,000.00", "max");
-      maxDeposit = await depositCheck(page, "Savings", "5,000.00", own.front.file, own.back.file, () => at(page, "deposit review"));
+      await getCheck(page, "5,000.00");
+      await page.getByRole("button", { name: "Read the check as text" }).click();
+      await at(page, "the drawn check");
+      maxDeposit = await submitCheck(page, "Savings", "5,000.00", () => at(page, "deposit review"));
       await at(page, "deposit submitted");
       await openMemberDeposit(page, maxDeposit);
       await at(page, "the largest deposit");
@@ -1241,37 +1117,29 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
   await w.group([S.open, S.approve], async () => {
     const page = await newTab();
 
-    await w.step(
-      S.retention,
-      async () => {
-        // The year's catch-up first, so the run 30 days before maturity
-        // brings the notice on its own (newest in the list).
-        jobs(addDays(M, -45));
-        jobs(addDays(M, -30));
-        setClock(addDays(M, -30), "10:00");
-        await signIn(page, gus);
-        await openMemberDeposit(page, gusSecond);
-        await expect(page.getByTestId("images-deleted")).toHaveText("The images were deleted 30 days after the decision. The details stay.");
-        await expect(title(page)).toHaveText("Check deposit of $1,200.00");
-        await expect(page.getByTestId("deposit-status")).toHaveText("Approved");
-        await expect(page.getByTestId("deposit-available")).toBeVisible();
-        await expect(page.locator("main img")).toHaveCount(0);
-        await w.design(page, "a deposit, images deleted");
-        expect((await download(page, `/api/v1/check-deposits/${gusSecond}/images/front`)).status).toBe(404);
-        const staff = await staffTab(tess);
-        await openQueue(staff);
-        await visit(staff, `/staff/check-deposits/${gusSecond}`);
-        await expect(title(staff)).toHaveText("Check deposit of $1,200.00");
-        await expect(staff.locator("main")).toContainText("The images were deleted 30 days after the decision.");
-        await expect(staff.locator("main img")).toHaveCount(0);
-        await expect(staff.getByTestId("transfer-summary")).toContainText("Amount approved$1,200.00");
-        await settle(staff);
-        await w.design(staff, "staff review, images deleted");
-        expect((await download(staff, `/api/v1/staff/check-deposits/${gusSecond}/images/front`)).status).toBe(404);
-        await staff.close();
-      },
-      { expect: [api("/check-deposits/[id]/images/front", 404), api("/staff/check-deposits/[id]/images/front", 404)] },
-    );
+    await w.step(S.kept, async () => {
+      // The year's catch-up first, so the run 30 days before maturity
+      // brings the notice on its own (newest in the list).
+      jobs(addDays(M, -45));
+      jobs(addDays(M, -30));
+      setClock(addDays(M, -30), "10:00");
+      await signIn(page, gus);
+      await openMemberDeposit(page, gusFirst);
+      await expect(page.getByTestId("deposit-status")).toHaveText("Rejected");
+      await expectDrawn(page, gusCheck);
+      expect(await drawingOn(page)).toEqual(drawnForGus);
+      await w.design(page, "a deposit, a year on");
+      const waiting = (await ask(page, "/check-deposits/checks")).json.data.checks as DrawnCheck[];
+      expect(waiting.map(({ id }) => id)).not.toContain(gusUnused.id);
+      const staff = await staffTab(tess);
+      await openQueue(staff);
+      await visit(staff, `/staff/check-deposits/${gusFirst}`);
+      await expect(title(staff)).toHaveText("Check deposit of $1,234.56");
+      await expectDrawn(staff, gusCheck);
+      await settle(staff);
+      await w.design(staff, "staff review, a year on");
+      await staff.close();
+    });
 
     // Eli's ($2,000.00, renews) and Fay's ($3,000.00, to checking), by the
     // days the jobs really ran.

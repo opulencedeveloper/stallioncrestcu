@@ -48,7 +48,7 @@ describe("npm run jobs:run", () => {
   it("a name that isn't a job is refused with the names, and runs nothing", async () => {
     const wrong = script("payday");
     expect(wrong.status).toBe(1);
-    expect(wrong.stderr).toContain("Name a job: due, schedules, ach-cutoff, ach-settlement, ach-returns, check-collection, hold-release, interest-accrual, certificate-maturity, certificate-notice, interest-posting, monthly-fee, check-images");
+    expect(wrong.stderr).toContain("Name a job: due, schedules, ach-cutoff, ach-settlement, ach-returns, check-collection, hold-release, interest-accrual, certificate-maturity, certificate-notice, interest-posting, monthly-fee, unused-checks");
     expect(await JobRun.countDocuments()).toBe(0);
   }, 30_000);
 });

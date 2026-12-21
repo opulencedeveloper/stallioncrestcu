@@ -9,8 +9,8 @@ A portfolio project that behaves like a US credit union's online banking: member
 - All money is simulated. Balances only change through ledger journals with an audit trail: no screen, route or staff tool can set or type a balance.
 - Never enter a real person's details, apart from an email address that can receive your code. The Social Security number field accepts only numbers that belong to nobody (see "Opening a membership"), phone numbers must be fictional (555-0100 to 555-0199), and accounts elsewhere can only be at the app's own five invented banks.
 - Codes and security alerts go by email. On a laptop every email is printed in the terminal and nothing is sent; only a hosted app sends real email. No page ever shows a code.
-- The routing number is a fixed fake one that no real bank can have: its prefix is outside every valid range and it fails the routing checksum. The sample check for mobile deposit is drawn on an invented bank with a second fake number of the same kind, never Stallion Crest's own.
-- Mobile check deposit takes only the sample check the app draws for you ("SAMPLE · VOID · NOT A REAL CHECK"). Never upload a real check. No check is ever returned (bounced) in this project: an approved check is collected, simulated, two business days after it counts.
+- The routing number is a fixed fake one that no real bank can have: its prefix is outside every valid range and it fails the routing checksum. The check for mobile deposit is drawn on Osterfell Bank, one of the invented banks below, never on Stallion Crest.
+- Nothing can be uploaded: no photo, image or document. Mobile check deposit uses a check the app makes and draws on the page. No check is ever returned (bounced) in this project: an approved check is collected, simulated, two business days after it counts.
 - No transfer ever leaves the project, no card number is usable, and there are no real interest rates or market data.
 - No page is meant for search engines (`noindex` everywhere).
 
@@ -61,7 +61,9 @@ The other banks are invented. A member finds the bank by its name or its routing
 ```bash
 npm run jobs:run -- due          # whatever is due now; or one or more job names:
                                  # schedules, ach-cutoff, ach-settlement, ach-returns, hold-release,
-                                 # interest-accrual, interest-posting, monthly-fee
+                                 # interest-accrual, interest-posting, monthly-fee,
+                                 # check-collection, certificate-maturity, certificate-notice,
+                                 # unused-checks, unfinished-applications
 npm run jobs:watch               # the same every minute, until you stop it
 ```
 
@@ -105,7 +107,7 @@ Members are never told this in advance. Every name was searched on the web first
 
 A member can open a 12-month share certificate (Interest rate 3.50%, APY 3.56%) from checking or savings, $500.00 to $25,000.00, at most 5 open at once. At maturity it renews or pays out, as the member chose; closing early costs 90 days of interest. A certificate never takes part in any other transfer.
 
-Mobile check deposit: download the sample check (front and back) for an amount you pick, then deposit its two images. Staff with the review permission approve or reject it in the staff console; an approved deposit's first $275.00 is available on the next business day after the day it counts (approvals from 5:00 PM ET, and on weekends and holidays, count on the next business day), the rest on the second. The sample check's payer, Thornquell Supply Co., is invented, and was searched on the web first.
+Mobile check deposit: get a check for an amount you pick, made out to you and drawn on the page (front, back and a text version), then type the amount and deposit it to checking or savings. A check can be in one deposit at a time; after a rejection it can be deposited again, and staff see that. A check nobody deposits is deleted after 24 hours (job `unused-checks`). Staff with the review permission approve or reject a deposit in the staff console: approving needs the amount they read, the amount on the check and the amount the member typed to be the same. An approved deposit's first $275.00 is available on the next business day after the day it counts (approvals from 5:00 PM ET, and on weekends and holidays, count on the next business day), the rest on the second. The check's payer, Thornquell Supply Co., is invented, and was searched on the web first.
 
 Any transfer or bill payment can also be set up for a later date or to repeat. The `schedules` job, first in `due`, makes each date's transfer from 00:00 New York time, through the same rules as one the member sends; one that can't go (not enough money, a limit, an account that can't be used) is skipped with the reason, an alert and an email, and the schedule goes on.
 

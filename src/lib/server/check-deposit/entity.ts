@@ -1,6 +1,6 @@
 import mongoose, { Schema } from "mongoose";
-import { CheckDepositStatus, CheckImageSide, CheckRejectReason } from "./enum";
-import { ICheckDeposit, ICheckImage } from "./interface";
+import { CheckDepositStatus, CheckRejectReason } from "./enum";
+import { ICheck, ICheckDeposit } from "./interface";
 
 const whole = { type: Number, required: true, validate: Number.isSafeInteger };
 
@@ -16,8 +16,9 @@ const checkDepositSchema = new Schema<ICheckDeposit>(
     memberId: { type: Schema.Types.ObjectId, ref: "Member", required: true },
     accountId: { type: Schema.Types.ObjectId, ref: "Account", required: true },
     amountCents: { ...whole, min: 1 },
-    frontImageId: { type: Schema.Types.ObjectId, required: true },
-    backImageId: { type: Schema.Types.ObjectId, required: true },
+    checkId: { type: Schema.Types.ObjectId, ref: "Check", required: true },
+    // Until a rejection lets go of the check (D101).
+    holdsCheck: { type: Boolean, required: true },
     status: { type: String, enum: Object.values(CheckDepositStatus), required: true },
     submittedAt: { type: Date, required: true },
     submittedOn: { type: String, required: true },
@@ -36,8 +37,6 @@ const checkDepositSchema = new Schema<ICheckDeposit>(
     holdIds: { type: [Schema.Types.ObjectId], default: [] },
     collectionJournalId: { type: Schema.Types.ObjectId, default: null },
     collectedAt: { type: Date, default: null },
-    imagesDeleteAfter: { type: Date, default: null },
-    imagesDeletedAt: { type: Date, default: null },
     idempotencyKey: { type: String, required: true },
     requestHash: { type: String, required: true },
     revision: { type: Number, required: true, default: 0 },
@@ -50,33 +49,36 @@ const checkDepositSchema = new Schema<ICheckDeposit>(
 checkDepositSchema.index({ status: 1, submittedAt: 1 });
 checkDepositSchema.index({ memberId: 1, createdAt: -1 });
 checkDepositSchema.index({ memberId: 1, idempotencyKey: 1 }, { unique: true });
-// The collection job and the image retention job.
+// The collection job.
 checkDepositSchema.index({ status: 1, collectedAt: 1, secondReleaseOn: 1 });
-checkDepositSchema.index({ imagesDeletedAt: 1, imagesDeleteAfter: 1 });
-// Each image belongs to one deposit at most.
-checkDepositSchema.index({ frontImageId: 1 }, { unique: true });
-checkDepositSchema.index({ backImageId: 1 }, { unique: true });
+// A check is in one submitted, in-review or approved deposit at most (D101);
+// and every deposit of a check, for the note about an earlier rejection.
+checkDepositSchema.index({ checkId: 1 }, { unique: true, partialFilterExpression: { holdsCheck: true }, name: "one_live_deposit_per_check" });
+checkDepositSchema.index({ checkId: 1, submittedAt: -1 });
 
-const checkImageSchema = new Schema<ICheckImage>(
+// A check the app made for a member (D101): every value the page draws,
+// fixed when it was made and never edited. Only `deleteAfter` changes: null
+// from the moment a deposit takes the check.
+const checkSchema = new Schema<ICheck>(
   {
     publicId: { type: String, required: true, unique: true },
     memberId: { type: Schema.Types.ObjectId, ref: "Member", required: true },
-    side: { type: String, enum: Object.values(CheckImageSide), required: true },
-    fileId: { type: Schema.Types.ObjectId, default: null },
-    sha256: { type: String, required: true },
-    receivedBytes: { ...whole, min: 1 },
-    width: { ...whole, min: 1 },
-    height: { ...whole, min: 1 },
-    depositId: { type: Schema.Types.ObjectId, default: null },
-    uploadedAt: { type: Date, required: true },
-    deleteAfter: { type: Date, required: true },
-    deletedAt: { type: Date, default: null },
+    payee: { type: String, required: true },
+    amountCents: { ...whole, min: 1 },
+    checkNumber: { type: String, required: true },
+    writtenOn: { type: String, required: true },
+    bankName: { type: String, required: true },
+    routingNumber: { type: String, required: true },
+    payer: { type: String, required: true },
+    accountNumber: { type: String, required: true },
+    backNumber: { type: String, required: true },
+    createdAt: { type: Date, required: true },
+    deleteAfter: { type: Date, default: null },
   },
-  { collection: "check_images" },
+  { collection: "checks" },
 );
-checkImageSchema.index({ sha256: 1 });
-checkImageSchema.index({ memberId: 1, uploadedAt: -1 });
-checkImageSchema.index({ deletedAt: 1, deleteAfter: 1 });
+checkSchema.index({ memberId: 1, createdAt: -1 });
+checkSchema.index({ deleteAfter: 1 });
 
+export const Check = (mongoose.models.Check as mongoose.Model<ICheck>) || mongoose.model<ICheck>("Check", checkSchema);
 export const CheckDeposit = (mongoose.models.CheckDeposit as mongoose.Model<ICheckDeposit>) || mongoose.model<ICheckDeposit>("CheckDeposit", checkDepositSchema);
-export const CheckImage = (mongoose.models.CheckImage as mongoose.Model<ICheckImage>) || mongoose.model<ICheckImage>("CheckImage", checkImageSchema);

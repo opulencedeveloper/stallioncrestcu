@@ -7,26 +7,13 @@ export enum CheckDepositStatus {
   Rejected = "rejected",
 }
 
-export enum CheckImageSide {
-  Front = "front",
-  Back = "back",
-}
-
 // The fixed list a reviewer picks from (D66). The member sees the words,
 // never the staff note.
 export enum CheckRejectReason {
-  ImageUnreadable = "image_unreadable",
   AmountMismatch = "amount_mismatch",
   NotEndorsed = "not_endorsed",
-  NotSample = "not_sample",
   Duplicate = "duplicate",
   Other = "other",
-}
-
-// What the bytes of an upload are, by their first bytes only.
-export enum CheckImageType {
-  Jpeg = "jpeg",
-  Png = "png",
 }
 
 // Why a reviewer's claim, approval or rejection was refused (D66). Audited.

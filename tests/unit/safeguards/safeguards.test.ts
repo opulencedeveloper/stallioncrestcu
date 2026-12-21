@@ -144,11 +144,6 @@ describe('the word "demo" is gone from everything users see (owner, 2026-12-15)'
 describe("no test, simulation or made-up wording in anything users see (owner, 2026-12-21)", () => {
   // Exact code names users never see, each with its reason. Nothing else.
   const codeNames = new Set([
-    "sample-title", // element ids of the check deposit page
-    "sample-amount",
-    "sample-", // the start of a test id, `sample-${side}`
-    "./sample", // a module path
-    "/api/v1/check-deposits/sample?side=", // an API path: the address the image is fetched from, never shown
     "practice", // EmailTransport.Practice, a stored code
     "simulated", // EmailFailure.Simulated, a stored code
     "The clock can be moved only in the test and walkthrough databases", // thrown only by test and walkthrough scripts
@@ -177,16 +172,6 @@ describe("no test, simulation or made-up wording in anything users see (owner, 2
     expect(pages.filter((file) => BANNED_UI_WORDS.test(file.replace(/[/_.()[\]-]+/g, " ")))).toEqual([]);
   });
 
-  it("the drawn check and its file names say none of it", () => {
-    // Every <text> of the drawing (its constants are string literals, checked above).
-    const source = fs.readFileSync(path.resolve("src/lib/server/check-deposit/sample.ts"), "utf8");
-    const texts = [...source.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(([, text]) => text);
-    expect(texts.length).toBeGreaterThan(10);
-    expect(texts.filter((text) => BANNED_UI_WORDS.test(text))).toEqual([]);
-    expect(source).not.toMatch(/watermark/i);
-    expect(fs.readFileSync(path.resolve("src/lib/server/check-deposit/controller.ts"), "utf8")).toContain('filename="check-${side}.png"');
-  });
-
   it("the pattern catches each word and lets the footer line through", () => {
     for (const word of ["test", "Sample", "SIMULATED", "fake", "made up", "made-up", "mock", "dummy", "fictional", "fictitious", "invented", "practice", "pretend", "not a real check", "isn't real", "no real money"]) {
       expect(BANNED_UI_WORDS.test(`a ${word} b`), word).toBe(true);
@@ -196,7 +181,43 @@ describe("no test, simulation or made-up wording in anything users see (owner, 2
   });
 });
 
-describe("SAFE-006: Member number instead of an SSN (D1)", () => {
+// Phase 7B (D93, D101): the Social Security number field exists, and nothing
+// can be uploaded, so nothing users see may say otherwise.
+describe("no text about photos or uploads, or that there is no Social Security number (owner, 2026-12-21)", () => {
+  const OLD_WORDS = /\bnever asks? for (a|your) Social Security number\b|\bno Social Security number\b|\bphoto(s|graph\w*)?\b|\bupload(s|ed|ing)?\b/i;
+
+  it("no text in src says it", () => {
+    const found: string[] = [];
+    for (const file of filesUnder(path.resolve("src")).filter((name) => /\.tsx?$/.test(name))) {
+      const kind = file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+      const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, kind);
+      const walk = (node: ts.Node) => {
+        if (ts.isImportDeclaration(node)) return;
+        const text = ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node) ? node.text.trim() : "";
+        if (OLD_WORDS.test(text)) found.push(`${path.relative(process.cwd(), file)}: ${text}`);
+        ts.forEachChild(node, walk);
+      };
+      walk(source);
+    }
+    expect(found).toEqual([]);
+  });
+
+  it("the pattern catches each of them", () => {
+    for (const text of ["We never ask for a Social Security number", "there is no Social Security number field", "Photograph your check", "Add the photo", "two photos", "Upload it", "uploaded"]) expect(OLD_WORDS.test(text), text).toBe(true);
+    expect(OLD_WORDS.test("Have your Social Security number ready")).toBe(false);
+  });
+
+  it("no file input, camera capture or multipart form exists in the app, and nothing reads one", () => {
+    const found = filesUnder(path.resolve("src"))
+      .filter((file) => /\.tsx?$/.test(file) && /type=["']file["']|type: ["']file["']|capture=|multipart\/form-data|\.formData\(\)|FileReader|createImageBitmap|createObjectURL\((?!new Blob)|getUserMedia|GridFSBucket|from "sharp"/.test(fs.readFileSync(file, "utf8")))
+      .map((file) => path.relative(process.cwd(), file));
+    expect(found).toEqual([]);
+    const { dependencies, devDependencies } = JSON.parse(fs.readFileSync(path.resolve("package.json"), "utf8")) as Record<string, Record<string, string>>;
+    expect(Object.keys({ ...dependencies, ...devDependencies })).not.toContain("sharp");
+  });
+});
+
+describe("SAFE-006: the Member number and the phone rule (D1, D93)", () => {
   it("is XXXX-XXXX from an alphabet without look-alikes, never a 9-digit number", () => {
     for (let i = 0; i < 500; i++) {
       const id = memberService.generateMemberNumber();
@@ -228,8 +249,7 @@ describe("SAFE-007: only the app itself talks to the outside, and only to Resend
       for (const [address] of fs.readFileSync(file, "utf8").matchAll(/\b(?:https?|wss?|smtps?|ftps?|sftp):\/\/[^\s"'`)]+/g)) found.push(`${path.relative(process.cwd(), file)} ${address}`);
     }
     // app.invalid: the base for reading a relative path; nothing is asked of it.
-    // The SVG namespace of the sample check (D63) is a name, not an address.
-    const inert = /^src\/lib\/server\/utils\/index\.ts https:\/\/app\.invalid$|^src\/lib\/server\/check-deposit\/sample\.ts http:\/\/www\.w3\.org\/2000\/svg$|^\S+ https?:\/\/(localhost|127\.0\.0\.1)\b|^src\/lib\/server\/email\/resend\.ts https:\/\/resend\.com\/docs\//;
+    const inert = /^src\/lib\/server\/utils\/index\.ts https:\/\/app\.invalid$|^\S+ https?:\/\/(localhost|127\.0\.0\.1)\b|^src\/lib\/server\/email\/resend\.ts https:\/\/resend\.com\/docs\//;
     expect(found.filter((line) => !inert.test(line))).toEqual(["src/lib/server/config/index.ts https://api.resend.com/emails"]);
   });
   it("server code calls fetch in one file, and opens no other connection", () => {

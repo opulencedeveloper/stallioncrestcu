@@ -173,8 +173,8 @@ export interface Observed {
 const TARGET_TYPES = new Set<string>(Object.values(AuditTargetType));
 
 // Records that are never about one thing (§9.1): a list or a search, a
-// role refused before anything is read, a token nobody issued, a file
-// refused before it is stored. Every other record names its target, unless
+// role refused before anything is read, a token nobody issued.
+// Every other record names its target, unless
 // the request named something that doesn't exist.
 export const WITHOUT_TARGET = new Set<AuditAction>([
   AuditAction.StaffPermissionDenied,
@@ -184,7 +184,6 @@ export const WITHOUT_TARGET = new Set<AuditAction>([
   AuditAction.DisputesListed,
   AuditAction.AuditViewed,
   AuditAction.RefreshFailure,
-  AuditAction.CheckImageRefused,
 ]);
 
 // Reads back every record each shot wrote and checks who, what, when,

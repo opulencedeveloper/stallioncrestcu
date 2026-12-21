@@ -43,7 +43,8 @@ describe("the job runner (D49)", () => {
       "certificate-notice",
       "interest-posting",
       "monthly-fee",
-      "check-images",
+      "unused-checks",
+      "unfinished-applications",
     ]);
     const quiet = await runJobs(ALL);
     expect(quiet).toEqual(ALL.map((job) => ({ job, status: "done", done: 0, failed: 0 })));

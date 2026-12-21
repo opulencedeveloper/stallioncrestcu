@@ -375,6 +375,7 @@ export async function safeguardProblems(page: Page) {
       // textContent too: visually hidden text is read out.
       text: `${document.body.innerText}\n${[...document.querySelectorAll("main, header, footer, nav, [role=dialog], [role=status], [role=alert]")].map((el) => el.textContent).join("\n")}`,
       names: names.filter(Boolean),
+      uploads: document.querySelectorAll("input[type=file], [capture], video").length,
     };
   });
   const words = [seen.text, seen.title, seen.description, ...seen.names];
@@ -394,6 +395,7 @@ export async function safeguardProblems(page: Page) {
     demo && `the word "demo": "${demo}"`,
     banned && `banned wording: "${banned}"`,
     term && `regulator term "${term}"`,
+    seen.uploads > 0 && "something that takes a file or a camera (SAFE-006)",
   ].filter((p): p is string => Boolean(p));
 }
 

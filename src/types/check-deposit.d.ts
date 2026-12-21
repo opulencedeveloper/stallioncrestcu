@@ -1,11 +1,24 @@
-import { AccountType, CheckDepositStatus, CheckImageSide, CheckRejectReason } from "@/utils/enum";
+import { AccountType, CheckDepositStatus, CheckRejectReason, CheckSide } from "@/utils/enum";
 
-// Mirrors ICheckImageDto in src/lib/server/check-deposit/interface.ts.
-export interface CheckImage {
+// Mirrors ICheckDto in src/lib/server/check-deposit/interface.ts: every
+// value the page draws on a check (D101).
+export interface DrawnCheck {
   id: string;
-  side: CheckImageSide;
-  width: number;
-  height: number;
+  payee: string;
+  amountCents: number;
+  number: string;
+  writtenOn: string;
+  bankName: string;
+  routingNumber: string;
+  payer: string;
+  accountNumber: string;
+  backNumber: string;
+}
+
+export interface CheckDrawingProps {
+  check: DrawnCheck;
+  side: CheckSide;
+  label: string;
 }
 
 // Mirrors ICheckDepositDto.
@@ -20,7 +33,11 @@ export interface CheckDeposit {
   firstReleaseOn: string | null;
   firstReleaseCents: number | null;
   secondReleaseOn: string | null;
-  imagesDeleted: boolean;
+}
+
+// Mirrors ICheckDepositDetailsDto.
+export interface CheckDepositDetails extends CheckDeposit {
+  check: DrawnCheck;
 }
 
 // Mirrors ICheckDepositPageDto.
@@ -41,7 +58,7 @@ export interface StaffCheckRow {
   submittedAt: string;
   status: CheckDepositStatus;
   claim: { staffName: string; since: string; isMine: boolean } | null;
-  hasDuplicate: boolean;
+  wasRejected: boolean;
 }
 
 // Mirrors IStaffCheckQueueDto.
@@ -55,10 +72,9 @@ export interface StaffCheckQueue {
 // Mirrors IStaffCheckDetailsDto.
 export interface StaffCheckDetails extends StaffCheckRow {
   account: { type: AccountType; maskedNumber: string; status: string };
-  images: { front: CheckImage | null; back: CheckImage | null };
-  imagesDeleted: boolean;
+  check: DrawnCheck;
+  earlierRejection: { id: string; rejectedOn: string } | null;
   recent: { id: string; amountCents: number; status: CheckDepositStatus; submittedAt: string; rejectReason: CheckRejectReason | null }[];
-  duplicates: { id: string; side: CheckImageSide; sameMember: boolean }[];
   canDecide: boolean;
   reviewedAmountCents: number | null;
   rejectReason: CheckRejectReason | null;
@@ -75,8 +91,6 @@ export interface StaffCheckDetails extends StaffCheckRow {
 export interface DepositForm {
   accountId: string;
   amount: string;
-  front: CheckImage | null;
-  back: CheckImage | null;
 }
 
-export type DepositErrors = Partial<Record<"accountId" | "amountCents" | "frontImageId" | "backImageId" | "form", string>>;
+export type DepositErrors = Partial<Record<"accountId" | "amountCents" | "form", string>>;

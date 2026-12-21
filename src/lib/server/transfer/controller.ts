@@ -78,7 +78,7 @@ class TransferController {
       if (!(error instanceof TransferRefused)) throw error;
       const { reason, status, message, details } = error;
       // The 404 says no more than any other one (SEC-009).
-      const response = reason === TransferRefusal.AccountNotFound
+      const response = [TransferRefusal.AccountNotFound, TransferRefusal.CheckNotFound].includes(reason)
         ? utils.notFound()
         : utils.customResponse({ status, message: MessageResponse.Error, description: message, data: { reason: this.shownReason(reason), ...details } });
       return this.refuse(kind, reason, context, response);

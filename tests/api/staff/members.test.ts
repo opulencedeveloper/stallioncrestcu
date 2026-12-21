@@ -37,7 +37,7 @@ const ALLOWED = new Set([
   ),
   "cards.id", "cards.last4", "cards.expMonth", "cards.expYear", "cards.status", "cards.lostOn", "cards.accountMaskedNumber",
   "checkDeposits.id", "checkDeposits.status", "checkDeposits.amountCents", "checkDeposits.account", "checkDeposits.account.id", "checkDeposits.account.type", "checkDeposits.account.maskedNumber", "checkDeposits.submittedAt",
-  "checkDeposits.steps", "checkDeposits.steps.at", "checkDeposits.steps.status", "checkDeposits.rejectReason", "checkDeposits.firstReleaseOn", "checkDeposits.firstReleaseCents", "checkDeposits.secondReleaseOn", "checkDeposits.imagesDeleted",
+  "checkDeposits.steps", "checkDeposits.steps.at", "checkDeposits.steps.status", "checkDeposits.rejectReason", "checkDeposits.firstReleaseOn", "checkDeposits.firstReleaseCents", "checkDeposits.secondReleaseOn",
   // history and statements
   "transactions", "transactions.reference", "transactions.type", "transactions.memo", "transactions.direction", "transactions.amountCents", "transactions.balanceAfterCents", "transactions.effectiveDate", "transactions.postedAt",
   // Phase 6B (D75, D76): reversed or a reversal, the dispute that counts, and whether staff may reverse it.
@@ -92,7 +92,7 @@ describe("member search (STAFF-002, D67)", () => {
     const row = (await search(teller, { q: member.email })).data!.members[0];
     // Joined: the real date the membership was made, not the money clock's.
     expect(row).toEqual({ id: memberId, firstName: "Jordan", lastName: "Rivera", memberNumber: number, maskedEmail: `${member.email[0]}•••@example.com`, status: "active", joinedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
-    for (const q of ["Ri", "R.", "", "x".repeat(101), "a@", "Rivera; drop"]) {
+    for (const q of ["Ri", "R.", "", "x".repeat(101), "a@", "Rivera; drop", "123-45-6789", "123456789"]) {
       const refused = await search(teller, { q });
       expect([refused.status, refused.body.description], q).toEqual([400, "Type at least 3 letters of a last name, a whole email address or a Member number."]);
     }
@@ -102,11 +102,13 @@ describe("member search (STAFF-002, D67)", () => {
     expect(done.map(({ details }) => [details!.kind, details!.results])).toEqual([
       ["member_number", 1], ["member_number", 1], ["member_number", 1], ["email", 1], ["name", 2], ["name", 1], ["name", 1], ["name", 0], ["email", 1],
     ]);
-    expect(searched.filter(({ outcome }) => outcome === AuditOutcome.Failure).map(({ reason }) => reason)).toEqual(Array(7).fill("invalid_query"));
+    expect(searched.filter(({ outcome }) => outcome === AuditOutcome.Failure).map(({ reason }) => reason)).toEqual(Array(9).fill("invalid_query"));
     const text = JSON.stringify(searched);
     expect(text).not.toContain(member.email);
     expect(text).not.toContain("Rivera");
     expect(text).not.toContain(number);
+    // An identity number is never searched by, and never kept.
+    expect(text.replace(/-/g, "")).not.toContain("123456789");
     expect(text).toContain(`${member.email[0]}•••@example.com`);
   }, TIMEOUT);
 

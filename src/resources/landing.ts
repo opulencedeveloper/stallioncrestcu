@@ -58,7 +58,7 @@ export const landingContent = (facts: PublicFacts) => ({
       },
       {
         title: "Check deposit",
-        body: "Photograph your check, front and back. A staff member reviews it.",
+        body: "Get a check in the app and deposit it. A staff member reviews it.",
       },
       {
         title: "Notifications",
@@ -90,7 +90,7 @@ export const landingContent = (facts: PublicFacts) => ({
       },
       {
         q: "What do I enter when I sign up?",
-        a: "Your name, date of birth, address and phone, and an email address where you can receive your code. You get a Member number; there is no Social Security number field.",
+        a: "Your name, date of birth, Social Security number, address, phone and work, and an email address where you can receive your code. You get a Member number when your membership opens.",
       },
       {
         q: "Where is my code?",

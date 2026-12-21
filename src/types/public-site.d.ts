@@ -17,7 +17,7 @@ export interface PublicFacts {
     billPayPerTransfer: string;
     billPayPerDay: string;
   };
-  checkDeposit: { perCheck: string; perDay: string; firstRelease: string; maxImageMb: string };
+  checkDeposit: { perCheck: string; perDay: string; firstRelease: string };
   signIn: {
     codeDigits: number;
     codeMinutes: string;
