@@ -9,7 +9,9 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { FormEvent, useEffect, useState } from "react";
 import { AUTH_API, AUTH_RULES, RESET_EMAIL_KEY } from "@/constants/auth";
+import FocusedError from "@/components/shared/FocusedError";
 import { ROUTES } from "@/constants/routes";
+import { useFocusFirstError } from "@/hooks/useFocusFirstError";
 import { useHttp } from "@/hooks/useHttp";
 import { forgotPasswordContent as t } from "@/resources/auth";
 
@@ -18,7 +20,8 @@ import { forgotPasswordContent as t } from "@/resources/auth";
 export default function ForgotPasswordForm() {
   const { isLoading, error, sendHttpRequest } = useHttp();
   const [email, setEmail] = useState("");
-  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<{ email?: string }>({});
+  const form = useFocusFirstError(errors);
   const [isSent, setIsSent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
 
@@ -32,7 +35,7 @@ export default function ForgotPasswordForm() {
     event.preventDefault();
     const address = email.trim().toLowerCase();
     const isValid = AUTH_RULES.EMAIL_PATTERN.test(address);
-    setFieldError(isValid ? null : "Enter a valid email address");
+    setErrors(isValid ? {} : { email: "Enter a valid email address" });
     if (!isValid) return;
     sendHttpRequest({
       requestConfig: { url: AUTH_API.FORGOT_PASSWORD, method: "POST", body: { email: address } },
@@ -45,7 +48,7 @@ export default function ForgotPasswordForm() {
   };
 
   return (
-    <Box component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="forgot-title">
+    <Box ref={form} component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="forgot-title">
       <Stack spacing={1} sx={{ mb: 3 }}>
         <Typography id="forgot-title" variant="h1">
           {t.title}
@@ -54,9 +57,7 @@ export default function ForgotPasswordForm() {
       </Stack>
 
       {error && (
-        <Alert severity="error" role="alert" sx={{ mb: 3 }}>
-          {error}
-        </Alert>
+        <FocusedError testId="forgot-error">{error}</FocusedError>
       )}
       {isSent && !error && (
         <Alert severity="info" role="status" data-testid="forgot-sent" sx={{ mb: 3 }}>
@@ -72,8 +73,8 @@ export default function ForgotPasswordForm() {
           autoComplete="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          error={Boolean(fieldError)}
-          helperText={fieldError}
+          error={Boolean(errors.email)}
+          helperText={errors.email}
           required
         />
         {isSent && (

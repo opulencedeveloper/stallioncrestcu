@@ -1,6 +1,5 @@
 "use client";
 
-import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
@@ -14,9 +13,11 @@ import Typography from "@mui/material/Typography";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import PasswordField from "@/components/auth/PasswordField";
+import FocusedError from "@/components/shared/FocusedError";
 import { AUTH_API, AUTH_RULES } from "@/constants/auth";
 import { US_STATE_CODES } from "@/constants/member";
 import { ROUTES } from "@/constants/routes";
+import { useFocusFirstError } from "@/hooks/useFocusFirstError";
 import { useHttp } from "@/hooks/useHttp";
 import { signUpContent as t } from "@/resources/auth";
 import { rememberPendingEmail } from "@/utils/email";
@@ -63,6 +64,7 @@ export default function SignUpForm() {
   const [values, setValues] = useState(empty);
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<Field | "acceptTerms", string>>>({});
+  const form = useFocusFirstError(errors);
 
   const set = (field: Field) => (event: { target: { value: string } }) =>
     setValues((current) => ({ ...current, [field]: event.target.value }));
@@ -122,7 +124,7 @@ export default function SignUpForm() {
   // method="post": a submit before this script has loaded (slow phones) must
   // never put the fields, password included, in the address bar.
   return (
-    <Box component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="sign-up-title">
+    <Box ref={form} component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="sign-up-title">
       <Stack spacing={1} sx={{ mb: 3 }}>
         <Typography id="sign-up-title" variant="h1">
           {t.title}
@@ -131,9 +133,7 @@ export default function SignUpForm() {
       </Stack>
 
       {error && (
-        <Alert severity="error" role="alert" sx={{ mb: 3 }}>
-          {error}
-        </Alert>
+        <FocusedError testId="sign-up-error">{error}</FocusedError>
       )}
 
       <Stack spacing={3}>
@@ -207,7 +207,7 @@ export default function SignUpForm() {
                 id="sign-up-accept"
                 checked={acceptTerms}
                 onChange={(event) => setAcceptTerms(event.target.checked)}
-                slotProps={{ input: { "aria-describedby": errors.acceptTerms ? "sign-up-accept-error" : undefined } }}
+                slotProps={{ input: { "aria-invalid": Boolean(errors.acceptTerms), "aria-describedby": errors.acceptTerms ? "sign-up-accept-error" : undefined } }}
               />
             }
             label={t.acceptTerms}

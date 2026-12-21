@@ -11,8 +11,10 @@ import Typography from "@mui/material/Typography";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState } from "react";
 import PasswordField from "@/components/auth/PasswordField";
+import FocusedError from "@/components/shared/FocusedError";
 import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, RESET_DONE_KEY } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
+import { useFocusFirstError } from "@/hooks/useFocusFirstError";
 import { useHttp } from "@/hooks/useHttp";
 import { useStoredValue } from "@/hooks/useStoredValue";
 import { signInContent as t } from "@/resources/auth";
@@ -27,6 +29,7 @@ export default function SignInForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  const form = useFocusFirstError(fieldErrors);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -63,7 +66,7 @@ export default function SignInForm() {
   };
 
   return (
-    <Box component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="sign-in-title">
+    <Box ref={form} component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="sign-in-title">
       <Stack spacing={1} sx={{ mb: 3 }}>
         <Typography id="sign-in-title" variant="h1">
           {t.title}
@@ -77,9 +80,7 @@ export default function SignInForm() {
         </Alert>
       )}
       {error && (
-        <Alert severity="error" role="alert" data-testid="sign-in-error" sx={{ mb: 3 }}>
-          {error}
-        </Alert>
+        <FocusedError testId="sign-in-error">{error}</FocusedError>
       )}
 
       <Stack spacing={3}>

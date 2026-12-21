@@ -1,6 +1,5 @@
 "use client";
 
-import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Link from "@mui/material/Link";
@@ -9,8 +8,10 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { FormEvent, useState } from "react";
 import PasswordField from "@/components/auth/PasswordField";
+import FocusedError from "@/components/shared/FocusedError";
 import { AUTH_API, AUTH_RULES, RESET_DONE_KEY, RESET_EMAIL_KEY } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
+import { useFocusFirstError } from "@/hooks/useFocusFirstError";
 import { useHttp } from "@/hooks/useHttp";
 import { useStoredValue } from "@/hooks/useStoredValue";
 import { resetPasswordContent as t } from "@/resources/auth";
@@ -23,6 +24,7 @@ export default function ResetPasswordForm() {
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const form = useFocusFirstError(errors);
   const email = (knownEmail ?? typedEmail).trim().toLowerCase();
 
   const onSubmit = (event: FormEvent) => {
@@ -48,7 +50,7 @@ export default function ResetPasswordForm() {
   };
 
   return (
-    <Box component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="reset-title">
+    <Box ref={form} component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="reset-title">
       <Stack spacing={1} sx={{ mb: 3 }}>
         <Typography id="reset-title" variant="h1">
           {t.title}
@@ -59,9 +61,7 @@ export default function ResetPasswordForm() {
       </Stack>
 
       {error && (
-        <Alert severity="error" role="alert" data-testid="reset-error" sx={{ mb: 3 }}>
-          {error}
-        </Alert>
+        <FocusedError testId="reset-error">{error}</FocusedError>
       )}
 
       <Stack spacing={3}>

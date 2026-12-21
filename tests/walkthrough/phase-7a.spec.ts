@@ -24,7 +24,7 @@ const S = {
   rates: "Accounts and rates shows the same Interest rate and APY as a member's savings and the certificate terms, the same certificate terms, and the $5.00 fee with its $500.00 waiver",
   help: "Help: every question opens and closes by mouse and by keyboard; headings in order; no contact form, phone number or email address",
   landing: "Landing: Open an account opens sign-up, Sign in opens sign-in; every button a pill of at least 48 px; the mockup can't be focused and has its text alternative; the hero and the mockup move once and rest, each band rises once, by transform and opacity only",
-  auth: "Auth pages in the new look, sign-up to member home and two-factor through them: brand panel, labels above 56 px fields, show and hide password, errors announced, the code step's error focused",
+  auth: "Auth pages in the new look, sign-up to member home and two-factor through them: brand panel, labels above 56 px fields, show and hide password, errors announced once and focused (the first wrong field, or the refused answer's message), the code step's error focused",
   keyboard: "Keyboard only through the landing page and each new page: every stop shows its focus ring, in order, none hidden behind the header or the footer line",
   narrow: "320 px wide, and at 200% text size: every public and auth page with no sideways scroll, the headline whole, the rates readable, nothing clipped",
   reduced: "With reduced motion nothing animates, and without JavaScript nothing is hidden",
@@ -161,6 +161,15 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
     });
     expect(found.problems, pathOf(page)).toEqual([]);
     return found.fields;
+  };
+  // The refused answer's message has the focus, and is announced once: by the
+  // focus, so it is no live region as well.
+  const expectErrorFocused = async (message: Locator, text?: string) => {
+    await expect(message).toBeFocused();
+    if (text) await expect(message).toHaveText(text);
+    await expect(message).toHaveAttribute("tabindex", "-1");
+    expect(await message.evaluate((el) => el.closest("[aria-live], [role=alert], [role=status]") === null && el.querySelector("[aria-live], [role=alert], [role=status]") === null)).toBe(true);
+    await expect(message).toHaveAccessibleName(await message.innerText());
   };
   const showsAndHides = async (page: Page, field: Locator) => {
     await field.fill("peek at this");
@@ -572,6 +581,8 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
         const email = page.locator("#sign-up-email");
         await expect(email).toHaveAttribute("aria-invalid", "true");
         await expect(email).toHaveAccessibleDescription("Enter a valid email address");
+        // The first field with an error has the focus.
+        await expect(page.locator("#sign-up-firstName")).toBeFocused();
         expect(await expectAuthLook(page)).toBeGreaterThanOrEqual(10);
         await fillSignUp(page, nova);
         await submitSignUp(page, nova);
@@ -592,7 +603,7 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
         expect(await expectAuthLook(page)).toBe(2);
         await showsAndHides(page, page.locator("#sign-in-password"));
         expect((await submitSignIn(page, nova.email, "not the right password")).status()).toBe(401);
-        await expect(page.locator("main").getByRole("alert")).toHaveText("Email or password is incorrect.");
+        await expectErrorFocused(page.getByTestId("sign-in-error"), "Email or password is incorrect.");
         expect((await submitSignIn(page, nova.email, PASSWORD)).status()).toBe(200);
         await expect(page).toHaveURL(/\/mfa(\?|$)/);
         await ready(page);
@@ -606,18 +617,28 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
 
         await visit(page, "/forgot-password");
         expect(await expectAuthLook(page)).toBe(1);
+        await page.getByRole("button", { name: "Send a code" }).click();
+        await expect(page.locator("#forgot-email")).toBeFocused();
         await requestReset(page, nova.email);
         await page.locator("main").getByRole("link", { name: "Enter the code" }).click();
         await expect(page).toHaveURL(/\/reset-password$/);
         await ready(page);
         expect(await expectAuthLook(page)).toBe(2);
         await showsAndHides(page, page.locator('main input[autocomplete="new-password"]'));
+        await page.getByRole("button", { name: "Change password" }).click();
+        await expect(page.locator("#reset-code")).toBeFocused();
+        await page.locator("#reset-code").fill("000000");
+        await page.locator("#reset-password").fill("another harbor lantern 7");
+        await page.getByRole("button", { name: "Change password" }).click();
+        await expectErrorFocused(page.getByTestId("reset-error"));
 
         // The staff steps: the same look, their own marking.
         await visit(staffPage, "/staff/sign-in");
         expect(await expectAuthLook(staffPage)).toBe(2);
         await expect(staffPage.locator("main")).toContainText(/staff/i);
         await showsAndHides(staffPage, staffPage.getByLabel(/^Password/));
+        expect((await submitStaffSignIn(staffPage, mara.email, "not the right password")).status()).toBe(401);
+        await expectErrorFocused(staffPage.getByTestId("sign-in-error"), "Email or password is incorrect.");
         expect((await submitStaffSignIn(staffPage, mara.email, mara.password)).status()).toBe(200);
         await expect(staffPage).toHaveURL(/\/staff\/setup-mfa$/);
         await ready(staffPage);
@@ -630,7 +651,7 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
         await ready(staffPage);
         expect(await expectAuthLook(staffPage)).toBe(6);
       },
-      { expect: [api("/auth/sign-in", 401), api("/auth/mfa", 400)] },
+      { expect: [api("/auth/sign-in", 401), api("/auth/mfa", 400), api("/auth/reset-password", 400), api("/staff/auth/sign-in", 401)] },
     );
   });
 

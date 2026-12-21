@@ -1,6 +1,5 @@
 "use client";
 
-import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
@@ -10,8 +9,10 @@ import Typography from "@mui/material/Typography";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import PasswordField from "@/components/auth/PasswordField";
+import FocusedError from "@/components/shared/FocusedError";
 import { AUTH_RULES, STAFF_API } from "@/constants/auth";
 import { ROUTES } from "@/constants/routes";
+import { useFocusFirstError } from "@/hooks/useFocusFirstError";
 import { useHttp } from "@/hooks/useHttp";
 import { staffSignInContent as t } from "@/resources/staff";
 import { MessageResponse } from "@/utils/enum";
@@ -23,6 +24,7 @@ export default function StaffSignInForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  const form = useFocusFirstError(fieldErrors);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -38,7 +40,7 @@ export default function StaffSignInForm() {
   };
 
   return (
-    <Box component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="staff-sign-in-title">
+    <Box ref={form} component="form" method="post" noValidate onSubmit={onSubmit} aria-labelledby="staff-sign-in-title">
       <Stack spacing={1} sx={{ mb: 3, alignItems: "flex-start" }}>
         <Chip label={t.chip} color="primary" size="small" />
         <Typography id="staff-sign-in-title" variant="h1">
@@ -47,9 +49,7 @@ export default function StaffSignInForm() {
         <Typography color="textSecondary">{t.subtitle}</Typography>
       </Stack>
       {error && (
-        <Alert severity="error" role="alert" data-testid="sign-in-error" sx={{ mb: 3 }}>
-          {error}
-        </Alert>
+        <FocusedError testId="sign-in-error">{error}</FocusedError>
       )}
       <Stack spacing={3}>
         <TextField
