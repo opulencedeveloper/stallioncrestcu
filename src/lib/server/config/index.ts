@@ -540,6 +540,11 @@ const config = {
         password: requireEnv(`${prefix}_PASSWORD`),
       }));
     },
+    // A second Manager, optional (Phase 7C, D111): null for a variable that
+    // isn't set. The seed judges the pair (scripts/seed-staff.ts).
+    get secondManager() {
+      return { prefix: "SEED_ADMIN_2", email: optionalEnv("SEED_ADMIN_2_EMAIL"), password: optionalEnv("SEED_ADMIN_2_PASSWORD") };
+    },
     // The seed refuses databases whose names end like these: tests and the
     // walkthrough build their own data.
     refusedDbNamePattern: /_(test|walkthrough)$/,

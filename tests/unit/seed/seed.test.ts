@@ -11,7 +11,7 @@ import Staff from "@/lib/server/staff/entity";
 import { StaffRole } from "@/lib/server/staff/enum";
 import { staffService } from "@/lib/server/staff/service";
 import { PROFILES, seedMember } from "../../../scripts/seed-members";
-import { STAFF_NAMES, correctStaffName } from "../../../scripts/seed-staff";
+import { SECOND_MANAGER_NAME, STAFF_NAMES, correctStaffName, planSecondManager, seedSecondManager } from "../../../scripts/seed-staff";
 
 // Runs the real script. It must stop before it needs a credential or a
 // connection, so none is given.
@@ -117,7 +117,7 @@ describe("npm run seed: the names of people seeded before 2026-12-21", () => {
   it("the profiles and staff names carry none of the banned words", () => {
     const words = /\b(sample|example|placeholder|mock|mockup|test|fake|dummy|fictional|invented|simulated|practice|pretend|made[- ]up)\b/i;
     for (const profile of PROFILES) expect(`${profile.firstName} ${profile.lastName} ${profile.address.line1}`).not.toMatch(words);
-    for (const name of Object.values(STAFF_NAMES)) expect(name).not.toMatch(words);
+    for (const name of [...Object.values(STAFF_NAMES), SECOND_MANAGER_NAME]) expect(name).not.toMatch(words);
   });
 
   it("a member seeded with the old profile gets the new last name, street address and card name, once", async () => {
@@ -164,5 +164,70 @@ describe("npm run seed: the names of people seeded before 2026-12-21", () => {
     expect(await AuditLog.countDocuments()).toBe(audits + 1);
     const record = (await AuditLog.findOne({ action: AuditAction.SeedStaffNameCorrected }).lean())!;
     expect([record.actor.type, record.outcome, record.target!.type, record.details]).toEqual(["system", "success", "staff", { field: "name" }]);
+  });
+});
+
+describe("npm run seed: a second Manager (Phase 7C, D111)", () => {
+  const prefix = "SEED_ADMIN_2";
+  const others = ["first@example.com", "Teller@example.com"];
+
+  it("is skipped without both variables, naming them and no value", () => {
+    expect(planSecondManager({ prefix, email: null, password: null }, others)).toEqual({ make: false, missing: ["SEED_ADMIN_2_EMAIL", "SEED_ADMIN_2_PASSWORD"] });
+  });
+
+  it("stops with only one of the two, naming the variables and never the value", () => {
+    const secret = "a fake test password";
+    expect(() => planSecondManager({ prefix, email: null, password: secret }, others)).toThrow("SEED_ADMIN_2_PASSWORD is set but SEED_ADMIN_2_EMAIL is not: set both to make a second Manager, or neither");
+    expect(() => planSecondManager({ prefix, email: "second@example.com", password: null }, others)).toThrow("SEED_ADMIN_2_EMAIL is set but SEED_ADMIN_2_PASSWORD is not");
+    for (const given of [{ email: null, password: secret }, { email: "second@example.com", password: null }]) {
+      try {
+        planSecondManager({ prefix, ...given }, others);
+      } catch (error) {
+        expect(String(error)).not.toContain(secret);
+        expect(String(error)).not.toContain("second@example.com");
+      }
+    }
+  });
+
+  it("stops when the email is another seeded account's, in any case", () => {
+    expect(() => planSecondManager({ prefix, email: "teller@EXAMPLE.com", password: "a fake test password" }, others)).toThrow(
+      "SEED_ADMIN_2_EMAIL is the email of another seeded account: give the second Manager an email of their own",
+    );
+  });
+
+  it("is made with both and an email of its own", () => {
+    expect(planSecondManager({ prefix, email: "second@example.com", password: "a fake test password" }, others)).toEqual({ make: true, email: "second@example.com", password: "a fake test password" });
+  });
+
+  it("is read from SEED_ADMIN_2_EMAIL and SEED_ADMIN_2_PASSWORD, both optional", () => {
+    const before = { ...process.env };
+    delete process.env.SEED_ADMIN_2_EMAIL;
+    delete process.env.SEED_ADMIN_2_PASSWORD;
+    expect(config.seed.secondManager).toEqual({ prefix, email: null, password: null });
+    Object.assign(process.env, { SEED_ADMIN_2_EMAIL: "second@example.com", SEED_ADMIN_2_PASSWORD: "a fake test password" });
+    expect(config.seed.secondManager).toEqual({ prefix, email: "second@example.com", password: "a fake test password" });
+    process.env = before;
+  });
+
+  it("has an ordinary name, not another staff member's", () => {
+    expect(SECOND_MANAGER_NAME).toBe("Avery Lindqvist");
+    expect(Object.values(STAFF_NAMES)).not.toContain(SECOND_MANAGER_NAME);
+  });
+
+  it("is made once, as a Manager with two-factor still to set up, a public id and an audit record; again changes nothing", async () => {
+    const audits = await AuditLog.countDocuments();
+    let hashed = 0;
+    const hash = async () => (hashed++, "not-a-real-hash");
+    expect(await seedSecondManager("second@example.com", hash)).toBe("created");
+    const before = await Staff.collection.find().toArray();
+    expect(await seedSecondManager("second@example.com", hash)).toBe("already present");
+    expect(await Staff.collection.find().toArray()).toEqual(before);
+    expect(hashed).toBe(1);
+    const staff = (await Staff.collection.findOne({ email: "second@example.com" }))!;
+    expect([staff.name, staff.role, staff.mfa.enabled, staff.mfa.secretSealed]).toEqual(["Avery Lindqvist", "compliance_admin", false, null]);
+    expect(staff.publicId).toMatch(/^[a-z2-9]{16}$/);
+    expect(await AuditLog.countDocuments()).toBe(audits + 1);
+    const record = (await AuditLog.findOne({ action: AuditAction.SeedStaffCreated }).lean())!;
+    expect([record.actor.type, record.outcome, String(record.target!.id), record.details]).toEqual(["system", "success", String(staff._id), { role: "compliance_admin" }]);
   });
 });

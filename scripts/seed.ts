@@ -12,7 +12,8 @@
 // Members and staff seeded before 2026-12-21 get the profiles' new names,
 // street addresses and card names (owner, 2026-12-21), each audited.
 // Seeded members get their debit card when their checking had none (D56),
-// and alerts from before Phase 5A get their link (D55). Running it again
+// and alerts from before Phase 5A get their link (D55). An optional second
+// Manager comes from SEED_ADMIN_2_* (Phase 7C, D111). Running it again
 // changes nothing.
 import config from "../src/lib/server/config";
 import { formatCents } from "../src/utils/money";
@@ -25,7 +26,7 @@ import { auditService } from "../src/lib/server/audit/service";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../src/lib/server/audit/enum";
 import { notificationBackfill } from "../src/lib/server/notification/backfill";
 import { PROFILES, seedMember } from "./seed-members";
-import { STAFF_NAMES, correctStaffName } from "./seed-staff";
+import { SECOND_MANAGER_NAME, STAFF_NAMES, correctStaffName, planSecondManager, seedSecondManager } from "./seed-staff";
 
 function checkPassword(value: string, variable: string) {
   const { minLength, maxLength, commonPasswords } = config.password;
@@ -65,6 +66,9 @@ async function main() {
     // Read after the members, so a missing staff variable doesn't stop them.
     const staffCredentials = config.seed.staff;
     staffCredentials.forEach((c) => checkPassword(c.password, `${c.prefix}_PASSWORD`));
+    // Judged before anything is written for staff, so a wrong pair stops the seed there.
+    const second = planSecondManager(config.seed.secondManager, [...credentials, ...staffCredentials].map((c) => c.email));
+    if (second.make) checkPassword(second.password, `${config.seed.secondManager.prefix}_PASSWORD`);
     for (const { role, email, password } of staffCredentials) {
       const existing = await staffService.findByEmail(email);
       if (existing) {
@@ -87,6 +91,12 @@ async function main() {
         details: { role },
       });
       console.log(`Staff ${role}: created (${STAFF_NAMES[role]}), two-factor not set up yet`);
+    }
+    if (!second.make) {
+      console.log(`Staff second Manager: none made; ${second.missing.join(" and ")} not set`);
+    } else {
+      const result = await seedSecondManager(second.email, () => passwords.hash(second.password));
+      console.log(`Staff second Manager: ${result === "created" ? `created (${SECOND_MANAGER_NAME}), two-factor not set up yet` : "already present, left unchanged"}`);
     }
     console.log(`Seeded database: ${database}.`);
   } finally {
