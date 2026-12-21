@@ -16,7 +16,9 @@ async function main() {
   // Every model and its indexes, the same way the app prepares them.
   const { prepareDatabase } = await import("../src/lib/server/utils/database-setup");
 
-  await connectDB();
+  // Emptied before any index is built: records an earlier version left behind
+  // may break a newer unique index, and mustn't stop their own removal.
+  await connectDB({ prepare: false });
   try {
     const db = mongoose.connection.db!;
     assertTestDatabase(db.databaseName, "_walkthrough");

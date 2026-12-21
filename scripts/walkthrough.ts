@@ -71,6 +71,10 @@ function run(command: string, commandArgs: string[], env: NodeJS.ProcessEnv = pr
   return result.status ?? 1;
 }
 
+function resetDatabase() {
+  if (run("npm", ["run", "--silent", "db:reset-walkthrough"]) !== 0) throw new Error("walkthrough database reset failed");
+}
+
 async function waitForServer(server: ChildProcess) {
   for (let i = 0; i < 180; i++) {
     if (server.exitCode !== null) throw new Error("The app server exited before it was ready");
@@ -147,6 +151,9 @@ async function main() {
     const runs = RUNS.filter((r) => r.mode === mode);
     if (!runs.length) continue;
     if (mode === "prod" && !partOf && run("npx", ["next", "build"]) !== 0) throw new Error("next build failed");
+    // Before the server starts, so that the app never opens on what an earlier
+    // set left behind.
+    resetDatabase();
     const server = spawn("npx", ["next", mode === "dev" ? "dev" : "start", "-p", String(port)], {
       env: serverEnv,
       stdio: ["ignore", "ignore", "inherit"],
@@ -157,7 +164,8 @@ async function main() {
       for (const r of runs) {
         const name = `${r.mode}-${r.project}`;
         console.log(`\n── ${name} ──`);
-        if (run("npm", ["run", "--silent", "db:reset-walkthrough"]) !== 0) throw new Error("walkthrough database reset failed");
+        // The first run's reset is done above, before the server started.
+        if (r !== runs[0]) resetDatabase();
         const staff = createWalkthroughStaff();
         const history = createWalkthroughHistory();
         for (const spec of SPECS) {

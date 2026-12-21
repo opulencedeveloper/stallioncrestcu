@@ -24,8 +24,9 @@ mongoose.set("strictQuery", true);
 // one connection pool instead of opening a new one per request.
 const cached: MongooseCache = (global.mongooseCache ??= { conn: null, promise: null });
 
-// `prepare: false` is for read-only scripts (ledger:verify): it leaves out
-// creating missing collections and indexes.
+// `prepare: false` leaves out creating missing collections and indexes: for
+// read-only scripts (ledger:verify), and for the walkthrough reset, which
+// empties the database first and prepares it after.
 export async function connectDB({ prepare = true }: { prepare?: boolean } = {}) {
   if (cached.conn) {
     await clock.refresh();
