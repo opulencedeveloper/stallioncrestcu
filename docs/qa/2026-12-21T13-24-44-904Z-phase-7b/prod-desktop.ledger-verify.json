@@ -1,0 +1,7 @@
+{
+  "startedAt": "2026-12-21T14:32:25.632Z",
+  "ok": true,
+  "output": [
+    "ledger:verify stallioncrestcu_desktop_walkthrough: OK (accounts 174, journals 1816, entries 3633, activeHolds 3, transfers 193, usageRecords 76, auditRecords 4875, cards 83, moneyNotifications 1461, certificates 7, checkDeposits 14, staffHolds 8, reversals 4, disputes 7)"
+  ]
+}
