@@ -169,6 +169,11 @@ CHANGE (owner decisions with the Phase 7B prompt, dated 2026-12-21). Where an ol
   7B. Account opening like a normal bank's, linking an account at another bank by routing and account number, check deposit with a check the app draws and no upload.
   7C. Teller and Manager cash deposits and withdrawals with a second Manager.
   7D. Hosting (cPanel, Atlas, Resend), called 7B in the note above.
+- **There is now a Social Security number field**, and it accepts only the three well-known specimen numbers (123-45-6789, 078-05-1120, 219-09-9999) and numbers from a range no agency issues (first digit 9, digits 4 and 5 from 20 to 27, last four not 0000). Every other number is refused and never stored. This replaces "no SSN field" and the Demo ID recommendation wherever this file says them; the generated Member number stays.
+- A linked account can only be at one of the app's own invented banks, now by routing and account number. The phone rule stays 555-0100 to 555-0199.
+- **No uploads:** the app never collects images, photos or documents. The check for a mobile deposit is drawn by the app from its own record.
+- No form carries an extra notice; the footer line on every page is enough. Only a refusal says which numbers work.
+- No setting, variable or code path turns real numbers or real bank details on. Details: architecture.md D93 to D102.
  
 SESSIONS (new session per phase)
 - One phase per Claude Code session. Never switch sessions in the middle of a phase.
