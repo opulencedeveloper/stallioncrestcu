@@ -7,7 +7,7 @@ A portfolio project that behaves like a US credit union's online banking: member
 ## What is simulated, and what is never here
 
 - All money is simulated. Balances only change through ledger journals with an audit trail: no screen, route or staff tool can set or type a balance.
-- Enter made-up details only, apart from an email address that can receive your code. There is no Social Security number field: every member gets a generated Member number. Phone numbers must be fictional (555-0100 to 555-0199).
+- Never enter a real person's details, apart from an email address that can receive your code. The Social Security number field accepts only numbers that belong to nobody (see "Opening a membership"), phone numbers must be fictional (555-0100 to 555-0199), and accounts elsewhere can only be at the app's own five invented banks.
 - Codes and security alerts go by email. On a laptop every email is printed in the terminal and nothing is sent; only a hosted app sends real email. No page ever shows a code.
 - The routing number is a fixed fake one that no real bank can have: its prefix is outside every valid range and it fails the routing checksum. The sample check for mobile deposit is drawn on an invented bank with a second fake number of the same kind, never Stallion Crest's own.
 - Mobile check deposit takes only the sample check the app draws for you ("SAMPLE · VOID · NOT A REAL CHECK"). Never upload a real check. No check is ever returned (bounced) in this project: an approved check is collected, simulated, two business days after it counts.
@@ -33,9 +33,30 @@ On the laptop nothing is emailed: the whole message, with its 6-digit code, is p
 
 To send real email from a hosted app, set `EMAIL_TRANSPORT` to `resend`, and set `MAIL_FROM` (an address on a domain verified at Resend) and `RESEND_API_KEY`. The app refuses to start while one of them is missing. Reserved example addresses (such as `@example.com`) never get an email, and at most 90 are sent per UTC day, the day by which Resend counts its free 100.
 
+### Opening a membership
+
+Sign-up asks what a credit union normally asks. The Social Security number field accepts 9 digits, with or without dashes, only when the number is one of these; every other number is refused and never stored:
+
+- a well-known specimen number: 123-45-6789, 078-05-1120 or 219-09-9999;
+- a number that starts with 9, has 20 to 27 in the middle and doesn't end in 0000, for example 912-24-1234. The Social Security Administration has never assigned a number starting with 9, and those middle pairs aren't used for tax numbers either.
+
+The number is kept sealed. Nothing in the app opens it again: members and staff see only the last 4.
+
+After the email code, the app itself decides by fixed rules. No agency or outside service is asked:
+
+| What was entered | Answer |
+|---|---|
+| Citizenship "Neither" | refused on the form |
+| A number ending in 9001, for example 912-24-9001 | not opened |
+| A number that another membership holds already | not opened, on the same page with the same words |
+| One of the three specimen numbers | opened, for any number of members |
+| Anything else that the field accepts | opened |
+
+An application that isn't opened is deleted, and its email address can be used to sign up again.
+
 ### Transfers with other banks
 
-The other banks are invented: a member links one of their sample accounts from a list, and nobody types an account number. A transfer goes through its steps on business days (Monday to Friday without Federal Reserve holidays, cut-off 4:00 PM New York time), and a job takes it from one to the next:
+The other banks are invented. A member finds the bank by its name or its routing number and types the account number there: 12 digits that start with 99, for example 990012344021. Any other routing number is refused, and none of these five can be a real bank's: the first two digits are outside every valid range and they fail the routing checksum. A transfer goes through its steps on business days (Monday to Friday without Federal Reserve holidays, cut-off 4:00 PM New York time), and a job takes it from one to the next:
 
 ```bash
 npm run jobs:run -- due          # whatever is due now; or one or more job names:
@@ -46,14 +67,17 @@ npm run jobs:watch               # the same every minute, until you stop it
 
 Days without a run are no problem: the next one catches up. The hosted app will run on cPanel's Node.js hosting (Setup Node.js App, run by Passenger), set up in Phase 7. There a cPanel Cron Job runs `npm run jobs:run -- due` every few minutes in the app's own Node environment, or calls `/api/internal/jobs/due` with `Authorization: Bearer <secret>`, where the secret is `JOBS_SECRET` or `CRON_SECRET`; when both are set, either one gets in. With neither, the address doesn't exist (404).
 
-Every sample account always answers the same way. Members are never told in advance:
+How an account answers depends on its bank and the last 4 digits of its number. Members are never told in advance:
 
-| Sample account | Sending money there | Bringing money from there |
-|---|---|---|
-| Tarnwick Bank, Passbook Savings ••••9083 | returned: no account found (R03) | works |
-| Ferrowmere Bank, Everyday Checking ••••1174 | works | returned: not enough money (R01) |
-| Osterfell Bank, Basic Checking ••••5508 | returned: account closed (R02) | returned: account closed (R02) |
-| all others | works | works |
+| Bank | Routing number | Account ending in | Sending money there | Bringing money from there |
+|---|---|---|---|---|
+| Tarnwick Bank | 950000004 | 9083 | returned: no account found (R03) | works |
+| Ferrowmere Bank | 940000006 | 1174 | works | returned: not enough money (R01) |
+| Osterfell Bank | 970000002 | 5508 | returned: account closed (R02) | returned: account closed (R02) |
+| Larkmoor Bank | 960000003 | any | works | works |
+| Brindlecove Bank | 930000007 | any | works | works |
+
+Every other number at the first three banks works too.
 
 ### Cards
 

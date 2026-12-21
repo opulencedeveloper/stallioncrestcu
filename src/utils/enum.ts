@@ -440,3 +440,9 @@ export enum Eligibility {
   Family = "family",
   Association = "association",
 }
+
+// Mirrors LinkedAccountType in src/lib/server/linked-account/enum.ts.
+export enum LinkedAccountType {
+  Checking = "checking",
+  Savings = "savings",
+}

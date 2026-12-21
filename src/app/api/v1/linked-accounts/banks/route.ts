@@ -7,7 +7,7 @@ import { connectDB } from "@/lib/server/utils/db";
 import { RateLimitBucket } from "@/lib/server/utils/enum";
 import { rateLimiter } from "@/lib/server/utils/rate-limiter";
 
-// The banks and accounts that can be linked (D51).
+// The banks an account can be linked at (D100).
 async function handler(req: NextRequest) {
   const limit = await rateLimiter.byClient(req, RateLimitBucket.LinkedAccounts);
   if (!limit.valid) return limit.response;
@@ -20,7 +20,7 @@ async function handler(req: NextRequest) {
   const validation = linkedAccountValidator.validateEmpty(Object.fromEntries(req.nextUrl.searchParams));
   if (!validation.valid) return validation.response;
 
-  return linkedAccountController.banks(session.value.memberId);
+  return linkedAccountController.banks();
 }
 
 export const GET = utils.withErrorHandling(handler);

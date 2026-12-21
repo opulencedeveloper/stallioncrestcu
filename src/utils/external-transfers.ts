@@ -1,10 +1,11 @@
-import { externalContent, transferContent } from "@/resources/external-transfers";
+import { externalContent, linkedAccountsContent, transferContent } from "@/resources/external-transfers";
 import { billPayContent } from "@/resources/payees";
 import { accountNames } from "@/resources/accounts";
 import { Payee } from "@/types/payee";
-import { ExternalDetails, ExternalKind, ExternalTransfer, LinkedAccount, PayeeDetails, SteppedKind, Transfer } from "@/types/transfer";
+import { ExternalDetails, ExternalKind, ExternalTransfer, LinkBank, LinkedAccount, LinkErrors, LinkValues, PayeeDetails, SteppedKind, Transfer } from "@/types/transfer";
 import { formatDate, formatMoment, formatWeekday } from "./date";
 import { TransferKind, TransferStatus } from "./enum";
+import { linkedAccountDigits, routingDigits } from "./linked-account-number";
 
 const { rows } = externalContent;
 
@@ -12,7 +13,7 @@ export const EXTERNAL_KINDS: ExternalKind[] = [TransferKind.ExternalOut, Transfe
 
 export const isExternal = (transfer: Transfer): transfer is ExternalTransfer => Boolean(transfer.external);
 
-// "Larkmoor Bank Everyday Checking ••••4021", with the nickname in front.
+// "Larkmoor Bank Checking ••••4021", with the nickname in front.
 export function linkedName({ nickname, bankName, accountName, maskedNumber }: Omit<LinkedAccount, "id" | "nickname"> & { nickname?: string | null }) {
   const name = `${bankName} ${accountName} ${maskedNumber}`;
   return nickname ? `${nickname}: ${name}` : name;
@@ -77,3 +78,18 @@ export function nextOf({ kind, status, external }: ExternalTransfer, today: stri
 
 // "4:00 PM ET"
 const cutoffTime = (iso: string) => formatMoment(iso).split(", ").pop()!;
+
+export const bankOf = (banks: LinkBank[], routingNumber: string) => banks.find((bank) => bank.routingNumber === routingDigits(routingNumber)) ?? null;
+
+// What the browser checks before the review; the API checks it all again.
+export function linkErrors(values: LinkValues, banks: LinkBank[]): LinkErrors {
+  const t = linkedAccountsContent.errors;
+  const errors: LinkErrors = {};
+  if (!routingDigits(values.routingNumber)) errors.routingNumber = t.routingDigits;
+  else if (!bankOf(banks, values.routingNumber)) errors.routingNumber = t.routingUnknown;
+  if (!values.type) errors.type = t.type;
+  const digits = linkedAccountDigits(values.accountNumber);
+  if (!digits) errors.accountNumber = t.accountNumber;
+  else if (linkedAccountDigits(values.accountNumberAgain) !== digits) errors.accountNumberAgain = t.again;
+  return errors;
+}

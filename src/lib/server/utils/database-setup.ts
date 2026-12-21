@@ -39,6 +39,7 @@ const MODELS = [
 export async function prepareDatabase() {
   await Promise.all(MODELS.map((model) => model.createCollection()));
   await replaceOnePerTypeIndex();
+  await dropOldLinkedAccountIndex();
   await Promise.all(MODELS.map((model) => model.createIndexes()));
 }
 
@@ -51,4 +52,12 @@ async function replaceOnePerTypeIndex() {
   const indexes = await Account.collection.indexes();
   const old = indexes.find(({ name, partialFilterExpression }) => name === "memberId_1_type_1" && !partialFilterExpression?.type);
   if (old) await Account.collection.dropIndex("memberId_1_type_1");
+}
+
+// Phase 7B: the index of the list of ready-made accounts (D51). Records have
+// no sampleId any more, so it would allow one account per bank. The old form
+// of the record was never used outside tests, so nothing else changes.
+async function dropOldLinkedAccountIndex() {
+  const name = "memberId_1_bankId_1_sampleId_1";
+  if ((await LinkedAccount.collection.indexes()).some((index) => index.name === name)) await LinkedAccount.collection.dropIndex(name);
 }

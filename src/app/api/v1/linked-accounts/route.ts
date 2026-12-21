@@ -7,7 +7,7 @@ import { connectDB } from "@/lib/server/utils/db";
 import { RateLimitBucket } from "@/lib/server/utils/enum";
 import { rateLimiter } from "@/lib/server/utils/rate-limiter";
 
-// The member's accounts at other banks (D51).
+// The member's accounts at other banks (D100).
 async function list(req: NextRequest) {
   const limit = await rateLimiter.byClient(req, RateLimitBucket.LinkedAccounts);
   if (!limit.valid) return limit.response;
@@ -23,7 +23,7 @@ async function list(req: NextRequest) {
   return linkedAccountController.list(session.value.memberId);
 }
 
-// One of the invented accounts, by its id. There is no way to send a number.
+// By routing and account number, at the invented banks only (D100).
 async function link(req: NextRequest) {
   const csrf = auth.verifyCsrf(req);
   if (!csrf.valid) return csrf.response;

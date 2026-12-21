@@ -207,12 +207,12 @@ describe("a schedule on review, done and the list (D54)", () => {
   it("the list: the next date, and the business day it is really sent", () => {
     const schedule: Schedule = {
       id: "s1", kind: TransferKind.ExternalOut, status: ScheduleStatus.Active, amountCents: 50_00, from: { id: "c", type: AccountType.Checking, maskedNumber: "••••1234" }, to: null,
-      otherName: "Larkmoor Bank Everyday Checking ••••4021", note: null, frequency: ScheduleFrequency.Weekly, end: never, startDate: "2027-01-02", nextDate: "2027-01-02",
+      otherName: "Larkmoor Bank Checking ••••4021", note: null, frequency: ScheduleFrequency.Weekly, end: never, startDate: "2027-01-02", nextDate: "2027-01-02",
       upcoming: ["2027-01-02"], lastDate: null, datesRun: 0, createdAt: "2026-12-18T15:00:00.000Z",
       timing: { businessDate: "2027-01-04", settlesOn: "2027-01-05", availableOn: "2027-01-07", delay: TransferDelay.NotBusinessDay },
     };
     const html = text(createElement(ScheduleRows, { schedules: [schedule], label: "x" }));
-    for (const words of ["Checking ••••1234 to Larkmoor Bank Everyday Checking ••••4021", "Next: Saturday, January 2, sent Monday, January 4, the next business day", "$50.00", "Active"]) expect(html).toContain(words);
+    for (const words of ["Checking ••••1234 to Larkmoor Bank Checking ••••4021", "Next: Saturday, January 2, sent Monday, January 4, the next business day", "$50.00", "Active"]) expect(html).toContain(words);
     expect(schedulesContent.what(TransferKind.ExternalIn, null, "Savings ••••5678", "Larkmoor")).toBe("From Larkmoor to Savings ••••5678");
   });
 });

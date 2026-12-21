@@ -7,8 +7,11 @@ import {
   tickConsents, visit, type Person,
 } from "./actions";
 import { codeSentTo, emailsTo } from "./mailbox";
+import { addDays, chooseSample, CLOSED, expectState, holidayMonday, link, linkedRow, NO_ACCOUNT, NO_MONEY, openLinkedAccounts, pressLink, pressReviewLink, submitExternal, WORKS } from "./external-actions";
+import { jobsAt, setClock } from "./payment-actions";
 import { Authenticator, confirmSetup, expectStaffHome, joinAs, recoveryCodes, submitStaffSignIn } from "./security-actions";
 import { settle, Walkthrough } from "./support";
+import { expectTitle } from "./transfer-actions";
 
 // Phase 7B browser walkthrough (PROJECT_SPEC.md, design.md §14, architecture.md
 // D93 onwards): account opening, linked accounts by routing and account
@@ -23,6 +26,8 @@ const S = {
   existing: "An existing email still gets the same success screen, and the notice by email",
   details: "The member's own details page, and the staff view of them, the last 4 only; staff searching by the 9-digit number find nothing and are told why in the existing words",
   finish: "A member without details: the Home card, the page, done, the card gone; a number already in use is refused neutrally",
+  link: "Link an account by choosing the bank and by typing its routing number: a real-looking routing number, a wrong shape and two different entries are refused with nothing sent, and the same account again by the server; only the last 4 is ever shown",
+  bank: "Money out to and in from accounts linked by number completes, and the three special accounts answer as README.md says",
   header: "The public header is one row at 840, 900, 999, 1000 and 1100 px: the menu button below 1000 px, the page links from there on",
   signedOut: "After sign-out none of the details can be reached",
 } as const;
@@ -422,6 +427,146 @@ test("phase 7b walkthrough", async ({ browser }, info) => {
       });
       expect([answer.status, answer.text.includes("Archivist")]).toEqual([401, false]);
     }, { expect: [{ path: "/api/v1/members/me/details", status: 401 }] });
+  });
+
+  // ── Accounts at other banks ──────────────────────────────────────────
+  // Two years after the first spec's holiday, in July: after 6B, in weeks
+  // without a holiday.
+  const monday = (() => {
+    for (let date = `${Number(holidayMonday().slice(0, 4)) + 2}-07-10`; ; date = addDays(date, 1)) if (new Date(`${date}T00:00:00Z`).getUTCDay() === 1) return date;
+  })();
+  const day = (n: number) => addDays(monday, n);
+  const sorrel = { ...person("Sorrel"), password: randomUUID(), deposits: { checking: 5_000_00, savings: 5_000_00 } };
+  await w.group([], async () => {
+    execFileSync("npm", ["run", "--silent", "db:walkthrough-member"], { env: { ...process.env, WALKTHROUGH_MEMBER: JSON.stringify(sorrel) } });
+    setClock(monday, "09:00");
+    const page = await newTab();
+    await w.step(
+      S.link,
+      async () => {
+        const answers: Promise<string>[] = [];
+        page.on("response", (response) => {
+          if (new URL(response.url()).pathname.startsWith("/api/")) answers.push(response.text().catch(() => ""));
+        });
+        await visit(page, "/sign-in");
+        await submitSignIn(page, sorrel.email, sorrel.password);
+        await expectHome(page, sorrel);
+        await openLinkedAccounts(page);
+        await page.locator("main").getByRole("link", { name: "Link an account" }).click();
+        await expectTitle(page, "Link an account");
+        const routing = page.getByRole("textbox", { name: "Routing number" });
+        const number = page.getByRole("textbox", { name: "Account number", exact: true });
+        const again = page.getByRole("textbox", { name: "Account number again" });
+        const errorOf = (field: string) => page.locator(`#link-${field}-helper-text`);
+        const POST = /\/api\/v1\/linked-accounts$/;
+        const sent = await requestsDuring(page, POST, async () => {
+          // Choosing the bank fills in the routing number; typing the number
+          // names the bank.
+          await page.getByLabel("Find your bank").selectOption("Tarnwick Bank");
+          await expect(routing).toHaveValue("950000004");
+          await routing.fill("9600 0000");
+          await expect(page.getByTestId("bank-found")).toHaveText("");
+          await page.getByRole("radio", { name: "Checking", exact: true }).check();
+          await expect(errorOf("accountNumber")).toHaveText("12 digits, starting with 99. For example, 990012344021.");
+          await number.fill(WORKS.number);
+          await again.fill(WORKS.number);
+          await pressReviewLink(page);
+          await expect(errorOf("routingNumber")).toHaveText("A routing number has 9 digits.");
+          await expect(routing).toBeFocused();
+          // One that passes the check digit in a range banks use.
+          const start = [1, 2, 1, 0, 0, 0, 0, 0];
+          const sum = start.reduce((total, digit, i) => total + digit * [3, 7, 1][i % 3], 0);
+          await routing.fill([...start, (10 - (sum % 10)) % 10].join(""));
+          await pressReviewLink(page);
+          await expect(errorOf("routingNumber")).toHaveText("We can't link accounts at that bank.");
+          await w.design(page, "bank refused");
+          await routing.fill("960000003");
+          await expect(page.getByTestId("bank-found")).toHaveText("This is Larkmoor Bank.");
+          await expect(page.getByLabel("Find your bank").locator("option:checked")).toHaveText("Larkmoor Bank");
+          for (const wrong of ["9900123440", "120012344021", "9900123440211"]) {
+            await number.fill(wrong);
+            await pressReviewLink(page);
+            await expect(errorOf("accountNumber")).toHaveText("Account numbers at this bank have 12 digits and start with 99.");
+            await expect(number).toBeFocused();
+          }
+          await number.fill("990012344022");
+          await pressReviewLink(page);
+          await expect(errorOf("accountNumberAgain")).toHaveText("The two account numbers don't match");
+          await expect(again).toBeFocused();
+          await w.design(page, "two different numbers");
+          await number.fill(WORKS.number);
+          await pressReviewLink(page);
+          await expectTitle(page, "Check the account");
+          for (const line of ["Larkmoor Bank", "Checking", "••••4021"]) await expect(page.getByTestId("link-review")).toContainText(line);
+          expect(await whereIs(page, WORKS.number)).toEqual([]);
+          await w.design(page, "review of the account");
+          // Back to the details: what was typed is still there.
+          await page.getByRole("button", { name: "Change", exact: true }).click();
+          await expect(number).toHaveValue(WORKS.number);
+        });
+        expect(sent).toEqual([]);
+        const posts = await requestsDuring(page, POST, async () => {
+          await pressLink(page);
+          await expect(linkedRow(page, WORKS)).toBeVisible();
+        });
+        expect(posts.filter((request) => request.startsWith("POST"))).toHaveLength(1);
+        expect(await whereIs(page, WORKS.number)).toEqual([]);
+
+        // The same account again, as savings and typed with spaces.
+        await page.locator("main").getByRole("link", { name: "Link an account" }).click();
+        await chooseSample(page, { ...WORKS, type: "Savings", number: "9900 1234 4021" });
+        await pressLink(page);
+        await expect(page.getByTestId("link-error")).toHaveText("You linked this account already.");
+        await w.design(page, "linked already");
+        for (const each of [NO_ACCOUNT, NO_MONEY, CLOSED]) await link(page, each);
+        await expect(page.getByTestId("linked-account")).toHaveCount(4);
+        await w.design(page, "linked accounts");
+        const all = await Promise.all(answers);
+        for (const each of [WORKS, NO_ACCOUNT, NO_MONEY, CLOSED]) {
+          expect(all.filter((text) => text.includes(each.number)).length, `answers with the number at ${each.bank}`).toBe(0);
+          expect(await whereIs(page, each.number)).toEqual([]);
+        }
+      },
+      { expect: [{ path: "/api/v1/linked-accounts", status: 409 }] },
+    );
+  });
+
+  await w.group([S.link], async () => {
+    const page = await newTab();
+    await w.step(S.bank, async () => {
+      setClock(monday, "10:00");
+      await visit(page, "/sign-in");
+      await submitSignIn(page, sorrel.email, sorrel.password);
+      await expectHome(page, sorrel);
+      const make = (direction: "out" | "in", linked: string, amount: string) => submitExternal(page, { direction, from: "Checking", linked, amount });
+      const out = await make("out", WORKS.name, "310.10");
+      const incoming = await make("in", WORKS.name, "220.20");
+      const answered = [
+        { reference: await make("out", NO_ACCOUNT.name, "11"), why: "the other bank found no account there that takes money" },
+        { reference: await make("in", NO_MONEY.name, "12"), why: "there wasn't enough money in the account there" },
+        { reference: await make("out", CLOSED.name, "13"), why: "the account there is closed" },
+        { reference: await make("in", CLOSED.name, "14"), why: "the account there is closed" },
+      ];
+      const others = [await make("in", NO_ACCOUNT.name, "15"), await make("out", NO_MONEY.name, "16")];
+      jobsAt(monday, "16:01");
+      jobsAt(day(1), "06:00");
+      const steps: [string, string][] = [["pending", monday], ["processing", monday], ["posted", day(1)]];
+      await expectState(page, out, "Posted", steps);
+      jobsAt(day(2), "06:00");
+      await expectState(page, out, "Posted", [...steps, ["finished", day(2)]]);
+      for (const { reference, why } of answered) {
+        await expectState(page, reference, "Returned", [...steps, ["returned", day(2)]]);
+        await expect(page.getByTestId("transfer-reason")).toHaveText(`It was returned because ${why}.`);
+      }
+      jobsAt(day(3), "06:00");
+      await expectState(page, incoming, "Posted", [...steps, ["finished", day(3)]]);
+      await expectState(page, others[0], "Posted", [...steps, ["finished", day(3)]]);
+      await expectState(page, others[1], "Posted", [...steps, ["finished", day(2)]]);
+      await page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Home" }).click();
+      // $5,000.00 out 310.10 and 16, in 220.20 and 15; the four others came back.
+      await expect(page.getByTestId("account-checking").getByTestId("available")).toHaveText("$4,909.10");
+      await expect(page.getByTestId("account-checking").getByTestId("current")).toHaveText("$4,909.10");
+    });
   });
 
   // ── The public header ────────────────────────────────────────────────

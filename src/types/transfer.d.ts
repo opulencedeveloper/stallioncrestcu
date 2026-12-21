@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { Account } from "@/types/account";
 import { Payee } from "@/types/payee";
 import { Schedule, ScheduleRule, ScheduleTiming } from "@/types/schedule";
-import { MoveKind, MoveWhen, ReturnCode, ScheduleEndType, ScheduleFrequency, TransferDelay, TransferFailure, TransferKind, TransferStatus, TransferStep } from "@/utils/enum";
+import { LinkedAccountType, MoveKind, MoveWhen, ReturnCode, ScheduleEndType, ScheduleFrequency, TransferDelay, TransferFailure, TransferKind, TransferStatus, TransferStep } from "@/utils/enum";
 
 // Mirrors ITransferDto in src/lib/server/transfer/interface.ts.
 export interface Transfer {
@@ -87,11 +87,29 @@ export interface LinkedAccount {
   nickname: string | null;
 }
 
-// Mirrors ISampleBankDto.
-export interface SampleBank {
+// Mirrors ILinkBankDto.
+export interface LinkBank {
   id: string;
   name: string;
-  accounts: { id: string; name: string; maskedNumber: string; isLinked: boolean }[];
+  routingNumber: string;
+}
+
+// As typed, in memory only.
+export interface LinkValues {
+  routingNumber: string;
+  type: LinkedAccountType | "";
+  accountNumber: string;
+  accountNumberAgain: string;
+  nickname: string;
+}
+
+export type LinkErrors = Partial<Record<keyof LinkValues, string>>;
+
+export interface LinkAccountFieldsProps {
+  banks: LinkBank[];
+  values: LinkValues;
+  errors: LinkErrors;
+  onChange: (change: Partial<LinkValues>) => void;
 }
 
 // Mirrors IRecipientDto.

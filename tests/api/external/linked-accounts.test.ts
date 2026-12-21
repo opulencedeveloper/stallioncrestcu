@@ -1,59 +1,102 @@
-import fs from "node:fs";
+import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AuditAction } from "@/lib/server/audit/enum";
 import AuditLog from "@/lib/server/audit/entity";
 import config from "@/lib/server/config";
-import { SAMPLE_BANKS } from "@/lib/server/linked-account/constant";
 import LinkedAccount from "@/lib/server/linked-account/entity";
 import { RateLimitBucket } from "@/lib/server/utils/enum";
+import { identityVault, VaultField } from "@/lib/server/utils/identity-vault";
 import { createSignedInStaff, exhaust } from "../../support/security";
-import { banksFor, CLOSED, link, linkedOf, OUT, rename, submit, unlink, WORKS } from "../../support/external";
+import { banksFor, CLOSED, link, linkedOf, OUT, rename, submit, unlink, WORKS, type Sample } from "../../support/external";
 import { createPayer, freshRateLimits, type Payer } from "../../support/transfers";
 
 let who: Payer;
 beforeEach(async () => {
   who = await createPayer("Jordan", "Sample");
 });
-const samples = SAMPLE_BANKS.flatMap(({ id, accounts }) => accounts.map((account) => [id, account.id] as const));
+// Different numbers at every bank, all of which work.
+const samples = Array.from({ length: 13 }, (_, i): Sample => [config.linkedAccounts.banks[i % 5].id, `9900700${String(10_000 + i)}`, i % 2 ? "savings" : "checking"]);
+const NUMBER_SHAPE = "Account numbers at this bank have 12 digits and start with 99.";
 
-describe("linked accounts (D51)", () => {
-  it("offers 4 to 6 invented banks and never says how their accounts answer", async () => {
+describe("linked accounts (D100)", () => {
+  it("offers the five invented banks with their routing numbers and never says how their accounts answer", async () => {
     const banks = await banksFor(who);
-    expect(banks.length).toBeGreaterThanOrEqual(4);
-    expect(banks.length).toBeLessThanOrEqual(6);
-    for (const { accounts } of banks) for (const account of accounts) expect(Object.keys(account).sort()).toEqual(["id", "isLinked", "maskedNumber", "name"]);
+    expect(banks).toEqual([
+      { id: "larkmoor", name: "Larkmoor Bank", routingNumber: "960000003" },
+      { id: "tarnwick", name: "Tarnwick Bank", routingNumber: "950000004" },
+      { id: "ferrowmere", name: "Ferrowmere Bank", routingNumber: "940000006" },
+      { id: "osterfell", name: "Osterfell Bank", routingNumber: "970000002" },
+      { id: "brindlecove", name: "Brindlecove Bank", routingNumber: "930000007" },
+    ]);
     const text = JSON.stringify([banks, (await link(who, CLOSED)).body, await linkedOf(who)]);
     expect(text).not.toMatch(/R0\d|closed|send|bring|result/i);
   });
 
-  it("links one, with and without a nickname, shows a random id, and writes it down", async () => {
+  it("links one, with and without a nickname, shows a random id and the last 4 only, and writes it down", async () => {
     const first = await link(who);
     expect([first.status, first.body.description]).toEqual([201, "The account is linked."]);
-    expect(first.linked).toEqual({ id: expect.stringMatching(/^[a-z2-9]{20}$/), bankName: "Larkmoor Bank", accountName: "Everyday Checking", maskedNumber: "••••4021", nickname: null });
+    expect(first.linked).toEqual({ id: expect.stringMatching(/^[a-z2-9]{20}$/), bankName: "Larkmoor Bank", accountName: "Checking", maskedNumber: "••••4021", nickname: null });
     const second = await link(who, CLOSED, { nickname: "  Old account " });
     expect(second.linked.nickname).toBe("Old account");
     expect((await linkedOf(who)).map(({ id }) => id)).toEqual([first.linked.id, second.linked.id]);
-    expect((await banksFor(who)).flatMap(({ accounts }) => accounts).filter(({ isLinked }) => isLinked)).toHaveLength(2);
     const audits = await AuditLog.find({ action: AuditAction.LinkedAccountAdded }).sort({ seq: 1 }).lean();
-    expect(audits.map(({ details }) => details)).toEqual([{ bankId: WORKS[0], sampleId: WORKS[1] }, { bankId: CLOSED[0], sampleId: CLOSED[1] }]);
+    expect(audits.map(({ details }) => details)).toEqual([{ bankId: "larkmoor", type: "checking" }, { bankId: "osterfell", type: "checking" }]);
     expect(JSON.stringify(audits)).not.toContain("Old account");
   });
 
-  it("refuses the same one again, another bank's account and an unknown one", async () => {
+  it("keeps the number sealed for this member, the last 4 and a keyed hash: never the number or the routing number", async () => {
+    const other = await createPayer("Riley", "Example");
     await link(who);
-    const again = await link(who);
-    expect([again.status, again.body.data, again.body.description]).toEqual([409, { reason: "already_linked" }, "You linked this account already."]);
-    expect((await link(who, ["larkmoor", CLOSED[1]])).status).toBe(404);
-    expect((await link(who, ["realbank", "x"])).status).toBe(404);
-    expect(await LinkedAccount.countDocuments()).toBe(1);
+    await link(other);
+    const records = await LinkedAccount.find().select("+number.sealed +number.hash").sort({ _id: 1 }).lean();
+    expect(records.map(({ number }) => number.last4)).toEqual(["4021", "4021"]);
+    const [mine, theirs] = records;
+    // The same number of two members can't be matched.
+    expect(mine.number.hash).not.toBe(theirs.number.hash);
+    expect(mine.number.sealed).not.toBe(theirs.number.sealed);
+    expect(identityVault.open(VaultField.LinkedAccount, who.id, mine.number.sealed)).toBe(WORKS[1]);
+    expect(identityVault.open(VaultField.LinkedAccount, other.id, mine.number.sealed)).toBeNull();
+    expect(identityVault.open(VaultField.Ssn, who.id, mine.number.sealed)).toBeNull();
+    const plain = createHash("sha256");
+    expect(mine.number.hash).not.toBe(plain.update(WORKS[1]).digest("hex"));
+    expect(JSON.stringify(records)).not.toMatch(new RegExp(`${WORKS[1]}|960000003`));
+    // Left out unless a query asks for them.
+    expect(Object.keys((await LinkedAccount.findOne().lean())!.number)).toEqual(["last4"]);
   });
 
-  it("has no field for an account or routing number anywhere", async () => {
-    for (const field of ["accountNumber", "routingNumber", "number", "iban", "name", "memberId"]) {
+  it("refuses the same one again, whatever type is chosen and however it is typed", async () => {
+    await link(who);
+    for (const again of [WORKS, ["larkmoor", WORKS[1], "savings"], ["larkmoor", "9900 1234-4021", "checking"]] as Sample[]) {
+      const answer = await link(who, again);
+      expect([answer.status, answer.body.data, answer.body.description]).toEqual([409, { reason: "already_linked" }, "You linked this account already."]);
+    }
+    expect(await LinkedAccount.countDocuments()).toBe(1);
+    // The same number at another bank is another account.
+    expect((await link(who, ["brindlecove", WORKS[1], "checking"])).status).toBe(201);
+  });
+
+  it("takes only the five banks' routing numbers and 12 digits starting with 99, and never repeats what was typed", async () => {
+    const DIGITS = "A routing number has 9 digits.";
+    const UNKNOWN = "We can't link accounts at that bank.";
+    // Made here so that they pass the check digit and could be a bank's.
+    const real = [["12", "100000"], ["02", "600000"], ["32", "112000"]].map(([prefix, middle]) => {
+      const d = [...prefix, ...middle].map(Number);
+      return `${prefix}${middle}${(10 - ((3 * (d[0] + d[3] + d[6]) + 7 * (d[1] + d[4] + d[7]) + d[2] + d[5]) % 10)) % 10}`;
+    });
+    for (const [routingNumber, says] of [["", DIGITS], ["96000000", DIGITS], ["9600000031", DIGITS], [960000003, DIGITS], [null, DIGITS], ["x".repeat(65), DIGITS], ["960000004", UNKNOWN], ["990000001", UNKNOWN], ...real.map((number) => [number, UNKNOWN])]) {
+      const answer = await link(who, WORKS, { routingNumber });
+      expect([answer.status, answer.body.data]).toEqual([400, [{ field: "routingNumber", message: says }]]);
+    }
+    for (const accountNumber of ["", "99001234402", "9900123440211", "980012344021", "99001234402a", 990012344021, null, undefined, "9".repeat(65)]) {
+      const answer = await link(who, WORKS, { accountNumber });
+      expect([answer.status, answer.body.data]).toEqual([400, [{ field: "accountNumber", message: NUMBER_SHAPE }]]);
+    }
+    for (const type of ["", "loan", null]) expect((await link(who, WORKS, { type })).body.data).toEqual([{ field: "type", message: "Choose the type of account" }]);
+    for (const field of ["bankId", "accountId", "number", "iban", "name", "memberId", "accountNumberAgain"]) {
       const answer = await link(who, WORKS, { [field]: "123456789" });
       expect([answer.status, answer.body.description]).toEqual([400, `"${field}" is not allowed`]);
     }
-    expect(fs.readFileSync("src/lib/server/linked-account/entity.ts", "utf8")).not.toMatch(/routing|accountNumber/i);
+    expect(await LinkedAccount.countDocuments()).toBe(0);
   });
 
   it("checks the nickname: 30 characters of plain text, or none", async () => {
@@ -72,8 +115,7 @@ describe("linked accounts (D51)", () => {
     expect(refused.map(({ status, body }) => [status, body.description])).toEqual(Array(samples.length - 10).fill([422, "You can link up to 10 accounts. Remove one first."]));
     const [first] = await linkedOf(who);
     expect((await unlink(who, first.id)).status).toBe(200);
-    const free = (await banksFor(who)).flatMap(({ id, accounts }) => accounts.filter(({ isLinked }) => !isLinked).map((account) => [id, account.id] as const));
-    expect((await link(who, free[0])).status).toBe(201);
+    expect((await link(who, WORKS)).status).toBe(201);
   });
 
   it("the same one 10 times at once: linked once", async () => {

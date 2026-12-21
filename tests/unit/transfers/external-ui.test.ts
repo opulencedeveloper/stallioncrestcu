@@ -21,7 +21,7 @@ const { ExternalOut: OUT, ExternalIn: IN } = TransferKind;
 const html = (element: ReactElement) => renderToStaticMarkup(element).replace(/<style[^>]*>[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 const checking = { id: "c", type: AccountType.Checking, maskedNumber: "••••1234" };
 const DETAILS: ExternalDetails = {
-  bankName: "Larkmoor Bank", accountName: "Everyday Checking", maskedNumber: "••••4021", businessDate: "2026-12-16", settlesOn: "2026-12-17", returnsOn: "2026-12-18", availableOn: null,
+  bankName: "Larkmoor Bank", accountName: "Checking", maskedNumber: "••••4021", businessDate: "2026-12-16", settlesOn: "2026-12-17", returnsOn: "2026-12-18", availableOn: null,
   delay: null, cutoffAt: "2026-12-16T21:00:00.000Z", canCancel: true, onHoldCents: 100_00, returnCode: null, failure: null, steps: [{ status: TransferStatus.Pending, date: "2026-12-16" }], finishedOn: null,
 };
 const transfer = (kind: ExternalKind, status: TransferStatus, external: Partial<ExternalDetails> = {}): ExternalTransfer => ({
@@ -29,7 +29,7 @@ const transfer = (kind: ExternalKind, status: TransferStatus, external: Partial<
   external: { ...DETAILS, ...(kind === IN && { availableOn: "2026-12-21", onHoldCents: 0 }), ...external },
 });
 
-describe("the client's copies match the server's (D50, D51)", () => {
+describe("the client's copies match the server's (D50, D100)", () => {
   it("states, reasons, limits and the length of a nickname", () => {
     expect(Object.values(TransferStatus)).toEqual(Object.values(ServerStatus));
     expect(Object.values(ReturnCode)).toEqual(Object.values(server.ReturnCode));
@@ -55,7 +55,7 @@ describe("the client's copies match the server's (D50, D51)", () => {
 });
 
 describe("the form for another bank", () => {
-  const linked = [{ id: "l1", bankName: "Larkmoor Bank", accountName: "Easy Savings", maskedNumber: "••••4038", nickname: null }, { id: "l2", bankName: "B", accountName: "A", maskedNumber: "M", nickname: "Rent" }];
+  const linked = [{ id: "l1", bankName: "Larkmoor Bank", accountName: "Savings", maskedNumber: "••••4038", nickname: null }, { id: "l2", bankName: "B", accountName: "A", maskedNumber: "M", nickname: "Rent" }];
   const form = (values: object) => checkForm(MoveKind.External, { ...EMPTY_FORM, fromId: "c", linkedId: "l1", amount: "5", ...values });
 
   it("needs both accounts and an amount up to the limit, to the cent", () => {
@@ -71,7 +71,7 @@ describe("the form for another bank", () => {
     expect(withDefaults({ ...EMPTY_FORM, linkedId: "l2" }, [], linked).linkedId).toBe("l2");
     expect(withDefaults({ ...EMPTY_FORM, linkedId: "gone" }, [], linked).linkedId).toBe("l1");
     expect(withDefaults(EMPTY_FORM, [], []).linkedId).toBe("");
-    expect(linked.map(linkedName)).toEqual(["Larkmoor Bank Easy Savings ••••4038", "Rent: B A M"]);
+    expect(linked.map(linkedName)).toEqual(["Larkmoor Bank Savings ••••4038", "Rent: B A M"]);
   });
 
   it("knows what is left today in each direction, and never takes from savings", () => {
@@ -102,7 +102,7 @@ describe("dates in plain words", () => {
     const show = (kind: ExternalKind, reviewedBusinessDate: string) =>
       html(createElement(TransferDone, { heading: "", transfer: transfer(kind, TransferStatus.Pending), reviewedOverdraftCents: 0, reviewedBusinessDate }));
     const out = show(OUT, "2026-12-16");
-    for (const text of ["From Checking ••••1234", "To Larkmoor Bank Everyday Checking ••••4021", "Leaves your account Dec 16, 2026", "Reaches the other bank Dec 17, 2026", "The amount is on hold until it leaves"]) expect(out).toContain(text);
+    for (const text of ["From Checking ••••1234", "To Larkmoor Bank Checking ••••4021", "Leaves your account Dec 16, 2026", "Reaches the other bank Dec 17, 2026", "The amount is on hold until it leaves"]) expect(out).toContain(text);
     expect(out).not.toContain(externalContent.datesChanged);
     const incoming = show(IN, "2026-12-15");
     for (const text of ["From Larkmoor Bank", "To Checking ••••1234", "Ready to use Dec 21, 2026", externalContent.datesChanged]) expect(incoming).toContain(text);
@@ -138,6 +138,6 @@ describe("one transfer's steps", () => {
     const rows = html(createElement(TransferRows, { label: "x", transfers: [transfer(OUT, Pending), transfer(IN, Pending), transfer(IN, Processing, { onHoldCents: 100_00 })] }));
     expect(rows.match(/\$100\.00 on hold/g)).toHaveLength(2);
     expect(rows).toContain("$100.00 not added yet");
-    expect(titleOf(transfer(IN, Pending))).toBe("From Larkmoor Bank Everyday Checking ••••4021");
+    expect(titleOf(transfer(IN, Pending))).toBe("From Larkmoor Bank Checking ••••4021");
   });
 });

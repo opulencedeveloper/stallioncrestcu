@@ -103,8 +103,8 @@ describe("the member's transfers (D50)", () => {
     expect(await pendingOn(who)).toEqual([]);
     // The rows on the account page and in the CSV file.
     expect((await rowsOf(who, who.checking.publicId!)).map(({ type, memo }: { type: string; memo: string }) => [type, memo]).slice(0, 2).sort()).toEqual([
-      ["ach_in", "From Larkmoor Bank Everyday Checking ••••4021"],
-      ["ach_out", "To Larkmoor Bank Everyday Checking ••••4021"],
+      ["ach_in", "From Larkmoor Bank Checking ••••4021"],
+      ["ach_out", "To Larkmoor Bank Checking ••••4021"],
     ]);
     const id = who.checking.publicId!;
     const csv = await (await csvRoute(makeRequest(`/api/v1/accounts/${id}/transactions/export`, { jar: who.jar }), { params: Promise.resolve({ id }) })).text();

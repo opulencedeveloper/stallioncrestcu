@@ -112,16 +112,17 @@ export async function expectMoney(page: Page, wallet: Wallet) {
 
 export interface Sample {
   bank: string;
-  account: string;
+  type: "Checking" | "Savings";
+  number: string;
   name: string;
 }
-const sample = (bank: string, account: string, last4: string): Sample => ({ bank, account: `${account} ••••${last4}`, name: `${bank} ${account} ••••${last4}` });
+const sample = (bank: string, type: Sample["type"], last4: string): Sample => ({ bank, type, number: `99001234${last4}`, name: `${bank} ${type} ••••${last4}` });
 // How each one answers: README.md.
-export const WORKS = sample("Larkmoor Bank", "Everyday Checking", "4021");
-export const ALSO_WORKS = sample("Brindlecove Bank", "Student Checking", "6662");
-export const NO_ACCOUNT = sample("Tarnwick Bank", "Passbook Savings", "9083");
-export const NO_MONEY = sample("Ferrowmere Bank", "Everyday Checking", "1174");
-export const CLOSED = sample("Osterfell Bank", "Basic Checking", "5508");
+export const WORKS = sample("Larkmoor Bank", "Checking", "4021");
+export const ALSO_WORKS = sample("Brindlecove Bank", "Checking", "6662");
+export const NO_ACCOUNT = sample("Tarnwick Bank", "Savings", "9083");
+export const NO_MONEY = sample("Ferrowmere Bank", "Checking", "1174");
+export const CLOSED = sample("Osterfell Bank", "Checking", "5508");
 
 export async function openLinkedAccounts(page: Page) {
   await memberNav(page).getByRole("link", { name: "Move money" }).click();
@@ -133,13 +134,22 @@ export async function openLinkedAccounts(page: Page) {
 }
 
 // On the page that links one.
-export async function chooseSample(page: Page, { bank, account }: Sample, nickname?: string) {
+export async function chooseSample(page: Page, { bank, type, number }: Sample, nickname?: string) {
   await expectTitle(page, "Link an account");
-  await page.getByRole("radio", { name: bank }).check();
-  await page.getByRole("radio", { name: account }).check();
+  await page.getByLabel("Find your bank").selectOption(bank);
+  await expect(page.getByTestId("bank-found")).toHaveText(`This is ${bank}.`);
+  await page.getByRole("radio", { name: type, exact: true }).check();
+  await page.getByRole("textbox", { name: "Account number", exact: true }).fill(number);
+  await page.getByRole("textbox", { name: "Account number again" }).fill(number);
   if (nickname) await page.getByLabel("Nickname (optional)").fill(nickname);
 }
-export const pressLink = (page: Page) => page.getByRole("button", { name: "Link account" }).click();
+export const pressReviewLink = (page: Page) => page.getByRole("button", { name: "Review", exact: true }).click();
+// From the details, through the review with the last 4 only.
+export async function pressLink(page: Page) {
+  await pressReviewLink(page);
+  await expectTitle(page, "Check the account");
+  await page.getByRole("button", { name: "Link account" }).click();
+}
 
 // From the list of linked accounts and back to it.
 export async function link(page: Page, chosen: Sample, nickname?: string) {

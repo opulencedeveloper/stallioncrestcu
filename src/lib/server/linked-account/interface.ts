@@ -1,29 +1,28 @@
 import { HydratedDocument, Types } from "mongoose";
 import { ReturnCode } from "../external-transfer/enum";
+import { LinkedAccountType } from "./enum";
 
-export interface ISampleAccount {
-  id: string;
-  name: string;
-  maskedNumber: string;
-  // How the invented bank answers money sent there, and money taken from
-  // there. Nothing here means it works.
+// How the invented bank answers money sent there, and money taken from
+// there. Nothing here means it works.
+export interface ILinkedAnswer {
   send?: ReturnCode;
   bring?: ReturnCode;
 }
 
-export interface ISampleBank {
-  id: string;
-  name: string;
-  accounts: ISampleAccount[];
+export interface ILinkedNumber {
+  sealed: string;
+  last4: string;
+  hash: string;
 }
 
-// Which invented account a member linked (D51). No number anywhere.
+// An account at one of the invented banks (D100).
 export interface ILinkedAccount {
   // The only id outside the server.
   publicId: string;
   memberId: Types.ObjectId;
   bankId: string;
-  sampleId: string;
+  type: LinkedAccountType;
+  number: ILinkedNumber;
   nickname: string | null;
   // 1 to 10, each once per member: holds the limit under parallel requests.
   slot: number;
@@ -35,9 +34,11 @@ export interface ILinkedAccount {
 
 export type LinkedAccountDocument = HydratedDocument<ILinkedAccount>;
 
+// Checked: a bank in the list, and a number of the shape these banks have.
 export interface ILinkBody {
-  bankId: string;
-  accountId: string;
+  routingNumber: string;
+  type: LinkedAccountType;
+  accountNumber: string;
   nickname?: string;
 }
 
@@ -54,8 +55,8 @@ export interface ILinkedAccountDto {
   nickname: string | null;
 }
 
-export interface ISampleBankDto {
+export interface ILinkBankDto {
   id: string;
   name: string;
-  accounts: { id: string; name: string; maskedNumber: string; isLinked: boolean }[];
+  routingNumber: string;
 }

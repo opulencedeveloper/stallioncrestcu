@@ -9,39 +9,47 @@ import { Schedule } from "../schedule/entity";
 import { ScheduleStatus } from "../schedule/enum";
 import { scheduleRules } from "../schedule/rules";
 import { randomCode } from "../utils/random-code";
-import { SAMPLE_BANKS } from "./constant";
+import { identityVault, VaultField } from "../utils/identity-vault";
+import { LINKED_ANSWERS } from "./constant";
 import LinkedAccount from "./entity";
-import { LinkedAccountRefusal } from "./enum";
+import { LinkedAccountRefusal, LinkedAccountType } from "./enum";
 import { LinkedAccountRefused } from "./error";
-import { ILinkBody, ILinkedAccount, ILinkedAccountDto, ISampleAccount, ISampleBank, ISampleBankDto, LinkedAccountDocument } from "./interface";
+import { ILinkBody, ILinkedAccount, ILinkBankDto, ILinkedAccountDto, LinkedAccountDocument } from "./interface";
 
-// The member's accounts at other banks, picked from the invented ones
-// (D51). Every change is one transaction with its audit record.
+const TYPE_NAMES: Record<LinkedAccountType, string> = { [LinkedAccountType.Checking]: "Checking", [LinkedAccountType.Savings]: "Savings" };
+
+// The member's accounts at other banks, by routing and account number, at
+// the invented banks only (D100). Outside the server there is only the last
+// 4. Every change is one transaction with its audit record.
 class LinkedAccountService {
   public async list(memberId: string): Promise<ILinkedAccountDto[]> {
     const linked = await LinkedAccount.find({ memberId }).sort({ createdAt: 1, _id: 1 }).lean();
     return linked.map((account) => this.toDto(account));
   }
 
-  public async banks(memberId: string): Promise<ISampleBankDto[]> {
-    const linked = new Set((await LinkedAccount.find({ memberId }, { sampleId: 1 }).lean()).map(({ sampleId }) => sampleId));
-    return SAMPLE_BANKS.map(({ id, name, accounts }) => ({
-      id,
-      name,
-      accounts: accounts.map((account) => ({ id: account.id, name: account.name, maskedNumber: account.maskedNumber, isLinked: linked.has(account.id) })),
-    }));
+  // Which banks an account can be linked at, never how they answer.
+  public banks(): ILinkBankDto[] {
+    return config.linkedAccounts.banks.map(({ id, name, routingNumber }) => ({ id, name, routingNumber }));
   }
 
-  public async link(memberId: string, sessionId: string, { bankId, accountId, nickname }: ILinkBody): Promise<ILinkedAccountDto> {
-    if (!this.find(bankId, accountId)) throw new LinkedAccountRefused(LinkedAccountRefusal.NotFound);
+  // The routing number only finds the bank: it is neither kept nor logged.
+  public async link(memberId: string, sessionId: string, { routingNumber, type, accountNumber, nickname }: ILinkBody): Promise<ILinkedAccountDto> {
+    const bankId = config.linkedAccounts.banks.find((bank) => bank.routingNumber === routingNumber)!.id;
+    const number = {
+      sealed: identityVault.seal(VaultField.LinkedAccount, memberId, accountNumber),
+      last4: accountNumber.slice(-4),
+      // With the member in it: the same number of two members can't be
+      // matched in the database.
+      hash: identityVault.hash(VaultField.LinkedAccount, `${memberId}:${bankId}:${accountNumber}`),
+    };
     return ledgerService.transaction(async (session) => {
-      const linked = await LinkedAccount.find({ memberId }, null, { session }).lean();
-      if (linked.some(({ sampleId }) => sampleId === accountId)) throw new LinkedAccountRefused(LinkedAccountRefusal.AlreadyLinked);
+      const linked = await LinkedAccount.find({ memberId }, null, { session }).select("+number.hash").lean();
+      if (linked.some((account) => account.number.hash === number.hash)) throw new LinkedAccountRefused(LinkedAccountRefusal.AlreadyLinked);
       const slot = Array.from({ length: config.linkedAccounts.max }, (_, index) => index + 1).find((free) => linked.every((account) => account.slot !== free));
       if (!slot) throw new LinkedAccountRefused(LinkedAccountRefusal.TooMany);
       const [created] = await onDuplicateRetry("Another account was linked first", () =>
         LinkedAccount.create(
-          [{ publicId: randomCode(config.accounts.publicIdAlphabet, config.accounts.publicIdLength), memberId, bankId, sampleId: accountId, nickname: nickname || null, slot }],
+          [{ publicId: randomCode(config.accounts.publicIdAlphabet, config.accounts.publicIdLength), memberId, bankId, type, number, nickname: nickname || null, slot }],
           { session },
         ),
       );
@@ -80,27 +88,22 @@ class LinkedAccountService {
   // For a transfer being submitted, in its transaction.
   public async use(memberId: string, publicId: string, session: ClientSession) {
     const linked = await LinkedAccount.findOneAndUpdate({ publicId, memberId }, { $inc: { uses: 1 } }, { session, returnDocument: "after" }).lean();
-    return linked && { id: linked._id, nickname: linked.nickname, ...this.sampleOf(linked) };
+    return linked && { id: linked._id, nickname: linked.nickname, ...this.thereOf(linked) };
   }
 
   public async exists(id: string, session: ClientSession) {
     return Boolean(await LinkedAccount.exists({ _id: id }).session(session));
   }
 
-  private find(bankId: string, accountId: string): { bank: ISampleBank; account: ISampleAccount } | null {
-    const bank = SAMPLE_BANKS.find(({ id }) => id === bankId);
-    const account = bank?.accounts.find(({ id }) => id === accountId);
-    return bank && account ? { bank, account } : null;
-  }
-
-  private sampleOf({ bankId, sampleId }: Pick<ILinkedAccount, "bankId" | "sampleId">) {
-    const found = this.find(bankId, sampleId);
-    if (!found) throw new Error("A linked account's bank isn't in the list any more");
-    return found;
+  // The bank, and the account in the words a transfer shows.
+  private thereOf({ bankId, type, number }: Pick<ILinkedAccount, "bankId" | "type" | "number">) {
+    const bank = config.linkedAccounts.banks.find(({ id }) => id === bankId);
+    if (!bank) throw new Error("A linked account's bank isn't in the list any more");
+    return { bank: { id: bank.id, name: bank.name }, account: { name: TYPE_NAMES[type], maskedNumber: `••••${number.last4}`, ...LINKED_ANSWERS[bankId]?.[number.last4] } };
   }
 
   private toDto(linked: ILinkedAccount): ILinkedAccountDto {
-    const { bank, account } = this.sampleOf(linked);
+    const { bank, account } = this.thereOf(linked);
     return { id: linked.publicId, bankName: bank.name, accountName: account.name, maskedNumber: account.maskedNumber, nickname: linked.nickname };
   }
 
@@ -112,8 +115,9 @@ class LinkedAccountService {
         outcome: AuditOutcome.Success,
         target: { type: AuditTargetType.LinkedAccount, id: linked.id },
         sessionId,
-        // Never the nickname: the member may write anything there.
-        details: { bankId: linked.bankId, sampleId: linked.sampleId },
+        // Never the number, nor the nickname: the member may write anything
+        // there.
+        details: { bankId: linked.bankId, type: linked.type },
       },
       session,
     );

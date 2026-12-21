@@ -169,7 +169,7 @@ describe("each kind on its date (MOV-011)", () => {
     const linked = (await link(who)).linked.id;
     const saturday = day(5);
     const { schedule } = await createSchedule(who, weekly({ kind, fromAccountId: undefined, toAccountId: undefined, accountId: who.checking.publicId, linkedAccountId: linked, startDate: saturday }));
-    expect(schedule.otherName).toBe("Larkmoor Bank Everyday Checking ••••4021");
+    expect(schedule.otherName).toBe("Larkmoor Bank Checking ••••4021");
     await goTo(saturday, 0, 30);
     await runJobs();
     const transfer = (await Transfer.findOne({ kind }).lean())!;

@@ -10,7 +10,7 @@ import {
 } from "./actions";
 import {
   addDays, ALSO_WORKS, cancelButton, chooseSample, CLOSED, dateOf, expectMoney, expectState, holidayMonday, link, linkedRow, moveClock, NO_ACCOUNT, NO_MONEY, openLinkedAccounts, openTransfer,
-  openTransfers, pressCancel, pressLink, runJobs, runJobsAt, stepsOn, submitExternal, transferRow, Wallet, weekdayOf, WORKS,
+  openTransfers, pressCancel, pressLink, pressReviewLink, runJobs, runJobsAt, stepsOn, submitExternal, transferRow, Wallet, weekdayOf, WORKS,
 } from "./external-actions";
 import { codeSentTo, emailsTo, expectCodeNowhere, failNextEmail } from "./mailbox";
 import { openNewest, openNotifications } from "./notification-actions";
@@ -30,7 +30,7 @@ const S = {
   resetCode: "Password reset from a browser that never signed in: the code goes to the member's email and works; an unknown address looks the same",
   inboxGone: "The old Inbox address is not found, and no link to it is left",
   sendFails: "Sending fails at sign-up: the page says so, and sending again works",
-  link: "Link an account: bank, account, nickname; the same one again is refused",
+  link: "Link an account: bank, type, account number twice, nickname, review; the same one again is refused",
   sendOut: "Money out before the cut-off: the review names the dates, available goes down, current stays, pending",
   settle: "Cut-off and settlement: state, dates, balances, history and both pages after each step",
   dates: "After the cut-off, and before a weekend with a Monday holiday: it happens on the dates shown",
@@ -55,7 +55,6 @@ const S = {
 const api = (path: string, status: number | string) => ({ path: `/api/v1${path}`, status });
 // No job route without it; never in a message.
 const jobsSecret = process.env.WALKTHROUGH_JOBS_SECRET ?? "";
-const WORD_FOR_BANK_NUMBERS = /routing number:|account number:/i;
 
 test("phase 4a walkthrough", async ({ browser }, info) => {
   const viewport = info.project.use.viewport!;
@@ -206,16 +205,13 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
         await page.getByTestId("none-linked").getByRole("link", { name: "Link an account" }).click();
         await expectTitle(page, "Link an account");
         await settle(page);
-        // Chosen from a list: nothing here takes a bank's numbers.
-        await expect(page.locator("main input:not([type=radio])")).toHaveCount(1);
-        expect(await page.locator("main").innerText()).not.toMatch(WORD_FOR_BANK_NUMBERS);
-        await w.design(page, "banks");
-        await pressLink(page);
-        await expect(page.locator("#bankId-error")).toHaveText("Choose a bank");
-        await page.getByRole("radio", { name: WORKS.bank }).check();
-        await pressLink(page);
-        await expect(page.locator("#accountId-error")).toHaveText("Choose an account");
-        await w.design(page, "no account chosen");
+        await w.design(page, "find your bank");
+        await pressReviewLink(page);
+        await expect(page.locator("#link-routingNumber-helper-text")).toHaveText("A routing number has 9 digits.");
+        await expect(page.locator("#link-type-error")).toHaveText("Choose the type of account");
+        await expect(page.locator("#link-accountNumber-helper-text")).toHaveText("Account numbers at this bank have 12 digits and start with 99.");
+        await expect(page.locator("#link-routingNumber")).toBeFocused();
+        await w.design(page, "nothing filled in");
 
         // The same choice open in a second tab.
         const second = await w.openTab(page.context());
@@ -231,9 +227,6 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
         await pressLink(second);
         await expect(second.getByTestId("link-error")).toHaveText("You linked this account already.");
         await w.design(second, "linked already");
-        await visit(second, "/move-money/linked-accounts/new");
-        await second.getByRole("radio", { name: WORKS.bank }).check();
-        await expect(second.getByRole("radio", { name: `${WORKS.account} (linked already)` })).toBeDisabled();
         await second.close();
 
         await link(page, NO_ACCOUNT, "Old book");
@@ -978,14 +971,23 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
       await settle(page);
       await press('a "Link an account"');
       await expectTitle(page, "Link an account");
-      await expect(page.getByRole("radio", { name: WORKS.bank })).toBeVisible();
+      await expect(page.getByLabel("Find your bank")).toBeVisible();
       await settle(page);
-      await pick(WORKS.bank);
+      await tabTo("link-routingNumber");
+      await page.keyboard.type("960000003");
+      await expect(page.getByTestId("bank-found")).toHaveText(`This is ${WORKS.bank}.`);
       await page.keyboard.press("Tab");
-      await pick(WORKS.account);
+      await pick(WORKS.type);
+      await tabTo("link-accountNumber");
+      await page.keyboard.type(WORKS.number);
+      await tabTo("link-accountNumberAgain");
+      await page.keyboard.type(WORKS.number);
       await tabTo("link-nickname");
       await page.keyboard.type("Keys only");
       await page.keyboard.press("Enter");
+      await expectTitle(page, "Check the account");
+      await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+      await press('button "Link account"');
       await expectTitle(page, TITLES.external);
       await expect(page.locator("#transfer-amount")).toBeVisible();
       await settle(page);
@@ -1037,8 +1039,11 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
       await at("nothing linked");
       await page.locator("main").getByRole("link", { name: "Link an account" }).click();
       await chooseSample(page, CLOSED, nickname);
-      await at("banks and accounts");
-      await pressLink(page);
+      await at("bank and account");
+      await pressReviewLink(page);
+      await expectTitle(page, "Check the account");
+      await at("review of the account");
+      await page.getByRole("button", { name: "Link account" }).click();
       await expect(linkedRow(page, CLOSED)).toBeVisible();
       await at("longest nickname");
       await page.getByRole("button", { name: `Remove: ${CLOSED.name}` }).click();

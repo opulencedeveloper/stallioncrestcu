@@ -1,7 +1,7 @@
 import { MAX_NICKNAME_LENGTH, TRANSFER_LIMITS } from "@/constants/transfers";
 import { ExternalKind, SteppedKind } from "@/types/transfer";
 import { formatWeekday } from "@/utils/date";
-import { MoveKind, ReturnCode, TransferDelay, TransferFailure, TransferKind, TransferStatus } from "@/utils/enum";
+import { LinkedAccountType, MoveKind, ReturnCode, TransferDelay, TransferFailure, TransferKind, TransferStatus } from "@/utils/enum";
 import { formatCents } from "@/utils/money";
 
 const { perTransferCents, perDayCents } = TRANSFER_LIMITS[MoveKind.External];
@@ -63,7 +63,7 @@ export const externalContent = {
   from: { [Out]: "From account", [In]: "To account" },
   linked: { [Out]: "To account at another bank", [In]: "From account at another bank" },
   linkAnother: "Link another account",
-  noneLinked: "Link an account at another bank first. You choose it from a list: no account number is asked for.",
+  noneLinked: "Link an account at another bank first. You need its routing number and account number.",
   link: "Link an account",
   loading: "Loading your linked accounts",
   send: { [Out]: "Send money", [In]: "Bring money" },
@@ -219,10 +219,23 @@ export const linkedAccountsContent = {
   renamed: "The nickname is saved.",
 
   newTitle: "Link an account",
-  newIntro: "Choose a bank and one of its accounts. You choose from a list, so no account or routing number is needed.",
-  bank: "Bank",
-  account: "Account",
-  isLinked: "linked already",
+  newIntro: "Find your bank or type its routing number, then enter your account number there.",
+  bank: "Find your bank",
+  anyBank: "Choose a bank",
+  routingNumber: "Routing number",
+  routingHint: "9 digits. It is filled in when you choose a bank.",
+  bankFound: (name: string) => `This is ${name}.`,
+  type: "Type of account",
+  types: { [LinkedAccountType.Checking]: "Checking", [LinkedAccountType.Savings]: "Savings" },
+  accountNumber: "Account number",
+  accountNumberHint: "12 digits, starting with 99. For example, 990012344021.",
+  accountNumberAgain: "Account number again",
+  review: "Review",
+  reviewTitle: "Check the account",
+  reviewIntro: "Is this the right account?",
+  bankRow: "Bank",
+  numberRow: "Account number",
+  change: "Change",
   nicknameOptional: "Nickname (optional)",
   nicknameHint: `Only you see it. Up to ${MAX_NICKNAME_LENGTH} characters.`,
   banksLoading: "Loading banks",
@@ -230,5 +243,12 @@ export const linkedAccountsContent = {
   submitting: "Linking…",
   back: "Linked accounts",
   backToTransfer: "Back to the transfer",
-  errors: { bankId: "Choose a bank", accountId: "Choose an account" },
+  // The first four word for word the API's (linked-account/validator.ts).
+  errors: {
+    routingDigits: "A routing number has 9 digits.",
+    routingUnknown: "We can't link accounts at that bank.",
+    accountNumber: "Account numbers at this bank have 12 digits and start with 99.",
+    type: "Choose the type of account",
+    again: "The two account numbers don't match",
+  },
 };

@@ -7,7 +7,7 @@ import { LinkedAccountRefused } from "./error";
 import { ILinkBody } from "./interface";
 import { linkedAccountService } from "./service";
 
-const REFUSALS: Record<Exclude<LinkedAccountRefusal, LinkedAccountRefusal.NotFound>, { status: number; description: string }> = {
+const REFUSALS: Record<LinkedAccountRefusal, { status: number; description: string }> = {
   [LinkedAccountRefusal.AlreadyLinked]: { status: 409, description: "You linked this account already." },
   [LinkedAccountRefusal.TooMany]: { status: 422, description: `You can link up to ${config.linkedAccounts.max} accounts. Remove one first.` },
   [LinkedAccountRefusal.InUse]: { status: 409, description: "A transfer with this account isn't finished yet. You can remove the account after that." },
@@ -19,8 +19,8 @@ class LinkedAccountController {
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Linked accounts found.", data: { linkedAccounts, max: config.linkedAccounts.max } });
   }
 
-  public async banks(memberId: string) {
-    const banks = await linkedAccountService.banks(memberId);
+  public banks() {
+    const banks = linkedAccountService.banks();
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Banks found.", data: { banks } });
   }
 
@@ -50,7 +50,6 @@ class LinkedAccountController {
     } catch (error) {
       if (!(error instanceof LinkedAccountRefused)) throw error;
       const { reason, details } = error;
-      if (reason === LinkedAccountRefusal.NotFound) return utils.notFound();
       const { status, description } = REFUSALS[reason];
       const { description: which, ...schedule } = details;
       return utils.customResponse({ status, message: MessageResponse.Error, description: which ?? description, data: { reason, ...schedule } });

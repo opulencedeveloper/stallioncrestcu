@@ -70,7 +70,7 @@ describe("E4: to another bank (MOV-007, D50)", () => {
       note: null,
       external: {
         bankName: "Larkmoor Bank",
-        accountName: "Everyday Checking",
+        accountName: "Checking",
         maskedNumber: "••••4021",
         businessDate: monday,
         settlesOn: day(1),
@@ -103,10 +103,10 @@ describe("E4: to another bank (MOV-007, D50)", () => {
     expect(await money(who.checking.id)).toEqual({ balanceCents: 900_00, holdsCents: 0, availableCents: 900_00 });
     expect(await holdOf(reference)).toMatchObject({ status: "consumed", endedBy: job("ach-cutoff") });
     expect(await journalsOf(reference)).toEqual([
-      { type: "ach_out", date: monday, initiator: job("ach-cutoff"), entries: { debit: ["checking", CENTS], credit: ["ACH_CLEARING", CENTS] }, texts: ["To Larkmoor Bank Everyday Checking ••••4021"] },
+      { type: "ach_out", date: monday, initiator: job("ach-cutoff"), entries: { debit: ["checking", CENTS], credit: ["ACH_CLEARING", CENTS] }, texts: ["To Larkmoor Bank Checking ••••4021"] },
     ]);
     expect(await clearing()).toEqual({ ach: -CENTS, outside: 0 });
-    expect((await rowsOf(who, who.checking.publicId!))[0]).toMatchObject({ reference, type: "ach_out", memo: "To Larkmoor Bank Everyday Checking ••••4021", direction: "debit", amountCents: CENTS, balanceAfterCents: 900_00 });
+    expect((await rowsOf(who, who.checking.publicId!))[0]).toMatchObject({ reference, type: "ach_out", memo: "To Larkmoor Bank Checking ••••4021", direction: "debit", amountCents: CENTS, balanceAfterCents: 900_00 });
 
     // The next business day, from its first minute.
     await goTo(monday, 23, 59);
@@ -225,7 +225,7 @@ describe("E4b: from another bank (MOV-007, D50)", () => {
     expect(await money(who.checking.id)).toEqual({ balanceCents: 1_100_00, holdsCents: CENTS, availableCents: 1_000_00 });
     expect(await holdOf(reference)).toMatchObject({ status: "active", reason: "ach_pending", releaseOn: day(3), placedBy: job("ach-cutoff") });
     expect(await journalsOf(reference)).toEqual([
-      { type: "ach_in", date: monday, initiator: job("ach-cutoff"), entries: { debit: ["ACH_CLEARING", CENTS], credit: ["checking", CENTS] }, texts: ["From Larkmoor Bank Everyday Checking ••••4021"] },
+      { type: "ach_in", date: monday, initiator: job("ach-cutoff"), entries: { debit: ["ACH_CLEARING", CENTS], credit: ["checking", CENTS] }, texts: ["From Larkmoor Bank Checking ••••4021"] },
     ]);
     expect(await clearing()).toEqual({ ach: CENTS, outside: 0 });
 

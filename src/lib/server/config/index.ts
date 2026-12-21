@@ -160,6 +160,19 @@ const config = {
   linkedAccounts: {
     max: 10,
     maxNicknameLength: 30,
+    // The invented banks (D100), the only ones an account can be linked at.
+    // No name belongs to a real bank or credit union, and no routing number
+    // can: the first two digits are outside every range that is given out
+    // (00-12, 21-32, 61-72, 80) and the check digit is wrong
+    // (tests/unit/transfers/linked-banks.test.ts).
+    banks: [
+      { id: "larkmoor", name: "Larkmoor Bank", routingNumber: "960000003" },
+      { id: "tarnwick", name: "Tarnwick Bank", routingNumber: "950000004" },
+      { id: "ferrowmere", name: "Ferrowmere Bank", routingNumber: "940000006" },
+      // Also the bank on the check the app draws (D101).
+      { id: "osterfell", name: "Osterfell Bank", routingNumber: "970000002" },
+      { id: "brindlecove", name: "Brindlecove Bank", routingNumber: "930000007" },
+    ],
   },
   // At invented billers (D52).
   payees: {
