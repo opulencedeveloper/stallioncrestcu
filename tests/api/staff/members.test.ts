@@ -7,6 +7,7 @@ import { CheckDeposit } from "@/lib/server/check-deposit/entity";
 import Member from "@/lib/server/member/entity";
 import { StaffRole } from "@/lib/server/staff/enum";
 import { RateLimitBucket } from "@/lib/server/utils/enum";
+import { approveCash, cancelCash, cashList, cashOf, cashQuote, deposit, postCash, rejectCash, withdrawal } from "../../support/cash";
 import { approveDeposit, submitDeposit } from "../../support/checks";
 import { goTo, link } from "../../support/external";
 import { call, CookieJar } from "../../support/http";
@@ -51,6 +52,16 @@ const ALLOWED = new Set([
   // /staff/me; from 6B the navigation by role (design.md), owner approved 2026-12-20
   "name", "role", "reviewsCheckDeposits", "tools", "tools.members", "tools.checkDeposits", "tools.holds", "tools.lock", "tools.revokeSessions",
   "tools.reversals", "tools.approveReversals", "tools.disputes", "tools.audit",
+  // Phase 7C (D108-D110): cash at the counter, exactly these (owner, Phase 7C prompt).
+  "tools.cash", "tools.approveCash",
+  ...["request", "requests"].flatMap((at) => [
+    at,
+    ...["id", "status", "direction", "amountCents", "member", "member.id", "member.name", "account", "account.id", "account.type", "account.masked", "note", "idChecked", "requestedBy", "requestedByRole", "requestedAt",
+      "needsSecondApprover", "postedBeforeCents", "approvedBy", "approvalNote", "rejectedBy", "rejectReason", "rejectNote", "decidedAt", "reference", "postedOn", "canApprove", "canCancel", "isMine"].map((field) => `${at}.${field}`),
+  ]),
+  "count", "waiting", "today.depositedCents", "today.withdrawnCents", "today.differenceCents", "today.scope",
+  "effect", "effect.availableBeforeCents", "effect.availableAfterCents", "effect.accountStatus",
+  "member.name", "accounts.masked", "limits", "limits.perRequestCents", "limits.perDayCents", "limits.secondApproverFromCents", "approver",
 ]);
 // Never, under any name (D68).
 const FORBIDDEN = /password|secret|totp|recovery|pin|refresh|token|session(?!s)|family|device|code|accountNumber|_id|hash/i;
@@ -264,5 +275,41 @@ describe("the read-only member view (STAFF-003, D68)", () => {
       [AuditAction.StaffMemberViewed, "invalid_request"],
     ]);
     for (const jar of [member.jar, new CookieJar()]) expect((await overview({ jar }, memberId)).status).toBe(401);
+  }, TIMEOUT);
+});
+
+describe("the cash answers (D108-D110)", () => {
+  it("every field on the allowed list, nothing secret, no database id", async () => {
+    const { member, memberId } = await setUp();
+    const admin = await createSignedInStaff(StaffRole.ComplianceAdmin);
+    const second = await createSignedInStaff(StaffRole.ComplianceAdmin);
+    const teller = await createSignedInStaff(StaffRole.Teller);
+    const checking = member.checking.publicId!;
+    type Answer = { status: number; body: { description: string; data: unknown } };
+    const posted = await postCash(teller, deposit(memberId, checking, 500, { note: "Counted" }));
+    const waiting = await postCash(admin, withdrawal(memberId, checking, 100000));
+    const toReject = await postCash(teller, deposit(memberId, checking, 100000));
+    const toCancel = await postCash(teller, deposit(memberId, member.savings.publicId!, 100000));
+    const answers: Answer[] = [
+      await cashQuote(teller, { member: memberId }),
+      posted,
+      waiting,
+      await cashList(teller),
+      await cashList(admin, { view: "queue" }),
+      await cashList(admin, { view: "all" }),
+      await cashOf(second, waiting.data.request.id),
+      await approveCash(second, waiting.data.request.id, { note: "Seen" }),
+      await rejectCash(second, toReject.data.request.id, { reason: "other", note: "Not here" }),
+      await cancelCash(teller, toCancel.data.request.id),
+    ];
+    for (const answer of answers) {
+      expect(answer.status, answer.body?.description).toBeLessThan(300);
+      const fields = [...fieldsOf(answer.body.data)];
+      expect(fields.filter((field) => !ALLOWED.has(field)), answer.body.description).toEqual([]);
+      expect(fields.filter((field) => FORBIDDEN.test(field.split(".").at(-1)!))).toEqual([]);
+      const text = JSON.stringify(answer.body);
+      for (const secret of [member.id, member.checking.id, member.checking.accountNumber!, member.savings.accountNumber!]) expect(text).not.toContain(secret);
+      expect(text).not.toMatch(/\b[a-f0-9]{24}\b/);
+    }
   }, TIMEOUT);
 });

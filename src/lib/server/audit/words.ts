@@ -137,6 +137,15 @@ export const ACTION_WORDS: Record<AuditAction, string> = {
   [AuditAction.CheckDepositViewed]: "Viewed a check deposit",
   [AuditAction.AuditViewed]: "Viewed the audit log",
   [AuditAction.StaffPublicIdIssued]: "Staff member given a public id",
+  [AuditAction.CashPosted]: "Posted cash at the counter",
+  [AuditAction.CashRequested]: "Asked for cash approval",
+  [AuditAction.CashApproved]: "Approved cash at the counter",
+  [AuditAction.CashRejected]: "Rejected a cash request",
+  [AuditAction.CashCancelled]: "Cancelled a cash request",
+  [AuditAction.CashRefused]: "Cash refused",
+  [AuditAction.CashListed]: "Viewed cash requests",
+  [AuditAction.CashViewed]: "Viewed a cash request",
+  [AuditAction.CashQuoted]: "Opened the cash form",
 };
 
 export const TARGET_WORDS: Record<AuditTargetType, string> = {
@@ -157,6 +166,7 @@ export const TARGET_WORDS: Record<AuditTargetType, string> = {
   [AuditTargetType.ReversalRequest]: "Reversal request",
   [AuditTargetType.Dispute]: "Dispute",
   [AuditTargetType.AuditLog]: "Audit log",
+  [AuditTargetType.CashRequest]: "Cash request",
 };
 
 export const ACTOR_WORDS: Record<AuditActorType, string> = {

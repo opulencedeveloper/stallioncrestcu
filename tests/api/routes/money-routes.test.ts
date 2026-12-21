@@ -57,6 +57,10 @@ const STAFF_MONEY = [
   "v1/staff/reversals/[id]/approve",
   "v1/staff/disputes/[id]/provisional-credit",
   "v1/staff/disputes/[id]/resolve",
+  // Phase 7C: cash at the counter, held to its own checks in
+  // tests/api/staff/cash.test.ts (CashPost, CashApprove, the same guards).
+  "v1/staff/cash",
+  "v1/staff/cash/[id]/approve",
 ];
 
 // One valid request per money route. A new money route fails until it is

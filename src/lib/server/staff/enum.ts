@@ -27,4 +27,8 @@ export enum Permission {
   DisputesResolve = "disputes.resolve",
   AuditReadOwn = "audit.read_own",
   AuditReadAll = "audit.read_all",
+  // Phase 7C (D104): cash at the counter, and its second person (a Manager,
+  // never the requester).
+  CashPost = "cash.post",
+  CashApprove = "cash.approve",
 }

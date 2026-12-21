@@ -141,4 +141,7 @@ export enum RateLimitBucket {
   Disputes = "disputes",
   DisputeChanges = "disputeChanges",
   DisputeChangesAccount = "disputeChangesAccount",
+  // Phase 7C (D108).
+  StaffCash = "staffCash",
+  StaffCashAccount = "staffCashAccount",
 }

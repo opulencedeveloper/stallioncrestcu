@@ -55,6 +55,9 @@ export interface StaffTools {
   approveReversals: boolean;
   disputes: boolean;
   audit: boolean;
+  // Phase 7C (D110).
+  cash: boolean;
+  approveCash: boolean;
 }
 
 export interface RealmProps {

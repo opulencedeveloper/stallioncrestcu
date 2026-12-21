@@ -17,6 +17,7 @@ import Staff from "@/lib/server/staff/entity";
 import { StaffRole } from "@/lib/server/staff/enum";
 import { ANONYMOUS, staffActor, STAFF_NOTE, type Probe } from "../../../support/audit-coverage";
 import { reach } from "../../../support/audit-coverage";
+import { approveCash, cancelCash, cashList, cashOf, cashQuote, deposit as cashDeposit, postCash, rejectCash, withdrawal } from "../../../support/cash";
 import { approve, claim, reject, submitDeposit } from "../../../support/checks";
 import { addPayee, payBill } from "../../../support/payees";
 import { runThrough } from "../../../support/external";
@@ -52,6 +53,18 @@ async function ownTransfer(cents: number) {
   const a = await createPayer("Jordan", "Sample", { checking: 300000 });
   await sendOwn(a, cents);
   return { a, reference: (await Journal.findOne({ type: JournalType.InternalTransfer }).sort({ _id: -1 }).lean())!.reference };
+}
+// A member with $3,000.00 in checking, for cash at the counter (D104).
+async function cashMember() {
+  await reach("2027-03-08", 10);
+  const payer = await createPayer("Jordan", "Sample", { checking: 300000 });
+  return { payer, member: await publicIdOf(payer.id), checking: payer.checking.publicId! };
+}
+// A $1,200.00 deposit waiting for a Manager.
+async function cashWaiting(by: SignedIn) {
+  const { member, checking } = await cashMember();
+  const { data } = await postCash(by, cashDeposit(member, checking, 120000));
+  return { id: data.request.id as string };
 }
 // A $60.00 bill payment past its return day, disputed by the member (E9).
 async function disputed() {
@@ -385,6 +398,67 @@ export const staffCases: Record<string, Case> = {
     expect((await resolveDispute(teller, id, forMember, tag(probe, teller))).status).toBe(403);
     const other = await disputed();
     expect((await resolveDispute(admin, other.id, forCreditUnion, tag(probe, admin))).status).toBe(200);
+  },
+
+  // ----- Cash at the counter (D104-D110) -----
+  "GET /api/v1/staff/cash/quote": async (probe) => {
+    const teller = await createSignedInStaff(StaffRole.Teller);
+    const support = await createSignedInStaff(StaffRole.Support);
+    const { member } = await cashMember();
+    expect((await cashQuote(teller, { member }, tag(probe, teller))).status).toBe(200);
+    expect((await cashQuote(teller, { member: "zzzzzzzzzzzzzzzz" }, madeUp(probe, teller))).status).toBe(404);
+    expect((await cashQuote(support, { member }, tag(probe, support))).status).toBe(403);
+  },
+  "POST /api/v1/staff/cash": async (probe) => {
+    const teller = await createSignedInStaff(StaffRole.Teller);
+    const support = await createSignedInStaff(StaffRole.Support);
+    const { member, checking } = await cashMember();
+    expect((await postCash(teller, cashDeposit(member, checking, 50000, { note: STAFF_NOTE }), tag(probe, teller))).status).toBe(201);
+    expect((await postCash(teller, cashDeposit(member, checking, 60000), tag(probe, teller))).status).toBe(202);
+    expect((await postCash(teller, withdrawal(member, checking, 900000), tag(probe, teller))).status).toBe(422);
+    expect((await postCash(support, cashDeposit(member, checking, 100), tag(probe, support))).status).toBe(403);
+  },
+  "GET /api/v1/staff/cash": async (probe) => {
+    const teller = await createSignedInStaff(StaffRole.Teller);
+    const support = await createSignedInStaff(StaffRole.Support);
+    expect((await cashList(teller, {}, tag(probe, teller))).status).toBe(200);
+    expect((await cashList(teller, { view: "queue" }, tag(probe, teller))).status).toBe(403);
+    expect((await cashList(support, {}, tag(probe, support))).status).toBe(403);
+  },
+  "GET /api/v1/staff/cash/[id]": async (probe) => {
+    const teller = await createSignedInStaff(StaffRole.Teller);
+    const support = await createSignedInStaff(StaffRole.Support);
+    const { id } = await cashWaiting(teller);
+    expect((await cashOf(teller, id, tag(probe, teller))).status).toBe(200);
+    expect((await cashOf(teller, "zzzzzzzzzzzzzzzz", madeUp(probe, teller))).status).toBe(404);
+    expect((await cashOf(support, id, tag(probe, support))).status).toBe(403);
+  },
+  "POST /api/v1/staff/cash/[id]/approve": async (probe) => {
+    const first = await createSignedInStaff(StaffRole.ComplianceAdmin);
+    const second = await createSignedInStaff(StaffRole.ComplianceAdmin);
+    const teller = await createSignedInStaff(StaffRole.Teller);
+    const { id } = await cashWaiting(first);
+    expect((await approveCash(first, id, {}, tag(probe, first))).status).toBe(403);
+    expect((await approveCash(teller, id, {}, tag(probe, teller))).status).toBe(403);
+    expect((await approveCash(second, id, { note: STAFF_NOTE }, tag(probe, second))).status).toBe(200);
+  },
+  "POST /api/v1/staff/cash/[id]/reject": async (probe) => {
+    const first = await createSignedInStaff(StaffRole.ComplianceAdmin);
+    const second = await createSignedInStaff(StaffRole.ComplianceAdmin);
+    const teller = await createSignedInStaff(StaffRole.Teller);
+    const { id } = await cashWaiting(first);
+    expect((await rejectCash(teller, id, { reason: "not_justified" }, tag(probe, teller))).status).toBe(403);
+    expect((await rejectCash(second, id, { reason: "other", note: STAFF_NOTE }, tag(probe, second))).status).toBe(200);
+    expect((await rejectCash(second, id, { reason: "not_justified" }, tag(probe, second))).status).toBe(409);
+  },
+  "POST /api/v1/staff/cash/[id]/cancel": async (probe) => {
+    const teller = await createSignedInStaff(StaffRole.Teller);
+    const other = await createSignedInStaff(StaffRole.Teller);
+    const support = await createSignedInStaff(StaffRole.Support);
+    const { id } = await cashWaiting(teller);
+    expect((await cancelCash(other, id, {}, tag(probe, other))).status).toBe(403);
+    expect((await cancelCash(support, id, {}, tag(probe, support))).status).toBe(403);
+    expect((await cancelCash(teller, id, {}, tag(probe, teller))).status).toBe(200);
   },
 
   // ----- The audit log viewer (D78) -----

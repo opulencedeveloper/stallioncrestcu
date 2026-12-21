@@ -16,6 +16,9 @@ const AMOUNT_FIELDS_ALLOWED: Record<string, string[]> = {
   "v1/staff/check-deposits/[id]/approve": ["amountCents"],
   // The staff history's amount range: a search filter on a read (D68).
   "v1/staff/members/[publicId]/accounts/[accountId]/transactions": ["minCents", "maxCents"],
+  // The cash handed over or paid out at the counter (D108; owner, Phase 7C
+  // prompt): an amount the staff member types twice, never a balance.
+  "v1/staff/cash": ["amountCents"],
 };
 const FORBIDDEN = /balance|holds|version|closedThrough/i;
 const AMOUNT = /amount|cents/i;

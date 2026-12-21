@@ -50,6 +50,9 @@ export enum NotificationKind {
   DisputeProvisionalCredit = "dispute_provisional_credit",
   DisputeResolvedForMember = "dispute_resolved_member",
   DisputeClosed = "dispute_closed",
+  // Phase 7C: cash at the counter (D109).
+  CashDeposit = "cash_deposit",
+  CashWithdrawal = "cash_withdrawal",
 }
 
 // What a notification is about, for its link (D55).

@@ -2,7 +2,9 @@ import { JournalType } from "../ledger/enum";
 
 // What staff can reverse: a whole journal of a kind a member made, or a
 // fee (D75).
-export const REVERSIBLE_TYPES: readonly JournalType[] = [JournalType.InternalTransfer, JournalType.P2pTransfer, JournalType.Fee];
+// From Phase 7C, cash at the counter too (D109), by someone other than the
+// staff member who asked for it.
+export const REVERSIBLE_TYPES: readonly JournalType[] = [JournalType.InternalTransfer, JournalType.P2pTransfer, JournalType.Fee, JournalType.CashDeposit, JournalType.CashWithdrawal];
 
 // Why every other kind can't be, in words for staff (D75).
 export const NOT_REVERSIBLE: Record<string, string> = {

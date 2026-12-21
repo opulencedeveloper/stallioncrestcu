@@ -25,6 +25,7 @@ import Staff from "../staff/entity";
 import { Permission } from "../staff/enum";
 import { staffService } from "../staff/service";
 import { StaffSession } from "../utils/auth";
+import { CashRequest } from "../cash/entity";
 import { NOT_REVERSIBLE, REVERSIBLE_TYPES } from "./constant";
 import { ReversalRequest } from "./entity";
 import { ReversalRefusal, ReversalStatus, ReversalView } from "./enum";
@@ -49,6 +50,7 @@ type EntryRecord = ILedgerEntry & { _id: Types.ObjectId };
 const GL_NAMES: Record<string, string> = {
   [GlCode.FeeIncome]: `Fee income (${config.app.shortName})`,
   [GlCode.DemoFunding]: `Opening funds (${config.app.shortName})`,
+  [GlCode.TellerCash]: `Cash at the counter (${config.app.shortName})`,
 };
 
 const OPEN_DISPUTE = [DisputeStatus.Submitted, DisputeStatus.ProvisionalCredit];
@@ -65,7 +67,7 @@ class ReversalService {
     const entries = await this.entriesOf(journal._id);
     const accounts = await this.accountsOf(entries);
     const owners = await this.ownersOf(accounts);
-    const blocker = await this.blocker(journal, null);
+    const blocker = (await this.blocker(journal, null)) ?? (await this.cashRequester(journal, staff.staffId, null));
     const money = blocker ? null : this.moneyProblem(entries, accounts);
     const active = await ReversalRequest.findOne({ journalId: journal._id, active: true }, { publicId: 1, status: 1 }).lean();
     const reversedBy = await Journal.findOne({ reversesJournalId: journal._id }, { reference: 1 }).lean();
@@ -96,7 +98,7 @@ class ReversalService {
       const me = await this.liveStaff(staff, Permission.ReversalsRequest, session);
       const journal = await this.journalByReference(body.reference, session);
       await claimJournal(journal._id, session);
-      const blocker = await this.blocker(journal, session);
+      const blocker = (await this.blocker(journal, session)) ?? (await this.cashRequester(journal, staff.staffId, session));
       if (blocker) throw blocker;
       const entries = await this.entriesOf(journal._id, session);
       const accounts = await this.accountsOf(entries, session);
@@ -166,7 +168,7 @@ class ReversalService {
       const journal = await Journal.findById(request.journalId, null, { session }).lean<JournalRecord>();
       if (!journal) throw this.notFound();
       await claimJournal(journal._id, session);
-      const blocker = await this.blocker(journal, session, request._id);
+      const blocker = (await this.blocker(journal, session, request._id)) ?? (await this.cashRequester(journal, staff.staffId, session));
       if (blocker) throw blocker;
       const entries = await this.entriesOf(journal._id, session);
       const accounts = await this.accountsOf(entries, session);
@@ -404,6 +406,15 @@ class ReversalService {
     return null;
   }
 
+  // Nobody reverses, or approves the reversal of, cash they asked for
+  // themselves (D109): the counter needs two people for that too.
+  private async cashRequester(journal: JournalRecord, staffId: string, session: ClientSession | null): Promise<ReversalRefused | null> {
+    if (journal.type !== JournalType.CashDeposit && journal.type !== JournalType.CashWithdrawal) return null;
+    const cash = await CashRequest.findOne({ journalId: journal._id }, { requestedBy: 1 }, { session }).lean();
+    if (!cash || String(cash.requestedBy.staffId) !== staffId) return null;
+    return new ReversalRefused(ReversalRefusal.CashRequester, 403, "You asked for this cash, so someone else must reverse it.", { reference: journal.reference });
+  }
+
   // Every member account the reversal debits must be open and have at
   // least that much available, every hold counted (D75). The ledger checks
   // it again in its own update.
@@ -561,6 +572,8 @@ class ReversalService {
   }
 
   private typeWords(journal: JournalRecord) {
+    if (journal.type === JournalType.CashDeposit) return "cash deposit";
+    if (journal.type === JournalType.CashWithdrawal) return "cash withdrawal";
     return journal.type === JournalType.Fee ? "fee" : "transfer";
   }
 

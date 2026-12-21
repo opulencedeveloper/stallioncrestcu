@@ -48,4 +48,6 @@ export enum ReversalRefusal {
   KeyMismatch = "key_mismatch",
   InvalidKey = "invalid_key",
   InvalidRequest = "invalid_request",
+  // Phase 7C (D109): the staff member who asked for the cash.
+  CashRequester = "cash_requester",
 }

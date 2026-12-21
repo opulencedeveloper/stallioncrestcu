@@ -41,6 +41,9 @@ export const transactionTypeNames: Record<TransactionType, string> = {
   [TransactionType.DisputeCredit]: "Provisional credit",
   [TransactionType.DisputeResolution]: "Dispute credit",
   [TransactionType.DisputeReversal]: "Provisional credit taken back",
+  // Phase 7C (D109).
+  [TransactionType.CashDeposit]: "Cash deposit",
+  [TransactionType.CashWithdrawal]: "Cash withdrawal",
 };
 
 // One transaction. The same words as the CSV file

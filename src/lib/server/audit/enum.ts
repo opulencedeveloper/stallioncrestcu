@@ -31,6 +31,8 @@ export enum AuditTargetType {
   ReversalRequest = "reversal_request",
   Dispute = "dispute",
   AuditLog = "audit_log",
+  // Phase 7C.
+  CashRequest = "cash_request",
 }
 
 export enum AuditOutcome {
@@ -188,4 +190,14 @@ export enum AuditAction {
   CheckDepositViewed = "check_deposit.viewed",
   AuditViewed = "audit.viewed",
   StaffPublicIdIssued = "staff.public_id.issued",
+  // Phase 7C: cash at the counter (D104-D108).
+  CashPosted = "cash.posted",
+  CashRequested = "cash.requested",
+  CashApproved = "cash.approved",
+  CashRejected = "cash.rejected",
+  CashCancelled = "cash.cancelled",
+  CashRefused = "cash.refused",
+  CashListed = "cash.listed",
+  CashViewed = "cash.viewed",
+  CashQuoted = "cash.quoted",
 }

@@ -412,6 +412,17 @@ const config = {
       publicIdLength: 16,
       pageSize: 20,
     },
+    // Cash at the counter (D106): each and per member per New York day,
+    // both ways apart; a Manager must approve when the amount and what was
+    // already posted that way that day reach the threshold.
+    cash: {
+      perRequestCents: 1_000_000,
+      perDayCents: 1_000_000,
+      secondApproverFromCents: 100_000,
+      maxNoteLength: 500,
+      publicIdLength: 16,
+      pageSize: 20,
+    },
     // Staff side of disputes (D77).
     disputes: {
       maxNoteLength: 500,
@@ -431,6 +442,7 @@ const config = {
         Permission.HoldsManage,
         Permission.CheckDepositsReview,
         Permission.ReversalsRequest,
+        Permission.CashPost,
       ],
       [StaffRole.Support]: [
         Permission.StaffHome,
@@ -450,6 +462,8 @@ const config = {
         Permission.ReversalsApprove,
         Permission.DisputesResolve,
         Permission.AuditReadAll,
+        Permission.CashPost,
+        Permission.CashApprove,
       ],
     } as Record<StaffRole, readonly Permission[]>,
   },
@@ -628,6 +642,9 @@ const config = {
       disputes: { limit: 600, windowMs: 15 * MINUTE_MS },
       disputeChanges: { limit: 40, windowMs: 15 * MINUTE_MS },
       disputeChangesAccount: { limit: 20, windowMs: 15 * MINUTE_MS },
+      // Phase 7C: cash at the counter (D108), its writes and reads.
+      staffCash: { limit: 300, windowMs: 15 * MINUTE_MS },
+      staffCashAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
     },
     // Each argon2 hash takes 19 MiB; more at once wait their turn.
     maxConcurrentHashes: 4,

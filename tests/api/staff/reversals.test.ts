@@ -255,7 +255,7 @@ describe("E18: a $1,200.00 own transfer reversed with a second approver (D75), f
 });
 
 describe("reversals: what can be reversed (D75)", () => {
-  it("refuses every type that isn't internal_transfer, p2p_transfer or fee, with its reason", async () => {
+  it("refuses every type that isn't internal_transfer, p2p_transfer, fee or cash (7C), with its reason", async () => {
     await goTo("2027-03-08", 10);
     const m = await createPayer("Morgan", "Sample");
     await setBalance(m.checking.id, 90000);
@@ -267,7 +267,7 @@ describe("reversals: what can be reversed (D75)", () => {
     const quote = await quoteReversal(teller, opening.reference);
     expect(quote.data).toMatchObject({ reversible: false, refusal: "not_reversible" });
     const { NOT_REVERSIBLE, REVERSIBLE_TYPES } = await import("@/lib/server/reversal/constant");
-    expect([...REVERSIBLE_TYPES].sort()).toEqual(["fee", "internal_transfer", "p2p_transfer"]);
+    expect([...REVERSIBLE_TYPES].sort()).toEqual(["cash_deposit", "cash_withdrawal", "fee", "internal_transfer", "p2p_transfer"]);
     for (const type of Object.values(JournalType)) {
       if (!REVERSIBLE_TYPES.includes(type)) expect(NOT_REVERSIBLE[type], type).toEqual(expect.any(String));
     }

@@ -45,6 +45,9 @@ const TYPE_LABELS: Record<JournalType, string | Record<TransactionDirection, str
   [JournalType.DisputeCredit]: "Provisional credit",
   [JournalType.DisputeResolution]: "Dispute credit",
   [JournalType.DisputeReversal]: "Provisional credit taken back",
+  // Phase 7C (D109).
+  [JournalType.CashDeposit]: "Cash deposit",
+  [JournalType.CashWithdrawal]: "Cash withdrawal",
 };
 
 class TransactionController {

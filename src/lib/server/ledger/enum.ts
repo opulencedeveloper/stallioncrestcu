@@ -37,6 +37,9 @@ export enum JournalType {
   DisputeCredit = "dispute_credit",
   DisputeResolution = "dispute_resolution",
   DisputeReversal = "dispute_reversal",
+  // Phase 7C: cash at the counter (D105).
+  CashDeposit = "cash_deposit",
+  CashWithdrawal = "cash_withdrawal",
 }
 
 export enum LedgerErrorCode {

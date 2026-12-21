@@ -31,6 +31,9 @@ export enum GlCode {
   // the credit union paid or wrote off for disputes.
   DisputeProvisional = "DISPUTE_PROVISIONAL",
   DisputeLoss = "DISPUTE_LOSS",
+  // Phase 7C (D105): the cash tellers and Managers took in or paid out at
+  // the counter. Debit-normal; it may go below zero.
+  TellerCash = "TELLER_CASH",
 }
 
 export enum NormalSide {

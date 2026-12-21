@@ -3,7 +3,8 @@
 // A read-only snapshot of the seeded money in the development database
 // (MONEY RULES: tests never change it). Counts journals, ledger entries,
 // accounts, holds, transfers, limit records, linked accounts, payees, schedules, schedule dates, job runs, and from Phase 5A cards, interest
-// accruals and postings and fee decisions, lists every account's cached
+// accruals and postings and fee decisions, and from Phase 7C hashes the
+// cash requests and cash days too; lists every account's cached
 // balance, holds and version, and hashes every one of them in order, so a change
 // to any field of any of them shows. Prints the database name, counts and
 // the hash only, never the connection string.
@@ -27,7 +28,7 @@ export interface MoneySnapshot {
   accounts: { id: string; isMember: boolean; balanceCents: number; holdsCents: number; version: number }[];
 }
 
-const HASHED = ["journals", "ledger_entries", "holds", "transfers", "transfer_usage", "p2p_recipients", "linked_accounts", "payees", "schedules", "schedule_dates", "job_runs", "cards", "interest_accruals", "interest_postings", "fee_decisions"];
+const HASHED = ["journals", "ledger_entries", "holds", "transfers", "transfer_usage", "p2p_recipients", "linked_accounts", "payees", "schedules", "schedule_dates", "job_runs", "cards", "interest_accruals", "interest_postings", "fee_decisions", "cash_requests", "cash_days"];
 
 export function snapshotOf(read: Omit<MoneySnapshot, "takenAt" | "membersBalanceCents">): MoneySnapshot {
   const membersBalanceCents = read.accounts.filter(({ isMember }) => isMember).reduce((sum, { balanceCents }) => sum + balanceCents, 0);

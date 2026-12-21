@@ -46,6 +46,8 @@ const MONEY_KINDS = [
   NotificationKind.TransactionReversed,
   NotificationKind.DisputeProvisionalCredit,
   NotificationKind.DisputeResolvedForMember,
+  NotificationKind.CashDeposit,
+  NotificationKind.CashWithdrawal,
 ];
 
 // The part of ledger:verify about Phase 5A (architecture.md §4 rule 7):

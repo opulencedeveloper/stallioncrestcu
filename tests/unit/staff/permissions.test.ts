@@ -16,6 +16,9 @@ const ROWS: [string, Permission][] = [
   ["Approve a reversal (second approver, never the requester)", Permission.ReversalsApprove],
   ["Resolve disputes, post provisional credit", Permission.DisputesResolve],
   ["Open the staff console and view own staff profile (D29)", Permission.StaffHome],
+  // Phase 7C (D104).
+  ["Post or request a cash deposit or withdrawal at the counter (Phase 7C)", Permission.CashPost],
+  ["Approve a cash request (second person, a Manager, never the requester; Phase 7C)", Permission.CashApprove],
 ];
 const ROLES = [StaffRole.Teller, StaffRole.Support, StaffRole.ComplianceAdmin];
 

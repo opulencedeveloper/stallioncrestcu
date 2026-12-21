@@ -209,6 +209,8 @@ export enum TransactionType {
   DisputeCredit = "dispute_credit",
   DisputeResolution = "dispute_resolution",
   DisputeReversal = "dispute_reversal",
+  CashDeposit = "cash_deposit",
+  CashWithdrawal = "cash_withdrawal",
 }
 
 // Mirrors CardStatus in src/lib/server/card/enum.ts.

@@ -13,6 +13,7 @@ import { staffHoldVerifier } from "../hold/verifier";
 import { connectDB } from "../utils/db";
 import { disputeVerifier } from "../dispute/verifier";
 import { reversalVerifier } from "../reversal/verifier";
+import { cashVerifier } from "../cash/verifier";
 import { transferVerifier } from "../transfer/verifier";
 import { Journal, LedgerEntry } from "./entity";
 import { EntrySide, JournalType } from "./enum";
@@ -33,6 +34,7 @@ export interface LedgerReport {
   staffHolds: number;
   reversals: number;
   disputes: number;
+  cashRequests: number;
   problems: string[];
   // Not mistakes: things that are waiting, such as a card issued at the
   // next sign-in.
@@ -173,6 +175,9 @@ class LedgerVerifier {
       const dispute = await disputeVerifier.run(accounts, journals, session);
       problems.push(...dispute.problems);
 
+      const cash = await cashVerifier.run(accounts, session);
+      problems.push(...cash.problems);
+
       // FEE_INCOME holds the fees charged and the penalties, less the fees
       // reversed (D75).
       const month = await monthVerifier.run(accounts, journals, moves, series, session, certificates.penaltyCents - reversal.reversedFeeCents);
@@ -182,7 +187,7 @@ class LedgerVerifier {
       const brokenAt = await auditService.verifyChain(session);
       if (brokenAt !== null) problems.push(`Audit chain: broken at record ${brokenAt}`);
 
-      return { accounts: accounts.size, journals: journals.size, entries, activeHolds, transfers, usageRecords, auditRecords, cards: month.cards, moneyNotifications: month.moneyNotifications, certificates: certificates.certificates, checkDeposits: deposits.deposits, staffHolds: staff.staffHolds, reversals: reversal.reversals, disputes: dispute.disputes, problems, notes: [...month.notes, ...deposits.notes] };
+      return { accounts: accounts.size, journals: journals.size, entries, activeHolds, transfers, usageRecords, auditRecords, cards: month.cards, moneyNotifications: month.moneyNotifications, certificates: certificates.certificates, checkDeposits: deposits.deposits, staffHolds: staff.staffHolds, reversals: reversal.reversals, disputes: dispute.disputes, cashRequests: cash.cashRequests, problems, notes: [...month.notes, ...deposits.notes] };
     } finally {
       await session.endSession();
     }

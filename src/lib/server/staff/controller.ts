@@ -131,6 +131,8 @@ class StaffController {
         approveReversals: can(Permission.ReversalsApprove),
         disputes: can(Permission.DisputesResolve),
         audit: can(Permission.AuditReadOwn) || can(Permission.AuditReadAll),
+        cash: can(Permission.CashPost),
+        approveCash: can(Permission.CashApprove),
       },
     };
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Profile found.", data });

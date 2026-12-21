@@ -42,6 +42,8 @@ import { Journal, LedgerEntry } from "@/lib/server/ledger/entity";
 import { EntrySide, JournalType } from "@/lib/server/ledger/enum";
 import { ReversalReason, ReversalRefusal, ReversalRejectReason } from "@/lib/server/reversal/enum";
 import { reversalService } from "@/lib/server/reversal/service";
+import { CashDirection, CashRefusal, CashRejectReason } from "@/lib/server/cash/enum";
+import { cashService } from "@/lib/server/cash/service";
 
 // mulberry32: the same numbers every run.
 function random(seed: number) {
@@ -424,8 +426,27 @@ describe("14 months of random transfers, certificates, check deposits and every 
     const moves: HandMove[] = [];
     const disputes: HandDispute[] = [];
     const seenFees = new Set<string>();
+    // Phase 7C: cash at the counter, from its own seed too (D104-D109),
+    // for a member of its own so the sequence above stays what it was: the
+    // checking never under $500.00 (no fee, D58) and the savings at $0.00
+    // (no interest).
+    const cashNext = random(20261223);
+    const cashPick = (max: number) => Math.floor(cashNext() * max);
+    const CASH = config.staff.cash;
+    const FEE_LINE = 50_000;
+    const cashPayer = await createPayer("Morgan", "Sample", { checking: 500_000, savings: 0 });
+    const cashMember = { id: await publicIdOf(cashPayer.id), on: handAccount(cashPayer.checking.id, cashPayer.checking.publicId!, "checking", START, 500_000) };
+    const cashDays = new Map<string, { in: number; out: number }>();
+    const cashDayOf = (date: string) => {
+      if (!cashDays.has(date)) cashDays.set(date, { in: 0, out: 0 });
+      return cashDays.get(date)!;
+    };
+    const cashPending: { id: string; direction: CashDirection; amountCents: number }[] = [];
+    const cashPosted: { reference: string; direction: CashDirection; amountCents: number; reversed: boolean }[] = [];
+    const seven = { depositedAtOnce: 0, withdrawnAtOnce: 0, waited: 0, approved: 0, rejected: 0, refusedShort: 0, refusedLimit: 0, approvalRefused: 0, reversed: 0, requesterRefused: 0, netCents: 0 };
     const six = { reversedAtOnce: 0, reversedApproved: 0, reversalRejected: 0, reversalShort: 0, disputed: 0, withdrawn: 0, credited: 0, forMember: 0, forMemberCredited: 0, forCreditUnion: 0, forCreditUnionCredited: 0, shortfalls: 0, shortfallCents: 0, lossCents: 0 };
     const RAW = (data: unknown) => ({ status: 201, body: { data } }) as never;
+    const CASH_ANSWERS = { posted: RAW, pending: (data: unknown) => ({ status: 202, body: { data } }) as never };
     const tally = {
       transfers: 0,
       runs: 0,
@@ -879,6 +900,95 @@ describe("14 months of random transfers, certificates, check deposits and every 
         }
       }
 
+      // Phase 7C: a teller takes in or pays out cash now and then; at the
+      // threshold for the day a Manager approves or rejects; a Manager
+      // reverses some, never the teller who asked (D104-D109).
+      const cashOn = cashMember.on;
+      const sign = (direction: CashDirection) => (direction === CashDirection.Deposit ? 1 : -1);
+      const cashPost = async (direction: CashDirection, amount: number) => {
+        const body = { member: cashMember.id, accountId: cashOn.publicId, direction, amountCents: amount, ...(direction === CashDirection.Withdrawal && { idChecked: true }) };
+        const today = cashDayOf(day);
+        const before = direction === CashDirection.Deposit ? today.in : today.out;
+        const attempt = () => cashService.post(staff, body, randomUUID(), CASH_ANSWERS);
+        if (before + amount > CASH.perDayCents) {
+          await expect(attempt()).rejects.toMatchObject({ reason: CashRefusal.OverDailyLimit });
+          seven.refusedLimit += 1;
+        } else if (direction === CashDirection.Withdrawal && availableOf(cashOn) < amount) {
+          await expect(attempt()).rejects.toMatchObject({ reason: CashRefusal.InsufficientFunds });
+          seven.refusedShort += 1;
+        } else if (direction === CashDirection.Withdrawal && availableOf(cashOn) - amount < FEE_LINE) {
+          // Not asked: the checking stays over the fee line.
+        } else {
+          const { answer } = await attempt();
+          const request = (answer.body as { data: { request: { id: string; reference: string | null } } }).data.request;
+          if (before + amount >= CASH.secondApproverFromCents) {
+            expect(answer.status, `${day} cash`).toBe(202);
+            cashPending.push({ id: request.id, direction, amountCents: amount });
+            seven.waited += 1;
+          } else {
+            expect(answer.status, `${day} cash`).toBe(201);
+            add(cashOn, day, sign(direction) * amount);
+            if (direction === CashDirection.Deposit) today.in += amount;
+            else today.out += amount;
+            seven.netCents += sign(direction) * amount;
+            cashPosted.push({ reference: request.reference!, direction, amountCents: amount, reversed: false });
+            seven[direction === CashDirection.Deposit ? "depositedAtOnce" : "withdrawnAtOnce"] += 1;
+          }
+        }
+      };
+      for (let tries = 0; tries < 2; tries++) {
+        if (cashNext() >= 0.12) continue;
+        const direction = cashNext() < 0.5 ? CashDirection.Deposit : CashDirection.Withdrawal;
+        const amount = cashNext() < 0.3 ? 90_000 + cashPick(500_000) : 1 + cashPick(60_000);
+        await cashPost(direction, amount);
+      }
+      for (const c of [...cashPending]) {
+        if (cashNext() < 0.4) continue;
+        cashPending.splice(cashPending.indexOf(c), 1);
+        if (cashNext() < 0.25) {
+          await cashService.reject(adminOne, c.id, { reason: CashRejectReason.MemberNotPresent }, randomUUID(), RAW);
+          seven.rejected += 1;
+          continue;
+        }
+        const today = cashDayOf(day);
+        const before = c.direction === CashDirection.Deposit ? today.in : today.out;
+        const refusal =
+          before + c.amountCents > CASH.perDayCents ? CashRefusal.OverDailyLimit
+          : c.direction === CashDirection.Withdrawal && availableOf(cashOn) < c.amountCents ? CashRefusal.InsufficientFunds
+          : null;
+        if (refusal || (c.direction === CashDirection.Withdrawal && availableOf(cashOn) - c.amountCents < FEE_LINE)) {
+          if (refusal) {
+            await expect(cashService.approve(adminTwo, c.id, {}, randomUUID(), RAW)).rejects.toMatchObject({ reason: refusal });
+            seven.approvalRefused += 1;
+          }
+          await cashService.cancel(staff, c.id, randomUUID(), RAW);
+          continue;
+        }
+        const { answer } = await cashService.approve(adminTwo, c.id, {}, randomUUID(), RAW);
+        add(cashOn, day, sign(c.direction) * c.amountCents);
+        if (c.direction === CashDirection.Deposit) today.in += c.amountCents;
+        else today.out += c.amountCents;
+        seven.netCents += sign(c.direction) * c.amountCents;
+        cashPosted.push({ reference: (answer.body as { data: { request: { reference: string } } }).data.request.reference, direction: c.direction, amountCents: c.amountCents, reversed: false });
+        seven.approved += 1;
+      }
+      const reversibleCash = cashPosted.filter(({ reversed, amountCents }) => !reversed && amountCents < THRESHOLD);
+      if (reversibleCash.length && cashNext() < 0.08) {
+        const c = reversibleCash[cashPick(reversibleCash.length)];
+        const body = { reference: c.reference, reason: ReversalReason.PostedInError };
+        // The teller who asked for it can't (D109).
+        await expect(reversalService.request(staff, body, randomUUID(), { posted: RAW, pending: RAW })).rejects.toMatchObject({ reason: ReversalRefusal.CashRequester });
+        seven.requesterRefused += 1;
+        if (c.direction === CashDirection.Withdrawal || availableOf(cashOn) - c.amountCents >= FEE_LINE) {
+          await reversalService.request(adminOne, body, randomUUID(), { posted: RAW, pending: RAW });
+          add(cashOn, day, -sign(c.direction) * c.amountCents);
+          seven.netCents -= sign(c.direction) * c.amountCents;
+          c.reversed = true;
+          seven.reversed += 1;
+        }
+      }
+      expect((await account(cashOn.id)).balanceCents, `${day} cash`).toBe(cashOn.now);
+
       // The jobs at ten: every one on random days, never more than 40 days
       // apart; unused-checks every day.
       sinceRun += 1;
@@ -985,7 +1095,12 @@ describe("14 months of random transfers, certificates, check deposits and every 
     console.info(`property 6B: ${JSON.stringify(six)}`);
     expect(await glBalance(GlCode.DisputeProvisional)).toBe(disputes.filter(({ status }) => status === "credited").reduce((sum, { amountCents }) => sum + amountCents, 0));
     expect(await glBalance(GlCode.DisputeLoss)).toBe(six.lossCents);
-    expect(await Journal.countDocuments({ type: JournalType.Reversal })).toBe(six.reversedAtOnce + six.reversedApproved);
+    expect(await Journal.countDocuments({ type: JournalType.Reversal })).toBe(six.reversedAtOnce + six.reversedApproved + seven.reversed);
     for (const [key, value] of Object.entries(six)) expect(value, key).toBeGreaterThan(0);
+    // Phase 7C: TELLER_CASH is the cash in less the cash out after
+    // reversals, and both ways, approvals, rejections and reversals happened.
+    console.info(`property 7C: ${JSON.stringify(seven)}`);
+    expect(await glBalance(GlCode.TellerCash)).toBe(seven.netCents);
+    for (const key of ["depositedAtOnce", "withdrawnAtOnce", "waited", "approved", "rejected", "reversed", "requesterRefused"] as const) expect(seven[key], key).toBeGreaterThan(0);
   }, 1_800_000);
 });
