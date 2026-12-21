@@ -417,7 +417,6 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
 
   // ── K: reversals ─────────────────────────────────────────────────────
   let averyId = "";
-  let reversal40 = "";
   await w.group([], async () => {
     const taraPage = await staffTab(tara);
 
@@ -479,7 +478,6 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
         await expect(taraPage.getByTestId("reversal-status")).toHaveText("Posted");
       });
       expect(sent.filter((each) => each.startsWith("POST"))).toHaveLength(1);
-      reversal40 = new URL(taraPage.url()).pathname.split("/").pop()!;
       await expect(taraPage.getByTestId("reversal-done")).toHaveText("The transaction was reversed. Every member it touches is told.");
       await expect(taraPage.getByTestId("reversal-steps")).toContainText("Requested by Tara S.");
       await expect(taraPage.getByTestId("reversal-of")).toBeVisible();
