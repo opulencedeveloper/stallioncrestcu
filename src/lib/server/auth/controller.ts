@@ -7,6 +7,7 @@ import { AuditAction, AuditOutcome } from "../audit/enum";
 import { deviceService } from "../device/service";
 import { emailService } from "../email/service";
 import { SignInAttempt } from "../lockout/interface";
+import { onDuplicateRetry } from "../ledger/error";
 import { ledgerService } from "../ledger/service";
 import { lockoutService } from "../lockout/service";
 import { MemberStatus } from "../member/enum";
@@ -30,6 +31,7 @@ import {
   EMAIL_NOT_SENT_MESSAGE,
   FORGOT_PASSWORD_MESSAGE,
   MFA_FAILURE_MESSAGE,
+  NOT_OPENED_MESSAGE,
   RESEND_MESSAGE,
   RESET_FAILURE_MESSAGE,
   SIGN_IN_FAILURE_MESSAGE,
@@ -62,7 +64,7 @@ interface CompleteSignInOptions {
 }
 
 class AuthController {
-  // Membership application (fake data). The answer is the same whether or
+  // Membership application (D95). The answer is the same whether or
   // not the email already has a membership (architecture.md §5.3); what
   // differs is only what lands in that address's mailbox. Both send one
   // email and wait for it, no more often than once a minute, so neither the
@@ -135,14 +137,24 @@ class AuthController {
 
     // Verified, both accounts and their opening deposits: all or nothing,
     // and once, however often the code is sent at the same moment (D34).
+    // Before any of it: the identity check, and one membership per number
+    // (D96). Either one deletes the application instead, in the same
+    // transaction, with the reason in the audit record only.
     const verified = await ledgerService.transaction(async (session) => {
-      const active = await memberService.markVerified(member.id, session);
+      const refusal = await memberService.refusalToOpen(member.id, session);
+      if (refusal) {
+        if (!(await memberService.deletePending(member.id, session))) return null;
+        await this.audit(AuditAction.MembershipDeclined, AuditOutcome.Failure, { targetId: member.id, reason: refusal }, session);
+        return "declined" as const;
+      }
+      const active = await onDuplicateRetry("This number got its membership at the same moment", () => memberService.markVerified(member.id, session));
       if (!active) return null;
       await accountService.open(active.id, config.accounts.openingDeposits.member, session);
       await this.audit(AuditAction.VerifyEmailSuccess, AuditOutcome.Success, { targetId: active.id }, session);
       return active;
     });
     if (!verified) return this.error(400, VERIFY_FAILURE_MESSAGE);
+    if (verified === "declined") return utils.customResponse({ status: 422, message: MessageResponse.NotOpened, description: NOT_OPENED_MESSAGE, data: null });
     return this.completeSignIn(verified, req, {
       redirectTo,
       description: "Email verified. Welcome to Stallion Crest.",
@@ -521,6 +533,15 @@ class AuthController {
       dateOfBirth: input.dateOfBirth,
       address: input.address,
       phone: input.phone,
+      identity: {
+        ssn: input.ssn,
+        citizenship: input.citizenship,
+        employmentStatus: input.employmentStatus,
+        occupation: input.occupation,
+        eligibility: input.eligibility,
+        acceptTerms: input.acceptTerms,
+        acceptElectronicDocuments: input.acceptElectronicDocuments,
+      },
     };
   }
 

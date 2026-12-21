@@ -1,5 +1,6 @@
 import Joi from "joi";
 import config from "../config";
+import { identityFields } from "../member/identity-fields";
 import { BaseValidator } from "../utils/validator";
 import { US_STATE_CODES } from "./constant";
 import {
@@ -13,8 +14,8 @@ import {
   IVerifyEmailInput,
 } from "./interface";
 
-// Today minus `years`, as "YYYY-MM-DD" (UTC is close enough for an age check
-// on made-up data).
+// Today minus `years`, as "YYYY-MM-DD" (UTC is close enough for an age
+// check).
 function isoDateYearsAgo(years: number) {
   const date = new Date();
   date.setUTCFullYear(date.getUTCFullYear() - years);
@@ -56,7 +57,7 @@ class AuthValidator extends BaseValidator {
       "any.required": "Password is required",
     });
 
-  // Made-up data only; members must be adults.
+  // Members must be adults.
   private dateOfBirthField = Joi.string()
     .pattern(/^\d{4}-\d{2}-\d{2}$/)
     .custom((value: string, helpers) => {
@@ -82,15 +83,14 @@ class AuthValidator extends BaseValidator {
   // stored as "XXX-555-01XX".
   private phoneField = Joi.string()
     .trim()
-    .pattern(config.demo.phonePattern)
-    .custom((value: string) => {
-      const match = config.demo.phonePattern.exec(value)!;
-      return `${match[1]}-555-${match[2]}`;
+    .custom((value: string, helpers) => {
+      const match = config.demo.phonePattern.exec(value);
+      return match ? `${match[1]}-555-${match[2]}` : helpers.error("string.pattern.base");
     })
     .required()
     .messages({
       "string.empty": "Phone is required",
-      "string.pattern.base": "Enter a valid phone number",
+      "string.pattern.base": "Use a 555 number from 555-0100 to 555-0199. For example, 212-555-0142.",
       "any.required": "Phone is required",
     });
 
@@ -100,6 +100,8 @@ class AuthValidator extends BaseValidator {
       "string.max": "Street address must be at most 100 characters",
       "any.required": "Street address is required",
     }),
+    // Apartment or suite, optional; an empty one is left out.
+    line2: Joi.string().trim().empty("").max(100).messages({ "string.max": "Apartment or suite must be at most 100 characters", "string.base": "Enter an apartment or suite, or leave it empty" }),
     city: Joi.string().trim().min(1).max(60).required().messages({
       "string.empty": "City is required",
       "string.max": "City must be at most 60 characters",
@@ -138,10 +140,7 @@ class AuthValidator extends BaseValidator {
     dateOfBirth: this.dateOfBirthField,
     address: this.addressSchema,
     phone: this.phoneField,
-    acceptTerms: Joi.boolean().valid(true).required().messages({
-      "any.only": "Confirm that your details are correct",
-      "any.required": "Confirm that your details are correct",
-    }),
+    ...identityFields,
   });
 
   private verifyEmailSchema = Joi.object<IVerifyEmailInput>({

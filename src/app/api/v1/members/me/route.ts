@@ -11,7 +11,7 @@ async function handler(req: NextRequest) {
   const limit = await rateLimiter.byClient(req, RateLimitBucket.Me);
   if (!limit.valid) return limit.response;
 
-  const validation = memberValidator.validateMeQuery(Object.fromEntries(req.nextUrl.searchParams));
+  const validation = memberValidator.validateEmpty(Object.fromEntries(req.nextUrl.searchParams));
   if (!validation.valid) return validation.response;
 
   await connectDB();

@@ -1,7 +1,8 @@
 import { IAccountDto } from "../account/interface";
 import { ICheckDepositDto } from "../check-deposit/interface";
 import { IStaffHoldDto } from "../hold/interface";
-import { MemberLockReason, MemberRevokeReason, MemberStatus, MemberUnlockReason } from "../member/enum";
+import { Citizenship, Eligibility, EmploymentStatus, MemberLockReason, MemberRevokeReason, MemberStatus, MemberUnlockReason } from "../member/enum";
+import { IMemberAddress } from "../member/interface";
 import { IPayeeDto } from "../payee/interface";
 import { IScheduleDto } from "../schedule/interface";
 import { CardStatus } from "../card/enum";
@@ -54,6 +55,14 @@ export interface IStaffMemberDto {
     memberNumber: string;
     email: string;
     phone: string;
+    address: IMemberAddress;
+    // Null on a member from before Phase 7B who hasn't finished their
+    // details; never more of the number than its last 4 (D99).
+    ssnLast4: string | null;
+    citizenship: Citizenship | null;
+    employmentStatus: EmploymentStatus | null;
+    occupation: string | null;
+    eligibility: Eligibility | null;
     status: MemberStatus;
     joinedOn: string;
     twoStepOn: boolean;

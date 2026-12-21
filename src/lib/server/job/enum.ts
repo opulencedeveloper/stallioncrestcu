@@ -19,6 +19,8 @@ export enum JobName {
   MonthlyFee = "monthly-fee",
   // Phase 5B: check images past their keeping date (D63).
   CheckImages = "check-images",
+  // Phase 7B: applications whose email was never verified (D97).
+  UnfinishedApplications = "unfinished-applications",
 }
 
 export enum JobTrigger {

@@ -6,6 +6,7 @@ import { AuditAction } from "@/lib/server/audit/enum";
 import type { IAuditLog } from "@/lib/server/audit/interface";
 import { JobName } from "@/lib/server/job/enum";
 import { actionLikeWords, expectedOf, observe, Probe, readCoverageTable, routeMethods, scan, secretsNow, STAFF_NOTE, type Row } from "../../support/audit-coverage";
+import { typedNumbers } from "../../support/ssn";
 import { authCases, type Case } from "./cases/auth";
 import { jobCases } from "./cases/jobs";
 import { memberCases } from "./cases/member";
@@ -89,16 +90,18 @@ describe("every row writes what the table says (§9.1)", () => {
 });
 
 describe("the scan of every audit record those requests wrote (AUD-001)", () => {
-  it("finds no password, code, token, PIN, full account number, full email or staff note", () => {
+  it("finds no password, code, token, PIN, identity number, full account number, full email or staff note", () => {
     expect(written.length).toBeGreaterThan(200);
     expect(scanned).toBeGreaterThan(written.length);
     // The cases did write staff notes, so their absence means something.
     expect(notesSeen).toBeGreaterThan(0);
+    // Numbers were typed, in both forms, so their absence means something.
+    expect([...typedNumbers].filter((number) => /^9\d{2}-\d{2}-\d{4}$/.test(number)).length).toBeGreaterThan(20);
     expect(leaks).toEqual([]);
   });
 
   it("catches each planted mistake", async () => {
-    const secrets = { values: new Set(["SC0000012345", "482913", "jordan.sample@example.com", STAFF_NOTE, "2580"]), memberVisible: [], staffNotes: 0 };
+    const secrets = { values: new Set(["SC0000012345", "482913", "jordan.sample@example.com", STAFF_NOTE, "2580", "912-24-1234", "912241234"]), memberVisible: [], staffNotes: 0 };
     const base = { action: "transfer.posted", seq: 1, details: {} } as unknown as IAuditLog;
     const planted = (details: Record<string, unknown>) => scan({ ...base, details } as IAuditLog, secrets);
     expect(planted({ reason: "none" })).toEqual([]);
@@ -108,6 +111,11 @@ describe("the scan of every audit record those requests wrote (AUD-001)", () => 
     expect(planted({ to: "someone.else@example.com" })).not.toEqual([]);
     expect(planted({ to: "s***@example.com" })).toEqual([]);
     expect(planted({ refreshToken: "x" })).not.toEqual([]);
+    expect(planted({ message: "number 912-24-1234 refused" })).not.toEqual([]);
+    expect(planted({ message: "number 912241234 refused" })).not.toEqual([]);
+    expect(planted({ last4: "1234" })).toEqual([]);
+    expect(planted({ ssn: "x" })).not.toEqual([]);
+    expect(planted({ routingNumber: "x" })).not.toEqual([]);
     expect(planted({ value: "Q".repeat(43) })).not.toEqual([]);
     expect(planted({ pin: "2580" })).not.toEqual([]);
     // A card's last 4 is random and shown to members by design (D56): one

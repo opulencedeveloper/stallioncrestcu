@@ -1,14 +1,25 @@
 import mongoose, { Schema } from "mongoose";
 import { mfaSchema } from "../mfa/entity";
-import { MemberLockReason, MemberStatus } from "./enum";
-import { IEmailVerification, IMember, IMemberAddress, IPasswordReset } from "./interface";
+import { Citizenship, Eligibility, EmploymentStatus, MemberLockReason, MemberStatus } from "./enum";
+import { IEmailVerification, IMember, IMemberAddress, IMemberSsn, IPasswordReset } from "./interface";
 
 const addressSchema = new Schema<IMemberAddress>(
   {
     line1: { type: String, required: true, trim: true },
+    line2: { type: String, trim: true },
     city: { type: String, required: true, trim: true },
     state: { type: String, required: true, trim: true },
     zip: { type: String, required: true, trim: true },
+  },
+  { _id: false },
+);
+
+// The number itself is only ever here, sealed (D94).
+const ssnSchema = new Schema<IMemberSsn>(
+  {
+    sealed: { type: String, required: true, select: false },
+    last4: { type: String, required: true },
+    hash: { type: String, select: false },
   },
   { _id: false },
 );
@@ -51,7 +62,7 @@ const memberSchema = new Schema<IMember>(
     passwordHash: { type: String, required: true, select: false },
     firstName: { type: String, required: true, trim: true },
     lastName: { type: String, required: true, trim: true },
-    // The generated Member number (D1). Older records: "DEMO-XXXX-XXXX".
+    // The generated Member number (D93). Older records: "DEMO-XXXX-XXXX".
     demoId: { type: String, required: true, unique: true },
     // Random, the only member id in staff addresses and answers (D68).
     // Members from before Phase 6A get one at their next sign-in or from
@@ -60,6 +71,14 @@ const memberSchema = new Schema<IMember>(
     dateOfBirth: { type: String, required: true },
     address: { type: addressSchema, required: true },
     phone: { type: String, required: true },
+    // The application's identity part (D93, D95). Missing on a member from
+    // before Phase 7B until they finish their details (D98).
+    ssn: { type: ssnSchema },
+    citizenship: { type: String, enum: Object.values(Citizenship) },
+    employmentStatus: { type: String, enum: Object.values(EmploymentStatus) },
+    occupation: { type: String },
+    eligibility: { type: String, enum: Object.values(Eligibility) },
+    electronicConsentAt: { type: Date },
     status: {
       type: String,
       enum: Object.values(MemberStatus),
@@ -92,6 +111,7 @@ const memberSchema = new Schema<IMember>(
         delete out.passwordReset;
         delete out.existingNoticeAt;
         delete out.mfa;
+        delete out.ssn;
         return out;
       },
     },
@@ -100,6 +120,10 @@ const memberSchema = new Schema<IMember>(
 
 // Member search (D67): by name, case ignored, in this order.
 memberSchema.index({ lastName: 1, firstName: 1, publicId: 1 }, { collation: { locale: "en", strength: 2 } });
+
+// One opened membership per number (D96). Waiting applications don't count,
+// and the specimen numbers store no hash.
+memberSchema.index({ "ssn.hash": 1 }, { unique: true, partialFilterExpression: { "ssn.hash": { $type: "string" }, emailVerifiedAt: { $type: "date" } } });
 
 const Member =
   (mongoose.models.Member as mongoose.Model<IMember>) || mongoose.model<IMember>("Member", memberSchema);

@@ -1,7 +1,7 @@
-import { IMemberAddress } from "../member/interface";
+import { IIdentityDetails, IMemberAddress } from "../member/interface";
 import { IMfaCodeInput } from "../mfa/interface";
 
-export interface ISignUpInput {
+export interface ISignUpInput extends IIdentityDetails {
   firstName: string;
   lastName: string;
   email: string;
@@ -9,7 +9,6 @@ export interface ISignUpInput {
   dateOfBirth: string;
   address: IMemberAddress;
   phone: string;
-  acceptTerms: boolean;
 }
 
 export interface IVerifyEmailInput {

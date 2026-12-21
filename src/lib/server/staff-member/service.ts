@@ -169,6 +169,8 @@ class StaffMemberService {
         memberNumber: memberService.memberNumber(member),
         email: member.email,
         phone: member.phone,
+        address: memberService.addressDto(member),
+        ...(memberService.identityDto(member) ?? { ssnLast4: null, citizenship: null, employmentStatus: null, occupation: null, eligibility: null }),
         status: member.status,
         joinedOn: calendarDate.of(member.createdAt),
         twoStepOn: Boolean(withMfa?.mfa?.enabled),

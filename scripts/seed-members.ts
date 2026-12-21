@@ -4,12 +4,13 @@ import { cardService } from "../src/lib/server/card/service";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../src/lib/server/audit/enum";
 import { auditService } from "../src/lib/server/audit/service";
 import { ledgerService } from "../src/lib/server/ledger/service";
-import { MemberStatus } from "../src/lib/server/member/enum";
+import { Citizenship, Eligibility, EmploymentStatus, MemberStatus } from "../src/lib/server/member/enum";
 import config from "../src/lib/server/config";
 import { memberService } from "../src/lib/server/member/service";
 
 // Fictional people (PROJECT_SPEC.md safeguards). Phones are in the 555-0100
-// to 555-0199 range reserved for fiction.
+// to 555-0199 range reserved for fiction, and the identity numbers from a
+// range no agency issues (src/utils/ssn.ts).
 export const PROFILES = [
   {
     firstName: "Jordan",
@@ -17,6 +18,7 @@ export const PROFILES = [
     dateOfBirth: "1988-06-21",
     address: { line1: "12 Linden Lane", city: "Springfield", state: "IL", zip: "62701" },
     phone: "217-555-0101",
+    identity: { ssn: "912241041", citizenship: Citizenship.UsCitizen, employmentStatus: EmploymentStatus.Employed, occupation: "Teacher", eligibility: Eligibility.Community, acceptTerms: true, acceptElectronicDocuments: true },
   },
   {
     firstName: "Riley",
@@ -24,6 +26,7 @@ export const PROFILES = [
     dateOfBirth: "1994-11-03",
     address: { line1: "48 Juniper Avenue", city: "Riverton", state: "WY", zip: "82501" },
     phone: "307-555-0102",
+    identity: { ssn: "912241042", citizenship: Citizenship.PermanentResident, employmentStatus: EmploymentStatus.SelfEmployed, occupation: "Carpenter", eligibility: Eligibility.Family, acceptTerms: true, acceptElectronicDocuments: true },
   },
 ];
 
@@ -65,9 +68,13 @@ export function seedMember(profile: (typeof PROFILES)[number], { email, password
       await audit(AuditAction.SeedMemberCreated);
       return "created";
     }
+    // A seeded member from before Phase 7B gets the application's details,
+    // only when they have none (D98). No money is touched.
+    const completed = (await memberService.addIdentity(member.id, profile.identity, session)) === null ? ", details added" : "";
+    if (completed) await audit(AuditAction.MemberDetailsAdded);
     if (await memberService.replaceLastName(member.id, OLD_LAST_NAME, profile.lastName, session)) {
       await audit(AuditAction.SeedMemberLastNameCorrected, { field: "lastName" });
-      return `already present, last name corrected${card}${issued}`;
+      return `already present, last name corrected${card}${issued}${completed}`;
     }
     const old = OLD_PROFILES[PROFILES.indexOf(profile)];
     const fields: string[] = [];
@@ -79,8 +86,8 @@ export function seedMember(profile: (typeof PROFILES)[number], { email, password
     }
     if (fields.length) {
       await audit(AuditAction.SeedMemberProfileCorrected, { fields });
-      return `already present, ${listed(fields.map((field) => FIELD_WORDS[field]))} corrected${card}${issued}`;
+      return `already present, ${listed(fields.map((field) => FIELD_WORDS[field]))} corrected${card}${issued}${completed}`;
     }
-    return `already present, profile left unchanged${card}${issued}`;
+    return `already present, profile left unchanged${card}${issued}${completed}`;
   });
 }

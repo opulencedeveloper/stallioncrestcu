@@ -7,19 +7,20 @@ async function body(result: { valid: boolean; response?: Response }) {
 }
 
 describe("authValidator (SEC-007)", () => {
-  it("accepts a complete fake application and normalises it", () => {
+  it("accepts a complete application and normalises it, the identity number to 9 digits", () => {
     const result = authValidator.validateSignUp(application({ email: " Avery@Example.COM ", phone: "(212) 555-0142" }));
     expect(result.valid).toBe(true);
     if (result.valid) {
       expect(result.value.email).toBe("avery@example.com");
       expect(result.value.phone).toBe("212-555-0142");
+      expect(result.value.ssn).toMatch(/^9\d{2}24\d{4}$/);
     }
   });
 
   it("rejects unknown fields instead of dropping them (C1)", async () => {
-    const result = authValidator.validateSignUp({ ...application(), ssn: "900-00-0000" });
+    const result = authValidator.validateSignUp({ ...application(), passport: "X123" });
     expect(result.valid).toBe(false);
-    expect((await body(result))!.description).toBe('"ssn" is not allowed');
+    expect((await body(result))!.description).toBe('"passport" is not allowed');
   });
 
   it("rejects unknown nested fields", async () => {

@@ -8,6 +8,7 @@ import { POST as signIn } from "@/app/api/v1/auth/sign-in/route";
 import { POST as signOut } from "@/app/api/v1/auth/sign-out/route";
 import { POST as signUp } from "@/app/api/v1/auth/sign-up/route";
 import { POST as verifyEmail } from "@/app/api/v1/auth/verify-email/route";
+import { GET as readDetails, POST as addDetails } from "@/app/api/v1/members/me/details/route";
 import { GET as me } from "@/app/api/v1/members/me/route";
 import { POST as mfaConfirm } from "@/app/api/v1/mfa/confirm/route";
 import { POST as mfaDisable } from "@/app/api/v1/mfa/disable/route";
@@ -25,6 +26,7 @@ import Session from "@/lib/server/session/entity";
 import { ANONYMOUS, memberActor, type Probe } from "../../../support/audit-coverage";
 import { call, CookieJar } from "../../../support/http";
 import { application, createVerifiedMember, latestCode } from "../../../support/members";
+import { failingSsn, nextSsn } from "../../../support/ssn";
 import { createMfaMember, forgetLastCode, NEW_PASSWORD, resetCodeFromLog, totpCode, WRONG_PASSWORD, wrongCode } from "../../../support/security";
 
 export type Case = (probe: Probe) => Promise<void>;
@@ -62,6 +64,11 @@ export const authCases: Record<string, Case> = {
     const by = { [AuditAction.VerifyEmailSuccess]: ANONYMOUS, [AuditAction.AccountsOpened]: SYSTEM, [AuditAction.JournalPosted]: SYSTEM, [AuditAction.CardIssued]: SYSTEM };
     const ok = await call(verifyEmail, "/api/v1/auth/verify-email", post({ email: input.email, code }, jar, probe.as(memberActor(id), { by })));
     expect(ok.status).toBe(200);
+    // The identity check fails: declined, nobody is signed in (D96).
+    const failing = application({ ssn: failingSsn() });
+    await call(signUp, "/api/v1/auth/sign-up", post(failing, new CookieJar(), {}));
+    const declined = await call(verifyEmail, "/api/v1/auth/verify-email", post({ email: failing.email, code: await latestCode(failing.email) }, new CookieJar(), probe.as(ANONYMOUS, { session: false })));
+    expect(declined.status).toBe(422);
   },
 
   "POST /api/v1/auth/resend-code": async (probe) => {
@@ -163,6 +170,20 @@ export const authCases: Record<string, Case> = {
   "GET /api/v1/members/me": async (probe) => {
     const { jar, input } = await createVerifiedMember();
     expect((await call(me, "/api/v1/members/me", { jar, headers: probe.as(memberActor(await idOf(input.email))) })).status).toBe(200);
+  },
+
+  "GET /api/v1/members/me/details": async (probe) => {
+    const { jar, input } = await createVerifiedMember();
+    expect((await call(readDetails, "/api/v1/members/me/details", { jar, headers: probe.as(memberActor(await idOf(input.email))) })).status).toBe(200);
+  },
+
+  "POST /api/v1/members/me/details": async (probe) => {
+    const { jar, input } = await createVerifiedMember();
+    const id = await idOf(input.email);
+    await Member.collection.updateOne({ email: input.email }, { $unset: { ssn: 1, citizenship: 1, employmentStatus: 1, occupation: 1, eligibility: 1 } });
+    const body = (ssn: string) => ({ ssn, citizenship: "us_citizen", employmentStatus: "retired", eligibility: "family", acceptTerms: true, acceptElectronicDocuments: true });
+    expect((await call(addDetails, "/api/v1/members/me/details", post(body(failingSsn()), jar, probe.as(memberActor(id))))).status).toBe(422);
+    expect((await call(addDetails, "/api/v1/members/me/details", post(body(nextSsn()), jar, probe.as(memberActor(id))))).status).toBe(201);
   },
 
   "GET /api/v1/mfa": async (probe) => {

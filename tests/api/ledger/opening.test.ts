@@ -14,8 +14,8 @@ import { createMfaMember, signInWith } from "../../support/security";
 
 // A member verified before accounts existed, like the dev database has.
 async function olderMember() {
-  const { acceptTerms, password, ...input } = application();
-  void acceptTerms;
+  const { email, firstName, lastName, dateOfBirth, address, phone, password } = application();
+  const input = { email, firstName, lastName, dateOfBirth, address, phone };
   const passwordHash = await passwords.hash(password);
   const member = await ledgerService.transaction((session) => memberService.createVerified({ ...input, passwordHash } as never, session));
   return { id: member.id, email: input.email, password, enter: () => call(signIn, "/api/v1/auth/sign-in", { method: "POST", body: { email: input.email, password } }) };

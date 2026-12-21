@@ -5,6 +5,8 @@ export enum MessageResponse {
   VerifyEmail = "verify_email",
   MfaRequired = "mfa_required",
   MfaSetupRequired = "mfa_setup_required",
+  // The right code, but the membership can't be opened online (D96).
+  NotOpened = "not_opened",
 }
 
 export enum AuthMode {

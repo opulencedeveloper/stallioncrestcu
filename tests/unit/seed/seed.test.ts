@@ -55,7 +55,7 @@ describe("npm run seed: the last name of a member seeded long ago (owner, 2026-1
     for (const [i, person] of people.entries()) expect(await seedMember(PROFILES[i], person)).toBe("created");
     await Member.collection.updateOne({ email: people[1].email }, { $set: { lastName: "Demo" } });
     // Someone else with that name is not ours to change.
-    const copy = (await Member.collection.findOne({ email: people[0].email }, { projection: { _id: 0 } }))!;
+    const copy = (await Member.collection.findOne({ email: people[0].email }, { projection: { _id: 0, ssn: 0 } }))!;
     await Member.collection.insertOne({ ...copy, publicId: undefined, email: "other@example.com", demoId: "ABCD-EFGH", lastName: "Demo" });
     const before = await state();
     const audits = await AuditLog.countDocuments();
@@ -71,6 +71,24 @@ describe("npm run seed: the last name of a member seeded long ago (owner, 2026-1
     expect(await seedMember(PROFILES[1], people[1])).toBe("already present, profile left unchanged");
     expect(await state()).toEqual(after);
     expect(await AuditLog.countDocuments()).toBe(audits + 1);
+  });
+
+  // D98: only where they are missing, once, with no money touched.
+  it("gives a member seeded before Phase 7B the application's details, once, with an audit record", async () => {
+    for (const [i, person] of people.entries()) await seedMember(PROFILES[i], person);
+    await Member.collection.updateOne({ email: people[0].email }, { $unset: { ssn: 1, citizenship: 1, employmentStatus: 1, occupation: 1, eligibility: 1, electronicConsentAt: 1 } });
+    const before = await state();
+    const audits = await AuditLog.countDocuments();
+    expect(await seedMember(PROFILES[1], people[1])).toBe("already present, profile left unchanged");
+    expect(await seedMember(PROFILES[0], people[0])).toBe("already present, profile left unchanged, details added");
+    const after = await state();
+    expect([after.accounts, after.entries, after.members[1]]).toEqual([before.accounts, before.entries, before.members[1]]);
+    const member = (await Member.findOne({ email: people[0].email }).lean())!;
+    expect([member.ssn!.last4, member.citizenship, member.employmentStatus, member.occupation, member.eligibility]).toEqual(["1041", "us_citizen", "employed", "Teacher", "community"]);
+    expect(await AuditLog.countDocuments()).toBe(audits + 1);
+    expect((await AuditLog.findOne({ action: AuditAction.MemberDetailsAdded }).lean())!.actor.type).toBe("system");
+    expect(await seedMember(PROFILES[0], people[0])).toBe("already present, profile left unchanged");
+    expect(await state()).toEqual(after);
   });
 
   it("leaves any other last name alone", async () => {

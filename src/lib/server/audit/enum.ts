@@ -45,6 +45,11 @@ export enum AuditAction {
   SignUpExistingEmail = "auth.sign_up.existing_email",
   VerifyEmailSuccess = "auth.verify_email.success",
   VerifyEmailFailure = "auth.verify_email.failure",
+  // Phase 7B (D96-D98). The reason of a refusal is here and nowhere else.
+  MembershipDeclined = "membership.declined",
+  ApplicationDeleted = "membership.application_deleted",
+  MemberDetailsAdded = "member.details.added",
+  MemberDetailsRefused = "member.details.refused",
   VerifyEmailCodeResent = "auth.verify_email.code_resent",
   SignInSuccess = "auth.sign_in.success",
   SignInFailure = "auth.sign_in.failure",

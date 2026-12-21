@@ -2,10 +2,11 @@ import { POST as signUp } from "@/app/api/v1/auth/sign-up/route";
 import { POST as verifyEmail } from "@/app/api/v1/auth/verify-email/route";
 import EmailOutbox from "@/lib/server/email/entity";
 import { call, CookieJar } from "./http";
+import { nextSsn } from "./ssn";
 
 let counter = 0;
 
-// A complete, valid (fake) application. Emails use example.com (reserved
+// A complete, valid application with an identity number of its own (D93). Emails use example.com (reserved
 // for documentation, RFC 2606).
 export function application(overrides: Record<string, unknown> = {}) {
   counter += 1;
@@ -17,7 +18,13 @@ export function application(overrides: Record<string, unknown> = {}) {
     dateOfBirth: "1990-04-12",
     address: { line1: "100 Example Street", city: "Springfield", state: "IL", zip: "62701" },
     phone: "212-555-0142",
+    ssn: nextSsn(),
+    citizenship: "us_citizen",
+    employmentStatus: "employed",
+    occupation: "Librarian",
+    eligibility: "community",
     acceptTerms: true,
+    acceptElectronicDocuments: true,
     ...overrides,
   };
 }

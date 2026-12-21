@@ -11,6 +11,10 @@ export const US_STATE_CODES = [
 // unverified-with-wrong-password or locked (architecture.md §5.4).
 export const SIGN_IN_FAILURE_MESSAGE = "Email or password is incorrect.";
 
+// The same for a failed identity check and a number that has a membership
+// already, so nobody learns that a number is in use (D96).
+export const NOT_OPENED_MESSAGE = "We can't open your membership online with these details.";
+
 export const VERIFY_FAILURE_MESSAGE = "That code is incorrect or has expired. Check it, or request a new code.";
 
 // The same for a new address and one that already has a membership, also

@@ -25,6 +25,9 @@ const ALLOWED = new Set([
   "members", "members.id", "members.firstName", "members.lastName", "members.memberNumber", "members.maskedEmail", "members.status", "members.joinedOn", "nextCursor",
   // the member page
   "member", "member.id", "member.firstName", "member.lastName", "member.memberNumber", "member.email", "member.phone", "member.status", "member.joinedOn", "member.twoStepOn", "member.activeSessions",
+  // Phase 7B (D99): exactly what the owner approved, 2026-12-21.
+  "member.ssnLast4", "member.citizenship", "member.employmentStatus", "member.occupation", "member.eligibility",
+  "member.address", "member.address.line1", "member.address.line2", "member.address.city", "member.address.state", "member.address.zip",
   "member.lock", "member.lock.at", "member.lock.by", "member.lock.reason", "member.lock.note",
   "accounts", "account", "cards", "checkDeposits", "schedules", "payees", "today", "interest", "statements",
   "interest.rateBps", "interest.apyBps", "interest.earnedThisMonthCents", "interest.paidThisYearCents", "interest.paidSoFarCents",

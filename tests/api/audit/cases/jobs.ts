@@ -1,16 +1,19 @@
 import { expect, vi } from "vitest";
 import { GET as dueGet, POST as duePost } from "@/app/api/internal/jobs/due/route";
+import { POST as signUp } from "@/app/api/v1/auth/sign-up/route";
 import Account from "@/lib/server/account/entity";
 import { AccountStatus } from "@/lib/server/account/enum";
 import { JobLock } from "@/lib/server/job/entity";
 import { JobName } from "@/lib/server/job/enum";
 import { CheckImage } from "@/lib/server/check-deposit/entity";
+import Member from "@/lib/server/member/entity";
 import { ANONYMOUS } from "../../../support/audit-coverage";
 import { reach } from "../../../support/audit-coverage";
 import { openCertificate } from "../../../support/certificates";
 import { approve, claim, photo, submitDeposit, upload } from "../../../support/checks";
 import { link, NO_ACCOUNT, OUT, runThrough, submit, WORKS } from "../../../support/external";
 import { call } from "../../../support/http";
+import { application } from "../../../support/members";
 import { addPayee, payBill } from "../../../support/payees";
 import { createSchedule, ownMonthly } from "../../../support/schedules";
 import { createSignedInStaff } from "../../../support/security";
@@ -122,6 +125,13 @@ export const jobCases: Record<string, Case> = {
     await reach("2027-03-12", 6);
     await fresh();
     await probe.job(JobName.HoldRelease);
+  },
+  "job unfinished-applications": async (probe) => {
+    const input = application();
+    expect((await call(signUp, "/api/v1/auth/sign-up", { method: "POST", body: input })).status).toBe(201);
+    await Member.collection.updateOne({ email: input.email }, { $set: { "emailVerification.sentAt": new Date(Date.now() - 8 * 86_400_000) } });
+    await fresh();
+    await probe.job(JobName.UnfinishedApplications);
   },
   "job interest-accrual": async (probe) => {
     await reach("2027-03-08", 10);

@@ -42,7 +42,7 @@ const config = {
     signInPath: "/sign-in",
     redirectToParam: "redirectTo",
     // Pages only signed-in members can open (see src/proxy.ts).
-    memberPaths: ["/dashboard", "/accounts", "/move-money", "/security", "/notifications", "/cards", "/disputes"],
+    memberPaths: ["/dashboard", "/accounts", "/move-money", "/security", "/notifications", "/cards", "/disputes", "/your-details"],
     // The code step of a member's sign-in: opens only with a pending one.
     mfaPath: "/mfa",
     // The staff console. Everything under /staff needs a staff session,
@@ -86,7 +86,7 @@ const config = {
     // number, prefix 97 and checksum 78, never Stallion Crest's own (D63).
     sampleCheckRoutingNumber: "970000002",
     // The Member number, "XXXX-XXXX": letters and digits, never a 9-digit
-    // SSN-shaped number (architecture.md D1). Members from before
+    // SSN-shaped number (architecture.md D93). Members from before
     // 2026-12-15 are stored with this prefix and shown without it.
     oldDemoIdPrefix: "DEMO-",
     demoIdAlphabet: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
@@ -149,6 +149,13 @@ const config = {
     pageSize: 25,
     // How long a found recipient can be paid without looking again (D43).
     confirmationMs: 15 * MINUTE_MS,
+  },
+  // Members and their applications (Phase 7B, D95-D98).
+  members: {
+    maxOccupationLength: 60,
+    // An application whose email was never verified, this long after its
+    // last code (real time).
+    keepUnverifiedMs: 7 * 24 * 60 * MINUTE_MS,
   },
   linkedAccounts: {
     max: 10,
@@ -481,8 +488,11 @@ const config = {
     },
     algorithm: "aes-256-gcm" as const,
     ivBytes: 12,
-    // Prefix of the stored form, so the format can change later.
+    // Prefix of the stored form, so the format can change later. "v2" is
+    // bound to its owner and field, under a derived key (D94).
     version: "v1",
+    boundVersion: "v2",
+    derivedKeyBytes: 32,
   },
   // Seed script only (npm run seed). Values are set by the owner in
   // .env.local and are never printed or logged.
@@ -526,6 +536,8 @@ const config = {
       signInAccount: { limit: 10, windowMs: 15 * MINUTE_MS },
       refresh: { limit: 60, windowMs: 15 * MINUTE_MS },
       me: { limit: 600, windowMs: 15 * MINUTE_MS },
+      memberDetails: { limit: 30, windowMs: 60 * MINUTE_MS },
+      memberDetailsAccount: { limit: 10, windowMs: 60 * MINUTE_MS },
       mfa: { limit: 20, windowMs: 15 * MINUTE_MS },
       mfaAccount: { limit: 10, windowMs: 15 * MINUTE_MS },
       forgotPassword: { limit: 10, windowMs: 60 * MINUTE_MS },

@@ -29,3 +29,34 @@ export enum MemberRevokeReason {
   AccountReview = "account_review",
   Other = "other",
 }
+
+// The membership application (D95). Mirrored in src/utils/enum.ts.
+export enum Citizenship {
+  UsCitizen = "us_citizen",
+  PermanentResident = "permanent_resident",
+  Neither = "neither",
+}
+
+export enum EmploymentStatus {
+  Employed = "employed",
+  SelfEmployed = "self_employed",
+  Retired = "retired",
+  Student = "student",
+  NotWorking = "not_working",
+}
+
+// Why someone can join.
+export enum Eligibility {
+  Community = "community",
+  Family = "family",
+  Association = "association",
+}
+
+// Why an application was declined (D96), or details weren't taken (D98).
+// Only for the audit record: the person sees the same words for each.
+export enum IdentityRefusal {
+  // From before Phase 7B: it holds no number.
+  DetailsMissing = "details_missing",
+  IdentityCheck = "identity_check",
+  NumberInUse = "number_in_use",
+}

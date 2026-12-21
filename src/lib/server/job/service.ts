@@ -8,6 +8,7 @@ import { externalTransferSteps } from "../external-transfer/steps";
 import { feeService } from "../fee/service";
 import { staffHoldService } from "../hold/staff";
 import { interestService } from "../interest/service";
+import { memberApplicationService } from "../member/application";
 import { notificationService } from "../notification/service";
 import { scheduleSteps } from "../schedule/steps";
 import { connectDB } from "../utils/db";
@@ -96,6 +97,8 @@ class JobService {
         };
       case JobName.CertificateNotice:
         return { due: () => certificateService.dueNotices(now), run: (id) => certificateService.notice(id) };
+      case JobName.UnfinishedApplications:
+        return { due: () => memberApplicationService.due(), run: (id) => memberApplicationService.deleteUnfinished(id) };
       default:
         return { due: () => externalTransferSteps.due(job, now), run: (id) => externalTransferSteps.run(job, id) };
     }

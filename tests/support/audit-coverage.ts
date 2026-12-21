@@ -20,6 +20,7 @@ import Hold from "@/lib/server/hold/entity";
 import { ReversalRequest } from "@/lib/server/reversal/entity";
 import { Dispute } from "@/lib/server/dispute/entity";
 import type { StaffRole } from "@/lib/server/staff/enum";
+import { typedNumbers } from "./ssn";
 
 // The audit coverage check (AUD-001, architecture.md §9.1, D79): the table
 // of every route, method and job, and a probe that tags each request a test
@@ -258,7 +259,9 @@ export interface Secrets {
 const TYPED = ["correct horse battery staple", "amber glacier compass 77", "not the password at all", "copper meadow signal 19", "2580", "1357", "1470", STAFF_NOTE];
 
 export async function secretsNow(): Promise<Secrets> {
-  const values = new Set<string>(TYPED);
+  // The identity and account numbers typed in the cases, with and without
+  // dashes (Phase 7B, D94).
+  const values = new Set<string>([...TYPED, ...typedNumbers]);
   for (const account of await Account.find({}).select("+accountNumber").lean()) if (account.accountNumber) values.add(account.accountNumber);
   for (const member of await Member.find({}).select("email").lean()) values.add(member.email);
   for (const staff of await Staff.find({}).select("email").lean()) values.add(staff.email);
@@ -271,7 +274,7 @@ export async function secretsNow(): Promise<Secrets> {
 }
 
 // Field names that would hold a secret.
-const SECRET_FIELD = /password|^pin|token|secret|^code$|codes$|accountNumber|cookie/i;
+const SECRET_FIELD = /password|^pin|token|secret|^code$|codes$|accountNumber|routingNumber|^ssn|sealed|cookie/i;
 // A long random-looking string (a token) or a signed token.
 const TOKEN_LIKE = /[A-Za-z0-9_-]{40,}|eyJ[\w-]+\.[\w-]+/;
 const OBJECT_ID = /^[0-9a-f]{24}$/;

@@ -1,11 +1,14 @@
 import crypto from "node:crypto";
-import mongoose, { ClientSession } from "mongoose";
+import mongoose, { ClientSession, Types } from "mongoose";
+import { isSpecimenSsn } from "../../../utils/ssn";
 import config from "../config";
+import { identityVault, VaultField } from "../utils/identity-vault";
 import { logger } from "../utils/logger";
 import { randomCode } from "../utils/random-code";
 import Member from "./entity";
-import { MemberStatus } from "./enum";
-import { IEmailVerification, INewMember, IPasswordReset, MemberDocument } from "./interface";
+import { IdentityRefusal, MemberStatus } from "./enum";
+import { passesIdentityCheck } from "./identity-check";
+import { IEmailVerification, IIdentityDetails, IIdentityDto, IMemberAddress, INewMember, IPasswordReset, MemberDocument } from "./interface";
 
 const DUPLICATE_KEY = 11000;
 
@@ -78,11 +81,14 @@ class MemberService {
 
   // A new membership application, waiting for its email code. A Member
   // number collision (1 in ~10^12) just draws another one.
-  async createPending(input: INewMember): Promise<MemberDocument> {
+  async createPending({ identity, ...input }: INewMember): Promise<MemberDocument> {
+    const _id = new Types.ObjectId();
     for (let attempt = 0; ; attempt++) {
       try {
         const member = await Member.create({
+          _id,
           ...input,
+          ...(identity && this.identityOf(String(_id), identity)),
           demoId: await this.newMemberNumber(),
           publicId: this.newPublicId(),
           status: MemberStatus.PendingVerification,
@@ -100,12 +106,102 @@ class MemberService {
 
   // Lets someone restart an abandoned sign-up instead of the email staying
   // tied to an application nobody can verify. Only while still pending.
-  async restartPending(memberId: string, input: INewMember): Promise<MemberDocument | null> {
+  async restartPending(memberId: string, { identity, ...input }: INewMember): Promise<MemberDocument | null> {
+    const { occupation, ...details } = identity ? this.identityOf(memberId, identity) : {};
     return Member.findOneAndUpdate(
       { _id: memberId, status: MemberStatus.PendingVerification },
-      { $set: { ...input, termsAcceptedAt: new Date() } },
+      { $set: { ...input, ...details, ...(occupation && { occupation }), termsAcceptedAt: new Date() }, ...(!occupation && { $unset: { occupation: 1 } }) },
       { returnDocument: "after" },
     );
+  }
+
+  addressDto({ address }: Pick<MemberDocument, "address">): IMemberAddress {
+    const { line1, line2, city, state, zip } = address;
+    return { line1, ...(line2 && { line2 }), city, state, zip };
+  }
+
+  // ----- Identity details (D93-D98) -----
+
+  // What is stored of them: the number sealed for this member, its last 4,
+  // and the hash that keeps it to one membership.
+  private identityOf(memberId: string, { ssn, citizenship, employmentStatus, occupation, eligibility }: IIdentityDetails) {
+    return {
+      ssn: {
+        sealed: identityVault.seal(VaultField.Ssn, memberId, ssn),
+        last4: ssn.slice(-4),
+        ...(!isSpecimenSsn(ssn) && { hash: identityVault.hash(VaultField.Ssn, ssn) }),
+      },
+      citizenship,
+      employmentStatus,
+      ...(occupation && { occupation }),
+      eligibility,
+      electronicConsentAt: new Date(),
+    };
+  }
+
+  // Whether a waiting application may open, inside the transaction that
+  // would open it. Always the same work, so the time says nothing.
+  async refusalToOpen(memberId: string, session: ClientSession): Promise<IdentityRefusal | null> {
+    const member = await Member.findById(memberId, null, { session }).select("+ssn.hash");
+    const { ssn, citizenship } = member ?? {};
+    const isInUse = await this.isNumberInUse(ssn?.hash, session);
+    if (!ssn || !citizenship) return IdentityRefusal.DetailsMissing;
+    if (!passesIdentityCheck({ citizenship, last4: ssn.last4 })) return IdentityRefusal.IdentityCheck;
+    return isInUse ? IdentityRefusal.NumberInUse : null;
+  }
+
+  private async isNumberInUse(hash: string | undefined, session: ClientSession): Promise<boolean> {
+    const found = await Member.exists({ "ssn.hash": hash ?? "none", emailVerifiedAt: mongoose.trusted({ $type: "date" }) }).session(session);
+    return Boolean(found);
+  }
+
+  // A declined application goes whole: its email is free again, and only
+  // the audit record says it was there (D96, D97).
+  async deletePending(memberId: string, session: ClientSession): Promise<boolean> {
+    const { deletedCount } = await Member.deleteOne({ _id: memberId, status: MemberStatus.PendingVerification }, { session });
+    return deletedCount === 1;
+  }
+
+  // Never verified, so long after the last code. A code that never left
+  // has no time of its own: then the record's last change counts.
+  async dueUnverified(): Promise<string[]> {
+    const found = await Member.find(this.unverifiedFilter(), { _id: 1 }).sort({ _id: 1 }).lean();
+    return found.map(({ _id }) => String(_id));
+  }
+
+  async deleteUnverified(memberId: string, session: ClientSession): Promise<boolean> {
+    const { deletedCount } = await Member.deleteOne({ _id: memberId, ...this.unverifiedFilter() }, { session });
+    return deletedCount === 1;
+  }
+
+  private unverifiedFilter() {
+    const since = new Date(Date.now() - config.members.keepUnverifiedMs);
+    return {
+      status: MemberStatus.PendingVerification,
+      $or: [
+        { "emailVerification.sentAt": mongoose.trusted({ $gt: new Date(0), $lte: since }) },
+        { "emailVerification.sentAt": new Date(0), updatedAt: mongoose.trusted({ $lte: since }) },
+        { emailVerification: null, updatedAt: mongoose.trusted({ $lte: since }) },
+      ],
+    };
+  }
+
+  // "Finish your details" (D98), only while they are missing. Null when
+  // they were taken, "present" when nothing was missing.
+  async addIdentity(memberId: string, identity: IIdentityDetails, session: ClientSession): Promise<IdentityRefusal | "present" | null> {
+    const details = this.identityOf(memberId, identity);
+    const isInUse = await this.isNumberInUse(details.ssn.hash, session);
+    if (!(await Member.exists({ _id: memberId, ssn: null }).session(session))) return "present";
+    if (!passesIdentityCheck({ citizenship: identity.citizenship, last4: details.ssn.last4 })) return IdentityRefusal.IdentityCheck;
+    if (isInUse) return IdentityRefusal.NumberInUse;
+    await Member.updateOne({ _id: memberId, ssn: null }, { $set: details }, { session });
+    return null;
+  }
+
+  // What the member and staff see of them: the last 4 only (D99).
+  identityDto({ ssn, citizenship, employmentStatus, occupation, eligibility }: Pick<MemberDocument, "ssn" | "citizenship" | "employmentStatus" | "occupation" | "eligibility">): IIdentityDto | null {
+    if (!ssn || !citizenship || !employmentStatus || !eligibility) return null;
+    return { ssnLast4: ssn.last4, citizenship, employmentStatus, occupation: occupation ?? null, eligibility };
   }
 
   async setEmailVerification(memberId: string, emailVerification: IEmailVerification) {
@@ -162,10 +258,11 @@ class MemberService {
     );
   }
 
-  // Seed script only: a member whose email is already verified (fake data).
-  async createVerified(input: Omit<INewMember, "emailVerification">, session: ClientSession): Promise<MemberDocument> {
+  // Scripts only: a member whose email is already verified.
+  async createVerified({ identity, ...input }: Omit<INewMember, "emailVerification">, session: ClientSession): Promise<MemberDocument> {
     const now = new Date();
-    const details = { ...input, demoId: await this.newMemberNumber(), publicId: this.newPublicId(), status: MemberStatus.Active, termsAcceptedAt: now, emailVerifiedAt: now };
+    const _id = new Types.ObjectId();
+    const details = { _id, ...input, ...(identity && this.identityOf(String(_id), identity)), demoId: await this.newMemberNumber(), publicId: this.newPublicId(), status: MemberStatus.Active, termsAcceptedAt: now, emailVerifiedAt: now };
     const [member] = await Member.create([details], { session });
     return member;
   }
@@ -251,7 +348,7 @@ class MemberService {
   }
 
   // "K7QF-2MXP": letters and digits from an alphabet without 0/O/1/I,
-  // never a 9-digit number, so it can't be mistaken for an SSN or ITIN (D1).
+  // never a 9-digit number, so it can't be mistaken for an SSN or ITIN (D93).
   generateMemberNumber() {
     const { demoIdAlphabet, demoIdGroupLength, demoIdGroups } = config.demo;
     const groups = Array.from({ length: demoIdGroups }, () =>
