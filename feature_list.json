@@ -4,12 +4,12 @@
   { "id": "SAFE-003", "phase": 1, "description": "No FDIC, NCUA, Member FDIC, Equal Housing Lender or other regulator logo, seal or claim anywhere in the app", "passes": true },
   { "id": "SAFE-004", "phase": 1, "description": "One fixed fake routing number from config (prefix outside valid ABA ranges, fails ABA checksum)", "passes": true },
   { "id": "SAFE-005", "phase": 1, "description": "Public pages are noindex (metadata robots, X-Robots-Tag header, robots.txt disallow)", "passes": true },
-  { "id": "SAFE-006", "phase": 1, "description": "Identity data is never a real person's: the Social Security number field accepts only well-known specimen numbers and never-issued ones, stored sealed and shown as its last 4; linked accounts only at the app's own banks; 555-01xx phone numbers; no document or image uploads", "passes": false },
+  { "id": "SAFE-006", "phase": 1, "description": "Identity data is never a real person's: the Social Security number field accepts only well-known specimen numbers and never-issued ones, stored sealed and shown as its last 4; linked accounts only at the app's own banks; 555-01xx phone numbers; no document or image uploads", "passes": true },
   { "id": "SAFE-007", "phase": 1, "description": "Real email is sent only by the hosted app, through Resend; on the laptop emails are printed in the terminal; tests, walkthroughs and reserved example addresses never send", "passes": true },
   { "id": "SAFE-008", "phase": 2, "description": "No route, service or screen lets anyone set or type a balance; money changes only through ledger journals with an audit trail", "passes": true },
   { "id": "SAFE-009", "phase": 2, "description": "Seeded starting funds are posted as journals labeled \"Opening deposit\"", "passes": true },
 
-  { "id": "MEM-001", "phase": 1, "description": "Sign up: a five-step membership application (identity, contact, work and eligibility, password, review and consent)", "passes": false },
+  { "id": "MEM-001", "phase": 1, "description": "Sign up: a five-step membership application (identity, contact, work and eligibility, password, review and consent)", "passes": true },
   { "id": "MEM-002", "phase": 1, "description": "Email verification with a one-time code (hashed, expiring, attempt-limited, resend cooldown)", "passes": true },
   { "id": "MEM-003", "phase": 1, "description": "Sign in with generic failure messages that don't reveal whether an account exists", "passes": true },
   { "id": "MEM-004", "phase": 1, "description": "Optional TOTP two-factor: enrol, verify at sign-in, recovery codes, disable", "passes": true },
@@ -49,7 +49,7 @@
   { "id": "MOV-010", "phase": 4, "description": "Simulated returns of external transfers and bill payments", "passes": true },
   { "id": "MOV-011", "phase": 4, "description": "Scheduled (future-dated) transfers", "passes": true },
   { "id": "MOV-012", "phase": 4, "description": "Recurring transfers", "passes": true },
-  { "id": "MOV-013", "phase": 5, "description": "Mobile check deposit: a check the app draws from its own record, no upload; one deposit per check; hold, staff review, release", "passes": false },
+  { "id": "MOV-013", "phase": 5, "description": "Mobile check deposit: a check the app draws from its own record, no upload; one deposit per check; hold, staff review, release", "passes": true },
   { "id": "MOV-014", "phase": 5, "description": "Interest accrual on savings: daily accrual and monthly posting as a scheduled job", "passes": true },
   { "id": "MOV-015", "phase": 5, "description": "Simple fees as a scheduled job", "passes": true },
 
@@ -96,5 +96,5 @@
   { "id": "OPS-004", "phase": 7, "description": "Speed: phone first visit under 2.5 s to main content on the production build (profile recorded); API reads p95 under 300 ms locally", "passes": false, "dropped": "owner-approved 2026-12-15" },
   { "id": "OPS-005", "phase": 7, "description": "Accessibility pass: axe 0 violations, 48 px targets, no clipped amounts, nothing under the FAB on phone and desktop", "passes": true },
   {"id": "MEM-011", "phase": 7, "description": "Public pages Accounts and rates, Features, Security and Help, linked from the header and footer of every public page, with every rate, fee and term read from the app's own settings", "passes": true},
-  {"id": "MEM-012", "phase": 7, "description": "Account opening: identity check and one membership per Social Security number (specimen numbers excepted), the same neutral refusal for both, details completed later by earlier members, unfinished applications deleted", "passes": false}
+  {"id": "MEM-012", "phase": 7, "description": "Account opening: identity check and one membership per Social Security number (specimen numbers excepted), the same neutral refusal for both, details completed later by earlier members, unfinished applications deleted", "passes": true}
 ]

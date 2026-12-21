@@ -1,13 +1,22 @@
 # PROGRESS
 
 ## Current state (2026-12-21)
-**Phase 7B (account opening like a normal bank's, linked accounts by routing and account number, check deposit without uploads) is in progress.** Rules: PROJECT_SPEC.md (the note of 2026-12-21, Phase 7B) and architecture.md D93 onwards.
+**Phase 7B (account opening like a normal bank's, linked accounts by routing and account number, check deposit without uploads) is done and waits for the owner's review. Next: Phase 7C (cash deposits and withdrawals by teller and Manager, with a second Manager), from the owner's reviewed prompt.** Report: docs/qa/2026-12-21T13-24-44-904Z-phase-7b/REPORT.md.
+
+- **Walkthroughs:** the final set on f65b10c, 478 of 478 steps (239 a run, twelve specs), 0 console errors, 0 CSP violations, design checks all 0. A first set on 2dc88ec (docs/qa/2026-12-21T12-20-30-619Z-phase-7b, kept) passed on the phone, but its desktop run never started: the reset built the new indexes over 7A's linked accounts before emptying the database. Fixed in ddb0fe0.
+- **Tests:** 3,441 unit and API tests (1,897 unit, 1,544 API) pass on 2677c9b, the same code plus the results files. ledger:verify OK on test, both walkthrough databases and dev. Dev money snapshot the same before and after (content bae512c8dae390a1). No job ran on dev; the hand-made member was left alone and will see "Finish your details".
+- **Features:** SAFE-006, MOV-013, MEM-001 and MEM-012 pass. 84 of 87. OPS-003 is 7D; OPS-004 and MEM-010 are dropped.
+- **Decisions:** D93 to D102 (architecture.md §12), for review; each says what is the owner's and what is mine. Owner's answer of 2026-12-21: staff see the whole address (D99).
+- **Open, for the owner:** two of the removed check-deposit addresses answer 400 and 405 instead of 404 (report, "Where the result differs"); the ECONNRESET line came back once in each run at 1A's other-origin step, which passes; the equal timing of the two refusals is by equal work, not measured; real Resend sending and the host are 7D.
+- **Working on it:** `npm run walkthrough` takes about 70 minutes with twelve specs. Judge a set by its results files and its last line, not by the exit code of a command chained after it.
+
+Rules: PROJECT_SPEC.md (the note of 2026-12-21, Phase 7B) and architecture.md D93 onwards.
 
 **The plan changed (owner, 2026-12-21):** 7B is this phase. 7C is teller and Manager cash deposits and withdrawals with a second Manager. 7D is hosting (cPanel, Atlas, Resend), which older notes call 7B.
 
 **Phase 7A was reviewed and approved by the owner on 2026-12-21** (final commit c2aac4c; walkthroughs and unit and API tests on f29be6b: 446 of 446 steps, 3,247 tests): 83 of 86 features. The reviewer rechecked docs/qa/2026-12-21T07-22-32-255Z-phase-7a from the repo: 22 results files and 2 ledger-verify files, recounted from the steps, all as reported. The first final set on 6e8478f (2026-12-21T06-10-39-501Z-phase-7a) stays as a record. D82 to D92 are approved. Accepted as they are: the two final runs side by side (D92); Next.js's own 308 for repeated slashes without our headers (it stays on our origin; the host's Apache may add them in 7D); Help without "Is Stallion Crest a real bank?" (D91); the landing questions always open; the changed 1A, 1B, 5B and 6B steps. Still open: the 1A 05:40 dev-phone timeout, real Resend sending, the ECONNRESET line.
 
-**Features Phase 7B should make pass (task 1d):** `SAFE-006`, `MOV-013` and `MEM-001` (their texts change with the owner's approval, so they are false until re-proven) and `MEM-012` (new). That would make 84 of 87. `OPS-003` is Phase 7D; `OPS-004` and `MEM-010` stay dropped.
+**Features Phase 7B was to make pass (task 1d), all four now true:** `SAFE-006`, `MOV-013` and `MEM-001` (their texts change with the owner's approval, so they are false until re-proven) and `MEM-012` (new). That would make 84 of 87. `OPS-003` is Phase 7D; `OPS-004` and `MEM-010` stay dropped.
 
 ## State at the end of Phase 7A (2026-12-21)
 Public site and sign-in redesign, the four public pages, the trailing-slash header fix, the "Manager" label, the accessibility pass. Report: docs/qa/2026-12-21T07-22-32-255Z-phase-7a/REPORT.md.
