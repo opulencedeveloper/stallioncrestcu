@@ -1,6 +1,11 @@
 # PROGRESS
 
 ## Current state (2026-12-21)
+**Phase 7C is in progress** (the name Tavrenholt and its logo; cash deposits and withdrawals at the counter; a second Manager). Rules: the owner's Phase 7C prompt, PROJECT_SPEC.md (note of 2026-12-21, Phase 7C) and architecture.md D103 onwards.
+
+**Phase 7B was reviewed and approved by the owner on 2026-12-21** (final commit 8a03f69; walkthroughs on f65b10c, 478 of 478 steps; unit and API tests on 2677c9b, 3,441 tests): 84 of 87 features. The reviewer rechecked docs/qa/2026-12-21T13-24-44-904Z-phase-7b from the repo: 24 results files and 2 ledger-verify files, recounted from the steps, all as reported. The first final set on 2dc88ec (2026-12-21T12-20-30-619Z-phase-7b) stays as a record. D93 to D102 are approved. Accepted as they are: the removed image addresses that answer 400 or 405 instead of 404; the separate refusal sentence on "Finish your details"; the 7A full-width check measuring the row that Back and Continue share; the whole address in the staff answer (the owner's choice); an unverified application from before 7B being declined; the unmeasured timing of the two refusals. Still open: the 1A 05:40 dev-phone timeout; the ECONNRESET line in the 1A other-origin step; the slow 1A desktop keyboard step; real Resend sending; Next.js's own 308 for repeated slashes.
+
+## State at the end of Phase 7B (2026-12-21)
 **Phase 7B (account opening like a normal bank's, linked accounts by routing and account number, check deposit without uploads) is done and waits for the owner's review. Next: Phase 7C (cash deposits and withdrawals by teller and Manager, with a second Manager), from the owner's reviewed prompt.** Report: docs/qa/2026-12-21T13-24-44-904Z-phase-7b/REPORT.md.
 
 - **Walkthroughs:** the final set on f65b10c, 478 of 478 steps (239 a run, twelve specs), 0 console errors, 0 CSP violations, design checks all 0. A first set on 2dc88ec (docs/qa/2026-12-21T12-20-30-619Z-phase-7b, kept) passed on the phone, but its desktop run never started: the reset built the new indexes over 7A's linked accounts before emptying the database. Fixed in ddb0fe0.
