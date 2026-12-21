@@ -9,6 +9,8 @@
 // come from SEED_* in .env.local and are never printed. A seeded member from
 // before 2026-12-15 may still have the old last name (OLD_LAST_NAME in
 // seed-members.ts): it gets the one in its profile (owner, 2026-12-15).
+// Members and staff seeded before 2026-12-21 get the profiles' new names,
+// street addresses and card names (owner, 2026-12-21), each audited.
 // Seeded members get their debit card when their checking had none (D56),
 // and alerts from before Phase 5A get their link (D55). Running it again
 // changes nothing.
@@ -17,19 +19,13 @@ import { formatCents } from "../src/utils/money";
 import { connectDB, disconnectDB } from "../src/lib/server/utils/db";
 import { password as passwords } from "../src/lib/server/utils/password";
 import { memberService } from "../src/lib/server/member/service";
-import { StaffRole } from "../src/lib/server/staff/enum";
 import { staffService } from "../src/lib/server/staff/service";
 import { accountService } from "../src/lib/server/account/service";
 import { auditService } from "../src/lib/server/audit/service";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../src/lib/server/audit/enum";
 import { notificationBackfill } from "../src/lib/server/notification/backfill";
 import { PROFILES, seedMember } from "./seed-members";
-
-const STAFF_NAMES: Record<StaffRole, string> = {
-  [StaffRole.ComplianceAdmin]: "Morgan Sample",
-  [StaffRole.Teller]: "Casey Placeholder",
-  [StaffRole.Support]: "Taylor Mockup",
-};
+import { STAFF_NAMES, correctStaffName } from "./seed-staff";
 
 function checkPassword(value: string, variable: string) {
   const { minLength, maxLength, commonPasswords } = config.password;
@@ -77,7 +73,9 @@ async function main() {
         if (issued) {
           await auditService.record({ actor: { type: AuditActorType.System }, action: AuditAction.StaffPublicIdIssued, outcome: AuditOutcome.Success, target: { type: AuditTargetType.Staff, id: existing.id } });
         }
-        console.log(`Staff ${role}: already present${issued ? ", staff id issued" : ", left unchanged"}`);
+        const renamed = await correctStaffName(existing.id, role);
+        const changes = [issued && "staff id issued", renamed && "name corrected"].filter(Boolean).join(", ");
+        console.log(`Staff ${role}: already present, ${changes || "left unchanged"}`);
         continue;
       }
       const staff = await staffService.create({ name: STAFF_NAMES[role], email, role, passwordHash: await passwords.hash(password) });

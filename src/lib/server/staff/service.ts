@@ -31,6 +31,13 @@ class StaffService {
     return result.modifiedCount === 1;
   }
 
+  // The seed only (owner, 2026-12-21): a staff member's name, when it is
+  // still exactly the old one.
+  async replaceName(staffId: string, from: string, to: string): Promise<boolean> {
+    const result = await Staff.updateOne({ _id: staffId, name: from }, { $set: { name: to } }, { timestamps: false });
+    return result.modifiedCount === 1;
+  }
+
   async findByPublicId(publicId: string): Promise<StaffDocument | null> {
     return Staff.findOne({ publicId });
   }

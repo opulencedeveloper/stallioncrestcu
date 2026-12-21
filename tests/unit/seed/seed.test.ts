@@ -4,9 +4,14 @@ import Account from "@/lib/server/account/entity";
 import AuditLog from "@/lib/server/audit/entity";
 import { AuditAction } from "@/lib/server/audit/enum";
 import config from "@/lib/server/config";
+import Card from "@/lib/server/card/entity";
 import { LedgerEntry } from "@/lib/server/ledger/entity";
 import Member from "@/lib/server/member/entity";
+import Staff from "@/lib/server/staff/entity";
+import { StaffRole } from "@/lib/server/staff/enum";
+import { staffService } from "@/lib/server/staff/service";
 import { PROFILES, seedMember } from "../../../scripts/seed-members";
+import { STAFF_NAMES, correctStaffName } from "../../../scripts/seed-staff";
 
 // Runs the real script. It must stop before it needs a credential or a
 // connection, so none is given.
@@ -58,7 +63,7 @@ describe("npm run seed: the last name of a member seeded long ago (owner, 2026-1
     expect(await seedMember(PROFILES[0], people[0])).toBe("already present, profile left unchanged");
     expect(await seedMember(PROFILES[1], people[1])).toBe("already present, last name corrected");
     const after = await state();
-    expect(after).toEqual({ ...before, members: before.members.map((m) => (m.email === people[1].email ? { ...m, lastName: "Example" } : m)) });
+    expect(after).toEqual({ ...before, members: before.members.map((m) => (m.email === people[1].email ? { ...m, lastName: PROFILES[1].lastName } : m)) });
     expect(await AuditLog.countDocuments()).toBe(audits + 1);
     const record = (await AuditLog.findOne({ action: AuditAction.SeedMemberLastNameCorrected }).lean())!;
     expect([record.actor.type, record.outcome, record.target!.type, record.details]).toEqual(["system", "success", "member", { field: "lastName" }]);
@@ -74,5 +79,72 @@ describe("npm run seed: the last name of a member seeded long ago (owner, 2026-1
     const before = await state();
     expect(await seedMember(PROFILES[0], people[0])).toBe("already present, profile left unchanged");
     expect(await state()).toEqual(before);
+  });
+});
+
+// Owner, 2026-12-21: nothing users see calls a person or a place a sample,
+// an example or a placeholder. The seed's people got ordinary names; a
+// member or staff member seeded before keeps everything else and gets the
+// new name, street address and card name, once, each with an audit record.
+describe("npm run seed: the names of people seeded before 2026-12-21", () => {
+  const person = { email: "seeded-old@example.com", passwordHash: "not-a-real-hash" };
+  const OLD = { lastName: "Sample", line1: "12 Sample Lane", card: "JORDAN SAMPLE" };
+  const snapshot = async () => ({
+    member: (await Member.collection.findOne({ email: person.email }, { projection: { lastName: 1, address: 1, firstName: 1 } }))!,
+    cards: await Card.collection.find({}, { projection: { nameOnCard: 1, last4: 1, status: 1 } }).sort({ _id: 1 }).toArray(),
+    accounts: await Account.collection.find().sort({ _id: 1 }).toArray(),
+    entries: await LedgerEntry.collection.find().sort({ _id: 1 }).toArray(),
+  });
+
+  it("the profiles and staff names carry none of the banned words", () => {
+    const words = /\b(sample|example|placeholder|mock|mockup|test|fake|dummy|fictional|invented|simulated|practice|pretend|made[- ]up)\b/i;
+    for (const profile of PROFILES) expect(`${profile.firstName} ${profile.lastName} ${profile.address.line1}`).not.toMatch(words);
+    for (const name of Object.values(STAFF_NAMES)) expect(name).not.toMatch(words);
+  });
+
+  it("a member seeded with the old profile gets the new last name, street address and card name, once", async () => {
+    expect(await seedMember(PROFILES[0], person)).toBe("created");
+    const member = (await Member.collection.findOne({ email: person.email }))!;
+    await Member.collection.updateOne({ _id: member._id }, { $set: { lastName: OLD.lastName, "address.line1": OLD.line1 } });
+    await Card.collection.updateMany({ memberId: member._id }, { $set: { nameOnCard: OLD.card } });
+    const before = await snapshot();
+    const audits = await AuditLog.countDocuments();
+
+    expect(await seedMember(PROFILES[0], person)).toBe("already present, name, street address and card name corrected");
+    const after = await snapshot();
+    expect(after.member).toEqual({ ...before.member, lastName: PROFILES[0].lastName, address: { ...before.member.address, line1: PROFILES[0].address.line1 } });
+    expect(after.cards).toEqual(before.cards.map((card) => ({ ...card, nameOnCard: `${PROFILES[0].firstName} ${PROFILES[0].lastName}`.toUpperCase() })));
+    expect([after.accounts, after.entries]).toEqual([before.accounts, before.entries]);
+    expect(await AuditLog.countDocuments()).toBe(audits + 1);
+    const record = (await AuditLog.findOne({ action: AuditAction.SeedMemberProfileCorrected }).lean())!;
+    expect([record.actor.type, record.outcome, record.target!.type, record.details]).toEqual(["system", "success", "member", { fields: ["lastName", "address.line1", "nameOnCard"] }]);
+
+    expect(await seedMember(PROFILES[0], person)).toBe("already present, profile left unchanged");
+    expect(await snapshot()).toEqual(after);
+    expect(await AuditLog.countDocuments()).toBe(audits + 1);
+  });
+
+  it("a member who changed any of them keeps theirs", async () => {
+    await seedMember(PROFILES[0], person);
+    await Member.collection.updateOne({ email: person.email }, { $set: { lastName: "Samples", "address.line1": "12 Sample Lane Apt 2" } });
+    const before = await snapshot();
+    expect(await seedMember(PROFILES[0], person)).toBe("already present, profile left unchanged");
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("staff seeded with an old name get the new one, once; any other name stays", async () => {
+    const make = (name: string, role: StaffRole) => staffService.create({ name, email: `${name.replace(/\W+/g, "-").toLowerCase()}@example.com`, role, passwordHash: "not-a-real-hash" });
+    const old = await make("Taylor Mockup", StaffRole.Support);
+    const renamed = await make("Taylor Rivers", StaffRole.Support);
+    const audits = await AuditLog.countDocuments();
+
+    expect(await correctStaffName(old.id, StaffRole.Support)).toBe(true);
+    expect(await correctStaffName(old.id, StaffRole.Support)).toBe(false);
+    expect(await correctStaffName(renamed.id, StaffRole.Support)).toBe(false);
+    expect((await Staff.findById(old.id).lean())!.name).toBe(STAFF_NAMES[StaffRole.Support]);
+    expect((await Staff.findById(renamed.id).lean())!.name).toBe("Taylor Rivers");
+    expect(await AuditLog.countDocuments()).toBe(audits + 1);
+    const record = (await AuditLog.findOne({ action: AuditAction.SeedStaffNameCorrected }).lean())!;
+    expect([record.actor.type, record.outcome, record.target!.type, record.details]).toEqual(["system", "success", "staff", { field: "name" }]);
   });
 });

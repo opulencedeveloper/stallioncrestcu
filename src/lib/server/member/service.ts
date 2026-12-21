@@ -177,6 +177,13 @@ class MemberService {
     return result.modifiedCount === 1;
   }
 
+  // The seed only (owner, 2026-12-21): the street address, when it is still
+  // exactly the old one.
+  async replaceAddressLine1(memberId: string, from: string, to: string, session: ClientSession): Promise<boolean> {
+    const result = await Member.updateOne({ _id: memberId, "address.line1": from }, { $set: { "address.line1": to } }, { session, timestamps: false });
+    return result.modifiedCount === 1;
+  }
+
   // A member from before Phase 6A gets a public id at their next sign-in,
   // or from the seed (D68). True when one was given now; a lost race or an
   // id already there changes nothing.

@@ -75,6 +75,9 @@ export enum AuditAction {
   SeedStaffCreated = "seed.staff.created",
   SeedMemberCreated = "seed.member.created",
   SeedMemberLastNameCorrected = "seed.member.last_name_corrected",
+  // Owner, 2026-12-21: the seed's people got ordinary names.
+  SeedMemberProfileCorrected = "seed.member.profile_corrected",
+  SeedStaffNameCorrected = "seed.staff.name_corrected",
   // Phase 2. Written in the same transaction as the money (D33).
   AccountsOpened = "account.opened",
   JournalPosted = "ledger.journal.posted",

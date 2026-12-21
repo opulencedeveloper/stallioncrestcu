@@ -92,6 +92,13 @@ class CardService {
     return ledgerService.transaction(work);
   }
 
+  // The seed only (owner, 2026-12-21): the name on a seeded member's cards,
+  // when it is still exactly the old one. Nothing else on a card changes.
+  public async replaceNameOnCard(memberId: string, from: string, to: string, session: ClientSession): Promise<boolean> {
+    const result = await Card.updateMany({ memberId, nameOnCard: from }, { $set: { nameOnCard: to } }, { session });
+    return result.modifiedCount > 0;
+  }
+
   public async list(memberId: string, needsCode: boolean): Promise<ICardListDto> {
     const cards = await Card.find({ memberId }).sort({ createdAt: -1, _id: -1 }).lean();
     const accounts = await this.accountsOf(memberId);
