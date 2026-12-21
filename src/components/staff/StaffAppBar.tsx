@@ -9,7 +9,7 @@ import Container from "@mui/material/Container";
 import Link from "@mui/material/Link";
 import Toolbar from "@mui/material/Toolbar";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import CheckDepositsNavItem from "@/components/staff/CheckDepositsNavItem";
 import { STAFF_CHECK_API } from "@/components/staff/check-deposits/api";
 import Logo from "@/components/shared/Logo";
@@ -72,6 +72,22 @@ export default function StaffAppBar() {
     });
   }, [askWaiting, pathname, reviews]);
 
+  // On a phone the bar takes several rows, as many as the role's
+  // destinations need: focus and the skip link stop below its real height,
+  // not the theme's 72 px for a one-row bar (OPS-005, 2026-12-21).
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const html = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      if (bar.current) html.style.scrollPaddingTop = `${bar.current.offsetHeight + 8}px`;
+    });
+    if (bar.current) observer.observe(bar.current);
+    return () => {
+      observer.disconnect();
+      html.style.scrollPaddingTop = "";
+    };
+  }, []);
+
   const signOut = () => {
     // Ends only the staff session: a member signed in here stays signed in.
     const done = () => window.location.replace(ROUTES.STAFF_SIGN_IN);
@@ -80,6 +96,7 @@ export default function StaffAppBar() {
 
   return (
     <AppBar
+      ref={bar}
       position="sticky"
       color="inherit"
       elevation={0}
