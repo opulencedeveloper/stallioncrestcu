@@ -12,7 +12,8 @@ export interface IJobRun {
 }
 
 export interface IJobLock {
-  _id: JobName;
+  // A job's name, or the whole run's lock (RUN_LOCK_ID, Phase 7D).
+  _id: JobName | string;
   holder: string;
   expiresAt: Date;
 }

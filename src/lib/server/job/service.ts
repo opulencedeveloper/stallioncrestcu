@@ -18,6 +18,8 @@ import { JobName, JobRunStatus, JobTrigger } from "./enum";
 import { IJobResult } from "./interface";
 
 const DUPLICATE_KEY = 11000;
+// The whole run's lock, beside each job's own (Phase 7D).
+export const RUN_LOCK_ID = "run";
 
 // Runs the scheduled jobs (architecture.md §8, D49). What is due and what a
 // step does belongs to the feature; this repeats it over everything due,
@@ -25,20 +27,46 @@ const DUPLICATE_KEY = 11000;
 class JobService {
   // Every job in order, or one of them. After days without a run, one
   // "due" takes each transfer through all the steps it missed.
+  // One run at a time (Phase 7D): while another run holds the run lock,
+  // every job is skipped and the skip written down, and nothing else is done.
   public async run(jobs: JobName[], trigger: JobTrigger): Promise<IJobResult[]> {
     await connectDB();
-    const results: IJobResult[] = [];
-    for (const job of jobs) results.push(await this.runOne(job, trigger));
-    // Also those of a run that stopped before it got here, and those that
-    // couldn't be sent before (at most 3 tries).
-    await notificationService.sendDueEmails().catch((error) => logger.error("Emails about money could not be sent", error));
-    return results;
+    const holder = crypto.randomUUID();
+    const startedAt = Date.now();
+    if (!(await this.takeLock(RUN_LOCK_ID, holder, config.jobs.runLockMs))) {
+      const at = clock.now();
+      await JobRun.insertMany(jobs.map((job) => ({ job, trigger, status: JobRunStatus.Skipped, startedAt: at, finishedAt: at })));
+      return jobs.map((job) => ({ job, status: JobRunStatus.Skipped, done: 0, failed: 0 }));
+    }
+    const renewing = setInterval(() => {
+      this.renewRunLock(holder, startedAt, Date.now()).catch((error) => logger.error("The job run's lock could not be renewed", error));
+    }, config.jobs.runRenewEveryMs);
+    renewing.unref?.();
+    try {
+      const results: IJobResult[] = [];
+      for (const job of jobs) results.push(await this.runOne(job, trigger));
+      // Also those of a run that stopped before it got here, and those that
+      // couldn't be sent before (at most 3 tries).
+      await notificationService.sendDueEmails().catch((error) => logger.error("Emails about money could not be sent", error));
+      return results;
+    } finally {
+      clearInterval(renewing);
+      await JobLock.deleteOne({ _id: RUN_LOCK_ID, holder });
+    }
+  }
+
+  // Keeps this run's lock alive, until the run has taken its longest time.
+  // Never another run's lock. True when it was renewed.
+  public async renewRunLock(holder: string, startedAt: number, now: number): Promise<boolean> {
+    if (now - startedAt > config.jobs.runLongestMs) return false;
+    const { modifiedCount } = await JobLock.updateOne({ _id: RUN_LOCK_ID, holder }, { $set: { expiresAt: new Date(now + config.jobs.runLockMs) } });
+    return modifiedCount === 1;
   }
 
   private async runOne(job: JobName, trigger: JobTrigger): Promise<IJobResult> {
     const startedAt = clock.now();
     const holder = crypto.randomUUID();
-    if (!(await this.lock(job, holder))) {
+    if (!(await this.takeLock(job, holder, config.jobs.lockMs))) {
       await JobRun.create({ job, trigger, status: JobRunStatus.Skipped, startedAt, finishedAt: startedAt });
       return { job, status: JobRunStatus.Skipped, done: 0, failed: 0 };
     }
@@ -104,14 +132,15 @@ class JobService {
     }
   }
 
-  // Saves overlapping runs the work of finding nothing to do. Correctness
-  // never depends on it: it expires, by the real time, and a slow run goes on.
-  private async lock(job: JobName, holder: string): Promise<boolean> {
+  // A job's lock saves overlapping runs the work of finding nothing to do;
+  // the run's lock keeps two runs from overlapping at all (Phase 7D).
+  // Correctness never depends on either: each expires by the real time.
+  private async takeLock(id: string, holder: string, forMs: number): Promise<boolean> {
     const now = Date.now();
     try {
       await JobLock.updateOne(
-        { _id: job, expiresAt: mongoose.trusted({ $lte: new Date(now) }) },
-        { $set: { holder, expiresAt: new Date(now + config.jobs.lockMs) } },
+        { _id: id, expiresAt: mongoose.trusted({ $lte: new Date(now) }) },
+        { $set: { holder, expiresAt: new Date(now + forMs) } },
         { upsert: true },
       );
       return true;

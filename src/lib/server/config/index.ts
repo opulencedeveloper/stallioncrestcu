@@ -38,6 +38,11 @@ const config = {
     get url() {
       return requireEnv("APP_URL");
     },
+    // The same, or null when it isn't set: the seed and the reset judge
+    // where they run by it (Phase 7D, scripts/seed-guards.ts).
+    get urlIfSet() {
+      return optionalEnv("APP_URL");
+    },
     // Where members land after signing in, unless sign-in was started from
     // another page (`redirectTo`).
     afterSignInPath: "/dashboard",
@@ -199,6 +204,13 @@ const config = {
     },
     // Overlapping runs skip a job for this long. Nothing depends on it.
     lockMs: 5 * MINUTE_MS,
+    // The whole run's lock (Phase 7D): two runs never overlap. It runs out
+    // this long after its last renewal, so a run that died lets go; a
+    // working run renews it this often; and a run that hangs stops renewing
+    // after the longest time, so the next runs can go on.
+    runLockMs: 3 * MINUTE_MS,
+    runRenewEveryMs: MINUTE_MS,
+    runLongestMs: 60 * MINUTE_MS,
     keepRunsDays: 90,
     watchEveryMs: MINUTE_MS,
   },
@@ -548,6 +560,23 @@ const config = {
     // The seed refuses databases whose names end like these: tests and the
     // walkthrough build their own data.
     refusedDbNamePattern: /_(test|walkthrough)$/,
+    // The staff-only seed (Phase 7D) also refuses the laptop's development
+    // database, which keeps the seeded members' money.
+    staffOnlyRefusedDbNamePattern: /_(test|walkthrough|dev)$/,
+  },
+  // The hosted app (Phase 7D; owner, 2026-12-22). Not secrets.
+  hosting: {
+    // The production database on Atlas. The full seed (members with
+    // opening deposits) refuses it; the weekly reset works only on it.
+    productionDbName: "stallioncrestcu_prod",
+    // The weekly reset refuses to run before this moment, 00:00 New York
+    // time on 2026-12-29: nothing may empty the database before the
+    // presentation of 2026-12-28 is over (owner, Phase 7D prompt).
+    resetNotBefore: "2026-12-29T05:00:00.000Z",
+    // What the reset keeps: the staff (their two-factor set-ups stay) and
+    // the count of emails sent per UTC day (so Resend's daily limit holds
+    // across a reset). Everything else is emptied.
+    resetKeepsCollections: ["staff", "email_days"],
   },
   audit: {
     // Retries when two writers race for the next sequence number.
