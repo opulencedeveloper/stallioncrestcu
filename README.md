@@ -111,6 +111,39 @@ Mobile check deposit: get a check for an amount you pick, made out to you and dr
 
 Any transfer or bill payment can also be set up for a later date or to repeat. The `schedules` job, first in `due`, makes each date's transfer from 00:00 New York time, through the same rules as one the member sends; one that can't go (not enough money, a limit, an account that can't be used) is skipped with the reason, an alert and an email, and the schedule goes on.
 
+## Hosting
+
+The live address is still to be confirmed: the hosting and the domain (planned: tavrenholt.com) are being bought. This section is completed once the site is up.
+
+- **Planned hosting:** a shared cPanel account for 6 months, the app run by "Setup Node.js App" (Phusion Passenger) on Node.js 22, the domain's main address with `www` sent to it.
+- **Database:** MongoDB Atlas, free M0 cluster, database `stallioncrestcu_prod`, with its own user that can read and write only that database. Only the server's address may connect.
+- **Email:** Resend, from an address on the domain.
+- **Jobs:** a cPanel Cron Job runs whatever is due every few minutes.
+- **Secrets:** the production values are new ones, set by the owner on the host, never the laptop's.
+
+The production database starts with staff only and no money:
+
+```bash
+npm run seed -- --staff-only     # internal accounts at $0.00 and the staff; no members. Running it again changes nothing
+npm run ledger:verify
+```
+
+The full seed (with members and their opening deposits) refuses the production database and any hosted app. `--staff-only` refuses the laptop's development database, which keeps its seeded members.
+
+How to deploy again: written here once the first deployment on the host is done.
+
+### The weekly reset (off)
+
+`npm run reset:production -- --confirm stallioncrestcu_prod` empties the production database's member data and seeds the staff again. Only the staff and the day's email count are kept. It refuses:
+
+- any database but the production one;
+- a Mac;
+- an app whose `APP_URL` is this computer;
+- a missing or wrong `--confirm`;
+- **any moment before 00:00 New York time on Tuesday 2026-12-29.** That is the owner's rule: nothing deletes member data on or before the presentation on 2026-12-28. It is a date check in the code, whoever runs the command and however it is started.
+
+It is not scheduled. The owner adds the cron job himself after the presentation; the proposal is Sundays at 03:00 New York time. Once it is on, this line will say when it runs.
+
 ## Check it
 
 ```bash
@@ -129,3 +162,5 @@ Walkthrough reports are in [docs/qa](docs/qa).
 - [docs/design.md](docs/design.md): design tokens and layout rules
 - [CONVENTIONS.md](CONVENTIONS.md): how the code is written
 - [PROGRESS.md](PROGRESS.md): current state
+- [docs/INTEGRATION.md](docs/INTEGRATION.md): what a real institution would replace or connect, and the numbers a tester can use
+- [docs/PRESENTING.md](docs/PRESENTING.md): the presentation on 2026-12-28
