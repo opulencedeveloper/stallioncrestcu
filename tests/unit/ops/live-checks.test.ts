@@ -1,7 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { countsOf, ICONS, leakProblems, PAGES, pageProblems, robotsProblems, runLiveChecks, visibleText } from "../../../scripts/live-checks";
+import { apiHeaderProblems, countsOf, ICONS, JOB_WORDS, leakProblems, PAGES, pageProblems, robotsProblems, runLiveChecks, visibleText } from "../../../scripts/live-checks";
 import { siteNotice } from "@/resources/layout";
 
 // npm run check:live (Phase 7D, task 7). The page rules on their own, then
@@ -51,10 +51,24 @@ describe("the page rules", () => {
   });
 });
 
+describe("the job route's refusal", () => {
+  it("has an API answer's headers", () => {
+    const good = { "content-security-policy": "default-src 'none'; frame-ancestors 'none'", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "x-robots-tag": "noindex, nofollow", "cache-control": "no-store" };
+    expect(apiHeaderProblems("/j", good)).toEqual([]);
+    expect(apiHeaderProblems("/j", { ...good, "content-security-policy": "default-src 'self'", "cache-control": "public" })).toEqual(["/j: default-src 'none' missing", "/j: frame-ancestors 'none' missing", "/j: no-store missing"]);
+  });
+
+  it("may say nothing about jobs or the secret", () => {
+    for (const text of ["This address is for the scheduler only.", "Run the jobs", "a cron call", "Wrong secret", "Bearer missing", "bad token", "Authorization required"]) expect(text, text).toMatch(JOB_WORDS);
+    for (const text of ["Not allowed.", '{"message":"error","description":"You can\'t use this address.","data":null}']) expect(text, text).not.toMatch(JOB_WORDS);
+  });
+});
+
 describe("the whole check against a server on this computer", () => {
   let server: http.Server;
   let base = "";
   const seen: { method: string; cookie: string | undefined }[] = [];
+  const jobAuthorizations: (string | undefined)[] = [];
   beforeAll(async () => {
     server = http.createServer((req, res) => {
       seen.push({ method: req.method ?? "", cookie: req.headers.cookie });
@@ -77,7 +91,14 @@ describe("the whole check against a server on this computer", () => {
         res.writeHead(308, { location: url.replace(/^\/+/, "/") });
         return res.end();
       }
-      if (url === "/api/internal/jobs/due") return send(404, "{}", {}, "application/json");
+      // A secret is set: 401 with nothing about jobs, but broken on purpose for a wrong secret.
+      if (url === "/api/internal/jobs/due") {
+        jobAuthorizations.push(req.headers.authorization);
+        const api = { "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'", "cache-control": "no-store" };
+        return req.headers.authorization
+          ? send(401, '{"message":"error","description":"This address is for the scheduler only.","data":null}', api, "application/json")
+          : send(401, '{"message":"error","description":"Not allowed.","data":null}', api, "application/json");
+      }
       const icon = ICONS.find((each) => each.path === url);
       if (icon) return send(200, "", {}, url.endsWith(".svg") ? "image/svg+xml" : url.endsWith(".png") ? "image/png" : "image/x-icon");
       // An error answer that gives the server away.
@@ -97,14 +118,19 @@ describe("the whole check against a server on this computer", () => {
       ["/staff/sign-in", ["/staff/sign-in: script-src nonce missing", "/staff/sign-in: script-src strict-dynamic missing", "/staff/sign-in: frame-ancestors 'none' missing", "/staff/sign-in: object-src 'none' missing"]],
       ["//help", expect.arrayContaining(["//help: X-Robots-Tag noindex missing"])],
       ["//evil.example/", expect.arrayContaining(["//evil.example/: nosniff missing"])],
+      ["/api/internal/jobs/due", ["/api/internal/jobs/due (a wrong secret): the answer talks about jobs or the secret"]],
       ["/api/v1/accounts", ["/api/v1/accounts: shows a local path"]],
     ]);
+    // Once without the secret, once with a made-up one, never anything else.
+    expect(jobAuthorizations).toHaveLength(2);
+    expect(jobAuthorizations[0]).toBeUndefined();
+    expect(jobAuthorizations[1]).toMatch(/^Bearer [0-9a-f]{48}$/);
     expect(results.filter(({ outcome }) => outcome === "not applicable").map(({ check, problems }) => [check, problems])).toEqual([
       ["HTTP goes to HTTPS", ["the address checked is http, not https"]],
       ["HSTS on HTTPS", ["the address checked is http, not https"]],
       ["www goes to the main name", ["the address checked is http, not https"]],
     ]);
-    expect(countsOf(results)).toEqual({ checks: results.length, passed: results.length - 8, failed: 5, notApplicable: 3 });
+    expect(countsOf(results)).toEqual({ checks: results.length, passed: results.length - 9, failed: 6, notApplicable: 3 });
     expect(new Set(seen.map(({ method }) => method))).toEqual(new Set(["GET"]));
     expect(seen.every(({ cookie }) => cookie === undefined)).toBe(true);
   });

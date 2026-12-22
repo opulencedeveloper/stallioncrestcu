@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { siteNotice } from "../src/resources/layout";
 import { BRAND } from "../src/constants/brand";
 import { BANNED_UI_WORDS, OLD_NAME_WORDS } from "../tests/support/banned-words";
@@ -56,8 +57,8 @@ interface Answer {
   body: string;
 }
 
-async function get(url: string, timeoutMs: number): Promise<Answer> {
-  const response = await fetch(url, { method: "GET", redirect: "manual", headers: { "User-Agent": "tavrenholt-check-live/1.0", Accept: "text/html,*/*" }, signal: AbortSignal.timeout(timeoutMs) });
+async function get(url: string, timeoutMs: number, extra: Record<string, string> = {}): Promise<Answer> {
+  const response = await fetch(url, { method: "GET", redirect: "manual", headers: { "User-Agent": "tavrenholt-check-live/1.0", Accept: "text/html,*/*", ...extra }, signal: AbortSignal.timeout(timeoutMs) });
   const headers: Record<string, string> = {};
   response.headers.forEach((value, name) => (headers[name] = value));
   const type = headers["content-type"] ?? "";
@@ -100,6 +101,32 @@ export function pageProblems(path: string, html: string): string[] {
   const regulator = REGULATOR_TERMS.exec(shown);
   if (regulator) problems.push(`a regulator term: "${regulator[0]}"`);
   return problems.map((problem) => `${path}: ${problem}`);
+}
+
+// Words the job route's refusal must not use.
+export const JOB_WORDS = /job|secret|schedul|cron|bearer|token|authori[sz]/i;
+
+export function jobRefusalProblems(label: string, answer: Answer, base: URL): string[] {
+  return [
+    ...(answer.status === 401 ? [] : [`${label}: answered ${answer.status}, expected 401`]),
+    ...(JOB_WORDS.test(answer.body) ? [`${label}: the answer talks about jobs or the secret`] : []),
+    ...apiHeaderProblems(label, answer.headers),
+    ...leakProblems(label, answer.body, base),
+  ];
+}
+
+// An API answer's headers: no page, so nothing may load at all.
+export function apiHeaderProblems(label: string, headers: Record<string, string>): string[] {
+  const directives = (headers["content-security-policy"] ?? "").split(";").map((part) => part.trim());
+  const checks: [string, boolean][] = [
+    ["default-src 'none'", directives.includes("default-src 'none'")],
+    ["frame-ancestors 'none'", directives.includes("frame-ancestors 'none'")],
+    ["nosniff", headers["x-content-type-options"] === "nosniff"],
+    ["referrer policy", headers["referrer-policy"] === "no-referrer"],
+    ["X-Robots-Tag noindex", (headers["x-robots-tag"] ?? "").includes("noindex")],
+    ["no-store", (headers["cache-control"] ?? "").includes("no-store")],
+  ];
+  return checks.filter(([, ok]) => !ok).map(([name]) => `${label}: ${name} missing`);
 }
 
 export function leakProblems(path: string, body: string, base: URL): string[] {
@@ -208,11 +235,16 @@ export async function runLiveChecks(baseUrl: string, { timeoutMs = 20_000 }: Liv
     });
   }
 
-  // The job route without the secret: as if it weren't there.
-  await attempt("job route without the secret", "/api/internal/jobs/due", async () => {
-    const answer = await get(`${origin}/api/internal/jobs/due`, timeoutMs);
-    return answer.status === 404 ? [] : [`/api/internal/jobs/due: answered ${answer.status}, expected 404`];
-  });
+  // The job route without the secret, and with a made-up one: 401 that says
+  // nothing about jobs or the secret (owner, 2026-12-22). The real secret is
+  // never sent, so no job runs.
+  const jobs = "/api/internal/jobs/due";
+  for (const [label, extra] of [
+    ["without the secret", {}],
+    ["a wrong secret", { Authorization: `Bearer ${crypto.randomBytes(24).toString("hex")}` }],
+  ] as const) {
+    await attempt(`job route, ${label}`, jobs, async () => jobRefusalProblems(`${jobs} (${label})`, await get(`${origin}${jobs}`, timeoutMs, extra), base));
+  }
 
   // The icons.
   for (const icon of ICONS) {

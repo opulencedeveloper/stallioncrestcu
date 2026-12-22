@@ -21,8 +21,10 @@ class JobController {
     return config.jobs.secrets.map((secret) => utils.safeEqual(given, secret)).includes(true);
   }
 
+  // Says nothing about what the address is for or what would open it
+  // (owner, 2026-12-22); npm run check:live checks it on the live site.
   public refuse() {
-    return utils.customResponse({ status: 401, message: MessageResponse.Error, description: "This address is for the scheduler only.", data: null });
+    return utils.customResponse({ status: 401, message: MessageResponse.Error, description: "Not allowed.", data: null });
   }
 
   // Without ?jobs= every job runs, as the host's scheduler calls it. With

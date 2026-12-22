@@ -67,7 +67,7 @@ npm run jobs:run -- due          # whatever is due now; or one or more job names
 npm run jobs:watch               # the same every minute, until you stop it
 ```
 
-Days without a run are no problem: the next one catches up. The hosted app will run on cPanel's Node.js hosting (Setup Node.js App, run by Passenger), set up in Phase 7. There a cPanel Cron Job runs `npm run jobs:run -- due` every few minutes in the app's own Node environment, or calls `/api/internal/jobs/due` with `Authorization: Bearer <secret>`, where the secret is `JOBS_SECRET` or `CRON_SECRET`; when both are set, either one gets in. With neither, the address doesn't exist (404).
+Days without a run are no problem: the next one catches up. The hosted app will run on cPanel's Node.js hosting (Setup Node.js App, run by Passenger), set up in Phase 7. There a cPanel Cron Job runs `npm run jobs:run -- due` every few minutes in the app's own Node environment, or calls `/api/internal/jobs/due` with `Authorization: Bearer <secret>`, where the secret is `JOBS_SECRET` or `CRON_SECRET`; when both are set, either one gets in. With neither, the address doesn't exist (404). Without the secret, or with a wrong one, it answers 401 "Not allowed." and says nothing more.
 
 How an account answers depends on its bank and the last 4 digits of its number. Members are never told in advance:
 

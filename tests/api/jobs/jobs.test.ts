@@ -13,6 +13,7 @@ import { CLOSED, goTo, IN, link, money, OUT, plainMonday, runJobs, stored, submi
 import { call, CookieJar, makeRequest, type CallOptions } from "../../support/http";
 import { createSignedInStaff, exhaust } from "../../support/security";
 import { createPayer, type Payer } from "../../support/transfers";
+import { JOB_WORDS } from "../../../scripts/live-checks";
 
 let who: Payer;
 let linked: string;
@@ -198,6 +199,8 @@ describe("/api/internal/jobs/due", () => {
         const answer = await due(method, options);
         expect([answer.status, answer.body.data], `${method} ${index}`).toEqual([401, null]);
         expect(JSON.stringify(answer.body)).not.toContain(SECRET);
+        // Says nothing about what the address is for (owner, 2026-12-22).
+        expect(JSON.stringify(answer.body)).not.toMatch(JOB_WORDS);
         expect(answer.res.headers.get("cache-control")).toContain("no-store");
       }
       const inAddress = await (method === "GET" ? GET : POST)(makeRequest(`${URL_PATH}?secret=${SECRET}`, { method, origin: null, csrf: "missing" }), undefined as never);
