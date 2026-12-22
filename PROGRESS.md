@@ -1,11 +1,11 @@
 # PROGRESS
 
 ## Current state (2026-12-22)
-**Phase 7D (hosting on the owner's cPanel account at https://tavrenholt.com, Atlas, Resend, jobs, the staff-only production seed, the weekly reset switched off, the live check, the guides) is in progress.** The presentation is on Monday 2026-12-28; the site should be live and checked by Wednesday 2026-12-23.
+**Phase 7D (hosting on a cPanel account and domain the owner is buying, the domain to be confirmed; Atlas, Resend, jobs, the staff-only production seed, the weekly reset switched off, the live check, the guides) is in progress.** The presentation is on Monday 2026-12-28; the site should be live and checked by Wednesday 2026-12-23.
 
 **Phase 7C was reviewed and approved by the owner on 2026-12-22** (final commit e2bfdd0; walkthroughs on a80e06f, 514 of 514 steps; unit and API tests on 55dda68, 3,564 tests): 85 of 88 features passing. The reviewer rechecked docs/qa/2026-12-21T19-42-06-390Z-phase-7c from the repo: 26 results files and 2 ledger-verify files, recounted from the steps, all as reported. D103 to D111 are approved. Accepted as they are: the cash rate limits (300 per address and 30 per staff member, per 15 minutes); the cash list view audited with the staff member as its target; the logo on light surfaces and dark bands, plus the dark browser icon; the existing staff no-permission page for support; the 7C statement step running every due job on its walkthrough database. Still open: the 1A 05:40 dev-phone timeout; the slow 1A desktop keyboard step. The ECONNRESET line and Next.js's own 308 for repeated slashes are 7D tasks.
 
-**Hosting (owner, 2026-12-22):** cPanel "Setup Node.js App" (Passenger), paid for 6 months, on https://tavrenholt.com (the main domain; www redirects to it); Node.js 22, else 24. Written into PROJECT_SPEC.md and architecture.md (§8, §11, Q1).
+**Hosting (owner, 2026-12-22, corrected the same day):** cPanel "Setup Node.js App" (Passenger), planned for 6 months, on a domain the owner is buying, to be confirmed (tavrenholt.com is the candidate; the app on the main domain, www redirecting to it); Node.js 22, else 24. Neither is bought yet. Production database name: `stallioncrestcu_prod` (owner, 2026-12-22). Written into PROJECT_SPEC.md and architecture.md (§8, §11, Q1).
 
 Free disk at the start of 7D: 9.6 GiB; the owner had the Docker build cache, `.next` and `test-results` cleared (18 GiB free after).
 
