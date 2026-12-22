@@ -49,7 +49,7 @@ These names keep "stallioncrestcu" (or its short forms) because stored data, sig
 
 | Internal name | Where | Why it stays |
 |---|---|---|
-| `stallioncrestcu_dev`, `stallioncrestcu_test`, `stallioncrestcu_walkthrough` (`stallioncrestcu_demo` on Atlas later) | `MONGODB_DB_NAME`, the owner's `.env.local`, the test guards | The owner's settings and the data in them |
+| `stallioncrestcu_dev`, `stallioncrestcu_test`, `stallioncrestcu_walkthrough` (`stallioncrestcu_prod` on Atlas: owner, 2026-12-22, replacing `stallioncrestcu_demo`) | `MONGODB_DB_NAME`, the owner's `.env.local`, the test guards | The owner's settings and the data in them |
 | `stallioncrestcu` | Docker Compose project name (`docker-compose.yml`) and its volume | Renaming it would start an empty database volume |
 | `stallioncrestcu` | npm package name (`package.json`) | Never shown; changing it changes nothing for users |
 | `sc_at`, `sc_rt`, `sc_staff_at`, `sc_staff_rt`, `sc_csrf`, `sc_dev`, `sc_mfa`, `sc_staff_mfa`, `sc_staff_setup`, `sc_signed_in`, `sc_staff_signed_in` (with their `__Host-`/`__Secure-` prefixes), and the Web Lock names `sc-refresh`, `sc-staff-refresh` | Cookies (§5.1) | A rename would sign everyone out and forget every known browser |
@@ -808,7 +808,7 @@ Each phase ends with a report and STOP. Feature ids refer to [feature_list.json]
 8. **Is the GitHub repo public?** The brief (PROJECT_SPEC.md) contains local paths with your macOS username. *Recommend:* keep the repo **private** until Phase 7; if it must be public, approve a dated change to PROJECT_SPEC.md that replaces the paths with placeholders.
    - **Owner answer, 2026-12-15:** The GitHub repo is **public** and stays public. The owner's macOS username is the same as the GitHub handle, so the local paths reveal nothing new; PROJECT_SPEC.md stays as it is. Because the repo is public: never commit test output, traces, HAR files, screenshots or reports that contain cookies, tokens, codes or session ids; check every file under `docs/qa/` before staging it.
 9. **Database names.** *Recommend three:* `stallioncrestcu_dev` (seeded demo money), `stallioncrestcu_test` (Vitest, wiped per run), `stallioncrestcu_walkthrough` (Playwright, reset per run). The deployed demo later gets its own (`stallioncrestcu_demo`) on Atlas.
-   - **Owner answer, 2026-12-15:** Three databases: `stallioncrestcu_dev`, `stallioncrestcu_test`, `stallioncrestcu_walkthrough` (`stallioncrestcu_demo` on Atlas later).
+   - **Owner answer, 2026-12-15:** Three databases: `stallioncrestcu_dev`, `stallioncrestcu_test`, `stallioncrestcu_walkthrough` (`stallioncrestcu_demo` on Atlas later). **2026-12-22 (owner, Phase 7D):** the hosted database is `stallioncrestcu_prod`, not `stallioncrestcu_demo`.
 10. **How do visitors to the deployed demo verify their email if no real email is sent?** *Recommend:* a clearly labeled **"Demo inbox"** page that shows the messages for the sign-up started in that same browser (tied to a short-lived httpOnly cookie, never browsable by others). Alternative: auto-verify on the deployed demo.
    - **Owner answer, 2026-12-15:** Yes, as proposed. The demo inbox shows only the messages for sign-ups started in this browser, tied to a short-lived httpOnly cookie; nobody can browse other people's messages; it never lists other addresses. **Replaced 2026-12-16:** the Inbox goes; the code is emailed (D48).
 11. **Remove Tailwind?** create-next-app installed Tailwind v4; the spec requires MUI. *Recommend:* remove it in Phase 1.
