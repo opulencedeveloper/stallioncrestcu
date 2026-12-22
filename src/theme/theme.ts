@@ -80,7 +80,10 @@ export const theme = createTheme({
           [bottomNavHeightVar]: "0px",
           [sideNavWidthVar]: "0px",
           scrollPaddingTop: 72,
-          scrollPaddingBottom: `calc(var(${bottomNavHeightVar}) + ${siteNoticeHeightPx + 8}px)`,
+          // In rem, so it grows with the text as the footer line does: the
+          // same 56 px at the usual size, and enough at 200% text, where the
+          // line is taller and may wrap (Phase 7D, task 1a).
+          scrollPaddingBottom: `calc(var(${bottomNavHeightVar}) + ${siteNoticeHeightPx / 16}rem + 8px)`,
         },
         // While a snackbar shows (staff pages, 56 to 64 px up, one or two
         // lines), focus stops above it too.
@@ -144,6 +147,9 @@ export const theme = createTheme({
       },
     },
     MuiCheckbox: { styleOverrides: { root: { padding: 12, "&.Mui-focusVisible": { outline: `3px solid ${c.secondary}`, outlineOffset: -3 } } } },
+    // Tabs sit in a row that clips anything drawn outside it, so their ring
+    // is drawn inside, as for checkboxes and radios (Phase 7D, task 1a).
+    MuiTab: { styleOverrides: { root: { "&.Mui-focusVisible, &:focus-visible": { outline: `3px solid ${c.secondary}`, outlineOffset: -3 } } } },
     MuiRadio: { styleOverrides: { root: { padding: 12, "&.Mui-focusVisible": { outline: `3px solid ${c.secondary}`, outlineOffset: -3 } } } },
     // The knob's round target is 48 px (MUI's is 38).
     MuiSwitch: {

@@ -129,8 +129,10 @@ export default function ReversalsPage() {
                 value={tab}
                 onChange={(_, next: ReversalView) => router.replace(next === ReversalView.All ? `${pathname}?view=${ReversalView.All}` : pathname, { scroll: false })}
                 aria-label={t.title}
-                variant="scrollable"
-                allowScrollButtonsMobile
+                // On a phone the two share the row and their words wrap, so
+                // nothing is cut off at 320 px or at 200% text, as on the
+                // Cash page (Phase 7D, task 1a; design.md §16).
+                sx={{ "& .MuiTab-root": { flex: { xs: "1 1 0", sm: "0 0 auto" }, minWidth: 0, maxWidth: { xs: "none", sm: 360 } } }}
               >
                 <Tab value={ReversalView.Queue} label={waiting === null ? t.queueTitle : t.queue(waiting)} id="reversals-tab-queue" aria-controls="reversals-panel" data-testid="reversals-tab-queue" sx={{ minHeight: 48 }} />
                 <Tab value={ReversalView.All} label={t.all} id="reversals-tab-all" aria-controls="reversals-panel" data-testid="reversals-tab-all" sx={{ minHeight: 48 }} />
