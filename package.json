@@ -14,6 +14,7 @@
     "test:e2e": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/run-with-money-snapshot.ts -- playwright test --project=desktop",
     "walkthrough": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/walkthrough.ts",
     "seed": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed.ts",
+    "reset:production": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/reset-production.ts",
     "db:reset-walkthrough": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/reset-walkthrough-db.ts",
     "db:walkthrough-staff": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/create-walkthrough-staff.ts",
     "db:walkthrough-history": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/create-walkthrough-history.ts",
@@ -27,7 +28,8 @@
     "db:walkthrough-clock": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/walkthrough-clock.ts",
     "ledger:verify": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/ledger-verify.ts",
     "screens:signed-in": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/signed-in-screens.ts",
-    "secrets:check": "gitleaks git --redact --no-banner ."
+    "secrets:check": "gitleaks git --redact --no-banner .",
+    "check:live": "node --conditions=react-server --import tsx scripts/check-live.ts"
   },
   "dependencies": {
     "@emotion/cache": "11.14.0",

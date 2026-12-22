@@ -255,8 +255,9 @@ class LedgerService {
   }
 
   // Before the transaction, not in it: the first two postings ever would
-  // otherwise race to create the same account.
-  private async ensureInternalAccounts() {
+  // otherwise race to create the same account. Also the staff-only seed's
+  // first step (Phase 7D): every internal account at $0.00, no journal.
+  public async ensureInternalAccounts() {
     await connectDB();
     for (const glCode of Object.values(GlCode)) {
       if (await Account.exists({ glCode })) continue;

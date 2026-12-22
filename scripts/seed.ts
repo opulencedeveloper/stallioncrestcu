@@ -15,25 +15,25 @@
 // and alerts from before Phase 5A get their link (D55). An optional second
 // Manager comes from SEED_ADMIN_2_* (Phase 7C, D111). Running it again
 // changes nothing.
+//
+// npm run seed -- --staff-only (Phase 7D): the internal accounts at $0.00
+// and the staff, no member and no money, for the production database. It
+// refuses the development database; the full seed refuses production and
+// any hosted app (scripts/seed-guards.ts).
 import config from "../src/lib/server/config";
 import { formatCents } from "../src/utils/money";
 import { connectDB, disconnectDB } from "../src/lib/server/utils/db";
 import { password as passwords } from "../src/lib/server/utils/password";
 import { memberService } from "../src/lib/server/member/service";
-import { staffService } from "../src/lib/server/staff/service";
 import { accountService } from "../src/lib/server/account/service";
-import { auditService } from "../src/lib/server/audit/service";
-import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../src/lib/server/audit/enum";
+import { ledgerService } from "../src/lib/server/ledger/service";
+import Account from "../src/lib/server/account/entity";
+import { AccountKind } from "../src/lib/server/account/enum";
+import Member from "../src/lib/server/member/entity";
 import { notificationBackfill } from "../src/lib/server/notification/backfill";
 import { PROFILES, seedMember } from "./seed-members";
-import { SECOND_MANAGER_NAME, STAFF_NAMES, correctStaffName, planSecondManager, seedSecondManager } from "./seed-staff";
-
-function checkPassword(value: string, variable: string) {
-  const { minLength, maxLength, commonPasswords } = config.password;
-  if (value.length < minLength || value.length > maxLength || commonPasswords.includes(value.toLowerCase())) {
-    throw new Error(`${variable} must be ${minLength}-${maxLength} characters and not a common password`);
-  }
-}
+import { seedModeFrom, seedRefusal } from "./seed-guards";
+import { checkPassword, seedStaffAccounts } from "./seed-staff";
 
 async function balancesOf(email: string) {
   const member = await memberService.findByEmail(email);
@@ -41,11 +41,33 @@ async function balancesOf(email: string) {
   return accounts.map((account) => `${account.type} ${accountService.maskedNumber(account)} ${formatCents(account.balanceCents)}`).join(", ");
 }
 
+// The internal accounts and what they hold, for the terminal.
+async function internalAccounts() {
+  const accounts = await Account.find({ kind: AccountKind.Internal }, { balanceCents: 1 }).lean();
+  return `${accounts.length}, holding ${formatCents(accounts.reduce((sum, { balanceCents }) => sum + balanceCents, 0))} in all`;
+}
+
+async function staffOnly(database: string) {
+  // Judged before connecting: a missing or weak variable writes nothing.
+  config.seed.staff.forEach((c) => checkPassword(c.password, `${c.prefix}_PASSWORD`));
+  await connectDB();
+  try {
+    await ledgerService.ensureInternalAccounts();
+    console.log(`Internal accounts: ${await internalAccounts()}`);
+    for (const line of await seedStaffAccounts()) console.log(line);
+    console.log(`Members: ${await Member.countDocuments()} (the staff-only seed makes none)`);
+    console.log(`Seeded database: ${database} (staff only).`);
+  } finally {
+    await disconnectDB();
+  }
+}
+
 async function main() {
   const database = config.db.name;
-  if (config.seed.refusedDbNamePattern.test(database)) {
-    throw new Error(`Refusing to seed "${database}": test and walkthrough databases build their own data`);
-  }
+  const mode = seedModeFrom(process.argv.slice(2));
+  const refusal = seedRefusal(mode, database, config.app.urlIfSet);
+  if (refusal) throw new Error(refusal);
+  if (mode === "staff-only") return staffOnly(database);
   const credentials = config.seed.members;
   credentials.forEach((c, i) => checkPassword(c.password, `SEED_MEMBER_${i + 1}_PASSWORD`));
 
@@ -64,40 +86,8 @@ async function main() {
     const { linked, unmatched } = await notificationBackfill.run(seeded.filter((id): id is string => Boolean(id)));
     console.log(`Notifications: none moved; ${linked} linked to what they are about, ${unmatched} left without a link`);
     // Read after the members, so a missing staff variable doesn't stop them.
-    const staffCredentials = config.seed.staff;
-    staffCredentials.forEach((c) => checkPassword(c.password, `${c.prefix}_PASSWORD`));
-    // Judged before anything is written for staff, so a wrong pair stops the seed there.
-    const second = planSecondManager(config.seed.secondManager, [...credentials, ...staffCredentials].map((c) => c.email));
-    if (second.make) checkPassword(second.password, `${config.seed.secondManager.prefix}_PASSWORD`);
-    for (const { role, email, password } of staffCredentials) {
-      const existing = await staffService.findByEmail(email);
-      if (existing) {
-        // Staff from before Phase 6B: a public id for the audit viewer (D78).
-        const issued = await staffService.ensurePublicId(existing.id);
-        if (issued) {
-          await auditService.record({ actor: { type: AuditActorType.System }, action: AuditAction.StaffPublicIdIssued, outcome: AuditOutcome.Success, target: { type: AuditTargetType.Staff, id: existing.id } });
-        }
-        const renamed = await correctStaffName(existing.id, role);
-        const changes = [issued && "staff id issued", renamed && "name corrected"].filter(Boolean).join(", ");
-        console.log(`Staff ${role}: already present, ${changes || "left unchanged"}`);
-        continue;
-      }
-      const staff = await staffService.create({ name: STAFF_NAMES[role], email, role, passwordHash: await passwords.hash(password) });
-      await auditService.record({
-        actor: { type: AuditActorType.System },
-        action: AuditAction.SeedStaffCreated,
-        outcome: AuditOutcome.Success,
-        target: { type: AuditTargetType.Staff, id: staff.id },
-        details: { role },
-      });
-      console.log(`Staff ${role}: created (${STAFF_NAMES[role]}), two-factor not set up yet`);
-    }
-    if (!second.make) {
-      console.log(`Staff second Manager: none made; ${second.missing.join(" and ")} not set`);
-    } else {
-      const result = await seedSecondManager(second.email, () => passwords.hash(second.password));
-      console.log(`Staff second Manager: ${result === "created" ? `created (${SECOND_MANAGER_NAME}), two-factor not set up yet` : "already present, left unchanged"}`);
-    }
+    const lines = await seedStaffAccounts(credentials.map((c) => c.email));
+    for (const line of lines) console.log(line);
     console.log(`Seeded database: ${database}.`);
   } finally {
     await disconnectDB();

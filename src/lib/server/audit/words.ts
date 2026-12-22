@@ -42,6 +42,7 @@ export const ACTION_WORDS: Record<AuditAction, string> = {
   [AuditAction.SeedMemberLastNameCorrected]: "Last name corrected by the seed",
   [AuditAction.SeedMemberProfileCorrected]: "Name and address corrected by the seed",
   [AuditAction.SeedStaffNameCorrected]: "Staff name corrected by the seed",
+  [AuditAction.SystemReset]: "Member data emptied by the weekly reset",
   [AuditAction.AccountsOpened]: "Accounts opened",
   [AuditAction.JournalPosted]: "Money moved (journal posted)",
   [AuditAction.HoldPlaced]: "Hold placed",

@@ -85,6 +85,9 @@ export enum AuditAction {
   // Owner, 2026-12-21: the seed's people got ordinary names.
   SeedMemberProfileCorrected = "seed.member.profile_corrected",
   SeedStaffNameCorrected = "seed.staff.name_corrected",
+  // Phase 7D: the weekly reset of the hosted database (scripts only). The
+  // first record of the new chain, with the counts it emptied.
+  SystemReset = "system.reset",
   // Phase 2. Written in the same transaction as the money (D33).
   AccountsOpened = "account.opened",
   JournalPosted = "ledger.journal.posted",
