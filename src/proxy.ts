@@ -18,7 +18,7 @@ export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64");
   const csp = isApi ? API_CSP : pageCsp(nonce, request);
 
-  // Next.js's own trailing-slash redirect is off (next.config.ts), because
+  // Next.js's own trailing-slash redirect is off (next.config.mjs), because
   // it answered before this proxy and so without the headers below. The
   // same 308 is made here, for pages and /api/ paths alike (Phase 7A).
   const withoutSlash = withoutTrailingSlash(request);

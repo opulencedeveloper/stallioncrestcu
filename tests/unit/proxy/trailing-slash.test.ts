@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import nextConfig from "../../../next.config";
+import nextConfig from "../../../next.config.mjs";
 import appConfig from "@/lib/server/config";
 import { config as proxyConfig, proxy } from "@/proxy";
 import { APP_URL } from "../../support/http";
@@ -34,7 +34,7 @@ function expectHeaders(res: Response, isApi: boolean) {
   else expect(csp).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]{16,}' 'strict-dynamic'/);
 }
 
-describe("trailing slash (src/proxy.ts, next.config.ts)", () => {
+describe("trailing slash (src/proxy.ts, next.config.mjs)", () => {
   it("Next.js's own redirect is off, so every request reaches the proxy", () => {
     expect(nextConfig.skipTrailingSlashRedirect).toBe(true);
   });
