@@ -45,6 +45,8 @@ export const publicFooterContent = {
     },
   ],
   line: `Online banking for ${BRAND.NAME} members.`,
+  contactLabel: "Contact us",
+  email: BRAND.SUPPORT_EMAIL,
 };
 
 export const pageTitles = {

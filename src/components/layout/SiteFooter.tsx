@@ -37,6 +37,16 @@ export default function SiteFooter() {
           <Typography sx={{ mt: 2, color: d.onDarkMuted, maxWidth: 360 }}>
             {t.line}
           </Typography>
+          <Typography sx={{ mt: 1, color: d.onDarkMuted }}>
+            {t.contactLabel}:{" "}
+            <Link
+              href={`mailto:${t.email}`}
+              underline="hover"
+              sx={{ display: "inline-flex", alignItems: "center", minHeight: 48, color: d.onDark, fontWeight: 500, overflowWrap: "anywhere", ...focusRing("dark") }}
+            >
+              {t.email}
+            </Link>
+          </Typography>
         </Box>
         <Box
           component="nav"

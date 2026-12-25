@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Band from "@/components/public/Band";
@@ -6,7 +7,7 @@ import PhoneMockup from "@/components/public/PhoneMockup";
 import PillButton from "@/components/public/PillButton";
 import PointList from "@/components/public/PointList";
 import PublicCard from "@/components/public/PublicCard";
-import { cardColumns, display, heroItem } from "@/components/public/styles";
+import { cardColumns, display, focusRing, heroItem } from "@/components/public/styles";
 import { ROUTES } from "@/constants/routes";
 import { landingContent } from "@/resources/landing";
 import { PUBLIC_PAGES } from "@/resources/public-site";
@@ -225,6 +226,13 @@ export default function Landing({ facts }: { facts: PublicFacts }) {
         >
           {t.questions.link}
         </PillButton>
+        <Typography sx={{ mt: 3, color: c.onSurfaceVariant }}>
+          {t.questions.contact}{" "}
+          <Link href={`mailto:${t.questions.email}`} sx={{ display: "inline-flex", alignItems: "center", minHeight: 48, color: c.secondary, fontWeight: 500, ...focusRing("light") }}>
+            {t.questions.email}
+          </Link>
+          .
+        </Typography>
       </Band>
 
       <Band tone="dark" labelledBy="closing-title">

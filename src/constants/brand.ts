@@ -8,4 +8,7 @@
 // follow it.
 export const BRAND = {
   NAME: "Tavren Holt",
+  // Where members and visitors write to us (owner, 2026-12-25): the landing
+  // page and the public footer show it.
+  SUPPORT_EMAIL: "support@tavrenholt.com",
 } as const;

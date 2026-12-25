@@ -99,6 +99,8 @@ export const landingContent = (facts: PublicFacts) => ({
       },
     ],
     link: "More answers in Help",
+    contact: "Still have a question? Email us at",
+    email: BRAND.SUPPORT_EMAIL,
   },
   closing: {
     title: "Open a membership online.",
