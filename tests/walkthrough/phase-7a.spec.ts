@@ -287,8 +287,9 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
       const everywhere = new Set<string>();
       for (const path of [...PUBLIC, ...AUTH.filter((each) => !each.startsWith("/staff"))]) {
         await visit(page, path);
-        const footer = page.getByRole("contentinfo");
-        await expect(footer.getByRole("link")).toHaveText(["Home", ...NAV.map(({ label }) => label), "Sign in", "Open an account"]);
+        // The public footer is on the landing pages only (owner, 2026-12-25).
+        if (PUBLIC.includes(path)) await expect(page.getByRole("contentinfo").getByRole("link")).toHaveText(["Home", ...NAV.map(({ label }) => label), "Sign in", "Open an account"]);
+        else await expect(page.locator("footer")).toHaveCount(0);
         for (const href of await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href")!))) everywhere.add(href);
       }
       expect([...everywhere].filter((href) => /staff/i.test(href) || !/^[/#]/.test(href) || href.startsWith("//"))).toEqual([]);
