@@ -19,7 +19,7 @@ Anything sent after 4:00 PM ET on Thursday 2026-12-24 belongs to Monday 2026-12-
 
 Before submitting, make sure the jobs are running on the host: cPanel's Cron Jobs page shows the job, and its newest `job_runs` record (in Atlas's Data Explorer, collection `job_runs`) is only a few minutes old. Without the cron job nothing moves.
 
-Don't run the weekly reset. It refuses to run before 00:00 ET on Tuesday 2026-12-29 anyway, and no schedule is set for it.
+There is no reset in production (owner, 2026-12-25): the reset command stays in the code but is never used, isn't on the server and has no schedule, so what you prepare on the live site stays.
 
 ## 2. Open the site the day before and an hour before
 

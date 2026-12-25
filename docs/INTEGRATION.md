@@ -97,7 +97,7 @@ Design decisions are numbered (D1, D2 …) in [architecture.md](architecture.md)
 - **Now:** three roles: teller, support, and compliance admin (shown as Manager). Staff sign in with a password and two-factor. A Manager manages the other staff and approves a reversal someone else asked for. Cash of $1,000.00 or more needs a second Manager (D75, D104 to D107). Staff can never set a balance: every change of money is a journal with an audit record.
 - **Would need:** sign-in through your directory (SAML or OpenID Connect), with roles from your groups instead of seeded accounts.
 
-### The weekly reset
+### The reset command
 
 - **Where:** `npm run reset:production -- --confirm <production database name>`, in `scripts/reset-production.ts`, with its refusals in `scripts/seed-guards.ts` and the emptying in `scripts/production-reset.ts`.
 - **Now:** it empties every collection of the production database except the staff and the email count, records that it did, makes the internal accounts again at $0.00 and seeds the staff. It refuses:
@@ -107,7 +107,7 @@ Design decisions are numbered (D1, D2 …) in [architecture.md](architecture.md)
   - any moment before 00:00 New York time on 2026-12-29 (the owner's rule: nothing deletes member data on or before the presentation day, 2026-12-28);
   - a missing or wrong `--confirm`.
 
-  It isn't scheduled. The owner adds the schedule after the presentation.
+  It is never used in production (owner, 2026-12-25): the code is kept, but nothing schedules it and it isn't on the server.
 - **Would need:** removing. A real institution never empties member data. Delete the command and `npm run seed -- --staff-only` stays the way to start an empty database.
 
 ### Hosting

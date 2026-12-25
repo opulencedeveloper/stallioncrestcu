@@ -146,7 +146,7 @@ In cPanel:
 
 The environment variables stay in the app's settings in cPanel between deploys, and a deploy doesn't touch the database. If the site answers 503, the reason is in `stderr.log` in the app's folder: the app names a missing or wrong setting, never its value.
 
-### The weekly reset (off)
+### The reset command: never used in production
 
 `npm run reset:production -- --confirm stallioncrestcu_prod` empties the production database's member data and seeds the staff again. Only the staff and the day's email count are kept. It refuses:
 
@@ -156,7 +156,7 @@ The environment variables stay in the app's settings in cPanel between deploys, 
 - a missing or wrong `--confirm`;
 - **any moment before 00:00 New York time on Tuesday 2026-12-29.** That is the owner's rule: nothing deletes member data on or before the presentation on 2026-12-28. It is a date check in the code, whoever runs the command and however it is started.
 
-It is not scheduled. The owner adds the cron job himself after the presentation; the proposal is Sundays at 03:00 New York time. Once it is on, this line will say when it runs.
+**It is never used in production (owner, 2026-12-25).** The code stays in the repository, but it is not scheduled, no cron job runs it, and it isn't even on the server: the host package holds only the running app. The production data is only ever changed by the app itself.
 
 ## Check it
 
