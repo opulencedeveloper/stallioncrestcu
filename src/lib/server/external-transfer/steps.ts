@@ -27,6 +27,8 @@ import { externalTransferService } from "./service";
 const BY_KIND = {
   ach: { memo: "Transfer with another bank", clearing: GlCode.AchClearing, out: JournalType.AchOut, settlement: JournalType.AchSettlement, returned: JournalType.AchReturn },
   billpay: { memo: "Bill payment", clearing: GlCode.BillpayClearing, out: JournalType.Billpay, settlement: JournalType.BillpaySettlement, returned: JournalType.BillpayReturn },
+  // Abroad (owner, 2026-12-25): the journals of money sent to another bank.
+  international: { memo: "International transfer", clearing: GlCode.AchClearing, out: JournalType.AchOut, settlement: JournalType.AchSettlement, returned: JournalType.AchReturn },
 };
 
 // What a step works with. `now` is one time for all of it.
@@ -74,7 +76,7 @@ class ExternalTransferSteps {
     if (job === JobName.AchSettlement) return { ...waiting, status: TransferStatus.Processing, ...on("settlesOn") };
     // Incoming money that isn't returned waits for the end of its hold. One
     // that still has a return to come keeps its hold, however late that is.
-    if (job === JobName.AchReturns) return { ...waiting, status: TransferStatus.Posted, ...on("returnsOn"), $or: [{ kind: mongoose.trusted({ $in: [TransferKind.ExternalOut, TransferKind.BillPay] }) }, { otherBankResult: mongoose.trusted({ $ne: null }) }] };
+    if (job === JobName.AchReturns) return { ...waiting, status: TransferStatus.Posted, ...on("returnsOn"), $or: [{ kind: mongoose.trusted({ $in: [TransferKind.ExternalOut, TransferKind.BillPay, TransferKind.International] }) }, { otherBankResult: mongoose.trusted({ $ne: null }) }] };
     return { ...waiting, status: TransferStatus.Posted, ...on("availableOn"), kind: TransferKind.ExternalIn, otherBankResult: null };
   }
 
@@ -168,6 +170,8 @@ class ExternalTransferSteps {
   private async problem(transfer: ISteppedTransfer, session: ClientSession): Promise<TransferFailure | null> {
     if (!(await accountService.isOpen(this.accountOf(transfer), session))) return TransferFailure.AccountNotOpen;
     if (externalTransferRules.isBillPay(transfer)) return (await payeeService.exists(String(transfer.payeeId), session)) ? null : TransferFailure.PayeeGone;
+    // Abroad: the recipient is kept on the transfer itself.
+    if (externalTransferRules.isInternational(transfer)) return null;
     return (await linkedAccountService.exists(String(transfer.linkedAccountId), session)) ? null : TransferFailure.LinkedAccountGone;
   }
 
@@ -211,6 +215,7 @@ class ExternalTransferSteps {
   }
 
   private kindOf(transfer: ISteppedTransfer) {
+    if (externalTransferRules.isInternational(transfer)) return BY_KIND.international;
     return externalTransferRules.isBillPay(transfer) ? BY_KIND.billpay : BY_KIND.ach;
   }
 }

@@ -1,5 +1,6 @@
 import "server-only";
-import { BRAND } from "../../../constants/brand";
+import { BRAND, SITE_NOTICE } from "../../../constants/brand";
+import { NO_LIMIT_CENTS } from "../../../constants/limits";
 import { AccountType } from "../account/enum";
 import { EmailTransport } from "../email/enum";
 import { Permission, StaffRole } from "../staff/enum";
@@ -34,7 +35,7 @@ const config = {
     shortName: BRAND.NAME,
     // The safeguard sentence, at the end of every email. Mirrors siteNotice
     // in src/resources/layout.ts (a test compares them).
-    notice: "Tavren Holt",
+    notice: SITE_NOTICE,
     get url() {
       return requireEnv("APP_URL");
     },
@@ -130,25 +131,32 @@ const config = {
     // Shown as the interest rate. No interest is calculated yet.
     savingsInterestRateBps: 200,
     openingDeposits: {
-      member: { [AccountType.Checking]: 1_000_00, [AccountType.Savings]: 2_000_00 },
+      // New members open at $0.00 (owner, 2026-12-25): money comes in by
+      // cash at the counter, a check deposit or a transfer.
+      member: { [AccountType.Checking]: 0, [AccountType.Savings]: 0 },
       seed: { [AccountType.Checking]: 5_000_00, [AccountType.Savings]: 10_000_00 },
     },
   },
   // Mirrored in src/constants/transfers.ts (a test compares them).
   transfers: {
-    internal: { perTransferCents: 25_000_00 },
+    // No limit on any transfer (owner, 2026-12-25): each is capped only by
+    // the available balance. The rules that count them stay in place.
+    internal: { perTransferCents: NO_LIMIT_CENTS },
     // Per member, not per account (D40).
     p2p: {
-      perTransferCents: 2_500_00,
-      perDayCents: 5_000_00,
+      perTransferCents: NO_LIMIT_CENTS,
+      perDayCents: NO_LIMIT_CENTS,
       // All transfers to someone new together, in the first 24 hours (D47).
-      newRecipientCents: 500_00,
+      newRecipientCents: NO_LIMIT_CENTS,
       newRecipientMs: 24 * 60 * MINUTE_MS,
     },
     // To and from another bank, each on its own (D50). Per member.
-    external: { perTransferCents: 5_000_00, perDayCents: 10_000_00 },
+    external: { perTransferCents: NO_LIMIT_CENTS, perDayCents: NO_LIMIT_CENTS },
+    externalIn: { perTransferCents: NO_LIMIT_CENTS, perDayCents: NO_LIMIT_CENTS },
     // To payees, counted apart from transfers with other banks (D53).
-    billPay: { perTransferCents: 5_000_00, perDayCents: 10_000_00 },
+    billPay: { perTransferCents: NO_LIMIT_CENTS, perDayCents: NO_LIMIT_CENTS },
+    // To banks abroad, counted on their own (owner, 2026-12-25).
+    international: { perTransferCents: NO_LIMIT_CENTS, perDayCents: NO_LIMIT_CENTS },
     maxNoteLength: 100,
     pageSize: 25,
     // How long a found recipient can be paid without looking again (D43).
@@ -164,8 +172,11 @@ const config = {
   linkedAccounts: {
     max: 10,
     maxNicknameLength: 30,
-    // The invented banks (D100), the only ones an account can be linked at.
-    // No name belongs to a real bank or credit union, and no routing number
+    maxBankNameLength: 60,
+    // The invented banks (D100). Members now type any bank (owner,
+    // 2026-12-25); these name the accounts linked before that, and the bank
+    // on the check the app draws. No name belongs to a real bank or credit
+    // union, and no routing number
     // can: the first two digits are outside every range that is given out
     // (00-12, 21-32, 61-72, 80) and the check digit is wrong
     // (tests/unit/transfers/linked-banks.test.ts).
@@ -249,8 +260,9 @@ const config = {
   },
   // Mobile check deposit (D63-D66, D101).
   checkDeposits: {
-    perCheckCents: 5_000_00,
-    perDayCents: 10_000_00,
+    // No limit (owner, 2026-12-25).
+    perCheckCents: NO_LIMIT_CENTS,
+    perDayCents: NO_LIMIT_CENTS,
     // On the check the app makes (D101): the invented bank and the invented
     // payer (searched on the web 2026-12-19, D63). Neither is a real company.
     bankId: "osterfell",
@@ -341,7 +353,7 @@ const config = {
     commonPasswords: [
       "123456789012", "password1234", "qwertyuiopas", "passwordpassword",
       "111111111111", "000000000000", "letmeinletmein", "iloveyou1234",
-      "welcome12345", "administrator", "changeme1234", "stallioncrest", "Tavren Holt",
+      "welcome12345", "administrator", "changeme1234", "stallioncrest", BRAND.NAME,
     ],
   },
   otp: {
@@ -428,12 +440,22 @@ const config = {
     // both ways apart; a Manager must approve when the amount and what was
     // already posted that way that day reach the threshold.
     cash: {
-      perRequestCents: 1_000_000,
-      perDayCents: 1_000_000,
-      secondApproverFromCents: 100_000,
+      // Owner, 2026-12-25: no limit either way (a withdrawal slip at the
+      // counter, not an ATM), a withdrawal only up to the available balance.
+      // Deposits post at once; a withdrawal of $1,000.00 or more in the day
+      // still waits for a Manager (D106).
+      deposit: { perRequestCents: NO_LIMIT_CENTS, perDayCents: NO_LIMIT_CENTS, secondApproverFromCents: null as number | null },
+      withdrawal: { perRequestCents: NO_LIMIT_CENTS, perDayCents: NO_LIMIT_CENTS, secondApproverFromCents: 100_000 as number | null },
       maxNoteLength: 500,
       publicIdLength: 16,
       pageSize: 20,
+    },
+    // Past activity a Manager adds to a member's history (owner,
+    // 2026-12-25): up to two years back, each entry up to $100,000.00.
+    pastActivity: {
+      maxDaysBack: 730,
+      maxAmountCents: 10_000_000,
+      maxDescriptionLength: 100,
     },
     // Staff side of disputes (D77).
     disputes: {
@@ -476,6 +498,7 @@ const config = {
         Permission.AuditReadAll,
         Permission.CashPost,
         Permission.CashApprove,
+        Permission.PastActivityPost,
       ],
     } as Record<StaffRole, readonly Permission[]>,
   },
@@ -507,7 +530,7 @@ const config = {
     resend: {
       url: "https://api.resend.com/emails",
       // Required by Resend.
-      userAgent: "Tavren Holt/1.0",
+      userAgent: `${BRAND.NAME}/1.0`,
       timeoutMs: 5_000,
       retryAfterMs: 300,
       maxWaitMs: 1_500,
@@ -661,6 +684,8 @@ const config = {
       staffMemberReadAccount: { limit: 300, windowMs: 15 * MINUTE_MS },
       staffHolds: { limit: 60, windowMs: 15 * MINUTE_MS },
       staffHoldsAccount: { limit: 30, windowMs: 15 * MINUTE_MS },
+      staffPastActivity: { limit: 300, windowMs: 15 * MINUTE_MS },
+      staffPastActivityAccount: { limit: 200, windowMs: 15 * MINUTE_MS },
       // Lock, unlock and session revoke.
       staffMemberAccess: { limit: 60, windowMs: 15 * MINUTE_MS },
       staffMemberAccessAccount: { limit: 30, windowMs: 15 * MINUTE_MS },

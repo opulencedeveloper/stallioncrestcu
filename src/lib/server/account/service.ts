@@ -19,8 +19,13 @@ const OPENING_MEMO = "Opening deposit";
 const MEMBER_TYPES: MemberAccountType[] = [AccountType.Checking, AccountType.Savings];
 const SYSTEM = { type: AuditActorType.System };
 
+// Accounts a Manager is adding past activity to wait for the jobs until
+// they finish (owner, 2026-12-25).
+const NOT_BUILDING = { buildingHistory: mongoose.trusted({ $ne: true }) };
+
 class AccountService {
-  // Checking, savings and both opening deposits, once per member (D34).
+  // Checking, savings and both opening deposits, once per member (D34). A
+  // deposit of $0.00 posts nothing: the account simply opens empty.
   // False when the member already has accounts: then nothing changes.
   // `openedOn` is for test history only; everyone else opens today.
   public async open(memberId: string, deposits: OpeningDeposits, session: ClientSession, openedOn?: string): Promise<boolean> {
@@ -41,7 +46,7 @@ class AccountService {
     );
     for (const account of accounts) {
       const type = account.type as MemberAccountType;
-      await this.deposit(account.id, deposits[type], `opening:${memberId}:${type}`, session, openedOn);
+      if (deposits[type] > 0) await this.deposit(account.id, deposits[type], `opening:${memberId}:${type}`, session, openedOn);
     }
     return true;
   }
@@ -96,7 +101,7 @@ class AccountService {
   // in id order.
   public async idsOpenedBefore(type: MemberAccountType | InterestAccountType, date: string): Promise<string[]> {
     const open = type === AccountType.Certificate ? { status: AccountStatus.Open } : {};
-    const found = await Account.find({ kind: AccountKind.Member, type, ...open, openedOn: mongoose.trusted({ $lt: date }) }, { _id: 1 }).sort({ _id: 1 }).lean();
+    const found = await Account.find({ kind: AccountKind.Member, type, ...open, ...NOT_BUILDING, openedOn: mongoose.trusted({ $lt: date }) }, { _id: 1 }).sort({ _id: 1 }).lean();
     return found.map(({ _id }) => String(_id));
   }
 
@@ -105,7 +110,7 @@ class AccountService {
   public async idsClosedBefore(type: MemberAccountType | InterestAccountType, date: string): Promise<string[]> {
     // A closed certificate has nothing left to accrue (D62).
     const open = type === AccountType.Certificate ? { status: AccountStatus.Open } : {};
-    const found = await Account.find({ kind: AccountKind.Member, type, ...open, $or: [{ closedThrough: null }, { closedThrough: mongoose.trusted({ $lt: date }) }] }, { _id: 1 })
+    const found = await Account.find({ kind: AccountKind.Member, type, ...open, ...NOT_BUILDING, $or: [{ closedThrough: null }, { closedThrough: mongoose.trusted({ $lt: date }) }] }, { _id: 1 })
       .sort({ _id: 1 })
       .lean();
     return found.map(({ _id }) => String(_id));
@@ -114,7 +119,10 @@ class AccountService {
   // One member account of a type, inside a job's transaction.
   public async findForJob(id: string, type: MemberAccountType | InterestAccountType | InterestAccountType[], session: ClientSession): Promise<AccountDocument | null> {
     const types = Array.isArray(type) ? mongoose.trusted({ $in: type }) : type;
-    return Account.findOne({ _id: id, kind: AccountKind.Member, type: types }, null, { session }).select("+accountNumber");
+    // Read in the job's transaction: a Manager starting past activity at
+    // the same moment writes this document too, so one of the two starts
+    // over (owner, 2026-12-25).
+    return Account.findOne({ _id: id, kind: AccountKind.Member, type: types, ...NOT_BUILDING }, null, { session }).select("+accountNumber");
   }
 
   // The day close (D59), the only place it is written: a job that has read
@@ -128,6 +136,26 @@ class AccountService {
     const { modifiedCount } = await Account.updateOne({ _id: account._id, closedThrough: account.closedThrough ?? null }, { $set: { closedThrough: through } }, { session });
     if (modifiedCount !== 1) throw new LedgerError(LedgerErrorCode.VersionConflict, "The account's day close moved at the same moment");
     account.closedThrough = through;
+  }
+
+  // Past activity (owner, 2026-12-25): the jobs leave the account alone
+  // from its first past entry, and an entry before the opening moves the
+  // opening back. Only from the version and day close that were read: a
+  // job closing a day at the same moment writes this document too, so one
+  // of the two starts over.
+  public async startHistory(account: Pick<AccountDocument, "_id" | "version" | "closedThrough" | "openedOn">, date: string, session: ClientSession): Promise<void> {
+    const moved = await Account.updateOne(
+      { _id: account._id, version: account.version, closedThrough: account.closedThrough ?? null },
+      { $set: { buildingHistory: true, ...(date < account.openedOn && { openedOn: date }) } },
+      { session },
+    );
+    if (moved.matchedCount !== 1) throw new LedgerError(LedgerErrorCode.VersionConflict, "The account changed during this posting");
+  }
+
+  // The Manager is done: the jobs take the account back.
+  public async finishHistory(accountId: Types.ObjectId, session: ClientSession): Promise<void> {
+    const done = await Account.updateOne({ _id: accountId, buildingHistory: true }, { $set: { buildingHistory: false } }, { session });
+    if (done.modifiedCount !== 1) throw new LedgerError(LedgerErrorCode.VersionConflict, "The account changed at the same moment");
   }
 
   // Any account by its id, with its number (for a name or a masked number).

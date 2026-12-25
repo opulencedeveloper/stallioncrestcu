@@ -1,5 +1,4 @@
 import { ClientSession, Types } from "mongoose";
-import { formatMoment } from "../../../utils/date";
 import { formatCents } from "../../../utils/money";
 import { AccountStatus, AccountType } from "../account/enum";
 import { AccountDocument } from "../account/interface";
@@ -143,7 +142,7 @@ class TransferService {
     transferRules.checkOpen(to, "toAccountId");
     const { perTransferCents } = config.transfers.internal;
     if (amountCents > perTransferCents) {
-      throw new TransferRefused(TransferRefusal.OverTransferLimit, 422, `You can move up to ${formatCents(perTransferCents)} between your accounts at a time.`, {
+      throw new TransferRefused(TransferRefusal.OverTransferLimit, 422, "That amount is too large.", {
         field: "amountCents",
         limitCents: perTransferCents,
       });
@@ -190,11 +189,10 @@ class TransferService {
     const { perTransferCents, perDayCents, newRecipientCents } = config.transfers.p2p;
     const usage = await transferRules.usageOn(calendarDate.of(now), memberId, TransferKind.P2p, session);
     const leftTodayCents = Math.max(0, perDayCents - (usage?.sentCents ?? 0));
-    const left = `You have ${formatCents(leftTodayCents)} left to send today.`;
     const refuse = (reason: TransferRefusal, limitCents: number, message: string) =>
-      new TransferRefused(reason, 422, `${message} ${left}`, { field: "amountCents", limitCents, leftTodayCents });
+      new TransferRefused(reason, 422, message, { field: "amountCents", limitCents, leftTodayCents });
     if (amountCents > perTransferCents) {
-      throw refuse(TransferRefusal.OverTransferLimit, perTransferCents, `You can send up to ${formatCents(perTransferCents)} to another member at a time.`);
+      throw refuse(TransferRefusal.OverTransferLimit, perTransferCents, "That amount is too large.");
     }
     const newRecipient = await this.newRecipientLimit(await this.recipientOf(memberId, recipientMemberId, session), now, session);
     if (newRecipient && amountCents > newRecipient.leftCents) {
@@ -203,12 +201,12 @@ class TransferService {
       throw new TransferRefused(
         TransferRefusal.OverNewRecipientLimit,
         422,
-        `In the first 24 hours after your first transfer to someone, you can send them up to ${formatCents(newRecipientCents)} in all. You can send them ${formatCents(leftCents)} now.${endsAt ? ` This limit ends on ${formatMoment(endsAt)}.` : ""}`,
+        "That amount is too large.",
         { field: "amountCents", limitCents: newRecipientCents, leftTodayCents, leftCents, endsAt },
       );
     }
     if (amountCents > leftTodayCents) {
-      throw refuse(TransferRefusal.OverDailyLimit, perDayCents, `You can send up to ${formatCents(perDayCents)} a day to other members.`);
+      throw refuse(TransferRefusal.OverDailyLimit, perDayCents, "That amount is too large.");
     }
   }
 

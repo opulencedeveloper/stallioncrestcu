@@ -30,6 +30,8 @@ import {
 } from "./actions";
 import { codeIn, codeSentTo, emailsTo, expectCodeNowhere } from "./mailbox";
 import { settle, Walkthrough } from "./support";
+import { siteNotice } from "@/resources/layout";
+import { BRAND } from "@/constants/brand";
 
 // Phase 1A browser regression (PROJECT_SPEC.md, architecture.md §10): uses
 // everything built in 1A like a real visitor, from the landing page to the
@@ -41,7 +43,6 @@ import { settle, Walkthrough } from "./support";
 // idle and 12-hour absolute timeouts, refresh-token reuse) is covered by the
 // API and unit tests.
 
-const PHONE_HELP = "Input your phone number.";
 
 const S = {
   landing: "Landing page: footer line, no \"demo\", no regulator terms, noindex",
@@ -58,7 +59,7 @@ const S = {
   inbox: "The code is in the email, and not on the page, in its source, in the answer or in what the browser keeps",
   wrongCode: "Verify: a wrong code shows the generic message",
   resend: "Verify: resend is disabled with a countdown, then sends a new code by email",
-  verify: "Verify with the new code and land on member home (greeting, Member number, checking $1,000.00 and savings $2,000.00)",
+  verify: "Verify with the new code and land on member home (greeting, Member number, checking $0.00 and savings $0.00)",
   signedInPages: "Signed in: only the footer line, no public footer; the sign-in and sign-up pages redirect to member home",
   signOut: "Sign out",
   redirectTo: "Signed-out member home goes to sign-in with redirectTo, and signing in returns to the original page",
@@ -106,7 +107,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
     await w.step(S.landing, async () => {
       expect((await visit(page, "/"))?.status()).toBe(200);
       expect(page.viewportSize()).toEqual(viewport);
-      await expect(page.getByTestId("site-notice")).toHaveText("Tavren Holt");
+      await expect(page.getByTestId("site-notice")).toHaveText(siteNotice);
       await expect(page.getByTestId("site-notice")).toBeInViewport({ ratio: 0.95 });
       await expect(page.getByTestId("site-notice").getByRole("button")).toHaveCount(0);
       await w.design(page);
@@ -154,13 +155,16 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
 
     await w.step(S.footer, async () => {
       await visit(page, "/");
-      const followed = await followEach(w, page, page.locator("footer a"));
+      // The support email opens the mail app, not a page: checked, not followed.
+      await expect(page.locator('footer a[href^="mailto:"]')).toHaveAttribute("href", `mailto:${BRAND.SUPPORT_EMAIL}`);
+      const followed = await followEach(w, page, page.locator('footer a:not([href^="mailto:"])'));
       expect(followed).toEqual(["/", ...PUBLIC_LINKS, "/sign-in", "/sign-up"]);
     });
 
     await w.step(S.buttons, async () => {
       await visit(page, "/");
-      expect(await followEach(w, page, page.locator("main a"))).toEqual(["/sign-up", "/sign-in", ...PUBLIC_LINKS, "/sign-up", "/sign-in"]);
+      await expect(page.locator('main a[href^="mailto:"]')).toHaveAttribute("href", `mailto:${BRAND.SUPPORT_EMAIL}`);
+      expect(await followEach(w, page, page.locator('main a:not([href^="mailto:"])'))).toEqual(["/sign-up", "/sign-in", ...PUBLIC_LINKS, "/sign-up", "/sign-in"]);
       await expect(page.getByTestId("site-notice").locator("a, button")).toHaveCount(0);
       // Three short questions, each with its answer in view (Phase 7A: they no
       // longer open and close here; the Help page's do, phase-7a step 6).
@@ -231,7 +235,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
           wrong: 6,
           shown: async () => {
             await expect(helper("email")).toHaveText("Enter a valid email address");
-            await expect(helper("phone")).toHaveText(PHONE_HELP);
+            await expect(helper("phone")).toHaveText("Phone is required");
             await expect(helper("address-line1")).toHaveText("Street address is required");
             await expect(helper("address-city")).toHaveText("City is required");
             await expect(helper("address-state")).toHaveText("Choose a US state");
@@ -276,7 +280,6 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       const cases: { step: number; field: string; bad: Partial<Application>; message: string }[] = [
         { step: 1, field: "dateOfBirth", bad: { dateOfBirth: under18 }, message: "You must be at least 18" },
         { step: 2, field: "email", bad: { email: "not-an-email" }, message: "Enter a valid email address" },
-        { step: 2, field: "phone", bad: { phone: "212-867-5309" }, message: PHONE_HELP },
         { step: 4, field: "password", bad: { password: "short" }, message: "Password must be at least 12 characters" },
       ];
       const sent = await requestsDuring(page, /\/api\/v1\/auth\/sign-up/, async () => {
@@ -334,7 +337,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       const messages = await emailsTo(avery.email);
       expect(messages).toHaveLength(1);
       firstCode = codeIn(messages[0]);
-      expect(messages[0].text.trim().endsWith("Tavren Holt")).toBe(true);
+      expect(messages[0].text.trim().endsWith(siteNotice)).toBe(true);
       expect([signUpAnswer.includes("isEmailSent"), signUpAnswer.includes(firstCode)]).toEqual([true, false]);
       await expectCodeNowhere(page, firstCode);
     });
@@ -378,7 +381,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       await submitCode(page, newCode);
       await expectHome(page, avery);
       await expect(page.locator("main")).toContainText("Member number");
-      await expectBalances(page, { checking: "$1,000.00", savings: "$2,000.00" });
+      await expectBalances(page, { checking: "$0.00", savings: "$0.00" });
       await w.design(page);
       const session = (await context.cookies()).filter((c) => ["sc_at", "sc_rt"].includes(c.name));
       expect(session.map((c) => [c.name, c.httpOnly, c.sameSite]).sort()).toEqual([["sc_at", true, "Strict"], ["sc_rt", true, "Strict"]]);
@@ -390,7 +393,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       // to follow from here (until then this step followed the footer's).
       await expect(page.locator("footer")).toHaveCount(0);
       await expect(page.locator('a[href="/sign-in"], a[href="/sign-up"]')).toHaveCount(0);
-      await expect(page.getByText("Tavren Holt", { exact: true })).toBeVisible();
+      await expect(page.getByTestId("site-notice")).toHaveText(siteNotice);
       for (const path of ["/sign-in", "/sign-up"]) {
         await visit(page, path);
         await expectHome(page, avery);
@@ -730,8 +733,9 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       expect(stops.at(-1)?.what).toBe('a "Open an account"');
       // Every link and button of the page: the skip link, the header (the
       // wordmark and the menu button on a phone; the wordmark, four pages and
-      // two actions on a desktop), eight in the page and seven in the footer.
-      expect(stops.length).toBe(isDesktop ? 23 : 18);
+      // two actions on a desktop), nine in the page and eight in the footer,
+      // the support email in each.
+      expect(stops.length).toBe(isDesktop ? 25 : 20);
       // And back up, where the sticky bars could cover the focused link.
       for (let i = 0; i < stops.length - 1; i++) {
         await page.keyboard.press("Shift+Tab");

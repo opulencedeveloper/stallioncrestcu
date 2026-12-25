@@ -1,3 +1,4 @@
+import { SITE_NOTICE } from "@/constants/brand";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import mongoose from "mongoose";
 import config from "@/lib/server/config";
@@ -9,7 +10,7 @@ import { blockedConnections } from "../../support/network-guard";
 // Real email (SAFE-007, D48) against a fake of Resend's API. Nothing here
 // can reach the network: tests/support/network-guard.ts.
 const KEY = "re_fake-key-for-tests";
-const FROM = "Tavren Holt <hello@mail.Tavren Holt.example>";
+const FROM = "Tavren Holt <hello@mail.tavrenholt.example>";
 const TO = "jordan.reader@mail-provider.net";
 const CODE = "482913";
 
@@ -254,12 +255,13 @@ describe("what every email looks like (D48)", () => {
     const all = await EmailOutbox.find().lean();
     expect(all).toHaveLength(4);
     for (const { subject, text, html } of all) {
-      expect(text!.split("\n\n").at(-1)).toBe("Tavren Holt");
+      expect(text!.split("\n\n").at(-1)).toBe(SITE_NOTICE);
       const readable = html!.split("\n").filter((line) => line.startsWith("<p")).map((line) => line.replace(/<\/?p[^>]*>/g, ""));
       const decoded = readable.map((line) => line.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"));
       expect(decoded.join("\n\n")).toBe(text);
       expect(html).not.toMatch(/<(a|img|script|link|iframe|style)\b|https?:|src=x>|url\(/i);
-      expect(`${subject}${text}`).not.toMatch(/demo|https?:/i);
+      // The footer line says DEMO by the owner's choice (2026-12-25); nothing else may.
+      expect(`${subject}${text}`.replace(SITE_NOTICE, "")).not.toMatch(/demo|https?:/i);
       expect(subject).not.toMatch(/[\r\n]/);
     }
   });

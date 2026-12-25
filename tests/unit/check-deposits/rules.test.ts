@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { checkDepositRules } from "@/lib/server/check-deposit/rules";
 import { amountInWords } from "@/utils/check-words";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 const at = (date: string, hour: number, minute = 0) => new Date(calendarDate.momentOf(date, hour).getTime() + minute * 60_000);
 

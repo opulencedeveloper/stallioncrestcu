@@ -40,6 +40,8 @@ export enum JournalType {
   // Phase 7C: cash at the counter (D105).
   CashDeposit = "cash_deposit",
   CashWithdrawal = "cash_withdrawal",
+  // Past activity a Manager adds to a member's history (owner, 2026-12-25).
+  PastActivity = "past_activity",
 }
 
 export enum LedgerErrorCode {

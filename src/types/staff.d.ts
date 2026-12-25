@@ -3,7 +3,7 @@ import { CheckDeposit } from "@/types/check-deposit";
 import { Address } from "@/types/member";
 import { Payee } from "@/types/payee";
 import { Schedule } from "@/types/schedule";
-import { CardStatus, Citizenship, Eligibility, EmploymentStatus, HoldKind, MemberLockReason, MemberStatus, StaffHoldReason } from "@/utils/enum";
+import { AccountStatus, AccountType, CardStatus, Citizenship, Eligibility, EmploymentStatus, HoldKind, MemberLockReason, MemberStatus, PastActivityDirection, StaffHoldReason } from "@/utils/enum";
 
 // Staff console types (Phase 6A).
 
@@ -138,4 +138,36 @@ export interface StaffAccountPageProps extends StaffMemberIdProps {
 
 export interface StaffStatementPageProps extends StaffAccountPageProps {
   period: string;
+}
+
+// Past activity a Manager adds (owner, 2026-12-25). Mirrors
+// IPastActivityAccountDto in src/lib/server/past-activity/interface.ts.
+export interface PastActivityAccount {
+  id: string;
+  type: AccountType;
+  maskedNumber: string;
+  status: AccountStatus;
+  balanceCents: number;
+  availableCents: number;
+  openedOn: string;
+  earliestDate: string | null;
+  buildingHistory: boolean;
+}
+
+// Mirrors IPastActivityFormDto.
+export interface PastActivityForm {
+  member: { firstName: string; lastName: string };
+  today: string;
+  maxAmountCents: number;
+  maxDescriptionLength: number;
+  accounts: PastActivityAccount[];
+}
+
+// Mirrors IPastActivityEntryDto.
+export interface PastActivityEntry {
+  reference: string;
+  date: string;
+  direction: PastActivityDirection;
+  amountCents: number;
+  description: string;
 }

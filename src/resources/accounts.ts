@@ -44,11 +44,14 @@ export const transactionTypeNames: Record<TransactionType, string> = {
   // Phase 7C (D109).
   [TransactionType.CashDeposit]: "Cash deposit",
   [TransactionType.CashWithdrawal]: "Cash withdrawal",
+  // Owner, 2026-12-25: past activity a Manager added.
+  [TransactionType.PastActivity]: "Credit or debit",
 };
 
 // One transaction. The same words as the CSV file
 // (src/lib/server/transaction/controller.ts; a test compares them).
 export function transactionTypeName({ type, direction }: { type: TransactionType; direction: TransactionDirection }) {
+  if (type === TransactionType.PastActivity) return direction === TransactionDirection.Debit ? "Debit" : "Credit";
   if (type !== TransactionType.P2pTransfer) return transactionTypeNames[type];
   return direction === TransactionDirection.Debit ? "Transfer to a member" : "Transfer from a member";
 }

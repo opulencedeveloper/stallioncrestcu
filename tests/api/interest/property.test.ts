@@ -44,6 +44,9 @@ import { ReversalReason, ReversalRefusal, ReversalRejectReason } from "@/lib/ser
 import { reversalService } from "@/lib/server/reversal/service";
 import { CashDirection, CashRefusal, CashRejectReason } from "@/lib/server/cash/enum";
 import { cashService } from "@/lib/server/cash/service";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 // mulberry32: the same numbers every run.
 function random(seed: number) {
@@ -432,6 +435,7 @@ describe("14 months of random transfers, certificates, check deposits and every 
     // (no interest).
     const cashNext = random(20261223);
     const cashPick = (max: number) => Math.floor(cashNext() * max);
+    // Each direction's own (owner, 2026-12-25: deposits have no limit and no threshold).
     const CASH = config.staff.cash;
     const FEE_LINE = 50_000;
     const cashPayer = await createPayer("Morgan", "Sample", { checking: 500_000, savings: 0 });
@@ -910,7 +914,7 @@ describe("14 months of random transfers, certificates, check deposits and every 
         const today = cashDayOf(day);
         const before = direction === CashDirection.Deposit ? today.in : today.out;
         const attempt = () => cashService.post(staff, body, randomUUID(), CASH_ANSWERS);
-        if (before + amount > CASH.perDayCents) {
+        if (before + amount > CASH[direction].perDayCents) {
           await expect(attempt()).rejects.toMatchObject({ reason: CashRefusal.OverDailyLimit });
           seven.refusedLimit += 1;
         } else if (direction === CashDirection.Withdrawal && availableOf(cashOn) < amount) {
@@ -921,7 +925,8 @@ describe("14 months of random transfers, certificates, check deposits and every 
         } else {
           const { answer } = await attempt();
           const request = (answer.body as { data: { request: { id: string; reference: string | null } } }).data.request;
-          if (before + amount >= CASH.secondApproverFromCents) {
+          const from = CASH[direction].secondApproverFromCents;
+          if (from !== null && before + amount >= from) {
             expect(answer.status, `${day} cash`).toBe(202);
             cashPending.push({ id: request.id, direction, amountCents: amount });
             seven.waited += 1;
@@ -953,7 +958,7 @@ describe("14 months of random transfers, certificates, check deposits and every 
         const today = cashDayOf(day);
         const before = c.direction === CashDirection.Deposit ? today.in : today.out;
         const refusal =
-          before + c.amountCents > CASH.perDayCents ? CashRefusal.OverDailyLimit
+          before + c.amountCents > CASH[c.direction].perDayCents ? CashRefusal.OverDailyLimit
           : c.direction === CashDirection.Withdrawal && availableOf(cashOn) < c.amountCents ? CashRefusal.InsufficientFunds
           : null;
         if (refusal || (c.direction === CashDirection.Withdrawal && availableOf(cashOn) - c.amountCents < FEE_LINE)) {

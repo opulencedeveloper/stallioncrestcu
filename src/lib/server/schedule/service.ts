@@ -1,5 +1,4 @@
 import { ClientSession, Types } from "mongoose";
-import { formatCents } from "../../../utils/money";
 import { AccountType } from "../account/enum";
 import { AccountDocument } from "../account/interface";
 import { accountService } from "../account/service";
@@ -47,8 +46,10 @@ const PER_TRANSFER: Record<TransferKind, () => number> = {
   [TransferKind.Internal]: () => config.transfers.internal.perTransferCents,
   [TransferKind.P2p]: () => config.transfers.p2p.perTransferCents,
   [TransferKind.ExternalOut]: () => config.transfers.external.perTransferCents,
-  [TransferKind.ExternalIn]: () => config.transfers.external.perTransferCents,
+  [TransferKind.ExternalIn]: () => config.transfers.externalIn.perTransferCents,
   [TransferKind.BillPay]: () => config.transfers.billPay.perTransferCents,
+  // Never scheduled (the validator refuses it); here for completeness.
+  [TransferKind.International]: () => config.transfers.international.perTransferCents,
 };
 
 // What is set up, after every check of the kind.
@@ -399,7 +400,7 @@ class ScheduleService {
   private checkAmount(kind: TransferKind, amountCents: number) {
     const limitCents = PER_TRANSFER[kind]();
     if (amountCents <= limitCents) return;
-    throw new TransferRefused(TransferRefusal.OverTransferLimit, 422, `This kind of transfer can be up to ${formatCents(limitCents)} at a time.`, { field: "amountCents", limitCents });
+    throw new TransferRefused(TransferRefusal.OverTransferLimit, 422, "That amount is too large.", { field: "amountCents", limitCents });
   }
 
   // The stored answer for this key, or the one built from what it made.

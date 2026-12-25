@@ -12,7 +12,8 @@ const { maxCount } = config.schedules;
 const { maxNoteLength } = config.transfers;
 
 // Which fields each kind takes: the fields of its own transfer (D54).
-const FIELDS: Record<TransferKind, string[]> = {
+// Transfers abroad can't be scheduled (owner, 2026-12-25).
+const FIELDS: Record<Exclude<TransferKind, TransferKind.International>, string[]> = {
   [TransferKind.Internal]: ["fromAccountId", "toAccountId"],
   [TransferKind.P2p]: ["fromAccountId", "confirmation", "note"],
   [TransferKind.ExternalOut]: ["accountId", "linkedAccountId"],
@@ -21,6 +22,7 @@ const FIELDS: Record<TransferKind, string[]> = {
 };
 const OPTIONAL = ["note"];
 const ALL = [...new Set(Object.values(FIELDS).flat())];
+const SCHEDULABLE = Object.keys(FIELDS) as (keyof typeof FIELDS)[];
 
 class ScheduleValidator extends BaseValidator {
   private idField = (message: string) => Joi.string().max(128).messages({ "any.required": message, "string.empty": message, "string.base": message });
@@ -65,14 +67,14 @@ class ScheduleValidator extends BaseValidator {
 
   private createSchema = Joi.object<IScheduleBody>({
     kind: Joi.string()
-      .valid(...Object.values(TransferKind))
+      .valid(...SCHEDULABLE)
       .required()
       .messages({ "any.only": "Choose what to schedule", "any.required": "Choose what to schedule", "string.base": "Choose what to schedule" }),
     // Each kind's own fields are required, and the others refused.
     ...Object.fromEntries(
       ALL.map((field) => {
         const base = field === "note" ? this.noteField : this.idField(MESSAGES[field]);
-        const kinds = Object.values(TransferKind).filter((kind) => FIELDS[kind].includes(field));
+        const kinds = SCHEDULABLE.filter((kind) => FIELDS[kind].includes(field));
         return [field, Joi.when("kind", { is: Joi.valid(...kinds), then: OPTIONAL.includes(field) ? base : base.required(), otherwise: Joi.forbidden() })];
       }),
     ),

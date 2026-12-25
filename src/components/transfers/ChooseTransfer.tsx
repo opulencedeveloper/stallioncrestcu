@@ -1,5 +1,6 @@
 import AccountBalanceRounded from "@mui/icons-material/AccountBalanceRounded";
 import GroupRounded from "@mui/icons-material/GroupRounded";
+import PublicRounded from "@mui/icons-material/PublicRounded";
 import RequestQuoteRounded from "@mui/icons-material/RequestQuoteRounded";
 import ReceiptLongRounded from "@mui/icons-material/ReceiptLongRounded";
 import SwapHorizRounded from "@mui/icons-material/SwapHorizRounded";
@@ -10,6 +11,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { ROUTES } from "@/constants/routes";
 import { depositContent as d } from "@/resources/check-deposits";
+import { internationalContent as abroad } from "@/resources/international";
 import { moveMoneyContent as t } from "@/resources/transfers";
 import { TransferStepProps } from "@/types/transfer";
 import { MoveKind } from "@/utils/enum";
@@ -48,6 +50,18 @@ export default function ChooseTransfer({ heading, onChoose }: TransferStepProps 
             </Box>
           );
         })}
+        {/* Abroad (owner, 2026-12-25): a page of its own. */}
+        <Box component="li" sx={{ display: "flex" }}>
+          <ButtonBase href={ROUTES.SEND_ABROAD} data-testid="choose-send-abroad" sx={choiceSx}>
+            <Box component="span" aria-hidden="true" sx={iconSx}>
+              <PublicRounded />
+            </Box>
+            <Box component="span" sx={{ minWidth: 0 }}>
+              <Typography component="span" sx={{ display: "block", fontWeight: 600 }}>{abroad.title}</Typography>
+              <Typography component="span" variant="body2" color="textSecondary" sx={{ display: "block" }}>{abroad.menuBody}</Typography>
+            </Box>
+          </ButtonBase>
+        </Box>
         {/* Not a sixth navigation item: a choice here (design.md, Phase 5B). */}
         <Box component="li" sx={{ display: "flex" }}>
           <ButtonBase href={ROUTES.DEPOSIT_CHECK} data-testid="choose-deposit-check" sx={choiceSx}>

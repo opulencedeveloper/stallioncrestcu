@@ -8,6 +8,9 @@ export enum TransferKind {
   ExternalIn = "external_in",
   // To a payee at an invented biller, from checking (D53).
   BillPay = "billpay",
+  // To a recipient at an invented bank abroad (owner, 2026-12-25): the steps
+  // of money sent to another bank.
+  International = "international",
 }
 
 // The first two kinds are posted at once. The other two go through

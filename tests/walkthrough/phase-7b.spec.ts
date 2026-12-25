@@ -9,7 +9,7 @@ import {
 } from "./actions";
 import { codeSentTo, emailsTo } from "./mailbox";
 import { chooseWaiting, drawingOn, expectDrawn, expectSubmitted, getCheck, openDeposit, reviewDeposit, submitCheck } from "./check-actions";
-import { addDays, chooseSample, CLOSED, dateOf, expectState, holidayMonday, link, linkedRow, NO_ACCOUNT, NO_MONEY, openLinkedAccounts, pressLink, pressReviewLink, submitExternal, WORKS } from "./external-actions";
+import { addDays, chooseSample, CLOSED, SAMPLE_ROUTING, dateOf, expectState, holidayMonday, link, linkedRow, NO_ACCOUNT, NO_MONEY, openLinkedAccounts, pressLink, pressReviewLink, submitExternal, WORKS } from "./external-actions";
 import { jobsAt, setClock } from "./payment-actions";
 import { Authenticator, confirmSetup, enterCode, expectStaffHome, joinAs, recoveryCodes, submitStaffSignIn } from "./security-actions";
 import { settle, Walkthrough } from "./support";
@@ -22,13 +22,13 @@ import { expectTitle } from "./transfer-actions";
 
 const S = {
   signUp: "Sign-up from start to member Home through all five steps: Back keeps the values, the review shows the number's last 4 only and no password, a reload clears everything",
-  number: "The number field: two members open with one specimen number and one with another; five other numbers are refused on the page with nothing sent; dashes, show and hide; the full number is nowhere after sign-up",
+  number: "The number field: three members open, each with their own number, typed with dashes or without; any 9 digits are accepted (owner, 2026-12-25), fewer are refused on the page with nothing sent; dashes, show and hide; the full number is nowhere after sign-up",
   errors: "Each step's errors are announced and take the focus to the first wrong field; under 18; Neither; occupation asked only of people who work",
   declined: "A declined application and a number already in use give the same page, and no membership",
   existing: "An existing email still gets the same success screen, and the notice by email",
   details: "The member's own details page, and the staff view of them, the last 4 only; staff searching by the 9-digit number find nothing and are told why in the existing words",
   finish: "A member without details: the Home card, the page, done, the card gone; a number already in use is refused neutrally",
-  link: "Link an account by choosing the bank and by typing its routing number: a real-looking routing number, a wrong shape and two different entries are refused with nothing sent, and the same account again by the server; only the last 4 is ever shown",
+  link: "Link an account by typing the bank's name and routing number (owner, 2026-12-25): no name, a wrong shape and two different entries are refused with nothing sent, and the same account again by the server; only the last 4 is ever shown",
   bank: "Money out to and in from accounts linked by number completes, and the three special accounts answer as README.md says",
   check: "Get a check, see its front, back and text version, deposit it; staff review it drawn the same and approve; holds and dates as E5",
   again: "The member types a different amount: approving is refused, the deposit is rejected with a reason; the check is deposited again and staff see the note; a third deposit after approval is refused; a double click, Back and a reload give one deposit",
@@ -40,7 +40,6 @@ const S = {
 } as const;
 
 const INCOMPLETE = "Enter all 9 digits";
-const REFUSED = "We can't accept this number. Try 123-45-6789, or a number that starts with 912-24.";
 const NEITHER = "Online opening is for US citizens and permanent residents.";
 const NOT_OPENED = "We can't open your membership online with these details.";
 
@@ -212,21 +211,18 @@ test("phase 7b walkthrough", async ({ browser }, info) => {
 
       const sent = await requestsDuring(page, SENT, async () => {
         await fillSignUpStep(page, 1, { firstName: "Nobody", lastName: "Sevenb", dateOfBirth: "1990-04-12", citizenship: "US citizen" });
-        for (const [index, bad] of ["123-45-6788", "078-05-1121", "912-70-1234", "912-19-1234", "912-28-1234"].entries()) {
-          await field.fill(bad);
-          await pressContinue(page);
-          await expect(helper(page, "ssn"), `number ${index + 1}`).toHaveText(REFUSED);
-          await expect(field).toBeFocused();
-          await expectSignUpStep(page, 1);
-        }
-        await w.design(page, "number refused");
         await field.fill("912-24-12");
         await pressContinue(page);
         await expect(helper(page, "ssn")).toHaveText(INCOMPLETE);
+        await expect(field).toBeFocused();
+        await expectSignUpStep(page, 1);
+        await w.design(page, "number incomplete");
       });
       expect(sent).toEqual([]);
 
-      for (const [name, ssn] of [["Kestrel", "123-45-6789"], ["Linnet", "123456789"], ["Merlin", "078-05-1120"]] as const) {
+      // Each number opens one membership only (owner, 2026-12-25): three
+      // members, three numbers, typed with dashes and without.
+      for (const [name, ssn] of [["Kestrel", newSsn(page)], ["Linnet", newSsn(page).replace(/-/g, "")], ["Merlin", newSsn(page)]] as const) {
         const tab = await newTab();
         const answers: Promise<string>[] = [];
         tab.on("response", (response) => {
@@ -271,10 +267,7 @@ test("phase 7b walkthrough", async ({ browser }, info) => {
         await fillSignUpStep(page, 1, { citizenship: "US citizen" });
         await pressContinue(page);
 
-        await fillSignUpStep(page, 2, { email: person("Quill").email, phone: "212-867-5309" });
-        await pressContinue(page);
-        await expectFirst(/^Phone/, "Input your phone number.");
-        await fillSignUpStep(page, 2, { phone: "(212) 555-0199" });
+        await fillSignUpStep(page, 2, { email: person("Quill").email, phone: "(212) 555-0199" });
         await pressContinue(page);
 
         await expectSignUpStep(page, 3);
@@ -423,9 +416,6 @@ test("phase 7b walkthrough", async ({ browser }, info) => {
           await save.click();
           await expect(ssnField(page)).toBeFocused();
           await expect(page.locator("#details-ssn-helper-text")).toHaveText(INCOMPLETE);
-          await ssnField(page).fill("123-45-6788");
-          await save.click();
-          await expect(page.locator("#details-ssn-helper-text")).toHaveText(REFUSED);
           await w.design(page, "details errors");
         });
         expect(nothing.filter((request) => request.startsWith("POST"))).toEqual([]);
@@ -483,33 +473,27 @@ test("phase 7b walkthrough", async ({ browser }, info) => {
         const errorOf = (field: string) => page.locator(`#link-${field}-helper-text`);
         const POST = /\/api\/v1\/linked-accounts$/;
         const sent = await requestsDuring(page, POST, async () => {
-          // Choosing the bank fills in the routing number; typing the number
-          // names the bank.
-          await page.getByLabel("Find your bank").selectOption("Tarnwick Bank");
-          await expect(routing).toHaveValue("950000004");
+          // The bank is typed (owner, 2026-12-25): its name is needed, and a
+          // routing number of 9 digits.
+          const bankName = page.getByRole("textbox", { name: "Bank name" });
           await routing.fill("9600 0000");
-          await expect(page.getByTestId("bank-found")).toHaveText("");
           await page.getByRole("radio", { name: "Checking", exact: true }).check();
-          await expect(errorOf("accountNumber")).toHaveText("12 digits, starting with 99. For example, 990012344021.");
+          await expect(errorOf("accountNumber")).toHaveText("4 to 17 digits.");
           await number.fill(WORKS.number);
           await again.fill(WORKS.number);
           await pressReviewLink(page);
+          await expect(errorOf("bankName")).toHaveText("Enter the bank's name");
           await expect(errorOf("routingNumber")).toHaveText("A routing number has 9 digits.");
-          await expect(routing).toBeFocused();
-          // One that passes the check digit in a range banks use.
-          const start = [1, 2, 1, 0, 0, 0, 0, 0];
-          const sum = start.reduce((total, digit, i) => total + digit * [3, 7, 1][i % 3], 0);
-          await routing.fill([...start, (10 - (sum % 10)) % 10].join(""));
+          await expect(bankName).toBeFocused();
+          await w.design(page, "bank name and routing number refused");
+          await bankName.fill(WORKS.bank);
           await pressReviewLink(page);
-          await expect(errorOf("routingNumber")).toHaveText("We can't link accounts at that bank.");
-          await w.design(page, "bank refused");
-          await routing.fill("960000003");
-          await expect(page.getByTestId("bank-found")).toHaveText("This is Larkmoor Bank.");
-          await expect(page.getByLabel("Find your bank").locator("option:checked")).toHaveText("Larkmoor Bank");
-          for (const wrong of ["9900123440", "120012344021", "9900123440211"]) {
+          await expect(routing).toBeFocused();
+          await routing.fill(SAMPLE_ROUTING);
+          for (const wrong of ["990", "990012344021990012"]) {
             await number.fill(wrong);
             await pressReviewLink(page);
-            await expect(errorOf("accountNumber")).toHaveText("Account numbers at this bank have 12 digits and start with 99.");
+            await expect(errorOf("accountNumber")).toHaveText("An account number has 4 to 17 digits.");
             await expect(number).toBeFocused();
           }
           await number.fill("990012344022");
@@ -830,8 +814,8 @@ test("phase 7b walkthrough", async ({ browser }, info) => {
       await keys.press(main.getByRole("link", { name: "Link an account" }));
       await expectTitle(page, "Link an account");
       await settle(page);
-      await keys.type(box("Routing number"), "960000003");
-      await expect(page.getByTestId("bank-found")).toHaveText("This is Larkmoor Bank.");
+      await keys.type(box("Bank name"), WORKS.bank);
+      await keys.type(box("Routing number"), SAMPLE_ROUTING);
       await keys.pick(radio("Checking"));
       await keys.type(main.getByRole("textbox", { name: "Account number", exact: true }), WORKS.number);
       await keys.type(box("Account number again"), WORKS.number);

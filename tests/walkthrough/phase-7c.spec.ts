@@ -15,6 +15,8 @@ import { lastDayOf, setClock } from "./payment-actions";
 import { Authenticator, confirmSetup, enterCode, recoveryCodes, requestReset, submitStaffSignIn } from "./security-actions";
 import { settle, Walkthrough } from "./support";
 import { expectTitle } from "./transfer-actions";
+import { NO_LIMIT_CENTS } from "@/constants/limits";
+import { siteNotice } from "@/resources/layout";
 
 // Phase 7C browser walkthrough (PROJECT_SPEC.md, design.md §15 and §16,
 // architecture.md D103 to D111): the product's name and logo, and cash
@@ -28,10 +30,10 @@ const S = {
   logo: "The new logo on every kind of page, on light and dark surfaces; the icons answer; no shield anywhere",
   deposit: "A teller deposits $500.00: the review, a reference and the new balance; the member sees it in history, on Home, in notifications and by email, never the staff note",
   withdraw: "A teller withdraws: the ID check is required, more than available is refused, the held amount is respected, then a withdrawal posts",
-  amounts: "The two amounts must match; zero, over $10,000.00 and letters are refused; a double click, Back and a reload post once",
+  amounts: "The two amounts must match; zero and letters are refused, any larger amount is allowed (owner, 2026-12-25); a double click, Back and a reload post once",
   approval: "A teller's $1,200.00 waits: the balance unchanged and the member sees nothing; a Manager approves and the balance changes",
-  ownManager: "A Manager's own $1,200.00: no approve control and the API refuses; a second Manager approves",
-  sameDay: "$600.00 posts at once, then $500.00 for the same member the same day waits for a Manager",
+  ownManager: "A Manager's own $1,000.00 withdrawal: no approve control and the API refuses; a second Manager approves",
+  sameDay: "A $600.00 withdrawal posts at once, then $500.00 for the same member the same day waits for a Manager; a $1,500.00 deposit posts at once",
   rejectCancel: "A Manager rejects a request with a reason and the requester cancels another: no money moves",
   spent: "Approving after the member spent the money is refused, naming what is available",
   locked: "A locked member: a deposit works, a withdrawal is refused, a certificate is never offered",
@@ -336,7 +338,7 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
         }));
         if (!title.endsWith(BRAND_NAME)) problems.push(`${pathOf(page)}: title "${title}"`);
         for (const [where, words] of [["title", title], ["description", description], ["text", text]]) if (OLD_NAME_WORDS.test(words)) problems.push(`${pathOf(page)}: old name in the ${where}`);
-        await expect(page.getByText(FOOTER).first()).toBeVisible();
+        await expect(page.getByText(FOOTER).filter({ visible: true }).first()).toBeVisible();
       }
       // An email: the password reset code.
       await visit(visitor, "/forgot-password");
@@ -345,7 +347,7 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
       const [reset] = (await emailsTo(ada.email)).filter((message) => message.template === "password_reset_code");
       expect(reset.subject).toBe(`Your ${BRAND_NAME} password reset code`);
       expect(OLD_NAME_WORDS.test(`${reset.subject} ${reset.text}`)).toBe(false);
-      expect(reset.text.trim().endsWith(FOOTER)).toBe(true);
+      expect(reset.text.trim().endsWith(siteNotice)).toBe(true);
       // The drawn check, its text version too.
       await openDeposit(adaPage);
       const check = await getCheck(adaPage, "25.00");
@@ -391,14 +393,12 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
       await open(adaPage, "/cards");
       await expect(adaPage.locator('[data-testid="logo"]:visible').first()).toBeVisible();
       // The icons answer, with the same drawing.
-      const icons = await visitor.evaluate(async () =>
-        Promise.all(
-          ["/icon.svg", "/apple-icon.png", "/favicon.ico"].map(async (path) => {
-            const answer = await fetch(path);
-            const body = new Uint8Array(await answer.arrayBuffer());
-            return { path, status: answer.status, type: answer.headers.get("content-type") ?? "", size: body.length, text: path.endsWith(".svg") ? new TextDecoder().decode(body) : "" };
-          }),
-        ),
+      const icons = await Promise.all(
+        ["/icon.svg", "/apple-icon.png", "/favicon.ico"].map(async (path) => {
+          const answer = await visitor.request.get(path);
+          const body = await answer.body();
+          return { path, status: answer.status(), type: answer.headers()["content-type"] ?? "", size: body.length, text: path.endsWith(".svg") ? body.toString("utf8") : "" };
+        }),
       );
       expect(icons.map(({ path, status }) => [path, status])).toEqual([["/icon.svg", 200], ["/apple-icon.png", 200], ["/favicon.ico", 200]]);
       expect(icons.map(({ type }) => type.split(";")[0])).toEqual(["image/svg+xml", "image/png", expect.stringMatching(/^image\/(x-icon|vnd\.microsoft\.icon)$/)]);
@@ -459,7 +459,7 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
       await expect.poll(async () => (await emailsTo(ada.email)).filter((message) => message.text.includes("$500.00 was deposited in cash")).length).toBe(1);
       const [email] = (await emailsTo(ada.email)).filter((message) => message.text.includes("$500.00 was deposited in cash"));
       expect(email.subject).toBe(`Cash deposit · ${BRAND_NAME}`);
-      expect(email.text.trim().endsWith(FOOTER)).toBe(true);
+      expect(email.text.trim().endsWith(siteNotice)).toBe(true);
       expect(email.text).not.toContain(NOTE);
       const seen = [await adaPage.content(), JSON.stringify(await rowsOf(adaPage, checking.id)), JSON.stringify((await ask(adaPage, "/notifications")).json)];
       expect(seen.filter((text) => text.includes(NOTE))).toEqual([]);
@@ -532,28 +532,29 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
           await expect(taraPage.locator("#cash-again-helper-text")).toHaveText("The two amounts don't match");
           await expect(taraPage.locator("#cash-again")).toBeFocused();
           await w.design(taraPage, "amounts don't match");
-          for (const amount of ["0", "0.00", "10000.01", "25000", "abc", "12a"]) {
+          for (const amount of ["0", "0.00", "abc", "12a"]) {
             await taraPage.getByTestId("cash-amount").fill(amount);
             await taraPage.getByTestId("cash-again").fill(amount);
             await taraPage.getByTestId("cash-continue").click();
-            await expect(taraPage.locator("#cash-amount-helper-text"), amount).toHaveText("Enter an amount from $0.01 to $10,000.00");
+            await expect(taraPage.locator("#cash-amount-helper-text"), amount).toHaveText("Enter an amount above $0.00");
             await expect(taraPage.locator("#cash-amount")).toBeFocused();
           }
           await w.design(taraPage, "amount refused");
         });
         expect(sent).toHaveLength(0);
         // The server refuses them too, and a balance.
-        for (const amountCents of [0, -1, 1_000_001, 12.5, "12a"]) {
+        for (const amountCents of [0, -1, NO_LIMIT_CENTS + 1, 12.5, "12a"]) {
           const answer = await postCash(taraPage, { member: adaId, accountId: checking.id, direction: "deposit", amountCents });
           expect(answer.status, String(amountCents)).toBe(400);
         }
-        // $10,000.00 is allowed: the most at once.
-        await taraPage.getByTestId("cash-amount").fill("10000");
-        await taraPage.getByTestId("cash-again").fill("10000.00");
+        // $25,000.00 is allowed: a deposit has no limit (owner, 2026-12-25).
+        await taraPage.getByTestId("cash-amount").fill("25000");
+        await taraPage.getByTestId("cash-again").fill("25000.00");
         await toReview(taraPage);
-        await expect(taraPage.getByTestId("cash-review-amount")).toHaveText("$10,000.00");
+        await expect(taraPage.getByTestId("cash-review-amount")).toHaveText("$25,000.00");
+        await expect(taraPage.getByTestId("cash-approver")).toHaveText("Posts now.");
         await taraPage.getByTestId("cash-back").click();
-        await expect(taraPage.getByTestId("cash-amount")).toHaveValue("10000");
+        await expect(taraPage.getByTestId("cash-amount")).toHaveValue("25000");
         // A double click posts once; Back, Forward and a reload post nothing more.
         await taraPage.getByTestId("cash-amount").fill("25.00");
         await taraPage.getByTestId("cash-again").fill("25.00");
@@ -667,8 +668,8 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
         const maraPage = await staffTabFor(mara);
         const cleoId = await idOf(maraPage, cleo);
         const checking = await staffAccount(maraPage, cleoId, "checking");
-        await openCashForm(maraPage, cleoId, "deposit");
-        await fillCash(maraPage, "Checking", "1200.00");
+        await openCashForm(maraPage, cleoId, "withdrawal");
+        await fillCash(maraPage, "Checking", "1000.00", "1000.00", { idChecked: true });
         await toReview(maraPage);
         await expect(maraPage.getByTestId("cash-approver")).toHaveText("A second Manager must approve this.");
         expect((await confirmCash(maraPage)).status()).toBe(202);
@@ -676,26 +677,26 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
         await w.design(maraPage, "waiting for another Manager");
         await maraPage.getByTestId("cash-see-request").click();
         await expect(maraPage.getByTestId("cash-status")).toHaveText("Waiting");
-        req.cleo1200 = maraPage.url().split("/").pop()!;
+        req.cleo1000 = maraPage.url().split("/").pop()!;
         await expect(maraPage.getByTestId("cash-request-waiting")).toHaveText("You asked for this, so another Manager must approve it.");
         await expect(maraPage.getByTestId("cash-approve")).toHaveCount(0);
         await expect(maraPage.getByTestId("cash-reject")).toHaveCount(0);
         await expect(maraPage.getByTestId("cash-cancel")).toBeVisible();
         await settle(maraPage);
         await w.design(maraPage, "own request, Manager");
-        const own = await ask(maraPage, `/staff/cash/${req.cleo1200}/approve`, "POST", {}, randomUUID());
+        const own = await ask(maraPage, `/staff/cash/${req.cleo1000}/approve`, "POST", {}, randomUUID());
         expect([own.status, reasonOf(own)]).toEqual([403, "requester_cannot_approve"]);
         expect((await staffAccount(maraPage, cleoId, "checking")).balanceCents).toBe(1_000_00);
         // The second Manager.
         const miloPage = await staffTabFor(milo);
-        await openRequest(miloPage, req.cleo1200);
+        await openRequest(miloPage, req.cleo1000);
         await expect(miloPage.getByTestId("cash-steps")).toContainText("Asked by Mara S.");
         await approveOnPage(miloPage);
         await expect(miloPage.getByTestId("cash-status")).toHaveText("Posted");
         await expect(miloPage.getByTestId("cash-steps")).toContainText("Approved and posted by Milo S.");
-        posted.push({ by: mara.email, direction: "deposit", cents: 1_200_00 });
+        posted.push({ by: mara.email, direction: "withdrawal", cents: 1_000_00 });
         const after = await staffAccount(miloPage, cleoId, "checking");
-        expect(after.balanceCents).toBe(2_200_00);
+        expect(after.balanceCents).toBe(0);
         expect(after.id).toBe(checking.id);
       },
       { expect: [api("/staff/cash/[id]/approve", 403)] },
@@ -704,42 +705,43 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
     await w.step(S.sameDay, async () => {
       const taraPage = await staffTabFor(tobin);
       const devId = await idOf(taraPage, dev);
-      await openCashForm(taraPage, devId, "deposit");
-      await fillCash(taraPage, "Savings", "600.00");
+      await openCashForm(taraPage, devId, "withdrawal");
+      await fillCash(taraPage, "Savings", "600.00", "600.00", { idChecked: true });
       await toReview(taraPage);
       await expect(taraPage.getByTestId("cash-approver")).toHaveText("Posts now.");
       expect((await confirmCash(taraPage)).status()).toBe(201);
-      await expect(taraPage.getByTestId("cash-available")).toHaveText("$1,600.00");
-      posted.push({ by: tobin.email, direction: "deposit", cents: 600_00 });
+      await expect(taraPage.getByTestId("cash-available")).toHaveText("$400.00");
+      posted.push({ by: tobin.email, direction: "withdrawal", cents: 600_00 });
       await taraPage.getByTestId("cash-done").getByRole("link", { name: "Back to the member" }).click();
-      await openCashForm(taraPage, devId, "deposit");
-      await fillCash(taraPage, "Savings", "500.00");
+      await openCashForm(taraPage, devId, "withdrawal");
+      await fillCash(taraPage, "Checking", "500.00", "500.00", { idChecked: true });
       await toReview(taraPage);
-      // $600.00 already today: $1,100.00 with this one.
+      // $600.00 already today, from savings: $1,100.00 with this one. The day is per member.
       await expect(taraPage.getByTestId("cash-approver")).toHaveText("A Manager must approve this.");
       expect((await confirmCash(taraPage)).status()).toBe(202);
       await expectTitle(taraPage, "Waiting for a Manager");
-      // A withdrawal the same day is counted on its own: $300.00 posts.
+      // A deposit the same day is counted on its own and never waits: $1,500.00 posts.
       const savings = await staffAccount(taraPage, devId, "savings");
-      const out = await postCash(taraPage, { member: devId, accountId: savings.id, direction: "withdrawal", amountCents: 300_00, idChecked: true });
-      expect(out.status, out.json.description).toBe(201);
-      posted.push({ by: tobin.email, direction: "withdrawal", cents: 300_00 });
-      expect((await staffAccount(taraPage, devId, "savings")).balanceCents).toBe(1_300_00);
+      const into = await postCash(taraPage, { member: devId, accountId: savings.id, direction: "deposit", amountCents: 1_500_00 });
+      expect(into.status, into.json.description).toBe(201);
+      posted.push({ by: tobin.email, direction: "deposit", cents: 1_500_00 });
+      expect((await staffAccount(taraPage, devId, "savings")).balanceCents).toBe(1_900_00);
     });
 
     await w.step(S.rejectCancel, async () => {
       const taraPage = await staffTabFor(tobin);
       const eveId = await idOf(taraPage, eve);
       const checking = await staffAccount(taraPage, eveId, "checking");
-      const first = await postCash(taraPage, { member: eveId, accountId: checking.id, direction: "deposit", amountCents: 1_500_00, note: NOTE });
+      // Withdrawals of $1,000.00: each waits for a Manager (deposits post at once).
+      const first = await postCash(taraPage, { member: eveId, accountId: checking.id, direction: "withdrawal", amountCents: 1_000_00, idChecked: true, note: NOTE });
       expect(first.status).toBe(202);
-      req.eve1500 = cashOf(first).id;
-      const second = await postCash(taraPage, { member: eveId, accountId: checking.id, direction: "deposit", amountCents: 1_100_00 });
+      req.eveFirst = cashOf(first).id;
+      const second = await postCash(taraPage, { member: eveId, accountId: checking.id, direction: "withdrawal", amountCents: 1_000_00, idChecked: true });
       expect(second.status).toBe(202);
-      req.eve1100 = cashOf(second).id;
+      req.eveSecond = cashOf(second).id;
       // Rejected by a Manager with a reason.
       const miloPage = await staffTabFor(milo);
-      await openRequest(miloPage, req.eve1500);
+      await openRequest(miloPage, req.eveFirst);
       await miloPage.getByTestId("cash-reject").click();
       await expect(dialog(miloPage).getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
       await dialog(miloPage).getByTestId("action-confirm").click();
@@ -757,13 +759,13 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
       await settle(miloPage);
       await w.design(miloPage, "request rejected");
       // The requester sees why, and cancels the other.
-      await openRequest(taraPage, req.eve1500);
+      await openRequest(taraPage, req.eveFirst);
       await expect(taraPage.locator("main")).toContainText("Wrong amount");
       await expect(taraPage.locator("main")).toContainText("The member counted $1,050.00");
       await expect(taraPage.getByTestId("cash-cancel")).toHaveCount(0);
-      await openRequest(taraPage, req.eve1100);
+      await openRequest(taraPage, req.eveSecond);
       await taraPage.getByTestId("cash-cancel").click();
-      await expect(dialog(taraPage)).toContainText(`Cancel a $1,100.00 deposit to checking ${checking.maskedNumber}. Nothing moves.`);
+      await expect(dialog(taraPage)).toContainText(`Cancel a $1,000.00 withdrawal from checking ${checking.maskedNumber}. Nothing moves.`);
       await w.design(taraPage, "cancel dialog");
       await dialog(taraPage).getByTestId("action-confirm").click();
       await expect(dialog(taraPage)).toHaveCount(0);
@@ -938,7 +940,7 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
         expect(await maraPage.getByTestId("cash-row").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-request")))).toEqual(list.requests.map(({ id }) => id));
         await maraPage.getByTestId("cash-tab-all").click();
         await expect(maraPage).toHaveURL(/\/staff\/cash\?view=all$/);
-        await expect(maraPage.locator(`[data-testid="cash-row"][data-request="${req.eve1500}"]`)).toContainText("Rejected");
+        await expect(maraPage.locator(`[data-testid="cash-row"][data-request="${req.eveFirst}"]`)).toContainText("Rejected");
         await settle(maraPage);
         await w.design(maraPage, "cash, all");
         // Support: no item, no buttons, no page; the API refuses.
@@ -1030,7 +1032,7 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
         const taraPage = await staffTabFor(tamsin);
         const maraPage = await staffTabFor(mara);
         const kitId = await idOf(taraPage, kit);
-        const pending = await postCash(taraPage, { member: kitId, accountId: (await staffAccount(taraPage, kitId, "checking")).id, direction: "deposit", amountCents: 1_000_00 });
+        const pending = await postCash(taraPage, { member: kitId, accountId: (await staffAccount(taraPage, kitId, "checking")).id, direction: "withdrawal", amountCents: 1_000_00, idChecked: true });
         expect(pending.status).toBe(202);
         req.kit1000 = cashOf(pending).id;
         for (const [who, page] of [
@@ -1046,7 +1048,7 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
             [`/staff/cash/${req.kit1000}`, []],
             // A decided one, when the earlier group made it: Tobin's, so
             // only a Manager may open it (a teller sees their own, D110).
-            ...(req.eve1500 && who === mara ? [[`/staff/cash/${req.eve1500}`, []]] : []),
+            ...(req.eveFirst && who === mara ? [[`/staff/cash/${req.eveFirst}`, []]] : []),
           ] as [string, string[]][]) {
             await visit(page, route);
             await expect(page.locator("main")).toBeVisible();
@@ -1139,7 +1141,7 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
       await milo_.press('button "Approve"');
       await expect(dialog(miloPage)).toHaveCount(0);
       await expect(miloPage.getByTestId("cash-status")).toHaveText("Posted");
-      posted.push({ by: tamsin.email, direction: "deposit", cents: 1_000_00 });
+      posted.push({ by: tamsin.email, direction: "withdrawal", cents: 1_000_00 });
       expect(stops.filter(({ problem }) => problem).map(({ what, problem }) => `${what}: ${problem}`)).toEqual([]);
     });
 
@@ -1165,8 +1167,8 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
         await on.setViewportSize(viewport);
         await on.evaluate(() => void (document.documentElement.style.fontSize = ""));
       };
-      // The longest name, the largest amounts: $10,000.00 into savings that
-      // holds $99,999,999.99.
+      // The longest name, the largest amounts: $10,000.00 out of savings that
+      // holds $99,999,999.99, which waits for a Manager.
       const taraPage = await staffTabFor(tamsin);
       const maxId = await idOf(taraPage, max);
       await openMember(taraPage, maxId);
@@ -1175,13 +1177,12 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
       await taraPage.getByTestId("cash-continue").click();
       await expect(taraPage.locator("#cash-account")).toBeFocused();
       await look(taraPage, "withdrawal form, errors");
-      await taraPage.getByTestId("cash-direction-deposit").locator("input").check();
-      await fillCash(taraPage, "Savings", "10000.00", "10000.00", { note: "A long note for staff about a large deposit counted twice by two people at the counter" });
-      await look(taraPage, "deposit form, filled");
+      await fillCash(taraPage, "Savings", "10000.00", "10000.00", { idChecked: true, note: "A long note for staff about a large withdrawal counted twice by two people at the counter" });
+      await look(taraPage, "withdrawal form, filled");
       await toReview(taraPage);
-      await look(taraPage, "deposit review");
+      await look(taraPage, "withdrawal review");
       expect((await confirmCash(taraPage)).status()).toBe(202);
-      await look(taraPage, "deposit waiting");
+      await look(taraPage, "withdrawal waiting");
       await taraPage.getByTestId("cash-see-request").click();
       await expect(taraPage.getByTestId("cash-status")).toHaveText("Waiting");
       req.max10000 = taraPage.url().split("/").pop()!;
@@ -1204,7 +1205,7 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
       await dialog(maraPage).getByRole("button", { name: "Cancel", exact: true }).click();
       await approveOnPage(maraPage);
       await expect(maraPage.getByTestId("cash-status")).toHaveText("Posted");
-      posted.push({ by: tamsin.email, direction: "deposit", cents: 10_000_00 });
+      posted.push({ by: tamsin.email, direction: "withdrawal", cents: 10_000_00 });
       await settle(maraPage);
       await look(maraPage, "request posted");
       await visit(maraPage, "/staff/cash?view=all");
@@ -1212,15 +1213,15 @@ test("phase 7c walkthrough", async ({ browser }, info) => {
       await settle(maraPage);
       await look(maraPage, "cash, all");
       // A deposit that posts at once, done page.
-      await openCashForm(taraPage, maxId, "withdrawal");
-      await fillCash(taraPage, "Checking", "999.99", "999.99", { idChecked: true });
+      await openCashForm(taraPage, maxId, "deposit");
+      await fillCash(taraPage, "Checking", "99999.99", "99999.99");
       await toReview(taraPage);
       expect((await confirmCash(taraPage)).status()).toBe(201);
-      posted.push({ by: tamsin.email, direction: "withdrawal", cents: 999_99 });
-      await look(taraPage, "withdrawal posted");
-      // The refusal, in its alert.
+      posted.push({ by: tamsin.email, direction: "deposit", cents: 99_999_99 });
+      await look(taraPage, "deposit posted");
+      // The refusal, in its alert: more than the balance.
       await openCashForm(taraPage, maxId, "withdrawal");
-      await fillCash(taraPage, "Checking", "9500.00", "9500.00", { idChecked: true });
+      await fillCash(taraPage, "Checking", "200000000.00", "200000000.00", { idChecked: true });
       await toReview(taraPage);
       expect((await confirmCash(taraPage)).status()).toBe(422);
       await expect(taraPage.getByTestId("cash-refused")).toBeFocused();

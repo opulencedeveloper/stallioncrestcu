@@ -17,6 +17,9 @@ import { calendarDate } from "@/lib/server/utils/calendar-date";
 import { at, clearing, CLOSED, goTo, IN, link, NO_ACCOUNT, NO_MONEY, OUT, plainMonday, runJobs, WORKS } from "../../support/external";
 import { account } from "../../support/ledger";
 import { createPayer, hold, release, type Payer } from "../../support/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 // mulberry32: the same numbers every run.
 function random(seed: number) {

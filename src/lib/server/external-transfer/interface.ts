@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { TransferKind } from "../transfer/enum";
 import { ITransfer, ITransferStep, ExternalKind } from "../transfer/interface";
+import { IInternationalTransfer } from "../international/interface";
 import { ReturnCode, TransferDelay } from "./enum";
 
 export interface IExternalTransferBody {
@@ -59,5 +60,5 @@ export interface IBillPayment extends ITransfer {
   completedAt: Date | null;
 }
 
-// Everything the ACH jobs take through steps.
-export type ISteppedTransfer = IExternalTransfer | IBillPayment;
+// Everything the ACH jobs take through steps, abroad too (owner, 2026-12-25).
+export type ISteppedTransfer = IExternalTransfer | IBillPayment | IInternationalTransfer;

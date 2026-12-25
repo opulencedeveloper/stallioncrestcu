@@ -11,7 +11,7 @@ import { accountsActions } from "@/store/redux/accounts-slice";
 import { Account } from "@/types/account";
 import { CheckDeposit, CheckDepositPage, DepositErrors, DepositForm, DrawnCheck } from "@/types/check-deposit";
 import { FlowStep } from "@/utils/enum";
-import { formatCents, parseDollarsToCents } from "@/utils/money";
+import { parseDollarsToCents } from "@/utils/money";
 import { openAccounts } from "@/utils/transfers";
 
 const EMPTY: DepositForm = { accountId: "", amount: "" };
@@ -88,10 +88,10 @@ export function useDepositCheck() {
       const found: DepositErrors = {};
       if (!account) found.accountId = t.chooseAccount;
       if (!amountCents) found.amountCents = t.amountError;
-      else if (amountCents > CHECK_LIMITS.perCheckCents) found.amountCents = t.overCheck(formatCents(CHECK_LIMITS.perCheckCents));
+      else if (amountCents > CHECK_LIMITS.perCheckCents) found.amountCents = t.overCheck;
       const details = JSON.stringify([values.accountId, amountCents, check?.id]);
       const same = request?.details === details ? request : null;
-      if (!found.amountCents && amountCents !== null && amountCents > left && !same?.isUnknown) found.amountCents = t.overDay(formatCents(left));
+      if (!found.amountCents && amountCents !== null && amountCents > left && !same?.isUnknown) found.amountCents = t.overDay;
       setErrors(found);
       if (Object.keys(found).length || !check) return;
       setRequest({ details, key: same?.key ?? crypto.randomUUID(), account: account!, amountCents: amountCents!, check, isUnknown: same?.isUnknown ?? false });

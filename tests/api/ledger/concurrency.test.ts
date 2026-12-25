@@ -14,7 +14,7 @@ import { ledgerService } from "@/lib/server/ledger/service";
 import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import { memberService } from "@/lib/server/member/service";
 import { call, CookieJar } from "../../support/http";
-import { account, entriesOf, funding, openAccounts, staffHoldRequest, transfer } from "../../support/ledger";
+import { account, funding, openAccounts, staffHoldRequest, transfer } from "../../support/ledger";
 import { application, latestCode } from "../../support/members";
 
 const ip = (n: number) => `198.51.100.${100 + n}`;
@@ -28,7 +28,7 @@ async function waitingForCode(n: number) {
 }
 
 describe("many at once (LED-006, architecture.md §4)", () => {
-  it("20 members verifying at once: every one funded exactly once, DEMO_FUNDING right", async () => {
+  it("20 members verifying at once: every one opened exactly once, at $0.00 (owner, 2026-12-25)", async () => {
     const members = [];
     for (let n = 0; n < 20; n++) members.push(await waitingForCode(n));
     const answers = await Promise.all(members.map((member) => member.send()));
@@ -37,14 +37,12 @@ describe("many at once (LED-006, architecture.md §4)", () => {
     for (const { input } of members) {
       const member = (await memberService.findByEmail(input.email))!;
       const accounts = await accountService.listForMember(member.id);
-      expect(accounts.map((a) => [a.type, a.balanceCents, a.version])).toEqual([["checking", 100000, 1], ["savings", 200000, 1]]);
+      expect(accounts.map((a) => [a.type, a.balanceCents, a.version])).toEqual([["checking", 0, 0], ["savings", 0, 0]]);
     }
-    const gl = await funding();
-    expect(gl).toMatchObject({ balanceCents: 20 * 300000, version: 40 });
-    expect((await entriesOf(String(gl._id))).map((entry) => entry.accountVersion)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+    expect(await funding()).toMatchObject({ balanceCents: 0, version: 0 });
     const report = await ledgerVerifier.run();
-    // 40 members' accounts and 10 internal ones (INTEREST_EXPENSE and FEE_INCOME from Phase 5A, CHECK_CLEARING from 5B, DISPUTE_PROVISIONAL and DISPUTE_LOSS from 6B, D81, TELLER_CASH from 7C); a card for each checking.
-    expect(report).toMatchObject({ accounts: 50, journals: 40, entries: 80, cards: 20, problems: [] });
+    // 40 members' accounts and 11 internal ones (INTEREST_EXPENSE and FEE_INCOME from Phase 5A, CHECK_CLEARING from 5B, DISPUTE_PROVISIONAL and DISPUTE_LOSS from 6B, D81, TELLER_CASH from 7C, PAST_ACTIVITY_SIM from 2026-12-25); a card for each checking.
+    expect(report).toMatchObject({ accounts: 51, journals: 0, entries: 0, cards: 20, problems: [] });
     expect(await AuditLog.countDocuments({ action: AuditAction.VerifyEmailSuccess })).toBe(20);
     expect(await AuditLog.countDocuments({ action: AuditAction.AccountsOpened })).toBe(20);
   }, 120_000);
@@ -55,8 +53,9 @@ describe("many at once (LED-006, architecture.md §4)", () => {
     expect(answers.map((answer) => answer.status).sort()).toEqual([200, 400, 400]);
     const member = (await memberService.findByEmail(input.email))!;
     expect(await Account.countDocuments({ memberId: member.id })).toBe(2);
-    expect(await Journal.countDocuments()).toBe(2);
-    expect(await funding()).toMatchObject({ balanceCents: 300000, version: 2 });
+    // New members open at $0.00 (owner, 2026-12-25): no journal.
+    expect(await Journal.countDocuments()).toBe(0);
+    expect(await funding()).toMatchObject({ balanceCents: 0, version: 0 });
     expect(await AuditLog.countDocuments({ action: AuditAction.VerifyEmailSuccess })).toBe(1);
   });
 

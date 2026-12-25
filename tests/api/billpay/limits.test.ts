@@ -12,6 +12,9 @@ import { calendarDate } from "@/lib/server/utils/calendar-date";
 import { cancel, goTo, link, money, OUT, plainMonday, runThrough, scheduleFor, stored, submit } from "../../support/external";
 import { addPayee, CLOSED_THERE, payBill, removePayee } from "../../support/payees";
 import { createPayer, freshRateLimits, refusals, sendOwn, type Payer } from "../../support/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 // D53: $5,000.00 a payment and $10,000.00 a New York day, apart from
 // transfers with other banks; from checking only; checked again inside the
@@ -33,7 +36,7 @@ const used = async () => (await TransferUsage.findOne({ kind: TransferKind.BillP
 describe("limits (D53)", () => {
   it("$5,000.00 a payment, to the cent", async () => {
     const over = await payBill(who, payee, 5_000_01);
-    expect([over.status, over.body.description]).toEqual([422, "You can pay up to $5,000.00 at a time. You have $10,000.00 left today."]);
+    expect([over.status, over.body.description]).toEqual([422, "That amount is too large."]);
     expect(over.refused).toEqual({ reason: "over_transfer_limit", field: "amountCents", limitCents: 5_000_00, leftTodayCents: 10_000_00 });
     expect((await payBill(who, payee, 5_000_00)).status).toBe(201);
   });
@@ -41,7 +44,7 @@ describe("limits (D53)", () => {
   it("$10,000.00 a New York day, to the cent, and again from midnight", async () => {
     for (const cents of [5_000_00, 4_999_99]) expect((await payBill(who, payee, cents)).status).toBe(201);
     const over = await payBill(who, payee, 2);
-    expect([over.status, over.refused.reason, over.body.description]).toEqual([422, "over_daily_limit", "You can pay up to $10,000.00 in bills a day. You have $0.01 left today."]);
+    expect([over.status, over.refused.reason, over.body.description]).toEqual([422, "over_daily_limit", "That amount is too large."]);
     expect((await payBill(who, payee, 1)).status).toBe(201);
     expect((await scheduleFor(who)).leftTodayCents.billpay).toBe(0);
     await goTo(monday, 23, 59);

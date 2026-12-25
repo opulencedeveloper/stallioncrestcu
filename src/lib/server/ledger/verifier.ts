@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import Account from "../account/entity";
-import { AccountKind, AccountType, NormalSide } from "../account/enum";
+import { AccountKind, AccountType, GlCode, NormalSide } from "../account/enum";
 import { IAccount } from "../account/interface";
 import { AuditAction } from "../audit/enum";
 import AuditLog from "../audit/entity";
@@ -113,8 +113,11 @@ class LedgerVerifier {
         if (entry.balanceAfterCents !== running.balanceCents) {
           problems.push(`${where}: the running balance is ${entry.balanceAfterCents}, the entries add up to ${running.balanceCents}`);
         }
-        if (running.lastDate && entry.effectiveDate < running.lastDate) problems.push(`${where}: dated ${entry.effectiveDate}, before the entry it follows`);
-        running.lastDate = entry.effectiveDate;
+        // PAST_ACTIVITY_SIM alone takes its entries in any date order (owner,
+        // 2026-12-25); its latest date is the latest of them.
+        const anyOrder = running.account.glCode === GlCode.PastActivity;
+        if (!anyOrder && running.lastDate && entry.effectiveDate < running.lastDate) problems.push(`${where}: dated ${entry.effectiveDate}, before the entry it follows`);
+        running.lastDate = anyOrder && running.lastDate && running.lastDate > entry.effectiveDate ? running.lastDate : entry.effectiveDate;
         const accountId = String(entry.accountId);
         if (running.account.kind === AccountKind.Member) {
           const days = series.get(accountId) ?? [];

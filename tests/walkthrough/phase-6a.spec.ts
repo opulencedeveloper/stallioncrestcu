@@ -14,6 +14,7 @@ import { setClock } from "./payment-actions";
 import { Authenticator, confirmSetup, enterCode, recoveryCodes, requestReset, submitStaffSignIn } from "./security-actions";
 import { settle, Walkthrough } from "./support";
 import { expectTitle } from "./transfer-actions";
+import { siteNotice } from "@/resources/layout";
 
 // Phase 6A browser walkthrough (PROJECT_SPEC.md, architecture.md §10): the
 // staff console's member search and read-only member view (D67, D68),
@@ -50,7 +51,6 @@ const S = {
 } as const;
 
 const api = (route: string, status: number | string) => ({ path: `/api/v1${route}`, status });
-const FOOTER = "Tavren Holt";
 const STAFF_MFA_API = "/api/v1/staff/auth/mfa";
 const SESSION_OVER = ["/members/me", "/accounts", "/notifications", "/notifications/unread-count", "/auth/refresh", "/transfers", "/schedules", "/cards"].map((route) => api(route, 401));
 const MEMBER = "/staff/members/[id]";
@@ -181,8 +181,8 @@ test("phase 6a walkthrough", async ({ browser }, info) => {
   const expectEmail = async (who: { email: string }, subject: RegExp, count = 1) => {
     await expect.poll(async () => (await emailsTo(who.email)).filter((message) => subject.test(message.subject)).length, { message: String(subject) }).toBe(count);
     const [message] = (await emailsTo(who.email)).filter((item) => subject.test(item.subject));
-    expect(message.text.trim().endsWith(FOOTER)).toBe(true);
-    expect(/demo/i.test(`${message.subject} ${message.text}`)).toBe(false);
+    expect(message.text.trim().endsWith(siteNotice)).toBe(true);
+    expect(/demo/i.test(`${message.subject} ${message.text}`.split(siteNotice).join(" "))).toBe(false);
     return message;
   };
   // Signed out: the next page asks the API, which sends the tab to sign-in.
@@ -351,7 +351,7 @@ test("phase 6a walkthrough", async ({ browser }, info) => {
       const savings = await accountOf(averyPage, "savings");
       const schedule = await ask(averyPage, "/schedules", "POST", { kind: "internal", fromAccountId: checking.id, toAccountId: savings.id, amountCents: 100_00, frequency: "monthly", monthDay: Number(addDays(G, 1).slice(8)), startDate: addDays(G, 1), end: { type: "never" } }, randomUUID());
       expect(schedule.status, schedule.json.description).toBe(201);
-      const linked = await ask(averyPage, "/linked-accounts", "POST", { routingNumber: "960000003", type: "checking", accountNumber: WORKS.number });
+      const linked = await ask(averyPage, "/linked-accounts", "POST", { bankName: "Larkmoor Bank", routingNumber: "960000003", type: "checking", accountNumber: WORKS.number });
       expect(linked.status, linked.json.description).toBe(201);
       const linkedId = (linked.json.data.linkedAccount as { id: string }).id;
       const incoming = await ask(averyPage, "/transfers/external", "POST", { kind: "external_in", accountId: checking.id, linkedAccountId: linkedId, amountCents: 200_00 }, randomUUID());
@@ -716,7 +716,7 @@ test("phase 6a walkthrough", async ({ browser }, info) => {
       async () => {
         const delphinePage = await newTab();
         await signIn(delphinePage, delphine);
-        const linked = await ask(delphinePage, "/linked-accounts", "POST", { routingNumber: "960000003", type: "checking", accountNumber: WORKS.number });
+        const linked = await ask(delphinePage, "/linked-accounts", "POST", { bankName: "Larkmoor Bank", routingNumber: "960000003", type: "checking", accountNumber: WORKS.number });
         expect(linked.status, linked.json.description).toBe(201);
         const sent = await ask(delphinePage, "/transfers/external", "POST", { kind: "external_out", accountId: delphineChecking!.id, linkedAccountId: (linked.json.data.linkedAccount as { id: string }).id, amountCents: 100_00 }, randomUUID());
         expect(sent.status, sent.json.description).toBe(201);

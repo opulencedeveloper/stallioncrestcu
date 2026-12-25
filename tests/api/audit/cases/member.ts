@@ -18,7 +18,6 @@ import { GET as certificateGet } from "@/app/api/v1/certificates/[id]/route";
 import { GET as certificateQuote } from "@/app/api/v1/certificates/quote/route";
 import { GET as depositGet } from "@/app/api/v1/check-deposits/[id]/route";
 import { GET as depositList } from "@/app/api/v1/check-deposits/route";
-import { GET as bankList } from "@/app/api/v1/linked-accounts/banks/route";
 import { GET as linkedList } from "@/app/api/v1/linked-accounts/route";
 import { GET as notificationGet } from "@/app/api/v1/notifications/[id]/route";
 import { POST as readAll } from "@/app/api/v1/notifications/read-all/route";
@@ -31,6 +30,7 @@ import { GET as scheduleGet } from "@/app/api/v1/schedules/[id]/route";
 import { GET as scheduleList } from "@/app/api/v1/schedules/route";
 import { GET as transferGet } from "@/app/api/v1/transfers/[reference]/route";
 import { GET as externalSchedule } from "@/app/api/v1/transfers/external/schedule/route";
+import { GET as internationalOptions } from "@/app/api/v1/transfers/international/options/route";
 import { GET as transferList } from "@/app/api/v1/transfers/route";
 import { JournalType } from "@/lib/server/ledger/enum";
 import { Journal } from "@/lib/server/ledger/entity";
@@ -39,6 +39,7 @@ import { reach } from "../../../support/audit-coverage";
 import { openCertificate, changeChoice, closeCertificate } from "../../../support/certificates";
 import { checksOf, makeCheck, submitDeposit } from "../../../support/checks";
 import { cancel, link, rename, runThrough, submit, unlink, WORKS, OUT } from "../../../support/external";
+import { sendAbroad } from "../../../support/international";
 import { call, makeRequest, type CallOptions } from "../../../support/http";
 import { addPayee, payBill, removePayee, renamePayee } from "../../../support/payees";
 import { quoteDispute, submitDispute, myDisputes, myDispute, withdrawDispute } from "../../../support/reversals";
@@ -237,10 +238,6 @@ export const memberCases: Record<string, Case> = {
     const who = await createPayer();
     expect((await read(probe, who, linkedList, "/api/v1/linked-accounts")).status).toBe(200);
   },
-  "GET /api/v1/linked-accounts/banks": async (probe) => {
-    const who = await createPayer();
-    expect((await read(probe, who, bankList, "/api/v1/linked-accounts/banks")).status).toBe(200);
-  },
   "POST /api/v1/linked-accounts": async (probe) => {
     const who = await createPayer();
     expect((await link(who, WORKS, {}, tag(probe, who))).status).toBe(201);
@@ -409,6 +406,20 @@ export const memberCases: Record<string, Case> = {
     const { payee } = await addPayee(who);
     const bill = await payBill(who, payee.id, 1500);
     expect((await cancel(who, bill.transfer!.reference, tag(probe, who))).status).toBe(200);
+    // And a transfer abroad (owner, 2026-12-25).
+    const abroad = await sendAbroad(who, 1200);
+    expect((await cancel(who, abroad.transfer.reference, tag(probe, who))).status).toBe(200);
+  },
+  // Owner, 2026-12-25.
+  "POST /api/v1/transfers/international": async (probe) => {
+    await reach("2027-03-08", 10);
+    const who = await createPayer("Avery", "Sample", { checking: 1_000_000 });
+    expect((await sendAbroad(who, 1000, tag(probe, who))).status).toBe(201);
+    expect((await sendAbroad(who, 600_000, tag(probe, who))).status).toBe(422);
+  },
+  "GET /api/v1/transfers/international/options": async (probe) => {
+    const who = await createPayer();
+    expect((await read(probe, who, internationalOptions, "/api/v1/transfers/international/options")).status).toBe(200);
   },
   "POST /api/v1/transfers/billpay": async (probe) => {
     await reach("2027-03-08", 10);

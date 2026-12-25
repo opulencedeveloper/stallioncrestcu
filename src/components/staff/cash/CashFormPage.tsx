@@ -118,7 +118,8 @@ export default function CashFormPage({ memberId }: CashFormPageProps) {
     const cents = parseDollarsToCents(amount);
     const found: Partial<Record<Field, string>> = {};
     if (!account) found.account = t.chooseAccount;
-    if (cents === null || cents < 1 || cents > quote.limits.perRequestCents) found.amount = t.amountError;
+    const limits = quote.limits[direction];
+    if (cents === null || cents < 1 || cents > limits.perRequestCents) found.amount = direction === CashDirection.Deposit ? t.amountErrorDeposit : t.amountError;
     else if (parseDollarsToCents(again) !== cents) found.again = t.mismatch;
     if (direction === CashDirection.Withdrawal && !idChecked) found.idCheck = t.idNeeded;
     setErrors(found);
@@ -128,7 +129,7 @@ export default function CashFormPage({ memberId }: CashFormPageProps) {
       return;
     }
     const today = direction === CashDirection.Deposit ? quote.today.depositedCents : quote.today.withdrawnCents;
-    setReview({ account: account!, direction, amountCents: cents!, note: note.trim(), needsManager: today + cents! >= quote.limits.secondApproverFromCents });
+    setReview({ account: account!, direction, amountCents: cents!, note: note.trim(), needsManager: limits.secondApproverFromCents !== null && today + cents! >= limits.secondApproverFromCents });
   };
 
   const send = async () => {
@@ -311,7 +312,7 @@ export default function CashFormPage({ memberId }: CashFormPageProps) {
                           value={amount}
                           onChange={(event) => setAmount(event.target.value)}
                           error={Boolean(errors.amount)}
-                          helperText={errors.amount ?? t.amountHelp}
+                          helperText={errors.amount ?? (direction === CashDirection.Deposit ? t.amountHelpDeposit : t.amountHelp)}
                           required
                           slotProps={{ htmlInput: { inputMode: "decimal", autoComplete: "off", maxLength: 20, "data-testid": "cash-amount" } }}
                         />

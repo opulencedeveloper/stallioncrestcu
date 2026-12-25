@@ -26,6 +26,9 @@ import {
 import { endsOf, externalDates, nextOf, payeeName, stepsOf } from "@/utils/external-transfers";
 import { addDays, changeFormOf, changesOf, checkChange, checkWhen, lastDate, problemWith, ruleBody, ruleOf, transferKindOf, upcoming } from "@/utils/schedules";
 import { checkForm, checkPaymentDayLeft, coverFor, EMPTY_FORM, fromAccounts, withDefaults } from "@/utils/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 // Phase 4B screens: bill pay (D53) and schedules (D54) on the client.
 
@@ -146,7 +149,7 @@ describe("Pay a bill (D53)", () => {
     expect(pay({ amount: "5000.01" })).toEqual({ amount: billPayContent.errors.limit });
     const dates = { leftTodayCents: { external_out: 0, external_in: 0, billpay: 2_000_00 } } as never;
     expect(checkPaymentDayLeft(2_000_00, dates)).toBeNull();
-    expect(checkPaymentDayLeft(2_000_01, dates)).toBe("You can pay bills up to $10,000.00 a day. You have $2,000.00 left today.");
+    expect(checkPaymentDayLeft(2_000_01, dates)).toBe("That amount is too large.");
     const protectedChecking = account(AccountType.Checking, 100_00, { overdraftProtection: true });
     expect(coverFor(MoveKind.BillPay, protectedChecking, 150_00, [protectedChecking, accounts[1]])).toEqual({ overdraftCents: 0, error: "You have $100.00 available in this account. Nothing moved." });
   });

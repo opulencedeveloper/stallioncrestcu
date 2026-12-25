@@ -24,7 +24,41 @@ export interface Transfer {
   // Made by a schedule (D54): which one (null once it can't be found), and
   // the date it was for.
   schedule?: { id: string | null; date: string } | null;
+  // Abroad only (owner, 2026-12-25).
+  foreign?: ForeignDetails | null;
 }
+
+// Mirrors IForeignDetailsDto.
+export interface ForeignDetails {
+  country: string;
+  countryName: string;
+  currency: string;
+  swift: string;
+  // "0.920000": what one US dollar bought.
+  rate: string;
+  recipientAmountMinor: number;
+}
+
+// Mirrors IInternationalOptionsDto.
+export interface InternationalOptions {
+  countries: { code: string; name: string; currency: string; ibanLength: number; rate: string }[];
+  perTransferCents: number;
+  perDayCents: number;
+  leftTodayCents: number;
+}
+
+// The form abroad as it is typed, the amount in dollars.
+export interface InternationalForm {
+  fromId: string;
+  country: string;
+  bankName: string;
+  swift: string;
+  recipientName: string;
+  iban: string;
+  amount: string;
+}
+
+export type InternationalErrors = Partial<Record<keyof InternationalForm, string>>;
 
 // Mirrors IPayeeDetailsDto.
 export interface PayeeDetails {
@@ -36,7 +70,8 @@ export interface PayeeDetails {
 
 export type ExternalKind = TransferKind.ExternalOut | TransferKind.ExternalIn;
 // Everything that goes through the cut-off and business days.
-export type SteppedKind = ExternalKind | TransferKind.BillPay;
+// Abroad too (owner, 2026-12-25).
+export type SteppedKind = ExternalKind | TransferKind.BillPay | TransferKind.International;
 
 // Mirrors IExternalDetailsDto. Dates are "YYYY-MM-DD" in New York.
 export interface ExternalDetails {
@@ -75,7 +110,7 @@ export interface TransferSchedule {
   availableOn: string;
   cutoffAt: string;
   delay: TransferDelay | null;
-  leftTodayCents: Record<SteppedKind, number>;
+  leftTodayCents: Record<ExternalKind | TransferKind.BillPay, number>;
 }
 
 // Mirrors ILinkedAccountDto.
@@ -87,15 +122,9 @@ export interface LinkedAccount {
   nickname: string | null;
 }
 
-// Mirrors ILinkBankDto.
-export interface LinkBank {
-  id: string;
-  name: string;
-  routingNumber: string;
-}
-
 // As typed, in memory only.
 export interface LinkValues {
+  bankName: string;
   routingNumber: string;
   type: LinkedAccountType | "";
   accountNumber: string;
@@ -106,7 +135,6 @@ export interface LinkValues {
 export type LinkErrors = Partial<Record<keyof LinkValues, string>>;
 
 export interface LinkAccountFieldsProps {
-  banks: LinkBank[];
   values: LinkValues;
   errors: LinkErrors;
   onChange: (change: Partial<LinkValues>) => void;

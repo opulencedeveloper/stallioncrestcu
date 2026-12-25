@@ -154,7 +154,7 @@ class CheckDepositService {
       transferRules.checkOpen(account, "accountId");
       const { perCheckCents, perDayCents } = config.checkDeposits;
       if (body.amountCents > perCheckCents) {
-        throw new TransferRefused(TransferRefusal.OverTransferLimit, 422, `A check can be up to ${formatCents(perCheckCents)}. Nothing was deposited.`, { field: "amountCents", limitCents: perCheckCents });
+        throw new TransferRefused(TransferRefusal.OverTransferLimit, 422, "That amount is too large.", { field: "amountCents", limitCents: perCheckCents });
       }
       if (await CheckDeposit.exists({ checkId: check._id, holdsCheck: true }).session(session)) {
         throw new TransferRefused(TransferRefusal.CheckUsed, 409, "This check is already in a deposit. Nothing was deposited.", { field: "checkId" });
@@ -162,7 +162,7 @@ class CheckDepositService {
       const usage = await transferRules.usageOn(today, memberId, UsageKind.CheckDeposit, session);
       const leftTodayCents = checkDepositRules.leftToday(usage?.sentCents ?? 0);
       if (body.amountCents > leftTodayCents) {
-        throw new TransferRefused(TransferRefusal.OverDailyLimit, 422, `You can deposit ${formatCents(leftTodayCents)} more in checks today (up to ${formatCents(perDayCents)} a day). Nothing was deposited.`, {
+        throw new TransferRefused(TransferRefusal.OverDailyLimit, 422, "That amount is too large.", {
           field: "amountCents",
           leftTodayCents,
           limitCents: perDayCents,

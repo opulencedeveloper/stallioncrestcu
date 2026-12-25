@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { checkDepositRules } from "@/lib/server/check-deposit/rules";
 import config from "@/lib/server/config";
 import { LinkedAccountType as ServerType } from "@/lib/server/linked-account/enum";
-import { NUMBER_SHAPE, CHOOSE_TYPE, ROUTING_DIGITS, ROUTING_UNKNOWN } from "@/lib/server/linked-account/validator";
+import { BANK_NAME, NUMBER_SHAPE, CHOOSE_TYPE, ROUTING_DIGITS } from "@/lib/server/linked-account/validator";
 import { linkedAccountsContent } from "@/resources/external-transfers";
 import { LinkValues } from "@/types/transfer";
 import { LinkedAccountType } from "@/utils/enum";
-import { bankOf, linkErrors } from "@/utils/external-transfers";
+import { linkErrors } from "@/utils/external-transfers";
 import { linkedAccountDigits, routingDigits } from "@/utils/linked-account-number";
 
 const { banks } = config.linkedAccounts;
@@ -37,14 +37,17 @@ describe("the invented banks (D100)", () => {
   });
 });
 
+// Any US bank, typed by the member (owner, 2026-12-25).
 describe("the numbers", () => {
   it.each([
     ["990012344021", "990012344021"],
     ["9900 1234 4021", "990012344021"],
     ["9900-1234-4021", "990012344021"],
-    ["99001234402", null],
-    ["9900123440211", null],
-    ["890012344021", null],
+    ["890012344021", "890012344021"],
+    ["1234", "1234"],
+    ["12345678901234567", "12345678901234567"],
+    ["123", null],
+    ["123456789012345678", null],
     ["99001234402x", null],
     ["٩٩٠٠١٢٣٤٤٠٢١", null],
     ["", null],
@@ -54,25 +57,19 @@ describe("the numbers", () => {
 });
 
 describe("the form", () => {
-  const good: LinkValues = { routingNumber: "960000003", type: LinkedAccountType.Checking, accountNumber: "990012344021", accountNumberAgain: "990012344021", nickname: "" };
-  const list = banks.map((bank) => ({ ...bank }));
+  const good: LinkValues = { bankName: "Larkmoor Bank", routingNumber: "960000003", type: LinkedAccountType.Checking, accountNumber: "990012344021", accountNumberAgain: "990012344021", nickname: "" };
 
   it("says what the API says, word for word", () => {
     expect(LinkedAccountType).toEqual(ServerType);
-    expect([t.routingDigits, t.routingUnknown, t.accountNumber, t.type]).toEqual([ROUTING_DIGITS, ROUTING_UNKNOWN, NUMBER_SHAPE, CHOOSE_TYPE]);
-  });
-
-  it("finds the bank of a typed routing number", () => {
-    expect(bankOf(list, "950000004")?.name).toBe("Tarnwick Bank");
-    expect(bankOf(list, "95000000")).toBeNull();
-    expect(bankOf(list, "990000001")).toBeNull();
+    expect([t.bankName, t.routingDigits, t.accountNumber, t.type]).toEqual([BANK_NAME, ROUTING_DIGITS, NUMBER_SHAPE, CHOOSE_TYPE]);
   });
 
   it("checks each field before the review", () => {
-    expect(linkErrors(good, list)).toEqual({});
-    expect(linkErrors({ routingNumber: "", type: "", accountNumber: "", accountNumberAgain: "", nickname: "" }, list)).toEqual({ routingNumber: t.routingDigits, type: t.type, accountNumber: t.accountNumber });
-    expect(linkErrors({ ...good, routingNumber: "990000001" }, list)).toEqual({ routingNumber: t.routingUnknown });
-    expect(linkErrors({ ...good, accountNumberAgain: "990012344022" }, list)).toEqual({ accountNumberAgain: t.again });
-    expect(linkErrors({ ...good, accountNumberAgain: "9900 1234 4021" }, list)).toEqual({});
+    expect(linkErrors(good)).toEqual({});
+    expect(linkErrors({ bankName: " ", routingNumber: "", type: "", accountNumber: "", accountNumberAgain: "", nickname: "" })).toEqual({ bankName: t.bankName, routingNumber: t.routingDigits, type: t.type, accountNumber: t.accountNumber });
+    // Any 9 digits: the bank is the one the member names.
+    expect(linkErrors({ ...good, bankName: "Any Bank", routingNumber: "990000001" })).toEqual({});
+    expect(linkErrors({ ...good, accountNumberAgain: "990012344022" })).toEqual({ accountNumberAgain: t.again });
+    expect(linkErrors({ ...good, accountNumberAgain: "9900 1234 4021" })).toEqual({});
   });
 });

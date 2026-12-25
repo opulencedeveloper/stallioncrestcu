@@ -12,6 +12,7 @@ import { bell, openNewest, openNotifications } from "./notification-actions";
 import { addPayee, payeeOption, PHONE_RETURNS, setClock, setUpSchedule } from "./payment-actions";
 import { settle, Walkthrough } from "./support";
 import { openMoveMoney, review, send, transfer } from "./transfer-actions";
+import { siteNotice } from "@/resources/layout";
 
 // Phase 5A browser walkthrough (PROJECT_SPEC.md, architecture.md §10): the
 // notification center (D55), debit cards (D56), savings interest (D57) and
@@ -45,7 +46,6 @@ const S = {
 
 const api = (path: string, status: number | string) => ({ path: `/api/v1${path}`, status });
 const CONFIRM_FAILURE = "That didn't match. Check your password and code and try again. After several wrong tries, wait 15 minutes.";
-const FOOTER = "Tavren Holt";
 // What a card must never show (D56): a full number, a CVV, a network.
 const FULL_NUMBER = /\b(?:\d[ -]?){12,18}\d\b/;
 const CVV = /\b(cvv|cvc|cvv2|security code)\b/i;
@@ -192,8 +192,8 @@ test("phase 5a walkthrough", async ({ browser }, info) => {
   const expectEmail = async (who: Member, subject: RegExp, count = 1) => {
     await expect.poll(async () => (await emailsTo(who.email)).filter((message) => subject.test(message.subject)).length).toBe(count);
     const [message] = (await emailsTo(who.email)).filter((item) => subject.test(item.subject));
-    expect(message.text.trim().endsWith(FOOTER)).toBe(true);
-    expect(/demo/i.test(`${message.subject} ${message.text}`)).toBe(false);
+    expect(message.text.trim().endsWith(siteNotice)).toBe(true);
+    expect(/demo/i.test(`${message.subject} ${message.text}`.split(siteNotice).join(" "))).toBe(false);
     return message;
   };
   // A finished month's statement, from the account page.

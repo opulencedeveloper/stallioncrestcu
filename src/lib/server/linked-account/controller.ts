@@ -19,10 +19,6 @@ class LinkedAccountController {
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Linked accounts found.", data: { linkedAccounts, max: config.linkedAccounts.max } });
   }
 
-  public banks() {
-    const banks = linkedAccountService.banks();
-    return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Banks found.", data: { banks } });
-  }
 
   public async link(memberId: string, sessionId: string, body: ILinkBody) {
     return this.refusable(async () => {

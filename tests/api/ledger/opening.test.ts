@@ -22,19 +22,16 @@ async function olderMember() {
 }
 const seed = (memberId: string) => ledgerService.transaction((session) => accountService.openSeeded(memberId, session));
 const balances = async (memberId: string) => (await accountService.listForMember(memberId)).map((a) => [a.type, a.balanceCents]);
-const MEMBER = [["checking", 100000], ["savings", 200000]];
+// New members open at $0.00 (owner, 2026-12-25): no opening deposit posts.
+const MEMBER = [["checking", 0], ["savings", 0]];
 const SEEDED = [["checking", 500000], ["savings", 1000000]];
 
 describe("when accounts open (D34)", () => {
-  it("verifying an email opens both accounts with $1,000.00 and $2,000.00", async () => {
+  it("verifying an email opens both accounts at $0.00, with no journal", async () => {
     const { input } = await createVerifiedMember();
     const member = (await memberService.findByEmail(input.email))!;
     expect(await balances(member.id)).toEqual(MEMBER);
-    const journals = await Journal.find().sort({ _id: 1 }).lean();
-    expect(journals.map((j) => [j.type, j.memo, j.idempotencyKey])).toEqual([
-      ["opening_deposit", "Opening deposit", `opening:${member.id}:checking`],
-      ["opening_deposit", "Opening deposit", `opening:${member.id}:savings`],
-    ]);
+    expect(await Journal.countDocuments()).toBe(0);
   });
 
   it("an older member gets them at the next completed sign-in, exactly once", async () => {
@@ -74,14 +71,13 @@ describe("seeded members end with the seeded amounts, whatever the order (SAFE-0
   it("sign in first, then seed: the difference is one more Opening deposit, and nothing posted changes", async () => {
     const member = await olderMember();
     await member.enter();
-    const first = await Journal.find().sort({ _id: 1 }).lean();
+    expect(await Journal.countDocuments()).toBe(0);
     await seed(member.id);
     expect(await balances(member.id)).toEqual(SEEDED);
     const all = await Journal.find().sort({ _id: 1 }).lean();
-    expect(all.slice(0, 2)).toEqual(first);
-    expect(all.map((j) => j.memo)).toEqual(Array(4).fill("Opening deposit"));
+    expect(all.map((j) => j.memo)).toEqual(Array(2).fill("Opening deposit"));
     const { checking } = await accountsOf(member.id);
-    expect((await entriesOf(checking.id)).map((e) => e.amountCents)).toEqual([100000, 400000]);
+    expect((await entriesOf(checking.id)).map((e) => e.amountCents)).toEqual([500000]);
   });
 
   it("both at the same moment", async () => {
@@ -95,9 +91,9 @@ describe("seeded members end with the seeded amounts, whatever the order (SAFE-0
   it("twice changes nothing, also after the member moved money", async () => {
     const member = await olderMember();
     await member.enter();
+    await seed(member.id);
     const { checking, savings } = await accountsOf(member.id);
     await transfer(checking.id, savings.id, 90000);
-    await seed(member.id);
     const before = await moneyState();
     await seed(member.id);
     expect(await moneyState()).toEqual(before);

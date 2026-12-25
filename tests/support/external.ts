@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { DELETE as removeLinked, PUT as renameLinked } from "@/app/api/v1/linked-accounts/[id]/route";
-import { GET as bankList } from "@/app/api/v1/linked-accounts/banks/route";
 import { GET as linkedList, POST as linkRoute } from "@/app/api/v1/linked-accounts/route";
 import { POST as cancelRoute } from "@/app/api/v1/transfers/[reference]/cancel/route";
 import { GET as detailRoute } from "@/app/api/v1/transfers/[reference]/route";
@@ -14,7 +13,7 @@ import { clock } from "@/lib/server/clock/service";
 import { IExternalScheduleDto } from "@/lib/server/external-transfer/interface";
 import { JobName, JobTrigger } from "@/lib/server/job/enum";
 import { jobService } from "@/lib/server/job/service";
-import type { ILinkedAccountDto, ILinkBankDto } from "@/lib/server/linked-account/interface";
+import type { ILinkedAccountDto } from "@/lib/server/linked-account/interface";
 import { Transfer } from "@/lib/server/transfer/entity";
 import { TransferKind } from "@/lib/server/transfer/enum";
 import type { ITransferPageDto, ITransferRecordDto } from "@/lib/server/transfer/interface";
@@ -26,24 +25,25 @@ import type { Payer, Refused } from "./transfers";
 
 export const { ExternalOut: OUT, ExternalIn: IN } = TransferKind;
 
-// Accounts at the invented banks: the bank, the account number and its type.
-// Which gives which result is in README.md.
+// Accounts at the invented banks, typed by name and routing number like any
+// bank: the bank, the account number and its type. The result comes from
+// the last 4 (README.md).
 export type Sample = readonly [bank: string, number: string, type: "checking" | "savings"];
 export const WORKS: Sample = ["larkmoor", "990012344021", "checking"];
 export const NO_ACCOUNT: Sample = ["tarnwick", "990000009083", "savings"]; // R03 when money is sent
 export const NO_MONEY: Sample = ["ferrowmere", "990000001174", "checking"]; // R01 when money is brought
 export const CLOSED: Sample = ["osterfell", "990000005508", "checking"]; // R02 both ways
 export const routingOf = (bank: string) => config.linkedAccounts.banks.find(({ id }) => id === bank)!.routingNumber;
+export const nameOf = (bank: string) => config.linkedAccounts.banks.find(({ id }) => id === bank)!.name;
 
 type Extra = Partial<CallOptions> & { key?: string | null };
 const as = (who: Payer) => ({ jar: who.jar, ip: who.ip });
 
 export async function link(who: Payer, [bank, accountNumber, type]: Sample = WORKS, body: object = {}, extra: Partial<CallOptions> = {}) {
-  const answer = await call(linkRoute, "/api/v1/linked-accounts", { method: "POST", body: { routingNumber: routingOf(bank), accountNumber, type, ...body }, ...as(who), ...extra });
+  const answer = await call(linkRoute, "/api/v1/linked-accounts", { method: "POST", body: { bankName: nameOf(bank), routingNumber: routingOf(bank), accountNumber, type, ...body }, ...as(who), ...extra });
   return { ...answer, linked: (answer.body.data as { linkedAccount?: ILinkedAccountDto } | null)?.linkedAccount as ILinkedAccountDto };
 }
 export const linkedOf = async (who: Payer) => ((await call(linkedList, "/api/v1/linked-accounts", as(who))).body.data as { linkedAccounts: ILinkedAccountDto[] }).linkedAccounts;
-export const banksFor = async (who: Payer) => ((await call(bankList, "/api/v1/linked-accounts/banks", as(who))).body.data as { banks: ILinkBankDto[] }).banks;
 export const rename = (who: Payer, id: string, body: unknown, extra: Partial<CallOptions> = {}) =>
   call(renameLinked, `/api/v1/linked-accounts/${id}`, { method: "PUT", body, params: { id }, ...as(who), ...extra });
 export const unlink = (who: Payer, id: string, extra: Partial<CallOptions> = {}) =>

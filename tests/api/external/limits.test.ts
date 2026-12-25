@@ -10,6 +10,9 @@ import { TransferKind } from "@/lib/server/transfer/enum";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
 import { cancel, CLOSED, goTo, IN, link, money, OUT, plainMonday, runThrough, scheduleFor, stored, submit } from "../../support/external";
 import { createPayer, freshRateLimits, refusals, sendOwn, type Payer } from "../../support/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 let who: Payer;
 let linked: string;
@@ -22,10 +25,10 @@ beforeEach(async () => {
   await goTo(monday);
 });
 
-describe.each([[OUT, "send to other banks"], [IN, "bring from other banks"]] as const)("limits: %s (MOV-003, D50)", (kind, words) => {
+describe.each([OUT, IN] as const)("limits: %s (MOV-003, D50)", (kind) => {
   it("$5,000.00 at a time, to the cent", async () => {
     const over = await submit(who, kind, linked, 5_000_01);
-    expect([over.status, over.body.description]).toEqual([422, `You can ${words} up to $5,000.00 at a time. You have $10,000.00 left today.`]);
+    expect([over.status, over.body.description]).toEqual([422, "That amount is too large."]);
     expect(over.refused).toEqual({ reason: "over_transfer_limit", field: "amountCents", limitCents: 5_000_00, leftTodayCents: 10_000_00 });
     expect((await submit(who, kind, linked, 5_000_00)).status).toBe(201);
   });
@@ -33,7 +36,7 @@ describe.each([[OUT, "send to other banks"], [IN, "bring from other banks"]] as 
   it("$10,000.00 a New York day, to the cent, and again the next day", async () => {
     for (const cents of [5_000_00, 4_999_99]) expect((await submit(who, kind, linked, cents)).status).toBe(201);
     const over = await submit(who, kind, linked, 2);
-    expect([over.status, over.refused.reason, over.body.description]).toEqual([422, "over_daily_limit", `You can ${words} up to $10,000.00 a day. You have $0.01 left today.`]);
+    expect([over.status, over.refused.reason, over.body.description]).toEqual([422, "over_daily_limit", "That amount is too large."]);
     expect((await submit(who, kind, linked, 1)).status).toBe(201);
     expect((await scheduleFor(who)).leftTodayCents[kind]).toBe(0);
     await goTo(monday, 23, 59);

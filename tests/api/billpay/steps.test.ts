@@ -1,3 +1,4 @@
+import { SITE_NOTICE } from "@/constants/brand";
 import { beforeEach, describe, expect, it } from "vitest";
 import Account from "@/lib/server/account/entity";
 import { GlCode } from "@/lib/server/account/enum";
@@ -100,6 +101,7 @@ describe("E11: a bill payment (MOV-008, D53)", () => {
       },
       payee: { billerName: "Velmorra Electric", category: "electricity", maskedNumber: "••••4410", nickname: "Electric" },
       schedule: null,
+      foreign: null,
     });
 
     // Submit: on hold, nothing posted, counted towards the day's limit.
@@ -211,7 +213,7 @@ describe("E11: a bill payment (MOV-008, D53)", () => {
     const emails = (await emailsTo(who.email)).filter(({ subject }) => subject?.includes("returned"));
     expect(emails).toHaveLength(1);
     expect(emails[0].text).toContain(reason);
-    expect(emails[0].text!.endsWith("Tavren Holt")).toBe(true);
+    expect(emails[0].text!.endsWith(SITE_NOTICE)).toBe(true);
     await runJobs();
     expect((await emailsTo(who.email)).filter(({ subject }) => subject?.includes("returned"))).toHaveLength(1);
     expect((await auditOf(reference)).at(-1)).toEqual(["transfer.billpay.returned", "job"]);

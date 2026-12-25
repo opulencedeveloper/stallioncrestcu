@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import http from "node:http";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { BRAND } from "@/constants/brand";
 import { StaffRole } from "@/lib/server/staff/enum";
 import type { WalkthroughHistory } from "../support/walkthrough-history";
 import { cookieNames, expectAuthLayout, expectHome, expectRealPage, fillSignUp, pressContinue, focusStop, pathOf, PASSWORD, ready, signOut, submitCode, submitSignIn, submitSignUp, visit, type FocusStop, type Person } from "./actions";
@@ -9,6 +10,7 @@ import { openAccount } from "./account-actions";
 import { codeSentTo } from "./mailbox";
 import { Authenticator, confirmSetup, enterCode, expectStaffHome, recoveryCodes, requestReset, startTwoFactor, submitStaffSignIn } from "./security-actions";
 import { REGULATOR_TERMS, settle, showBands, Walkthrough } from "./support";
+import { siteNotice } from "@/resources/layout";
 
 // Phase 7A browser walkthrough (PROJECT_SPEC.md, design.md §13, architecture.md
 // D82 to D91): the public site and the sign-in pages in their new look, the
@@ -22,7 +24,7 @@ const S = {
   menu: "Phone: the menu button opens the drawer, every link works, focus stays in it, Escape closes it and focus returns; desktop: no menu button, every link in the header",
   footer: "Every public footer link works; no public link leads to a page that doesn't exist; no staff link anywhere public",
   rates: "Accounts and rates shows the same Interest rate and APY as a member's savings and the certificate terms, the same certificate terms, and the $5.00 fee with its $500.00 waiver",
-  help: "Help: every question opens and closes by mouse and by keyboard; headings in order; no contact form, phone number or email address",
+  help: "Help: every question opens and closes by mouse and by keyboard; headings in order; no contact form or phone number, and no email address but the footer's support one",
   landing: "Landing: Open an account opens sign-up, Sign in opens sign-in; every button a pill of at least 48 px; the mockup can't be focused and has its text alternative; the hero and the mockup move once and rest, each band rises once, by transform and opacity only",
   auth: "Auth pages in the new look, sign-up to member home and two-factor through them: brand panel, labels above 56 px fields, show and hide password, errors announced once and focused (the first wrong field, or the refused answer's message), the code step's error focused",
   keyboard: "Keyboard only through the landing page and each new page: every stop shows its focus ring, in order, none hidden behind the header or the footer line",
@@ -220,7 +222,7 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
         const shown = await page.locator("body").innerText();
         expect(OTHER_BRAND.exec(source)?.[0], path).toBeUndefined();
         expect(REGULATOR_TERMS.exec(shown)?.[0], path).toBeUndefined();
-        expect(/demo/i.test(shown), path).toBe(false);
+        expect(/demo/i.test(shown.split(siteNotice).join(" ")), path).toBe(false);
         // No routing number of any kind, so no real one.
         expect(/\b\d{9}\b/.test(shown), path).toBe(false);
       }
@@ -288,11 +290,11 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
       for (const path of [...PUBLIC, ...AUTH.filter((each) => !each.startsWith("/staff"))]) {
         await visit(page, path);
         // The public footer is on the landing pages only (owner, 2026-12-25).
-        if (PUBLIC.includes(path)) await expect(page.getByRole("contentinfo").getByRole("link")).toHaveText(["Home", ...NAV.map(({ label }) => label), "Sign in", "Open an account"]);
+        if (PUBLIC.includes(path)) await expect(page.getByRole("contentinfo").getByRole("link")).toHaveText([BRAND.SUPPORT_EMAIL, "Home", ...NAV.map(({ label }) => label), "Sign in", "Open an account"]);
         else await expect(page.locator("footer")).toHaveCount(0);
         for (const href of await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href")!))) everywhere.add(href);
       }
-      expect([...everywhere].filter((href) => /staff/i.test(href) || !/^[/#]/.test(href) || href.startsWith("//"))).toEqual([]);
+      expect([...everywhere].filter((href) => /staff/i.test(href) || (!/^[/#]/.test(href) && href !== `mailto:${BRAND.SUPPORT_EMAIL}`) || href.startsWith("//"))).toEqual([]);
       for (const href of everywhere) if (href.startsWith("/")) expect((await page.request.get(href, { maxRedirects: 0 })).status(), href).toBe(200);
       for (const href of ["/", ...NAV.map((each) => each.href), "/sign-in", "/sign-up"]) {
         await visit(page, "/features");
@@ -326,10 +328,13 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
       for (let i = 0; i < count; i++) await questions.nth(i).locator("summary").click();
       await expect(page.locator("main details[open]")).toHaveCount(count);
       await w.design(page, "questions open");
-      const shown = await page.locator("body").innerText();
+      // The footer's support email is the only address (owner, 2026-12-25).
+      const shown = (await page.locator("body").innerText()).split(BRAND.SUPPORT_EMAIL).join(" ");
       expect(/[\w.+-]+@[\w-]+\.\w+/.test(shown)).toBe(false);
       expect(/\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}|1-8\d\d/.test(shown)).toBe(false);
-      await expect(page.locator('form, input, textarea, a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0);
+      await expect(page.locator('form, input, textarea, a[href^="tel:"]')).toHaveCount(0);
+      await expect(page.locator('a[href^="mailto:"]')).toHaveAttribute("href", `mailto:${BRAND.SUPPORT_EMAIL}`);
+      await expect(page.locator('main a[href^="mailto:"]')).toHaveCount(0);
       // On every public page: one h1 first, and no level skipped.
       for (const path of PUBLIC) {
         await visit(page, path);
@@ -412,8 +417,10 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
       const pills = await page.locator("main a, main button").evaluateAll((els) =>
         els.map((el) => ({ what: (el as HTMLElement).innerText, height: el.getBoundingClientRect().height, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) })),
       );
-      expect(pills).toHaveLength(8);
-      expect(pills.filter(({ height, radius }) => height < 48 || radius < height / 2)).toEqual([]);
+      // Eight pills, and the support email as a plain text link (48 px tall).
+      expect(pills).toHaveLength(9);
+      expect(pills.filter(({ what }) => what === BRAND.SUPPORT_EMAIL).map(({ height }) => height >= 48)).toEqual([true]);
+      expect(pills.filter(({ what }) => what !== BRAND.SUPPORT_EMAIL).filter(({ height, radius }) => height < 48 || radius < height / 2)).toEqual([]);
       for (const [name, href, title] of [["Open an account", "/sign-up", "Open a membership"], ["Sign in", "/sign-in", "Sign in"]]) {
         for (const place of ["first", "last"] as const) {
           await visit(page, "/");

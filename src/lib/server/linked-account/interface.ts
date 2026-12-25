@@ -15,12 +15,16 @@ export interface ILinkedNumber {
   hash: string;
 }
 
-// An account at one of the invented banks (D100).
+// An account at another bank: typed by the member (owner, 2026-12-25), or
+// at one of the invented banks when it was linked before (D100).
 export interface ILinkedAccount {
   // The only id outside the server.
   publicId: string;
   memberId: Types.ObjectId;
-  bankId: string;
+  // The bank's name as the member typed it. Missing on accounts linked
+  // before: their bank is the invented one of bankId.
+  bankName?: string;
+  bankId?: string | null;
   type: LinkedAccountType;
   number: ILinkedNumber;
   nickname: string | null;
@@ -34,8 +38,9 @@ export interface ILinkedAccount {
 
 export type LinkedAccountDocument = HydratedDocument<ILinkedAccount>;
 
-// Checked: a bank in the list, and a number of the shape these banks have.
+// Checked: plain text for the bank's name, 9 digits, 4 to 17 digits.
 export interface ILinkBody {
+  bankName: string;
   routingNumber: string;
   type: LinkedAccountType;
   accountNumber: string;
@@ -53,10 +58,4 @@ export interface ILinkedAccountDto {
   accountName: string;
   maskedNumber: string;
   nickname: string | null;
-}
-
-export interface ILinkBankDto {
-  id: string;
-  name: string;
-  routingNumber: string;
 }

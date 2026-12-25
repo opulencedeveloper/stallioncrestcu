@@ -2,7 +2,7 @@ import { externalContent, linkedAccountsContent, transferContent } from "@/resou
 import { billPayContent } from "@/resources/payees";
 import { accountNames } from "@/resources/accounts";
 import { Payee } from "@/types/payee";
-import { ExternalDetails, ExternalKind, ExternalTransfer, LinkBank, LinkedAccount, LinkErrors, LinkValues, PayeeDetails, SteppedKind, Transfer } from "@/types/transfer";
+import { ExternalDetails, ExternalKind, ExternalTransfer, LinkedAccount, LinkErrors, LinkValues, PayeeDetails, SteppedKind, Transfer } from "@/types/transfer";
 import { formatDate, formatMoment, formatWeekday } from "./date";
 import { TransferKind, TransferStatus } from "./enum";
 import { linkedAccountDigits, routingDigits } from "./linked-account-number";
@@ -30,7 +30,8 @@ export const hereName = (account: Transfer["from"]) => (account ? `${accountName
 
 // Both ends of a transfer, as the member knows them.
 export function endsOf(transfer: Transfer): { from: string | null; to: string | null } {
-  const there = transfer.payee ? payeeName(transfer.payee) : isExternal(transfer) ? linkedName(transfer.external) : null;
+  const abroad = transfer.foreign && transfer.external ? `${transfer.external.accountName} at ${transfer.external.bankName} ${transfer.external.maskedNumber}` : null;
+  const there = abroad ?? (transfer.payee ? payeeName(transfer.payee) : isExternal(transfer) ? linkedName(transfer.external) : null);
   return {
     from: hereName(transfer.from) ?? there,
     to: transfer.recipientName ?? hereName(transfer.to) ?? there,
@@ -48,7 +49,7 @@ type Dates = Pick<ExternalDetails, "businessDate" | "settlesOn" | "availableOn">
 // The rows of review and done.
 export function externalDates(direction: SteppedKind, { businessDate, settlesOn, availableOn }: Dates): [string, string][] {
   if (direction === TransferKind.BillPay) return [[rows.leaves, formatDate(businessDate)], [billPayContent.delivered, formatDate(settlesOn)]];
-  return direction === TransferKind.ExternalOut
+  return direction === TransferKind.ExternalOut || direction === TransferKind.International
     ? [[rows.leaves, formatDate(businessDate)], [rows.arrives, formatDate(settlesOn)]]
     : [[rows.added, formatDate(businessDate)], [rows.usable, formatDate(availableOn ?? settlesOn)]];
 }
@@ -79,14 +80,12 @@ export function nextOf({ kind, status, external }: ExternalTransfer, today: stri
 // "4:00 PM ET"
 const cutoffTime = (iso: string) => formatMoment(iso).split(", ").pop()!;
 
-export const bankOf = (banks: LinkBank[], routingNumber: string) => banks.find((bank) => bank.routingNumber === routingDigits(routingNumber)) ?? null;
-
 // What the browser checks before the review; the API checks it all again.
-export function linkErrors(values: LinkValues, banks: LinkBank[]): LinkErrors {
+export function linkErrors(values: LinkValues): LinkErrors {
   const t = linkedAccountsContent.errors;
   const errors: LinkErrors = {};
+  if (!values.bankName.trim()) errors.bankName = t.bankName;
   if (!routingDigits(values.routingNumber)) errors.routingNumber = t.routingDigits;
-  else if (!bankOf(banks, values.routingNumber)) errors.routingNumber = t.routingUnknown;
   if (!values.type) errors.type = t.type;
   const digits = linkedAccountDigits(values.accountNumber);
   if (!digits) errors.accountNumber = t.accountNumber;

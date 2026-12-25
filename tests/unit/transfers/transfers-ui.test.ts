@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import TransferReview from "@/components/transfers/TransferReview";
-import { IDEMPOTENCY_HEADER, MAX_NOTE_LENGTH, TRANSFER_LIMITS } from "@/constants/transfers";
+import { IDEMPOTENCY_HEADER, INTERNATIONAL_LIMITS, MAX_NOTE_LENGTH, TRANSFER_LIMITS } from "@/constants/transfers";
 import config from "@/lib/server/config";
 import { JournalType } from "@/lib/server/ledger/enum";
 import { transactionController } from "@/lib/server/transaction/controller";
@@ -15,6 +15,9 @@ import type { Account } from "@/types/account";
 import type { Recipient, TransferRequest } from "@/types/transfer";
 import { AccountStatus, AccountType, MoveKind, TransactionDirection, TransactionType, TransferKind, TransferStep } from "@/utils/enum";
 import { checkForm, checkRecipientLimits, coverFor, EMPTY_FORM, hrefOf, viewOf, withDefaults } from "@/utils/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 const account = (type: AccountType, availableCents: number, more: Partial<Account> = {}): Account => ({
   id: type, type, maskedNumber: "••••1234", status: AccountStatus.Open, balanceCents: availableCents, holdsCents: 0, availableCents,
@@ -25,8 +28,9 @@ const member = (form: object) => checkForm(MoveKind.P2p, { ...EMPTY_FORM, fromId
 
 describe("the client's copies match the server's", () => {
   it("limits, note length, header and kinds", () => {
-    const { internal, external, billPay, p2p: { newRecipientMs, ...p2p }, maxNoteLength } = config.transfers;
+    const { internal, external, billPay, international, p2p: { newRecipientMs, ...p2p }, maxNoteLength } = config.transfers;
     expect(TRANSFER_LIMITS).toEqual({ internal, p2p, external, billpay: billPay });
+    expect(INTERNATIONAL_LIMITS).toEqual(international);
     expect(newRecipientMs).toBe(24 * 3600_000); // "24 hours" in the messages
     expect(MAX_NOTE_LENGTH).toBe(maxNoteLength);
     expect(IDEMPOTENCY_HEADER.toLowerCase()).toBe(config.idempotency.header.toLowerCase());
@@ -81,15 +85,14 @@ describe("the form, before anything is sent", () => {
 
   it("names the limit and what is left today", () => {
     const someone = (newRecipient: Recipient["newRecipient"], leftTodayCents: number): Recipient => ({ name: "Riley E.", confirmation: "x", newRecipient, leftTodayCents });
-    const rule = "In the first 24 hours after your first transfer to someone, you can send them up to $500.00 in all.";
     expect(checkRecipientLimits(500_00, someone({ leftCents: 500_00, endsAt: null }, 5_000_00))).toBeNull();
-    expect(checkRecipientLimits(500_01, someone({ leftCents: 500_00, endsAt: null }, 5_000_00))).toBe(`${rule} You can send them $500.00 now.`);
+    expect(checkRecipientLimits(500_01, someone({ leftCents: 500_00, endsAt: null }, 5_000_00))).toBe("That amount is too large.");
     // The end is shown in New York, up to the next whole minute.
     const soon = { leftCents: 499_99, endsAt: "2026-12-17T20:04:00.001Z" };
     expect(checkRecipientLimits(499_99, someone(soon, 4_999_99))).toBeNull();
-    expect(checkRecipientLimits(500_00, someone(soon, 4_999_99))).toBe(`${rule} You can send them $499.99 now. This limit ends on Dec 17, 2026, 3:05 PM ET.`);
+    expect(checkRecipientLimits(500_00, someone(soon, 4_999_99))).toBe("That amount is too large.");
     expect(checkRecipientLimits(500_01, someone(null, 5_000_00))).toBeNull();
-    expect(checkRecipientLimits(100_01, someone(null, 100_00))).toBe("You can send up to $5,000.00 a day to other members. You have $100.00 left to send today.");
+    expect(checkRecipientLimits(100_01, someone(null, 100_00))).toBe("That amount is too large.");
   });
 });
 

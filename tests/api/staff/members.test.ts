@@ -54,6 +54,8 @@ const ALLOWED = new Set([
   "tools.reversals", "tools.approveReversals", "tools.disputes", "tools.audit",
   // Phase 7C (D108-D110): cash at the counter, exactly these (owner, Phase 7C prompt).
   "tools.cash", "tools.approveCash",
+  // Owner, 2026-12-25: past activity.
+  "tools.pastActivity",
   ...["request", "requests"].flatMap((at) => [
     at,
     ...["id", "status", "direction", "amountCents", "member", "member.id", "member.name", "account", "account.id", "account.type", "account.masked", "note", "idChecked", "requestedBy", "requestedByRole", "requestedAt",
@@ -61,7 +63,7 @@ const ALLOWED = new Set([
   ]),
   "count", "waiting", "today.depositedCents", "today.withdrawnCents", "today.differenceCents", "today.scope",
   "effect", "effect.availableBeforeCents", "effect.availableAfterCents", "effect.accountStatus",
-  "member.name", "accounts.masked", "limits", "limits.perRequestCents", "limits.perDayCents", "limits.secondApproverFromCents", "approver",
+  "member.name", "accounts.masked", "limits", ...["deposit", "withdrawal"].flatMap((way) => [`limits.${way}`, ...["perRequestCents", "perDayCents", "secondApproverFromCents"].map((field) => `limits.${way}.${field}`)]), "approver",
 ]);
 // Never, under any name (D68).
 const FORBIDDEN = /password|secret|totp|recovery|pin|refresh|token|session(?!s)|family|device|code|accountNumber|_id|hash/i;
@@ -288,8 +290,9 @@ describe("the cash answers (D108-D110)", () => {
     type Answer = { status: number; body: { description: string; data: unknown } };
     const posted = await postCash(teller, deposit(memberId, checking, 500, { note: "Counted" }));
     const waiting = await postCash(admin, withdrawal(memberId, checking, 100000));
-    const toReject = await postCash(teller, deposit(memberId, checking, 100000));
-    const toCancel = await postCash(teller, deposit(memberId, member.savings.publicId!, 100000));
+    // Withdrawals: from $1,000.00 in the day they wait (deposits post at once).
+    const toReject = await postCash(teller, withdrawal(memberId, checking, 100000));
+    const toCancel = await postCash(teller, withdrawal(memberId, checking, 100000));
     const answers: Answer[] = [
       await cashQuote(teller, { member: memberId }),
       posted,

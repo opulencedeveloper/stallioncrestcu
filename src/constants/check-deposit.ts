@@ -1,3 +1,4 @@
+import { NO_LIMIT_CENTS } from "@/constants/limits";
 // Relative to /api/v1, which useHttp prepends.
 export const CHECK_DEPOSIT_API = {
   LIST: "/check-deposits",
@@ -8,4 +9,5 @@ export const CHECK_DEPOSIT_API = {
 } as const;
 
 // Matches config.checkDeposits: what the page can check before it sends.
-export const CHECK_LIMITS = { perCheckCents: 5_000_00, perDayCents: 10_000_00 } as const;
+// No limit (owner, 2026-12-25).
+export const CHECK_LIMITS = { perCheckCents: NO_LIMIT_CENTS, perDayCents: NO_LIMIT_CENTS } as const;

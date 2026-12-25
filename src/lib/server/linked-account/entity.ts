@@ -6,7 +6,9 @@ const linkedAccountSchema = new Schema<ILinkedAccount>(
   {
     publicId: { type: String, required: true, unique: true },
     memberId: { type: Schema.Types.ObjectId, required: true },
-    bankId: { type: String, required: true },
+    // Typed by the member (owner, 2026-12-25); bankId on older ones.
+    bankName: { type: String },
+    bankId: { type: String, default: null },
     type: { type: String, enum: Object.values(LinkedAccountType), required: true },
     // The number itself, sealed for this member, and a keyed hash of it: no
     // route, page or script opens it (D94). Never the routing number.

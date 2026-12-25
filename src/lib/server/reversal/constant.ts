@@ -27,4 +27,5 @@ export const NOT_REVERSIBLE: Record<string, string> = {
   [JournalType.DisputeCredit]: "Dispute postings can't be reversed; the dispute decides them.",
   [JournalType.DisputeResolution]: "Dispute postings can't be reversed; the dispute decides them.",
   [JournalType.DisputeReversal]: "Dispute postings can't be reversed; the dispute decides them.",
+  [JournalType.PastActivity]: "Past activity can't be reversed: later entries were added after it, in date order.",
 };

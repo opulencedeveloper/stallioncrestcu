@@ -19,6 +19,9 @@ const AMOUNT_FIELDS_ALLOWED: Record<string, string[]> = {
   // The cash handed over or paid out at the counter (D108; owner, Phase 7C
   // prompt): an amount the staff member types twice, never a balance.
   "v1/staff/cash": ["amountCents"],
+  // One entry of past activity a Manager adds (owner, 2026-12-25): the
+  // entry's amount, never a balance.
+  "v1/staff/members/[publicId]/past-activity": ["amountCents"],
 };
 const FORBIDDEN = /balance|holds|version|closedThrough/i;
 const AMOUNT = /amount|cents/i;

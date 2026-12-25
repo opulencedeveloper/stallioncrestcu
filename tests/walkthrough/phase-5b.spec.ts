@@ -17,6 +17,8 @@ import { addPayee, ELECTRIC, setClock } from "./payment-actions";
 import { Authenticator, confirmSetup, enterCode, recoveryCodes, submitStaffSignIn } from "./security-actions";
 import { settle, Walkthrough } from "./support";
 import { expectTitle } from "./transfer-actions";
+import { NO_LIMIT_CENTS } from "@/constants/limits";
+import { siteNotice } from "@/resources/layout";
 
 // Phase 5B browser walkthrough (PROJECT_SPEC.md, architecture.md §10): the
 // share certificate (D60-D62), mobile check deposit with the check the app
@@ -41,7 +43,7 @@ const S = {
   renew: "30 days before maturity the notice comes (notification and email); at maturity the certificate renews at that day's rate; closing in the grace period costs no penalty",
   payOut: "A certificate set to move the money matures: the final interest, the money arrives in checking, the certificate is closed",
   check: "Get a check to deposit: front and back drawn on the page with every value of the record, a text version, no image file and no Tavren Holt routing number",
-  refusals: "Deposit refusals: a check or a deposit over $5,000.00, no amount, over $10,000.00 in a day; plain messages, nothing submitted",
+  refusals: "Deposit refusals: no amount or zero, plain messages, nothing submitted; no limit (owner, 2026-12-25): past the old $5,000.00 a check and $10,000.00 a day, the review",
   deposit: "Deposit a check to checking: details, review, submit; Submitted; the available balance unchanged; a notification",
   queue: "Staff sign in as a teller (two-step sign-in); the queue shows the deposit with the count; opening it claims it; a second teller sees it read only; a support user can't open the queue; the check is drawn the same for staff; another member gets not found for the deposit",
   reject: "The reviewer types a different amount: approving is refused; rejected with a reason; the member sees the reason, not the note, with a notification and an email; no money moved; the day's limit is back",
@@ -55,7 +57,8 @@ const S = {
 } as const;
 
 const api = (route: string, status: number | string) => ({ path: `/api/v1${route}`, status });
-const FOOTER = "Tavren Holt";
+// The deposit amount hint: no limit (owner, 2026-12-25).
+const ANY_AMOUNT = "Input an amount.";
 const RATE_BPS = 350;
 const STAFF_MFA_API = "/api/v1/staff/auth/mfa";
 
@@ -245,8 +248,8 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
   const expectEmail = async (who: { email: string }, subject: RegExp, count = 1) => {
     await expect.poll(async () => (await emailsTo(who.email)).filter((message) => subject.test(message.subject)).length, { message: String(subject) }).toBe(count);
     const [message] = (await emailsTo(who.email)).filter((item) => subject.test(item.subject));
-    expect(message.text.trim().endsWith(FOOTER)).toBe(true);
-    expect(/demo/i.test(`${message.subject} ${message.text}`)).toBe(false);
+    expect(message.text.trim().endsWith(siteNotice)).toBe(true);
+    expect(/demo/i.test(`${message.subject} ${message.text}`.split(siteNotice).join(" "))).toBe(false);
     return message;
   };
   const row = (rows: string[], memo: string) => {
@@ -657,66 +660,52 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
         await w.design(page, "the drawn check");
         expect(await page.content()).not.toContain("990000001");
         // The server refuses an amount out of range.
-        for (const amountCents of [0, 5_000_01]) expect((await ask(page, "/check-deposits/checks", "POST", { amountCents })).status).toBe(400);
+        for (const amountCents of [0, NO_LIMIT_CENTS + 1]) expect((await ask(page, "/check-deposits/checks", "POST", { amountCents })).status).toBe(400);
       },
       { expect: [api("/check-deposits/[id]", 400)] },
     );
 
-    await w.step(
-      S.refusals,
-      async () => {
-        await openDeposit(page);
-        const nothing = await requestsDuring(page, /\/check-deposits\/checks$/, async () => {
-          for (const [amount, message] of [["", "Enter an amount like 125 or 125.50"], ["0", "Enter an amount like 125 or 125.50"], ["5,000.01", "A check can be up to $5,000.00"]]) {
-            await page.locator("#check-amount").fill(amount);
-            await page.getByTestId("get-check").click();
-            await expect(page.locator("#check-amount-helper-text")).toHaveText(message);
-            await expect(page.locator("#check-amount")).toBeFocused();
-          }
-        });
-        expect(nothing).toEqual([]);
-        await w.design(page, "a check over the limit");
-        await chooseWaiting(page, gusCheck);
-        // Over $5,000.00 a check.
-        await page.locator("#deposit-amountCents").fill("5,000.01");
-        await page.getByTestId("deposit-review").click();
-        await expect(page.locator("#deposit-amountCents-helper-text")).toHaveText("A check can be up to $5,000.00");
-        await expect(page.locator("#deposit-amountCents")).toBeFocused();
-        await w.design(page, "deposit, over the check limit");
-        expect(((await ask(page, "/check-deposits")).json.data.deposits as unknown[]).length).toBe(0);
-
-        // Over $10,000.00 in a day: Hal's two checks of $5,000.00, then one cent more.
-        const hals = await newTab();
-        await signIn(hals, hal);
-        for (let n = 0; n < 2; n++) {
-          await openDeposit(hals);
-          await getCheck(hals, "5,000.00");
-          await submitCheck(hals, "Savings", "5,000.00");
+    await w.step(S.refusals, async () => {
+      await openDeposit(page);
+      const nothing = await requestsDuring(page, /\/check-deposits\/checks$/, async () => {
+        for (const amount of ["", "0"]) {
+          await page.locator("#check-amount").fill(amount);
+          await page.getByTestId("get-check").click();
+          await expect(page.locator("#check-amount-helper-text")).toHaveText("Enter an amount like 125 or 125.50");
+          await expect(page.locator("#check-amount")).toBeFocused();
         }
+      });
+      expect(nothing).toEqual([]);
+      await w.design(page, "a check with no amount");
+      expect(((await ask(page, "/check-deposits")).json.data.deposits as unknown[]).length).toBe(0);
+
+      // Past the old $10,000.00 in a day: Hal's two checks of $5,000.00, then
+      // a third reaches the review, and nothing is submitted.
+      const hals = await newTab();
+      await signIn(hals, hal);
+      for (let n = 0; n < 2; n++) {
         await openDeposit(hals);
-        const third = await getCheck(hals, "0.01");
-        await expect(hals.locator("#deposit-amountCents-helper-text")).toHaveText("Up to $5,000.00 a check and $10,000.00 a day. $0.00 left today.");
-        await choose(hals, "#deposit-accountId", "Checking");
-        await hals.locator("#deposit-amountCents").fill("0.01");
-        expect(await requestsDuring(hals, /\/api\/v1\/check-deposits$/, () => hals.getByTestId("deposit-review").click())).toEqual([]);
-        await expect(hals.locator("#deposit-amountCents-helper-text")).toHaveText("You can deposit $0.00 more today");
-        await w.design(hals, "deposit, over the day's limit");
-        // The server says the same.
-        const savings = await accountOf(hals, "savings");
-        const over = await ask(hals, "/check-deposits", "POST", { accountId: savings.id, amountCents: 1, checkId: third.id }, randomUUID());
-        expect(over.status).toBe(422);
-        expect(over.json.description).toContain("$0.00");
-        expect(((await ask(hals, "/check-deposits")).json.data.deposits as unknown[]).length).toBe(2);
-        await hals.close();
-      },
-      { expect: [api("/check-deposits", 422)] },
-    );
+        await getCheck(hals, "5,000.00");
+        await submitCheck(hals, "Savings", "5,000.00");
+      }
+      await openDeposit(hals);
+      await getCheck(hals, "5,000.01");
+      await expect(hals.locator("#deposit-amountCents-helper-text")).toHaveText(ANY_AMOUNT);
+      await choose(hals, "#deposit-accountId", "Checking");
+      await hals.locator("#deposit-amountCents").fill("5,000.01");
+      expect(await requestsDuring(hals, /\/api\/v1\/check-deposits$/, () => hals.getByTestId("deposit-review").click())).toEqual([]);
+      await expectTitle(hals, "Review your deposit");
+      await expect(hals.getByTestId("transfer-summary")).toContainText("Amount$5,000.01");
+      await w.design(hals, "deposit review past the old limits");
+      expect(((await ask(hals, "/check-deposits")).json.data.deposits as unknown[]).length).toBe(2);
+      await hals.close();
+    });
 
     await w.step(S.deposit, async () => {
       const checking = await accountOf(page, "checking");
       await openDeposit(page);
       await chooseWaiting(page, gusCheck);
-      await expect(page.locator("#deposit-amountCents-helper-text")).toHaveText("Up to $5,000.00 a check and $10,000.00 a day. $10,000.00 left today.");
+      await expect(page.locator("#deposit-amountCents-helper-text")).toHaveText(ANY_AMOUNT);
       drawnForGus = await drawingOn(page);
       gusFirst = await submitCheck(page, "Checking", "1,234.56", async () => {
         await expect(page.getByTestId("transfer-summary")).toContainText(`Deposit to${`Checking ${checking.maskedNumber}`}`);
@@ -864,10 +853,10 @@ test("phase 5b walkthrough", async ({ browser }, info) => {
         // No money moved; the day's amount is back.
         const checking = await accountOf(page, "checking");
         expect([checking.balanceCents, checking.availableCents]).toEqual([2_000_00, 2_000_00]);
-        expect((await ask(page, "/check-deposits")).json.data.leftTodayCents).toBe(10_000_00);
+        expect((await ask(page, "/check-deposits")).json.data.leftTodayCents).toBe(NO_LIMIT_CENTS);
         await openDeposit(page);
         await chooseWaiting(page, gusCheck);
-        await expect(page.locator("#deposit-amountCents-helper-text")).toHaveText("Up to $5,000.00 a check and $10,000.00 a day. $10,000.00 left today.");
+        await expect(page.locator("#deposit-amountCents-helper-text")).toHaveText(ANY_AMOUNT);
       },
       { expect: [api("/staff/check-deposits/[id]/approve", 422)] },
     );

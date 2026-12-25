@@ -1,13 +1,13 @@
 # Tavren Holt
 
-**Tavren Holt**
+**Tavren Holt · DEMO: STUDENT PROJECT**
 
 Tavren Holt (named Stallion Crest Credit Union until 2026-12-21; the repository, folder and database names keep the old name) is a portfolio project that behaves like a US credit union's online banking: membership, two-factor sign-in, a double-entry ledger, accounts, history, statements, transfers, bill pay and schedules, also with invented other banks and billers. There is no real money, no real bank connection and no real customer.
 
 ## What is simulated, and what is never here
 
 - All money is simulated. Balances only change through ledger journals with an audit trail: no screen, route or staff tool can set or type a balance.
-- Never enter a real person's details, apart from an email address that can receive your code. The Social Security number field accepts only numbers that belong to nobody (see "Opening a membership"), phone numbers must be fictional (555-0100 to 555-0199), and accounts elsewhere can only be at the app's own five invented banks.
+- Never enter a real person's details, apart from an email address that can receive your code. The Social Security number field accepts only numbers that belong to nobody (see "Opening a membership"), and phone numbers must be fictional (555-0100 to 555-0199). Accounts at other banks, and recipients abroad, are typed by the member (owner, 2026-12-25): no money ever leaves the app.
 - Codes and security alerts go by email. On a laptop every email is printed in the terminal and nothing is sent; only a hosted app sends real email. No page ever shows a code.
 - The routing number is a fixed fake one that no real bank can have: its prefix is outside every valid range and it fails the routing checksum. The check for mobile deposit is drawn on Osterfell Bank, one of the invented banks below, never on Tavren Holt.
 - Nothing can be uploaded: no photo, image or document. Mobile check deposit uses a check the app makes and draws on the page. No check is ever returned (bounced) in this project: an approved check is collected, simulated, two business days after it counts.
@@ -56,7 +56,7 @@ An application that isn't opened is deleted, and its email address can be used t
 
 ### Transfers with other banks
 
-The other banks are invented. A member finds the bank by its name or its routing number and types the account number there: 12 digits that start with 99, for example 990012344021. Any other routing number is refused, and none of these five can be a real bank's: the first two digits are outside every valid range and they fail the routing checksum. A transfer goes through its steps on business days (Monday to Friday without Federal Reserve holidays, cut-off 4:00 PM New York time), and a job takes it from one to the next:
+A member types the bank's name, a 9-digit routing number and the account number there (4 to 17 digits) (owner, 2026-12-25; before, only five invented banks could be chosen). The account number is sealed for the member, only its last 4 are shown, and the routing number is never kept. A transfer goes through its steps on business days (Monday to Friday without Federal Reserve holidays, cut-off 4:00 PM New York time), and a job takes it from one to the next:
 
 ```bash
 npm run jobs:run -- due          # whatever is due now; or one or more job names:
@@ -69,17 +69,39 @@ npm run jobs:watch               # the same every minute, until you stop it
 
 Days without a run are no problem: the next one catches up. The hosted app will run on cPanel's Node.js hosting (Setup Node.js App, run by Passenger), set up in Phase 7. There a cPanel Cron Job runs `npm run jobs:run -- due` every few minutes in the app's own Node environment, or calls `/api/internal/jobs/due` with `Authorization: Bearer <secret>`, where the secret is `JOBS_SECRET` or `CRON_SECRET`; when both are set, either one gets in. With neither, the address doesn't exist (404). Without the secret, or with a wrong one, it answers 401 "Not allowed." and says nothing more.
 
-How an account answers depends on its bank and the last 4 digits of its number. Members are never told in advance:
+How an account answers depends on the last 4 digits of its number, at any bank. Members are never told in advance:
 
-| Bank | Routing number | Account ending in | Sending money there | Bringing money from there |
-|---|---|---|---|---|
-| Tarnwick Bank | 950000004 | 9083 | returned: no account found (R03) | works |
-| Ferrowmere Bank | 940000006 | 1174 | works | returned: not enough money (R01) |
-| Osterfell Bank | 970000002 | 5508 | returned: account closed (R02) | returned: account closed (R02) |
-| Larkmoor Bank | 960000003 | any | works | works |
-| Brindlecove Bank | 930000007 | any | works | works |
+| Account ending in | Sending money there | Bringing money from there |
+|---|---|---|
+| 9083 | returned: no account found (R03) | works |
+| 1174 | works | returned: not enough money (R01) |
+| 5508 | returned: account closed (R02) | returned: account closed (R02) |
+| anything else | works | works |
 
-Every other number at the first three banks works too.
+Accounts linked before 2026-12-25 keep the invented bank they were linked at: Larkmoor Bank 960000003, Tarnwick Bank 950000004, Ferrowmere Bank 940000006, Osterfell Bank 970000002 and Brindlecove Bank 930000007.
+
+### Transfers abroad
+
+"Send money abroad" (owner, 2026-12-25) sends US dollars from checking or savings to a recipient in one of ten IBAN countries: the United Kingdom, Germany, France, Spain, Ireland, the Netherlands, Switzerland, Poland, the United Arab Emirates and Brazil. The member types the bank's name, its SWIFT/BIC code (8 or 11 characters, with the country's 2 letters in the middle), the recipient's name and their IBAN (the country's length and check digits are checked). The recipient's amount uses a fixed rate per currency in `src/lib/server/international/constant.ts`; nothing is fetched, and there is no fee. Only the IBAN's last 4 are kept. The transfer goes through the same steps, holds and journals as money sent to another bank, up to $5,000.00 at a time and $10,000.00 a day, and can be cancelled until it leaves. It can't be scheduled.
+
+| IBAN ending in | What the bank abroad does |
+|---|---|
+| 9083 | returned: no account found (R03) |
+| 5508 | returned: account closed (R02) |
+| anything else | works |
+
+### Deposits and transfers have no limit
+
+Deposits are unlimited in this test app (owner, 2026-12-25): a staff cash deposit, a mobile check deposit and money brought in from another bank can be any amount, and a staff cash deposit posts at once, with no Manager's approval. Technically the ceiling is $1,000,000,000.00 an amount, so every sum stays a whole number of cents. A cash withdrawal at the counter (a withdrawal slip; there are no ATMs) has no limit either, up to the available balance, and a Manager still approves one of $1,000.00 or more in a day. Transfers have no limit either (owner, 2026-12-25): between a member's own accounts, to another member (the first-day rule for someone new included), to other banks, bill payments and transfers abroad can each be any amount up to the available balance. The screens name no limit amount; past the technical ceiling the answer is only "That amount is too large."
+
+### Past activity (staff)
+
+A Manager can give a member a history: on the member's page in the staff console, "Add past activity" adds credits and debits to their checking or savings, each with an amount, a description the member sees ("Payroll – Acme Corp") and a date from today back to two years ago. Each one is a real, balanced entry against the internal account `PAST_ACTIVITY_SIM`, so it shows in the member's history, statements and CSV export on that date, mixed with everything else, and the balance moves with it; `ledger:verify` keeps passing.
+
+- Entries go in date order on each account, oldest first: an entry can't be dated before the account's latest one. Add the past before the member does anything else.
+- An entry before the account's opening moves the opening back to its date.
+- From the first past entry, the interest and fee jobs leave the account alone. Press **Finish** when done: at their next run they work out interest and the monthly fee for those months, posted today.
+- Once a job has closed a day of an account (the nightly interest accrual, from the day after it opens), no entry can go on or before that day.
 
 ### Cards
 

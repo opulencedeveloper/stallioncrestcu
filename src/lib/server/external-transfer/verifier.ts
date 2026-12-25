@@ -27,6 +27,9 @@ export interface ExpectedJournal {
 const KINDS = {
   ach: { clearing: GlCode.AchClearing, hold: HoldReason.AchPending, out: JournalType.AchOut, settlement: JournalType.AchSettlement, returned: JournalType.AchReturn, audit: "transfer.external" },
   billpay: { clearing: GlCode.BillpayClearing, hold: HoldReason.BillpayPending, out: JournalType.Billpay, settlement: JournalType.BillpaySettlement, returned: JournalType.BillpayReturn, audit: "transfer.billpay" },
+  // Abroad (owner, 2026-12-25): the journals and hold of money sent to
+  // another bank, with audit records of its own.
+  international: { clearing: GlCode.AchClearing, hold: HoldReason.AchPending, out: JournalType.AchOut, settlement: JournalType.AchSettlement, returned: JournalType.AchReturn, audit: "transfer.international" },
 };
 
 // The part of ledger:verify about transfers with other banks and bill
@@ -89,11 +92,17 @@ export class ExternalTransferCheck {
     if (Boolean(transfer.failure) !== (status === Failed)) say("its failure doesn't fit its state");
     this.checkHold(transfer, String(accountId), isOut, say);
 
-    const [usedId, used, what] = externalTransferRules.isBillPay(transfer)
-      ? [String(transfer.payeeId), this.payees, "payee"]
-      : [String(transfer.linkedAccountId), this.links, "linked account"];
-    this.countUse(usedId);
-    if (!transfer.completedAt && used.get(usedId)?.memberId !== String(transfer.memberId)) say(`isn't finished, and its ${what} is gone`);
+    // Abroad, the recipient is on the transfer: no linked account or payee.
+    if (externalTransferRules.isInternational(transfer)) {
+      if (transfer.linkedAccountId || transfer.payeeId) say("abroad, and names a linked account or a payee");
+      if (!transfer.foreign) say("abroad, without the country, currency and rate");
+    } else {
+      const [usedId, used, what] = externalTransferRules.isBillPay(transfer)
+        ? [String(transfer.payeeId), this.payees, "payee"]
+        : [String(transfer.linkedAccountId), this.links, "linked account"];
+      this.countUse(usedId);
+      if (!transfer.completedAt && used.get(usedId)?.memberId !== String(transfer.memberId)) say(`isn't finished, and its ${what} is gone`);
+    }
 
     const sign = isOut ? -1 : 1;
     if (status === Processing) this.expectedClearing[kind.clearing] += sign * amountCents;
@@ -162,6 +171,7 @@ export class ExternalTransferCheck {
   }
 
   private kindOf(transfer: ISteppedTransfer) {
+    if (externalTransferRules.isInternational(transfer)) return KINDS.international;
     return externalTransferRules.isBillPay(transfer) ? KINDS.billpay : KINDS.ach;
   }
 }

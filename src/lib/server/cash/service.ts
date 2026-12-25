@@ -61,7 +61,7 @@ class CashService {
       const postedBefore = this.postedOf(day, body.direction);
       this.checkLimit(postedBefore, body.amountCents, body.direction);
       if (body.direction === CashDirection.Withdrawal) this.checkAvailable(account, body.amountCents);
-      const needsSecond = postedBefore + body.amountCents >= config.staff.cash.secondApproverFromCents;
+      const needsSecond = this.needsSecond(postedBefore, body.amountCents, body.direction);
 
       const now = new Date();
       const [request] = await CashRequest.create(
@@ -198,12 +198,13 @@ class CashService {
     const accounts = (await accountService.listForMember(member.id)).filter((account) => CASH_ACCOUNTS.includes(account.type) && account.status === AccountStatus.Open);
     const day = await CashDay.findOne({ memberId: member._id, date: calendarDate.today() }).lean();
     await this.auditRead(staff, AuditAction.CashQuoted, { type: AuditTargetType.Member, id: member.id }, { member: member.publicId });
-    const { perRequestCents, perDayCents, secondApproverFromCents } = config.staff.cash;
+    const { deposit, withdrawal } = config.staff.cash;
     return {
       member: { id: member.publicId!, name: `${member.firstName} ${member.lastName}`, status: member.status },
       accounts: accounts.map((account) => ({ id: account.publicId!, type: account.type, masked: accountService.maskedNumber(account), availableCents: account.balanceCents - account.holdsCents })),
       today: { depositedCents: day?.depositedCents ?? 0, withdrawnCents: day?.withdrawnCents ?? 0 },
-      limits: { perRequestCents, perDayCents, secondApproverFromCents },
+      // Each direction's own (owner, 2026-12-25: deposits have none).
+      limits: { [CashDirection.Deposit]: deposit, [CashDirection.Withdrawal]: withdrawal },
       approver: staffService.can(staff.role, Permission.CashApprove),
     };
   }
@@ -371,10 +372,18 @@ class CashService {
   }
 
   private checkLimit(postedBefore: number, amountCents: number, direction: CashDirection) {
-    const { perDayCents } = config.staff.cash;
+    const { perDayCents } = config.staff.cash[direction];
     if (postedBefore + amountCents <= perDayCents) return;
     const left = Math.max(0, perDayCents - postedBefore);
-    throw new CashRefused(CashRefusal.OverDailyLimit, 422, `Only ${formatCents(left)} more can be ${DIRECTION_WORDS[direction].verb} in cash for this member today. Nothing moved.`, { field: "amountCents", leftCents: left });
+    throw new CashRefused(CashRefusal.OverDailyLimit, 422, "That amount is too large. Nothing moved.", { field: "amountCents", leftCents: left });
+  }
+
+  // At or over the direction's threshold for the day, counting this one, a
+  // Manager who isn't the requester approves (D106). Deposits have none
+  // (owner, 2026-12-25).
+  private needsSecond(postedBefore: number, amountCents: number, direction: CashDirection) {
+    const from = config.staff.cash[direction].secondApproverFromCents;
+    return from !== null && postedBefore + amountCents >= from;
   }
 
   // At most the available balance, every hold counted, never overdraft

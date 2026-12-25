@@ -6,11 +6,11 @@ import { BaseValidator } from "../utils/validator";
 import { LinkedAccountType } from "./enum";
 import { ILinkBody, INicknameBody } from "./interface";
 
-const { maxNicknameLength, banks } = config.linkedAccounts;
+const { maxNicknameLength, maxBankNameLength } = config.linkedAccounts;
 
 export const ROUTING_DIGITS = "A routing number has 9 digits.";
-export const ROUTING_UNKNOWN = "We can't link accounts at that bank.";
-export const NUMBER_SHAPE = "Account numbers at this bank have 12 digits and start with 99.";
+export const NUMBER_SHAPE = "An account number has 4 to 17 digits.";
+export const BANK_NAME = "Enter the bank's name";
 export const CHOOSE_TYPE = "Choose the type of account";
 const anyWrong = (message: string) => ({ "any.required": message, "string.base": message, "string.empty": message });
 
@@ -26,17 +26,24 @@ class LinkedAccountValidator extends BaseValidator {
       "any.required": "Enter a nickname, or leave it empty to take it away",
     });
 
-  // Only a routing number of the list, and only a number of the shape those
-  // banks have (src/utils/linked-account-number.ts). No message repeats what
-  // was typed.
+  // The bank as the member names it: plain text on one line.
+  private bankNameField = Joi.string()
+    .trim()
+    .required()
+    .max(maxBankNameLength)
+    .custom((value: string, helpers) => (NOT_PLAIN_TEXT.test(value) ? helpers.error("bank.plain") : value))
+    .messages({
+      ...anyWrong(BANK_NAME),
+      "string.max": `A bank's name can have up to ${maxBankNameLength} characters`,
+      "bank.plain": "A bank's name can only be plain text on one line",
+    });
+
+  // 9 and 4 to 17 digits (src/utils/linked-account-number.ts). No message
+  // repeats what was typed.
   private routingField = Joi.string()
     .required()
-    .custom((value: string, helpers) => {
-      const digits = routingDigits(value);
-      if (!digits) return helpers.error("routing.digits");
-      return banks.some(({ routingNumber }) => routingNumber === digits) ? digits : helpers.error("routing.unknown");
-    })
-    .messages({ ...anyWrong(ROUTING_DIGITS), "routing.digits": ROUTING_DIGITS, "routing.unknown": ROUTING_UNKNOWN });
+    .custom((value: string, helpers) => routingDigits(value) ?? helpers.error("routing.digits"))
+    .messages({ ...anyWrong(ROUTING_DIGITS), "routing.digits": ROUTING_DIGITS });
 
   private accountNumberField = Joi.string()
     .required()
@@ -44,6 +51,7 @@ class LinkedAccountValidator extends BaseValidator {
     .messages({ ...anyWrong(NUMBER_SHAPE), "number.shape": NUMBER_SHAPE });
 
   private linkSchema = Joi.object<ILinkBody>({
+    bankName: this.bankNameField,
     routingNumber: this.routingField,
     type: Joi.valid(...Object.values(LinkedAccountType)).required().messages({ "any.required": CHOOSE_TYPE, "any.only": CHOOSE_TYPE }),
     accountNumber: this.accountNumberField,

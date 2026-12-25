@@ -1,9 +1,6 @@
-import { MAX_PAYEE_NICKNAME_LENGTH, TRANSFER_LIMITS } from "@/constants/transfers";
+import { MAX_PAYEE_NICKNAME_LENGTH } from "@/constants/transfers";
 import { formatWeekday } from "@/utils/date";
-import { BillerCategory, MoveKind } from "@/utils/enum";
-import { formatCents } from "@/utils/money";
-
-const { perTransferCents, perDayCents } = TRANSFER_LIMITS[MoveKind.BillPay];
+import { BillerCategory } from "@/utils/enum";
 
 export const billerCategoryNames: Record<BillerCategory, string> = {
   [BillerCategory.Electricity]: "Electricity",
@@ -62,7 +59,7 @@ export const billPayContent = {
   loading: "Loading your payees",
   fromHint: "Bills are paid from checking.",
   noChecking: "You need an open checking account to pay a bill.",
-  limit: `Up to ${formatCents(perTransferCents)} a payment and ${formatCents(perDayCents)} a day.`,
+  limit: "Any amount, up to your available balance.",
   send: "Pay bill",
   doneBody: "It's pending. The amount is on hold until it leaves.",
   delivered: "Delivered by",
@@ -70,7 +67,7 @@ export const billPayContent = {
     `Until then the amount is on hold. At 4:00 PM ET that day it leaves your account, and it is delivered by ${formatWeekday(settlesOn)}. You can cancel it until it leaves.`,
   errors: {
     payee: "Choose who to pay",
-    limit: `You can pay up to ${formatCents(perTransferCents)} at a time.`,
-    dayLimit: (leftCents: number) => `You can pay bills up to ${formatCents(perDayCents)} a day. You have ${formatCents(leftCents)} left today.`,
+    limit: "That amount is too large.",
+    dayLimit: "That amount is too large.",
   },
 };

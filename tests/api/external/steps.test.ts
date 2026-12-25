@@ -1,3 +1,4 @@
+import { SITE_NOTICE } from "@/constants/brand";
 import { beforeEach, describe, expect, it } from "vitest";
 import Account from "@/lib/server/account/entity";
 import { AuditAction, AuditTargetType } from "@/lib/server/audit/enum";
@@ -87,6 +88,7 @@ describe("E4: to another bank (MOV-007, D50)", () => {
       },
       payee: null,
       schedule: null,
+      foreign: null,
     });
 
     // Submit: on hold, nothing posted.
@@ -160,7 +162,7 @@ describe("E4: to another bank (MOV-007, D50)", () => {
     const emails = (await emailsTo(who.email)).filter(({ subject }) => subject?.includes("returned"));
     expect(emails).toHaveLength(1);
     expect(emails[0].text).toContain(reason);
-    expect(emails[0].text!.endsWith("Tavren Holt")).toBe(true);
+    expect(emails[0].text!.endsWith(SITE_NOTICE)).toBe(true);
     // Once: another run sends nothing more.
     await runJobs();
     expect((await emailsTo(who.email)).filter(({ subject }) => subject?.includes("returned"))).toHaveLength(1);

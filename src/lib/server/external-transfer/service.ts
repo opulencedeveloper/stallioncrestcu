@@ -1,5 +1,4 @@
 import { ClientSession, Types } from "mongoose";
-import { formatCents } from "../../../utils/money";
 import { AccountDocument } from "../account/interface";
 import { accountService } from "../account/service";
 import { AuditAction, AuditActorType, AuditOutcome, AuditTargetType } from "../audit/enum";
@@ -44,6 +43,14 @@ const AUDIT_ACTIONS = {
     [TransferStatus.Returned]: AuditAction.BillPaymentReturned,
     [TransferStatus.Cancelled]: AuditAction.BillPaymentCancelled,
     [TransferStatus.Failed]: AuditAction.BillPaymentFailed,
+  },
+  international: {
+    [TransferStatus.Pending]: AuditAction.InternationalTransferPending,
+    [TransferStatus.Processing]: AuditAction.InternationalTransferProcessing,
+    [TransferStatus.Posted]: AuditAction.InternationalTransferPosted,
+    [TransferStatus.Returned]: AuditAction.InternationalTransferReturned,
+    [TransferStatus.Cancelled]: AuditAction.InternationalTransferCancelled,
+    [TransferStatus.Failed]: AuditAction.InternationalTransferFailed,
   },
 };
 
@@ -169,7 +176,7 @@ class ExternalTransferService {
     const now = clock.now();
     const today = calendarDate.of(now);
     const { delay, ...dates } = on ? externalTransferRules.datesOn(on) : { ...externalTransferRules.datesFor(now), delay: undefined };
-    const left = async (kind: ExternalKind) => this.leftCents((await transferRules.usageOn(today, memberId, kind))?.sentCents);
+    const left = async (kind: ExternalKind) => this.leftCents(kind, (await transferRules.usageOn(today, memberId, kind))?.sentCents);
     return {
       today,
       ...dates,
@@ -214,17 +221,21 @@ class ExternalTransferService {
   }
 
   private async checkLimits(memberId: string, kind: ExternalKind, amountCents: number, today: string, session: ClientSession) {
-    const { perTransferCents, perDayCents } = config.transfers.external;
-    const leftTodayCents = this.leftCents((await transferRules.usageOn(today, memberId, kind, session))?.sentCents);
-    const what = kind === TransferKind.ExternalOut ? "send to other banks" : "bring from other banks";
+    const { perTransferCents, perDayCents } = this.limitsOf(kind);
+    const leftTodayCents = this.leftCents(kind, (await transferRules.usageOn(today, memberId, kind, session))?.sentCents);
     const refuse = (reason: TransferRefusal, limitCents: number, message: string) =>
-      new TransferRefused(reason, 422, `${message} You have ${formatCents(leftTodayCents)} left today.`, { field: "amountCents", limitCents, leftTodayCents });
-    if (amountCents > perTransferCents) throw refuse(TransferRefusal.OverTransferLimit, perTransferCents, `You can ${what} up to ${formatCents(perTransferCents)} at a time.`);
-    if (amountCents > leftTodayCents) throw refuse(TransferRefusal.OverDailyLimit, perDayCents, `You can ${what} up to ${formatCents(perDayCents)} a day.`);
+      new TransferRefused(reason, 422, message, { field: "amountCents", limitCents, leftTodayCents });
+    if (amountCents > perTransferCents) throw refuse(TransferRefusal.OverTransferLimit, perTransferCents, "That amount is too large.");
+    if (amountCents > leftTodayCents) throw refuse(TransferRefusal.OverDailyLimit, perDayCents, "That amount is too large.");
   }
 
-  private leftCents(sentCents = 0) {
-    return Math.max(0, config.transfers.external.perDayCents - sentCents);
+  private leftCents(kind: ExternalKind, sentCents = 0) {
+    return Math.max(0, this.limitsOf(kind).perDayCents - sentCents);
+  }
+
+  // Money brought in has no limit (owner, 2026-12-25).
+  private limitsOf(kind: ExternalKind) {
+    return kind === TransferKind.ExternalIn ? config.transfers.externalIn : config.transfers.external;
   }
 
   private audit(transfer: ISteppedTransfer, status: TransferStatus, by: IInitiator, session: ClientSession, sessionId?: string) {
@@ -232,7 +243,7 @@ class ExternalTransferService {
     return auditService.record(
       {
         actor: { ...by, ...(by.type === AuditActorType.Member && { role: MEMBER_ROLE }) },
-        action: AUDIT_ACTIONS[externalTransferRules.isBillPay(transfer) ? "billpay" : "ach"][status as keyof (typeof AUDIT_ACTIONS)["ach"]],
+        action: AUDIT_ACTIONS[externalTransferRules.isInternational(transfer) ? "international" : externalTransferRules.isBillPay(transfer) ? "billpay" : "ach"][status as keyof (typeof AUDIT_ACTIONS)["ach"]],
         outcome: status === TransferStatus.Returned || status === TransferStatus.Failed ? AuditOutcome.Failure : AuditOutcome.Success,
         target: { type: AuditTargetType.Transfer, id: String(transfer._id) },
         sessionId,

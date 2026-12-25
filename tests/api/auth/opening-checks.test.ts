@@ -78,13 +78,6 @@ describe("opening a membership: the identity check (MEM-012, D96)", () => {
     expect((await first.verify()).status).toBe(422);
   });
 
-  it("the specimen numbers may be held by any number of members, and store no hash", async () => {
-    for (const ssn of ["123-45-6789", "123456789", "078-05-1120", "219-09-9999", "219-09-9999"]) await createVerifiedMember(new CookieJar(), { ssn });
-    const members = await Member.find().select("+ssn.hash").lean();
-    expect(members).toHaveLength(5);
-    expect(members.every(({ ssn }) => ssn!.hash === undefined)).toBe(true);
-  });
-
   it("an application from before this check has no number and is declined too", async () => {
     const { input, verify } = await apply();
     await Member.updateOne({ email: input.email }, { $unset: { ssn: 1, citizenship: 1 } });
@@ -129,7 +122,8 @@ describe("opening a membership: the identity check (MEM-012, D96)", () => {
         expect(result).toBe(500);
         expect(await state()).toBe(before);
       }
-      expect(stops).toBeGreaterThan(overrides.ssn ? 1 : 8);
+      // An opening at $0.00 posts no journal (owner, 2026-12-25), so fewer writes.
+      expect(stops).toBeGreaterThan(overrides.ssn ? 1 : 6);
     }
   }, 90_000);
 });

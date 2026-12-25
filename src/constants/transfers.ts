@@ -1,3 +1,4 @@
+import { NO_LIMIT_CENTS } from "@/constants/limits";
 import { MoveKind } from "@/utils/enum";
 
 // Relative to /api/v1, which useHttp prepends.
@@ -12,28 +13,38 @@ export const TRANSFER_API = {
   DETAIL: (reference: string) => `/transfers/${encodeURIComponent(reference)}`,
   CANCEL: (reference: string) => `/transfers/${encodeURIComponent(reference)}/cancel`,
   PENDING: (accountId: string) => `/accounts/${encodeURIComponent(accountId)}/pending-transfers`,
+  // Abroad (owner, 2026-12-25): POST sends, GET gives countries and rates.
+  INTERNATIONAL: "/transfers/international",
+  INTERNATIONAL_OPTIONS: "/transfers/international/options",
 } as const;
 
 // Match config.transfers (a test compares them). For hints and for errors
 // before anything is sent: the server decides.
 export const TRANSFER_LIMITS = {
-  [MoveKind.Internal]: { perTransferCents: 25_000_00 },
-  [MoveKind.P2p]: { perTransferCents: 2_500_00, perDayCents: 5_000_00, newRecipientCents: 500_00 },
-  // In each direction.
-  [MoveKind.External]: { perTransferCents: 5_000_00, perDayCents: 10_000_00 },
+  // No limit on any transfer (owner, 2026-12-25): only the balance.
+  [MoveKind.Internal]: { perTransferCents: NO_LIMIT_CENTS },
+  [MoveKind.P2p]: { perTransferCents: NO_LIMIT_CENTS, perDayCents: NO_LIMIT_CENTS, newRecipientCents: NO_LIMIT_CENTS },
+  [MoveKind.External]: { perTransferCents: NO_LIMIT_CENTS, perDayCents: NO_LIMIT_CENTS },
   // Counted apart from other banks (D53).
-  [MoveKind.BillPay]: { perTransferCents: 5_000_00, perDayCents: 10_000_00 },
+  [MoveKind.BillPay]: { perTransferCents: NO_LIMIT_CENTS, perDayCents: NO_LIMIT_CENTS },
 } as const;
+// Matches config.transfers.externalIn.
+export const EXTERNAL_IN_LIMITS = { perTransferCents: NO_LIMIT_CENTS, perDayCents: NO_LIMIT_CENTS } as const;
+// Matches config.transfers.international (a test compares them).
+export const INTERNATIONAL_LIMITS = { perTransferCents: NO_LIMIT_CENTS, perDayCents: NO_LIMIT_CENTS } as const;
+// Match the API's (international/validator.ts).
+export const MAX_FOREIGN_BANK_NAME = 60;
+export const MAX_RECIPIENT_NAME = 70;
 export const MAX_NOTE_LENGTH = 100;
 export const MAX_RECIPIENT_LENGTH = 254;
 
 export const LINKED_ACCOUNT_API = {
   LIST: "/linked-accounts",
-  BANKS: "/linked-accounts/banks",
   DETAIL: (id: string) => `/linked-accounts/${encodeURIComponent(id)}`,
 } as const;
 // Matches config.linkedAccounts.
 export const MAX_NICKNAME_LENGTH = 30;
+export const MAX_BANK_NAME_LENGTH = 60;
 // In the address of the page that links an account: come back to the
 // transfer afterwards.
 export const LINK_FOR_TRANSFER_PARAM = "for";

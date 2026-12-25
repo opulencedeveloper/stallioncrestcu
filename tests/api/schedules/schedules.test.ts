@@ -21,6 +21,9 @@ import { emailsTo } from "../../support/members";
 import { addPayee, removePayee } from "../../support/payees";
 import { cancelSchedule, changeSchedule, createSchedule, ownMonthly, scheduleDetails, schedulesOf, skipSchedule } from "../../support/schedules";
 import { createPayer, find, freshRateLimits, rowsOf, sendOwn, setBalance, type Payer } from "../../support/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 // D54, MOV-011 and MOV-012: scheduled and recurring transfers, made by the
 // `schedules` job through the same services as the member's own.

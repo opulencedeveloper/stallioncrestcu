@@ -19,6 +19,8 @@ const ROWS: [string, Permission][] = [
   // Phase 7C (D104).
   ["Post or request a cash deposit or withdrawal at the counter (Phase 7C)", Permission.CashPost],
   ["Approve a cash request (second person, a Manager, never the requester; Phase 7C)", Permission.CashApprove],
+  // Owner, 2026-12-25.
+  ["Add past activity to a member's history (owner, 2026-12-25)", Permission.PastActivityPost],
 ];
 const ROLES = [StaffRole.Teller, StaffRole.Support, StaffRole.ComplianceAdmin];
 

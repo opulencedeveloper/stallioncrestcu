@@ -16,6 +16,9 @@ import type { ExternalDetails, ExternalKind, ExternalTransfer, TransferSchedule 
 import { AccountType, MoveKind, ReturnCode, TransferDelay, TransferFailure, TransferKind, TransferStatus } from "@/utils/enum";
 import { EXTERNAL_KINDS, linkedName, nextOf, stepsOf, titleOf } from "@/utils/external-transfers";
 import { checkDayLeft, checkForm, coverFor, EMPTY_FORM, withDefaults } from "@/utils/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 const { ExternalOut: OUT, ExternalIn: IN } = TransferKind;
 const html = (element: ReactElement) => renderToStaticMarkup(element).replace(/<style[^>]*>[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
@@ -61,8 +64,8 @@ describe("the form for another bank", () => {
   it("needs both accounts and an amount up to the limit, to the cent", () => {
     expect(form({})).toEqual({});
     expect(form({ amount: "5000.00" })).toEqual({});
-    expect(form({ amount: "5000.01" })).toEqual({ amount: "You can send to other banks up to $5,000.00 at a time." });
-    expect(form({ amount: "5000.01", direction: IN })).toEqual({ amount: "You can bring from other banks up to $5,000.00 at a time." });
+    expect(form({ amount: "5000.01" })).toEqual({ amount: "That amount is too large." });
+    expect(form({ amount: "5000.01", direction: IN })).toEqual({ amount: "That amount is too large." });
     expect(form({ linkedId: "", fromId: "" })).toEqual({ fromId: "Choose your account here", linkedId: "Choose your account at the other bank" });
   });
 
@@ -77,8 +80,8 @@ describe("the form for another bank", () => {
   it("knows what is left today in each direction, and never takes from savings", () => {
     const schedule = { leftTodayCents: { [OUT]: 100, [IN]: 0 } } as TransferSchedule;
     expect(checkDayLeft(100, OUT, schedule)).toBeNull();
-    expect(checkDayLeft(101, OUT, schedule)).toBe("You can send to other banks up to $10,000.00 a day. You have $1.00 left today.");
-    expect(checkDayLeft(1, IN, schedule)).toBe("You can bring from other banks up to $10,000.00 a day. You have $0.00 left today.");
+    expect(checkDayLeft(101, OUT, schedule)).toBe("That amount is too large.");
+    expect(checkDayLeft(1, IN, schedule)).toBe("That amount is too large.");
     const account = { ...checking, status: "open", balanceCents: 5, holdsCents: 0, availableCents: 5, interestRateBps: null, overdraftProtection: true, openedOn: "2026-01-01" } as never;
     expect(coverFor(MoveKind.External, account, 6, [account]).error).toContain("$0.05 available");
   });

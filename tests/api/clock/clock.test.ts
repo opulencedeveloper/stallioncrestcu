@@ -10,6 +10,9 @@ import AuditLog from "@/lib/server/audit/entity";
 import IdempotencyKey from "@/lib/server/idempotency/entity";
 import Session from "@/lib/server/session/entity";
 import { createPayer, hold, payMember, pay, find, release, rowsOf } from "../../support/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 const DAY = 24 * 3600_000;
 const records = () => mongoose.connection.db!.collection<{ _id: string; offsetMs: number }>("clock");

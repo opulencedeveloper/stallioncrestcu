@@ -73,7 +73,7 @@ describe("interest wording (owner answer Q15, and 2026-12-19)", () => {
 
 describe("SAFE-001/002: the footer line", () => {
   it("is exactly the safeguard sentence, the same in the page descriptions and emails", () => {
-    expect(siteNotice).toBe("Tavren Holt");
+    expect(siteNotice).toBe("Tavren Holt · DEMO: STUDENT PROJECT");
     expect(describePage("X")).toBe(`${siteNotice} X`);
     expect(config.app.notice).toBe(siteNotice);
   });
@@ -114,7 +114,8 @@ describe('the word "demo" is gone from everything users see (owner, 2026-12-15)'
       const walk = (node: ts.Node) => {
         if (ts.isImportDeclaration(node)) return;
         const text = ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node) ? node.text : "";
-        if (/demo/i.test(text) && !hidden.test(text.trim())) found.push(`${path.relative(process.cwd(), file)}: ${text.trim()}`);
+        // The footer line says it, from src/constants/brand.ts (owner, 2026-12-25).
+        if (/demo/i.test(text) && !hidden.test(text.trim()) && !siteNotice.endsWith(text)) found.push(`${path.relative(process.cwd(), file)}: ${text.trim()}`);
         ts.forEachChild(node, walk);
       };
       walk(source);
@@ -134,7 +135,7 @@ describe('the word "demo" is gone from everything users see (owner, 2026-12-15)'
       fs
         .readFileSync(file, "utf8")
         .split("\n")
-        .map((line, index) => [line.replace(codeNames, ""), `${path.relative(process.cwd(), file)}:${index + 1}`])
+        .map((line, index) => [line.replace(codeNames, "").replace(siteNotice, ""), `${path.relative(process.cwd(), file)}:${index + 1}`])
         .filter(([line]) => /demo/i.test(line))
         .map(([line, where]) => `${where}: ${line.trim()}`),
     );
@@ -285,7 +286,7 @@ describe("no text about photos or uploads, or that there is no Social Security n
   });
 });
 
-describe("SAFE-006: the Member number and the phone rule (D1, D93)", () => {
+describe("SAFE-006: the Member number (D1)", () => {
   it("is XXXX-XXXX from an alphabet without look-alikes, never a 9-digit number", () => {
     for (let i = 0; i < 500; i++) {
       const id = memberService.generateMemberNumber();
@@ -296,11 +297,6 @@ describe("SAFE-006: the Member number and the phone rule (D1, D93)", () => {
   it("an older record's prefix is stored but never shown", () => {
     expect(memberService.memberNumber({ demoId: "DEMO-K7QF-2MXP" })).toBe("K7QF-2MXP");
     expect(memberService.memberNumber({ demoId: "K7QF-2MXP" })).toBe("K7QF-2MXP");
-  });
-  it("accepts only fictional 555-0100…555-0199 phone numbers", () => {
-    const pattern = config.demo.phonePattern;
-    for (const ok of ["212-555-0142", "(415) 555-0100", "312.555.0199", "2125550150"]) expect(pattern.test(ok), ok).toBe(true);
-    for (const bad of ["212-555-0200", "212-555-1234", "212-867-5309", "112-555-0142", "555-0142"]) expect(pattern.test(bad), bad).toBe(false);
   });
 });
 

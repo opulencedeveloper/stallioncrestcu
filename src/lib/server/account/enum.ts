@@ -34,6 +34,10 @@ export enum GlCode {
   // Phase 7C (D105): the cash tellers and Managers took in or paid out at
   // the counter. Debit-normal; it may go below zero.
   TellerCash = "TELLER_CASH",
+  // Past activity a Manager adds to a member's history (owner,
+  // 2026-12-25): the other side of each entry. Debit-normal; it may go
+  // below zero. The only account whose entries may come in any date order.
+  PastActivity = "PAST_ACTIVITY_SIM",
 }
 
 export enum NormalSide {

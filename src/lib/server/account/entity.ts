@@ -67,6 +67,9 @@ const accountSchema = new Schema<IAccount>(
     lastEffectiveDate: { type: String, default: null },
     // The last day whose end-of-day balance a job has read (D59).
     closedThrough: { type: String, default: null },
+    // A Manager is adding past activity (owner, 2026-12-25): the interest
+    // and fee jobs leave the account alone until they finish.
+    buildingHistory: { type: Boolean, default: false },
     balanceCents: cents,
     holdsCents: { ...cents, min: 0 },
     version: { ...cents, min: 0 },

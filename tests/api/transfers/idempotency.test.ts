@@ -6,6 +6,9 @@ import IdempotencyKey from "@/lib/server/idempotency/entity";
 import { RecipientConfirmation, Transfer } from "@/lib/server/transfer/entity";
 import { moneyState } from "../../support/ledger";
 import { createPayer, find, pay, payMember, refusals, sendOwn, setBalance } from "../../support/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 const state = async () => ({ ...(await moneyState()), audits: 0, transfers: await Transfer.countDocuments() });
 const answer = ({ status, body }: { status: number; body: unknown }) => JSON.stringify([status, body]);

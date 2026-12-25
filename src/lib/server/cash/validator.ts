@@ -6,7 +6,9 @@ import { IApproveCashInput, ICashListQuery, ICashQuoteQuery, IPostCashInput, IRe
 
 const REASON = "Choose a reason";
 const NOTE_NEEDED = "Add a note when the reason is Other";
-const AMOUNT = `Enter an amount from $0.01 to ${(config.staff.cash.perRequestCents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" })}`;
+const AMOUNT = "Enter an amount above $0.00, in whole cents";
+const AMOUNT_MAX = "That amount is too large.";
+const AMOUNT_MAX_DEPOSIT = "That amount is too large.";
 const ID_CHECK = "Check the member's ID before paying out cash.";
 const { maxNoteLength, publicIdLength } = config.staff.cash;
 const PUBLIC_ID = new RegExp(`^[${config.accounts.publicIdAlphabet}]+$`);
@@ -32,28 +34,30 @@ class CashValidator extends BaseValidator {
     then: Joi.string().trim().required().invalid("", null).messages({ "any.required": NOTE_NEEDED, "any.invalid": NOTE_NEEDED, "string.empty": NOTE_NEEDED }),
   });
 
-  private postSchema = Joi.object<IPostCashInput>({
-    member: this.publicIdField("Choose a member"),
-    accountId: this.publicIdField("Choose an account"),
-    direction: Joi.string()
-      .valid(...Object.values(CashDirection))
-      .required()
-      .messages({ "any.required": "Choose deposit or withdrawal", "any.only": "Choose deposit or withdrawal", "string.base": "Choose deposit or withdrawal" }),
-    amountCents: Joi.number().integer().strict().min(1).max(config.staff.cash.perRequestCents).required().messages({
-      "any.required": AMOUNT,
-      "number.base": AMOUNT,
-      "number.integer": AMOUNT,
-      "number.min": AMOUNT,
-      "number.max": AMOUNT,
-    }),
-    note: this.optionalNote,
-    // Required and true for a withdrawal; refused for a deposit (D108).
-    idChecked: Joi.when("direction", {
-      is: CashDirection.Withdrawal,
-      then: Joi.boolean().strict().valid(true).required().messages({ "any.required": ID_CHECK, "any.only": ID_CHECK, "boolean.base": ID_CHECK }),
-      otherwise: Joi.forbidden().messages({ "any.unknown": "Only a withdrawal asks for the ID check" }),
-    }),
-  });
+  // Built on each request, so the limits are read when it is used.
+  private get postSchema() {
+    return Joi.object<IPostCashInput>({
+      member: this.publicIdField("Choose a member"),
+      accountId: this.publicIdField("Choose an account"),
+      direction: Joi.string()
+        .valid(...Object.values(CashDirection))
+        .required()
+        .messages({ "any.required": "Choose deposit or withdrawal", "any.only": "Choose deposit or withdrawal", "string.base": "Choose deposit or withdrawal" }),
+      // Each direction's own most (owner, 2026-12-25: a deposit has no limit).
+      amountCents: Joi.when("direction", {
+        is: CashDirection.Withdrawal,
+        then: Joi.number().integer().strict().min(1).max(config.staff.cash.withdrawal.perRequestCents).required().messages({ "number.max": AMOUNT_MAX }),
+        otherwise: Joi.number().integer().strict().min(1).max(config.staff.cash.deposit.perRequestCents).required().messages({ "number.max": AMOUNT_MAX_DEPOSIT }),
+      }).messages({ "any.required": AMOUNT, "number.base": AMOUNT, "number.integer": AMOUNT, "number.min": AMOUNT, "number.unsafe": AMOUNT }),
+      note: this.optionalNote,
+      // Required and true for a withdrawal; refused for a deposit (D108).
+      idChecked: Joi.when("direction", {
+        is: CashDirection.Withdrawal,
+        then: Joi.boolean().strict().valid(true).required().messages({ "any.required": ID_CHECK, "any.only": ID_CHECK, "boolean.base": ID_CHECK }),
+        otherwise: Joi.forbidden().messages({ "any.unknown": "Only a withdrawal asks for the ID check" }),
+      }),
+    });
+  }
 
   private approveSchema = Joi.object<IApproveCashInput>({ note: this.optionalNote });
 

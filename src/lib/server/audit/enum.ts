@@ -119,6 +119,12 @@ export enum AuditAction {
   BillPaymentReturned = "transfer.billpay.returned",
   BillPaymentCancelled = "transfer.billpay.cancelled",
   BillPaymentFailed = "transfer.billpay.failed",
+  InternationalTransferPending = "transfer.international.pending",
+  InternationalTransferProcessing = "transfer.international.processing",
+  InternationalTransferPosted = "transfer.international.posted",
+  InternationalTransferReturned = "transfer.international.returned",
+  InternationalTransferCancelled = "transfer.international.cancelled",
+  InternationalTransferFailed = "transfer.international.failed",
   ScheduleCreated = "schedule.created",
   ScheduleChanged = "schedule.changed",
   ScheduleSkipped = "schedule.skipped",
@@ -203,4 +209,9 @@ export enum AuditAction {
   CashListed = "cash.listed",
   CashViewed = "cash.viewed",
   CashQuoted = "cash.quoted",
+  // Past activity a Manager adds to a member's history (owner, 2026-12-25).
+  PastActivityViewed = "past_activity.viewed",
+  PastActivityPosted = "past_activity.posted",
+  PastActivityFinished = "past_activity.finished",
+  PastActivityRefused = "past_activity.refused",
 }

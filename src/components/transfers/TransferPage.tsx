@@ -25,10 +25,12 @@ import { useAccounts } from "@/hooks/useAccounts";
 import { useCancelTransfer } from "@/hooks/useCancelTransfer";
 import { useFocusAfterDialog } from "@/hooks/useFocusAfterDialog";
 import { failureReasons, returnReasons, transferContent as t, transferKindNames } from "@/resources/external-transfers";
+import { internationalContent as abroad } from "@/resources/international";
 import { SteppedKind, Transfer } from "@/types/transfer";
 import { formatDate } from "@/utils/date";
 import { TransferKind } from "@/utils/enum";
 import { endsOf, isExternal, nextOf, stepsOf } from "@/utils/external-transfers";
+import { formatForeign } from "@/utils/international";
 import { formatCents } from "@/utils/money";
 
 const subtitle = { fontSize: "1.375rem" };
@@ -86,6 +88,10 @@ export default function TransferPage({ reference }: { reference: string }) {
                 [t.rows.to, ends.to],
                 [t.rows.amount, <Amount key="amount" cents={transfer.amountCents} />],
                 [t.rows.fromSavings, transfer.overdraftCents > 0 && <Amount key="savings" cents={transfer.overdraftCents} />],
+                [abroad.rows.country, transfer.foreign?.countryName],
+                [abroad.rows.swift, transfer.foreign?.swift],
+                [abroad.rows.rate, transfer.foreign && abroad.rate(transfer.foreign.currency, transfer.foreign.rate)],
+                [abroad.rows.recipientGets, transfer.foreign && formatForeign(transfer.foreign.recipientAmountMinor, transfer.foreign.currency)],
                 [t.rows.note, transfer.note],
                 [external ? t.rows.submitted : t.rows.date, formatDate(transfer.effectiveDate)],
                 [t.delivered, isPayment && external && formatDate(external.external.settlesOn)],

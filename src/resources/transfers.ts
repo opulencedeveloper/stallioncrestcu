@@ -1,13 +1,6 @@
-import { MAX_NOTE_LENGTH, TRANSFER_LIMITS } from "@/constants/transfers";
+import { MAX_NOTE_LENGTH } from "@/constants/transfers";
 import { MoveKind } from "@/utils/enum";
-import { formatMoment } from "@/utils/date";
 import { formatCents } from "@/utils/money";
-
-const own = TRANSFER_LIMITS[MoveKind.Internal];
-const member = TRANSFER_LIMITS[MoveKind.P2p];
-const external = TRANSFER_LIMITS[MoveKind.External];
-const billPay = TRANSFER_LIMITS[MoveKind.BillPay];
-const left = (cents: number) => `You have ${formatCents(cents)} left to send today.`;
 
 export const moveMoneyContent = {
   title: "Move money",
@@ -34,10 +27,11 @@ export const moveMoneyContent = {
   recipientHint: "You'll see their name before anything is sent.",
   amount: "Amount in dollars",
   limits: {
-    [MoveKind.Internal]: `Up to ${formatCents(own.perTransferCents)} at a time.`,
-    [MoveKind.P2p]: `Up to ${formatCents(member.perTransferCents)} at a time and ${formatCents(member.perDayCents)} a day. To someone new: up to ${formatCents(member.newRecipientCents)} in all in the first 24 hours.`,
-    [MoveKind.External]: `Up to ${formatCents(external.perTransferCents)} at a time and ${formatCents(external.perDayCents)} a day in each direction.`,
-    [MoveKind.BillPay]: `Up to ${formatCents(billPay.perTransferCents)} a payment and ${formatCents(billPay.perDayCents)} a day.`,
+    // No limit on any transfer (owner, 2026-12-25).
+    [MoveKind.Internal]: "Any amount, up to your available balance.",
+    [MoveKind.P2p]: "Any amount, up to your available balance.",
+    [MoveKind.External]: "Any amount. Money sent is up to your available balance.",
+    [MoveKind.BillPay]: "Any amount, up to your available balance.",
   },
   note: "Note (optional)",
   noteHint: `Both of you see it. Up to ${MAX_NOTE_LENGTH} characters.`,
@@ -91,11 +85,10 @@ export const moveMoneyContent = {
     notEnough: (cents: number) => `You have ${formatCents(cents)} available in this account. Nothing moved.`,
     notEnoughWithSavings: (cents: number) => `You have ${formatCents(cents)} available in checking, and your savings can't cover the rest. Nothing moved.`,
     // Only per transfer when it is set up: the day's limits are for each date.
-    ownLimit: `You can move up to ${formatCents(own.perTransferCents)} between your accounts at a time.`,
-    memberLimit: `You can send up to ${formatCents(member.perTransferCents)} to another member at a time.`,
+    ownLimit: "That amount is too large.",
+    memberLimit: "That amount is too large.",
     // The server's words (newRecipientLimit in transfer/service.ts).
-    newRecipientLimit: (leftCents: number, endsAt: string | null) =>
-      `In the first 24 hours after your first transfer to someone, you can send them up to ${formatCents(member.newRecipientCents)} in all. You can send them ${formatCents(leftCents)} now.${endsAt ? ` This limit ends on ${formatMoment(endsAt)}.` : ""}`,
-    dayLimit: (leftCents: number) => `You can send up to ${formatCents(member.perDayCents)} a day to other members. ${left(leftCents)}`,
+    newRecipientLimit: "That amount is too large.",
+    dayLimit: "That amount is too large.",
   },
 };

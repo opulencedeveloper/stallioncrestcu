@@ -31,4 +31,6 @@ export enum Permission {
   // never the requester).
   CashPost = "cash.post",
   CashApprove = "cash.approve",
+  // Add past activity to a member's history (owner, 2026-12-25).
+  PastActivityPost = "past_activity.post",
 }

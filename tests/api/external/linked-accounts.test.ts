@@ -7,7 +7,7 @@ import LinkedAccount from "@/lib/server/linked-account/entity";
 import { RateLimitBucket } from "@/lib/server/utils/enum";
 import { identityVault, VaultField } from "@/lib/server/utils/identity-vault";
 import { createSignedInStaff, exhaust } from "../../support/security";
-import { banksFor, CLOSED, link, linkedOf, OUT, rename, submit, unlink, WORKS, type Sample } from "../../support/external";
+import { CLOSED, link, linkedOf, OUT, rename, submit, unlink, WORKS, type Sample } from "../../support/external";
 import { createPayer, freshRateLimits, type Payer } from "../../support/transfers";
 
 let who: Payer;
@@ -16,19 +16,16 @@ beforeEach(async () => {
 });
 // Different numbers at every bank, all of which work.
 const samples = Array.from({ length: 13 }, (_, i): Sample => [config.linkedAccounts.banks[i % 5].id, `9900700${String(10_000 + i)}`, i % 2 ? "savings" : "checking"]);
-const NUMBER_SHAPE = "Account numbers at this bank have 12 digits and start with 99.";
+const NUMBER_SHAPE = "An account number has 4 to 17 digits.";
 
 describe("linked accounts (D100)", () => {
-  it("offers the five invented banks with their routing numbers and never says how their accounts answer", async () => {
-    const banks = await banksFor(who);
-    expect(banks).toEqual([
-      { id: "larkmoor", name: "Larkmoor Bank", routingNumber: "960000003" },
-      { id: "tarnwick", name: "Tarnwick Bank", routingNumber: "950000004" },
-      { id: "ferrowmere", name: "Ferrowmere Bank", routingNumber: "940000006" },
-      { id: "osterfell", name: "Osterfell Bank", routingNumber: "970000002" },
-      { id: "brindlecove", name: "Brindlecove Bank", routingNumber: "930000007" },
-    ]);
-    const text = JSON.stringify([banks, (await link(who, CLOSED)).body, await linkedOf(who)]);
+  it("links at a bank the member types, and never says how its accounts answer", async () => {
+    const typed = await link(who, ["larkmoor", "000123455508", "checking"], { bankName: "  Harbor Street Bank ", routingNumber: "123456780" });
+    expect([typed.status, typed.linked.bankName]).toEqual([201, "Harbor Street Bank"]);
+    const audit = await AuditLog.findOne({ action: AuditAction.LinkedAccountAdded }).lean();
+    // The typed name is the member's text: never in the audit record.
+    expect(audit!.details).toEqual({ bankId: null, type: "checking" });
+    const text = JSON.stringify([typed.body, (await link(who, CLOSED)).body, await linkedOf(who)]);
     expect(text).not.toMatch(/R0\d|closed|send|bring|result/i);
   });
 
@@ -75,19 +72,17 @@ describe("linked accounts (D100)", () => {
     expect((await link(who, ["brindlecove", WORKS[1], "checking"])).status).toBe(201);
   });
 
-  it("takes only the five banks' routing numbers and 12 digits starting with 99, and never repeats what was typed", async () => {
+  it("takes a bank's name, 9 digits and 4 to 17 digits, and never repeats what was typed", async () => {
     const DIGITS = "A routing number has 9 digits.";
-    const UNKNOWN = "We can't link accounts at that bank.";
-    // Made here so that they pass the check digit and could be a bank's.
-    const real = [["12", "100000"], ["02", "600000"], ["32", "112000"]].map(([prefix, middle]) => {
-      const d = [...prefix, ...middle].map(Number);
-      return `${prefix}${middle}${(10 - ((3 * (d[0] + d[3] + d[6]) + 7 * (d[1] + d[4] + d[7]) + d[2] + d[5]) % 10)) % 10}`;
-    });
-    for (const [routingNumber, says] of [["", DIGITS], ["96000000", DIGITS], ["9600000031", DIGITS], [960000003, DIGITS], [null, DIGITS], ["x".repeat(65), DIGITS], ["960000004", UNKNOWN], ["990000001", UNKNOWN], ...real.map((number) => [number, UNKNOWN])]) {
+    for (const routingNumber of ["", "96000000", "9600000031", 960000003, null, "x".repeat(65)]) {
       const answer = await link(who, WORKS, { routingNumber });
-      expect([answer.status, answer.body.data]).toEqual([400, [{ field: "routingNumber", message: says }]]);
+      expect([answer.status, answer.body.data]).toEqual([400, [{ field: "routingNumber", message: DIGITS }]]);
     }
-    for (const accountNumber of ["", "99001234402", "9900123440211", "980012344021", "99001234402a", 990012344021, null, undefined, "9".repeat(65)]) {
+    for (const bankName of ["", "   ", null, 5, "two\nlines", "a".repeat(61)]) {
+      const answer = await link(who, WORKS, { bankName });
+      expect([answer.status, (answer.body.data as { field: string }[])[0].field], String(bankName)).toEqual([400, "bankName"]);
+    }
+    for (const accountNumber of ["", "123", "123456789012345678", "99001234402a", 990012344021, null, undefined, "9".repeat(65)]) {
       const answer = await link(who, WORKS, { accountNumber });
       expect([answer.status, answer.body.data]).toEqual([400, [{ field: "accountNumber", message: NUMBER_SHAPE }]]);
     }

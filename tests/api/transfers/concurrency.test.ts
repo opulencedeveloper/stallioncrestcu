@@ -9,6 +9,9 @@ import { P2pRecipient, Transfer, TransferUsage } from "@/lib/server/transfer/ent
 import { account, moneyState } from "../../support/ledger";
 import { createPayer, find, freshRateLimits, hold, pay, payLongAgo, protect, sendOwn, standing } from "../../support/transfers";
 import { withWrites } from "../../support/writes";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 const TIMEOUT = 120_000;
 const tally = (answers: { status: number; refused: { reason?: string } }[]) => {

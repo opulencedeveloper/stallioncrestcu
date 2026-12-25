@@ -12,6 +12,9 @@ import { transferService } from "@/lib/server/transfer/service";
 import { account } from "../../support/ledger";
 import { reverseAsStaff } from "../../support/reversals";
 import { ageRecipient, createPayer, hold, release, type Payer } from "../../support/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 // mulberry32: the same numbers every run.
 function random(seed: number) {

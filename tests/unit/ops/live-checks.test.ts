@@ -41,7 +41,7 @@ describe("the page rules", () => {
   });
 
   it("an answer shows no path, computer name or stack trace (localhost allowed only when checking localhost)", () => {
-    const live = new URL("https://Tavren Holt.example");
+    const live = new URL("https://tavrenholt.example");
     expect(leakProblems("/x", "Not found", live)).toEqual([]);
     expect(leakProblems("/x", "at /Users/someone/app/server.js", live)).toEqual(["/x: shows a local path"]);
     expect(leakProblems("/x", "http://localhost:3000/", live)).toEqual(["/x: shows localhost"]);

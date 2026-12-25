@@ -30,8 +30,11 @@ export async function createPayer(firstName = "Avery", lastName = "Sample", mone
   const { jar, input } = await createVerifiedMember(new CookieJar(), { firstName, lastName }, ip);
   const found = (await memberService.findByEmail(input.email))!;
   const { checking, savings } = await accountsOf(found.id);
-  for (const [target, cents] of [[checking, money.checking], [savings, money.savings]] as const) {
-    if (cents !== undefined) await setBalance(target.id, cents);
+  // New members open at $0.00 (owner, 2026-12-25); a payer starts with
+  // $1,000.00 and $2,000.00 unless the test asks for other balances.
+  const balances = { checking: 1_000_00, savings: 2_000_00, ...money };
+  for (const [target, cents] of [[checking, balances.checking], [savings, balances.savings]] as const) {
+    await setBalance(target.id, cents);
   }
   return { jar, ip, email: input.email, id: found.id as string, number: memberService.memberNumber(found), checking, savings };
 }

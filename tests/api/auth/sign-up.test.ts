@@ -70,19 +70,6 @@ describe("POST /auth/sign-up (MEM-001, SAFE-006)", () => {
   });
 
   it.each([
-    ["123-45-6788", "We can't accept this number. Try 123-45-6789, or a number that starts with 912-24."],
-    ["912-19-1234", "We can't accept this number. Try 123-45-6789, or a number that starts with 912-24."],
-    ["12-345-6789", "Enter all 9 digits"],
-    ["", "Enter all 9 digits"],
-  ])("refuses the identity number %j without repeating or storing it (D93)", async (ssn, message) => {
-    const { status, body } = await call(signUp, PATH, { method: "POST", body: application({ ssn }) });
-    expect(status).toBe(400);
-    expect(body.data).toEqual([{ field: "ssn", message }]);
-    if (ssn) expect(JSON.stringify(body)).not.toMatch(new RegExp(`${ssn}|${ssn.replace(/-/g, "")}`));
-    expect(await Member.countDocuments()).toBe(0);
-  });
-
-  it.each([
     ["citizenship", { citizenship: "martian" }],
     ["employmentStatus", { employmentStatus: undefined }],
     ["occupation", { occupation: undefined }],
@@ -106,12 +93,6 @@ describe("POST /auth/sign-up (MEM-001, SAFE-006)", () => {
     expect((await call(signUp, PATH, { method: "POST", body: second })).status).toBe(201);
     const member = await Member.findOne({ email: first.email }).lean();
     expect([member!.ssn!.last4, member!.employmentStatus, member!.occupation, member!.eligibility]).toEqual([second.ssn.slice(-4), "retired", undefined, "family"]);
-  });
-
-  it("rejects a phone number outside 555-0100 to 555-0199, and says the rule", async () => {
-    const { status, body } = await call(signUp, PATH, { method: "POST", body: application({ phone: "212-555-1234" }) });
-    expect(status).toBe(400);
-    expect(body.data).toEqual([{ field: "phone", message: "Input your phone number." }]);
   });
 
   it("refuses malformed JSON with a 400, not a 500", async () => {

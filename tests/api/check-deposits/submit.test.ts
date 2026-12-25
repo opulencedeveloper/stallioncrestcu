@@ -18,6 +18,9 @@ import { CookieJar } from "../../support/http";
 import { moneyState } from "../../support/ledger";
 import { createSignedInStaff, exhaust } from "../../support/security";
 import { createPayer } from "../../support/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 const TIMEOUT = 120_000;
 
@@ -201,7 +204,7 @@ describe("a check made for the member (MOV-013, D101)", () => {
     const payer = await createPayer("Avery", "Sample");
     expect((await makeCheck(payer, 5_000_00)).status).toBe(201);
     const over = await makeCheck(payer, 5_000_01);
-    expect([over.status, over.body.data]).toEqual([400, [{ field: "amountCents", message: "A check can be up to $5,000.00" }]]);
+    expect([over.status, over.body.data]).toEqual([400, [{ field: "amountCents", message: "That amount is too large." }]]);
     for (const amount of [0, -1, 1.5, "100", null, undefined]) expect((await makeCheck(payer, amount, { body: { amountCents: amount } })).status, String(amount)).toBe(400);
     for (const field of ["payee", "number", "routingNumber", "accountNumber", "bankName", "memberId"]) {
       const answer = await makeCheck(payer, 100, { body: { amountCents: 100, [field]: "x" } });

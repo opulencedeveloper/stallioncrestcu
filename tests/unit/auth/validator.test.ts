@@ -7,13 +7,11 @@ async function body(result: { valid: boolean; response?: Response }) {
 }
 
 describe("authValidator (SEC-007)", () => {
-  it("accepts a complete application and normalises it, the identity number to 9 digits", () => {
-    const result = authValidator.validateSignUp(application({ email: " Avery@Example.COM ", phone: "(212) 555-0142" }));
+  it("accepts a complete application and normalises the email", () => {
+    const result = authValidator.validateSignUp(application({ email: " Avery@Example.COM " }));
     expect(result.valid).toBe(true);
     if (result.valid) {
       expect(result.value.email).toBe("avery@example.com");
-      expect(result.value.phone).toBe("212-555-0142");
-      expect(result.value.ssn).toMatch(/^9\d{2}24\d{4}$/);
     }
   });
 
@@ -35,7 +33,6 @@ describe("authValidator (SEC-007)", () => {
   });
 
   it.each([
-    ["phone", "212-555-1234"],
     ["dateOfBirth", "2020-01-01"],
     ["dateOfBirth", "1990-02-30"],
     ["password", "short"],

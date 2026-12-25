@@ -32,6 +32,9 @@ import { quoteDispute, quoteReversal, requestReversal } from "../../support/reve
 import { createSignedInStaff, exhaust } from "../../support/security";
 import { lockMember, placeHold, publicIdOf } from "../../support/staff-members";
 import { createPayer, rowsOf, sendOwn } from "../../support/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 const TIMEOUT = 120_000;
 const NOTE = "Counted twice with the member at the window";
@@ -59,7 +62,10 @@ describe("E20: a teller's $500.00 cash deposit to checking (D104-D107), field by
         { id: member.savings.publicId, type: "savings", masked: `••••${member.savings.accountNumber!.slice(-4)}`, availableCents: 0 },
       ],
       today: { depositedCents: 0, withdrawnCents: 0 },
-      limits: { perRequestCents: 1_000_000, perDayCents: 1_000_000, secondApproverFromCents: 100_000 },
+      limits: {
+        deposit: { perRequestCents: 1_000_000, perDayCents: 1_000_000, secondApproverFromCents: null },
+        withdrawal: { perRequestCents: 1_000_000, perDayCents: 1_000_000, secondApproverFromCents: 100_000 },
+      },
       approver: false,
     });
 
@@ -256,41 +262,42 @@ describe("E21: a Manager's $1,200.00 cash withdrawal, approved by a second Manag
   }, TIMEOUT);
 });
 
-describe("E22: two deposits the same day, $600.00 posts at once and $500.00 waits (D106)", () => {
+// Deposits post at once (owner, 2026-12-25): only withdrawals wait.
+describe("E22: two withdrawals the same day, $600.00 posts at once and $500.00 waits (D106)", () => {
   it("counts the day per member and per direction, from the day record, and starts again the next day", async () => {
-    const { member, memberId } = await setUp({ checking: 0, savings: 200000 });
+    const { member, memberId } = await setUp({ checking: 100000, savings: 200000 });
     const teller = await createSignedInStaff(StaffRole.Teller);
     const other = await createSignedInStaff(StaffRole.Teller);
     const admin = await createSignedInStaff(StaffRole.ComplianceAdmin);
-    const first = await postCash(teller, deposit(memberId, member.savings.publicId!, 60000));
+    const first = await postCash(teller, withdrawal(memberId, member.savings.publicId!, 60000));
     expect(first.status).toBe(201);
-    expect(await account(member.savings.id)).toMatchObject({ balanceCents: 260000 });
-    expect(await CashDay.findOne({}).lean()).toMatchObject({ depositedCents: 60000, postings: 1 });
-    expect((await cashQuote(other, { member: memberId })).data.today).toEqual({ depositedCents: 60000, withdrawnCents: 0 });
+    expect(await account(member.savings.id)).toMatchObject({ balanceCents: 140000 });
+    expect(await CashDay.findOne({}).lean()).toMatchObject({ withdrawnCents: 60000, postings: 1 });
+    expect((await cashQuote(other, { member: memberId })).data.today).toEqual({ depositedCents: 0, withdrawnCents: 60000 });
 
-    // To checking this time: the day is per member, not per account.
-    const second = await postCash(other, deposit(memberId, member.checking.publicId!, 50000));
+    // From checking this time: the day is per member, not per account.
+    const second = await postCash(other, withdrawal(memberId, member.checking.publicId!, 50000));
     expect(second.status).toBe(202);
     expect(await CashRequest.findOne({ publicId: second.data.request.id }).lean()).toMatchObject({ postedBeforeCents: 60000, requiresSecondApprover: true, status: "pending" });
     expect((await approveCash(admin, second.data.request.id)).status).toBe(200);
     expect(await account(member.checking.id)).toMatchObject({ balanceCents: 50000 });
-    expect(await CashDay.findOne({}).lean()).toMatchObject({ depositedCents: 110000, withdrawnCents: 0, postings: 2 });
+    expect(await CashDay.findOne({}).lean()).toMatchObject({ depositedCents: 0, withdrawnCents: 110000, postings: 2 });
 
-    // A withdrawal the same day counts apart.
-    expect((await postCash(teller, withdrawal(memberId, member.savings.publicId!, 50000))).status).toBe(201);
-    expect(await CashDay.findOne({}).lean()).toMatchObject({ depositedCents: 110000, withdrawnCents: 50000, postings: 3 });
+    // A deposit the same day counts apart, and posts at once whatever the amount.
+    expect((await postCash(teller, deposit(memberId, member.savings.publicId!, 150000))).status).toBe(201);
+    expect(await CashDay.findOne({}).lean()).toMatchObject({ depositedCents: 150000, withdrawnCents: 110000, postings: 3 });
 
     // A reversal of the $600.00 doesn't give the day back.
     const reference = first.data.request.reference;
     expect((await requestReversal(other, { reference, reason: "posted_in_error" })).status).toBe(201);
-    expect(await CashDay.findOne({}).lean()).toMatchObject({ depositedCents: 110000 });
-    expect((await postCash(teller, deposit(memberId, member.savings.publicId!, 100))).status).toBe(202);
+    expect(await CashDay.findOne({}).lean()).toMatchObject({ withdrawnCents: 110000 });
+    expect((await postCash(teller, withdrawal(memberId, member.savings.publicId!, 100))).status).toBe(202);
 
     // The next New York day starts again at 0.
     await goTo("2027-03-09", 10);
-    expect((await postCash(teller, deposit(memberId, member.savings.publicId!, 60000))).status).toBe(201);
-    expect(await CashDay.findOne({ date: "2027-03-09" }).lean()).toMatchObject({ depositedCents: 60000, postings: 1 });
-    expect((await tellerCash()).balanceCents).toBe(60000 + 50000 - 50000);
+    expect((await postCash(teller, withdrawal(memberId, member.savings.publicId!, 60000))).status).toBe(201);
+    expect(await CashDay.findOne({ date: "2027-03-09" }).lean()).toMatchObject({ withdrawnCents: 60000, postings: 1 });
+    expect((await tellerCash()).balanceCents).toBe(-60000 + 60000 - 50000 + 150000 - 60000);
     await verify();
   }, TIMEOUT);
 
@@ -300,10 +307,8 @@ describe("E22: two deposits the same day, $600.00 posts at once and $500.00 wait
     const admin = await createSignedInStaff(StaffRole.ComplianceAdmin);
     expect((await postCash(teller, deposit(memberId, member.checking.publicId!, 90000))).status).toBe(201);
     const over = await postCash(teller, deposit(memberId, member.checking.publicId!, 1_000_000));
-    expect([over.status, over.reason, over.data.leftCents, over.body.description]).toEqual([422, "over_daily_limit", 910000, "Only $9,100.00 more can be deposited in cash for this member today. Nothing moved."]);
-    const rest = await postCash(teller, deposit(memberId, member.checking.publicId!, 910000));
-    expect(rest.status).toBe(202);
-    expect((await approveCash(admin, rest.data.request.id)).status).toBe(200);
+    expect([over.status, over.reason, over.data.leftCents, over.body.description]).toEqual([422, "over_daily_limit", 910000, "That amount is too large. Nothing moved."]);
+    expect((await postCash(teller, deposit(memberId, member.checking.publicId!, 910000))).status).toBe(201);
     expect((await postCash(teller, deposit(memberId, member.checking.publicId!, 1))).reason).toBe("over_daily_limit");
     // Withdrawals have their own $10,000.00.
     expect((await postCash(admin, withdrawal(memberId, member.checking.publicId!, 50000))).status).toBe(201);
@@ -376,7 +381,7 @@ describe("cash rules (D104-D109)", () => {
     const teller = await createSignedInStaff(StaffRole.Teller);
     const other = await createSignedInStaff(StaffRole.Teller);
     const admin = await createSignedInStaff(StaffRole.ComplianceAdmin);
-    const one = (await postCash(teller, deposit(memberId, member.checking.publicId!, 150000))).data.request.id;
+    const one = (await postCash(teller, withdrawal(memberId, member.checking.publicId!, 150000))).data.request.id;
     const two = (await postCash(teller, withdrawal(memberId, member.checking.publicId!, 150000))).data.request.id;
 
     expect((await rejectCash(admin, one, { reason: "other" })).status).toBe(400);
@@ -425,11 +430,11 @@ describe("cash rules (D104-D109)", () => {
     const note = (await Notification.findOne({ kind: NotificationKind.TransactionReversed }).lean())!;
     expect(note.body).toMatch(/the cash withdrawal .* was reversed by Tavren Holt\.$/);
 
-    // A $1,500.00 deposit reversed with a second approver: its requester can't approve that reversal either.
+    // A $1,500.00 deposit (posted at once) reversed with a second approver: its requester can't approve that reversal either.
     const admin = await createSignedInStaff(StaffRole.ComplianceAdmin);
     const admin2 = await createSignedInStaff(StaffRole.ComplianceAdmin);
     const big = await postCash(admin, deposit(memberId, member.checking.publicId!, 150000));
-    expect((await approveCash(admin2, big.data.request.id)).status).toBe(200);
+    expect(big.status).toBe(201);
     const bigRef = (await CashRequest.findOne({ publicId: big.data.request.id }).lean())!.journalId;
     const bigReference = (await Journal.findById(bigRef).lean())!.reference;
     const asked = await requestReversal(admin2, { reference: bigReference, reason: "posted_in_error" });
@@ -451,7 +456,7 @@ describe("the cash lists and today's totals (D110)", () => {
     const checking = member.checking.publicId!;
     await postCash(teller, deposit(memberId, checking, 30000));
     await postCash(other, withdrawal(memberId, checking, 20000));
-    const waiting1 = (await postCash(teller, deposit(memberId, checking, 100000))).data.request.id;
+    const waiting1 = (await postCash(teller, withdrawal(memberId, checking, 100000))).data.request.id;
     const waiting2 = (await postCash(other, withdrawal(memberId, checking, 100000))).data.request.id;
 
     const mine = await cashList(teller);
@@ -484,7 +489,7 @@ describe("every cash route's guards", () => {
     const { member, memberId } = await setUp({ checking: 300000 });
     const teller = await createSignedInStaff(StaffRole.Teller);
     const admin = await createSignedInStaff(StaffRole.ComplianceAdmin);
-    const id = (await postCash(teller, deposit(memberId, member.checking.publicId!, 120000))).data.request.id;
+    const id = (await postCash(teller, withdrawal(memberId, member.checking.publicId!, 120000))).data.request.id;
     const body = deposit(memberId, member.checking.publicId!, 100);
     for (const jar of [member.jar, new CookieJar()]) {
       const who = { jar };
@@ -517,7 +522,7 @@ describe("every cash route's guards", () => {
     const first = await approveCash(admin, id, {}, { key });
     expect((await approveCash(admin, id, {}, { key })).body).toEqual(first.body);
     expect((await approveCash(admin, id, { note: "other" }, { key })).reason).toBe("key_mismatch");
-    expect(await Journal.countDocuments({ type: JournalType.CashDeposit })).toBe(1);
+    expect(await Journal.countDocuments({ type: JournalType.CashWithdrawal })).toBe(1);
     await verify();
   }, TIMEOUT);
 

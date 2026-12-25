@@ -53,15 +53,28 @@ describe("cash at the same time (D106, D107)", () => {
     }
   }, TIMEOUT);
 
-  it("two deposits that cross $1,000.00 together: one posts, the other waits for a Manager", async () => {
+  // Deposits post at once (owner, 2026-12-25); withdrawals still wait from $1,000.00 in the day.
+  it("two withdrawals that cross $1,000.00 together: one posts, the other waits for a Manager", async () => {
+    for (let round = 0; round < ROUNDS; round++) {
+      const { member, memberId, checking } = await setUp(round, 200000);
+      const [t1, t2] = [await createSignedInStaff(StaffRole.Teller), await createSignedInStaff(StaffRole.Teller)];
+      const answers = await Promise.all([postCash(t1, withdrawal(memberId, checking, 60000)), postCash(t2, withdrawal(memberId, checking, 60000))]);
+      expect(answers.map(({ status }) => status).sort()).toEqual([201, 202]);
+      expect(await account(member.checking.id)).toMatchObject({ balanceCents: 140000 });
+      expect(await CashRequest.findOne({ status: CashStatus.Pending, memberId: new mongoose.Types.ObjectId(member.id) }).lean()).toMatchObject({ postedBeforeCents: 60000, requiresSecondApprover: true });
+      expect(await CashDay.findOne({ date: monday(round) }).lean()).toMatchObject({ withdrawnCents: 60000, postings: 1 });
+      await verify();
+    }
+  }, TIMEOUT);
+
+  it("two large deposits at once both post at once", async () => {
     for (let round = 0; round < ROUNDS; round++) {
       const { member, memberId, checking } = await setUp(round, 0);
       const [t1, t2] = [await createSignedInStaff(StaffRole.Teller), await createSignedInStaff(StaffRole.Teller)];
-      const answers = await Promise.all([postCash(t1, deposit(memberId, checking, 60000)), postCash(t2, deposit(memberId, checking, 60000))]);
-      expect(answers.map(({ status }) => status).sort()).toEqual([201, 202]);
-      expect(await account(member.checking.id)).toMatchObject({ balanceCents: 60000 });
-      expect(await CashRequest.findOne({ status: CashStatus.Pending, memberId: new mongoose.Types.ObjectId(member.id) }).lean()).toMatchObject({ postedBeforeCents: 60000, requiresSecondApprover: true });
-      expect(await CashDay.findOne({ date: monday(round) }).lean()).toMatchObject({ depositedCents: 60000, postings: 1 });
+      const answers = await Promise.all([postCash(t1, deposit(memberId, checking, 600000)), postCash(t2, deposit(memberId, checking, 600000))]);
+      expect(answers.map(({ status }) => status)).toEqual([201, 201]);
+      expect(await account(member.checking.id)).toMatchObject({ balanceCents: 1200000 });
+      expect(await CashDay.findOne({ date: monday(round) }).lean()).toMatchObject({ depositedCents: 1200000, postings: 2 });
       await verify();
     }
   }, TIMEOUT);

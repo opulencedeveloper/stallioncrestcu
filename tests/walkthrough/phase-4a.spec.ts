@@ -9,7 +9,7 @@ import {
   expectHome, fillSignUp, openMembership, focusStop, masked as maskedEmail, memberNav, pathOf, ready, requestsDuring, signOut, submitCode, submitSignIn, submitSignUp, visit, type FocusStop, type Person,
 } from "./actions";
 import {
-  addDays, ALSO_WORKS, cancelButton, chooseSample, CLOSED, dateOf, expectMoney, expectState, holidayMonday, link, linkedRow, moveClock, NO_ACCOUNT, NO_MONEY, openLinkedAccounts, openTransfer,
+  addDays, ALSO_WORKS, cancelButton, chooseSample, CLOSED, SAMPLE_ROUTING, dateOf, expectMoney, expectState, holidayMonday, link, linkedRow, moveClock, NO_ACCOUNT, NO_MONEY, openLinkedAccounts, openTransfer,
   openTransfers, pressCancel, pressLink, pressReviewLink, runJobs, runJobsAt, stepsOn, submitExternal, transferRow, Wallet, weekdayOf, WORKS,
 } from "./external-actions";
 import { codeSentTo, emailsTo, expectCodeNowhere, failNextEmail } from "./mailbox";
@@ -17,6 +17,7 @@ import { openNewest, openNotifications } from "./notification-actions";
 import { requestReset, submitReset } from "./security-actions";
 import { settle, Walkthrough } from "./support";
 import { errorAt, expectDone, expectTitle, fillDetails, listen, MONEY_POST, openMoveMoney, pressReview, review, send, SENT, summary, TITLES, transfer, watchHeadings } from "./transfer-actions";
+import { siteNotice } from "@/resources/layout";
 
 // Phase 4A browser walkthrough (PROJECT_SPEC.md, architecture.md §10):
 // codes by email, linked accounts, transfers with other banks, the jobs and
@@ -34,18 +35,18 @@ const S = {
   sendOut: "Money out before the cut-off: the review names the dates, available goes down, current stays, pending",
   settle: "Cut-off and settlement: state, dates, balances, history and both pages after each step",
   dates: "After the cut-off, and before a weekend with a Monday holiday: it happens on the dates shown",
-  cancel: "Cancel while pending gives back the money and the limit; after the cut-off there is no Cancel",
+  cancel: "Cancel while pending gives back the money; after the cut-off there is no Cancel",
   bringIn: "Money in: added and on hold, then available on the right day",
   onHold: "Money on hold from another bank can't be sent on",
   returnedOut: "A returned transfer out: the money is back, with the reason, an alert and an email",
   returnedIn: "A returned transfer in after the rest of the account was spent: never below zero",
   catchUp: "Nothing ran for a week: one run puts everything right, with today's dates",
-  limits: "Form errors, not enough money, and each limit: nothing is sent",
+  limits: "Form errors and not enough money: nothing is sent; no limit either way (owner, 2026-12-25): past the old ones, the review",
   once: "Double click, lost answer and Try again, Back and reload: one transfer each",
   transfersPage: "Transfers page: filters, details and empty state; another member's transfer is not found",
   texts: "Statement, search and CSV show the new types",
   remove: "Remove a linked account: refused while in use, then works",
-  newRecipient: "Someone new: $500.00 in all for 24 hours, then a larger one goes through",
+  newRecipient: "Someone new: no limit in the first 24 hours (owner, 2026-12-25); any amount reaches the review",
   jobRoute: "The job address without the secret, with a wrong one and with only cookies: refused, and nothing runs",
   keyboard: "Keyboard only: linking, sending and cancelling, focus always visible",
   narrow: "320 px wide with the largest amounts and longest names: nothing is cut off",
@@ -95,8 +96,8 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
       await expectCodeNowhere(page, code);
       expect((await heard()).includes(code)).toBe(false);
       const [message] = await emailsTo(morgan.email);
-      expect(message.text.trim().endsWith("Tavren Holt")).toBe(true);
-      expect(/demo|https?:/i.test(`${message.subject} ${message.text}`)).toBe(false);
+      expect(message.text.trim().endsWith(siteNotice)).toBe(true);
+      expect(/demo|https?:/i.test(`${message.subject} ${message.text}`.split(siteNotice).join(" "))).toBe(false);
       await submitCode(page, code);
       await expectHome(page, morgan);
       expect((await heard()).includes(code)).toBe(false);
@@ -205,12 +206,13 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
         await page.getByTestId("none-linked").getByRole("link", { name: "Link an account" }).click();
         await expectTitle(page, "Link an account");
         await settle(page);
-        await w.design(page, "find your bank");
+        await w.design(page, "link an account");
         await pressReviewLink(page);
+        await expect(page.locator("#link-bankName-helper-text")).toHaveText("Enter the bank's name");
         await expect(page.locator("#link-routingNumber-helper-text")).toHaveText("A routing number has 9 digits.");
         await expect(page.locator("#link-type-error")).toHaveText("Choose the type of account");
-        await expect(page.locator("#link-accountNumber-helper-text")).toHaveText("Account numbers at this bank have 12 digits and start with 99.");
-        await expect(page.locator("#link-routingNumber")).toBeFocused();
+        await expect(page.locator("#link-accountNumber-helper-text")).toHaveText("An account number has 4 to 17 digits.");
+        await expect(page.locator("#link-bankName")).toBeFocused();
         await w.design(page, "nothing filled in");
 
         // The same choice open in a second tab.
@@ -360,14 +362,12 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
         const given = await submitExternal(page, whole);
         has.held.checking += 10_000_00;
         await expectMoney(page, has);
-        const overTheDay = async () => {
-          await openMoveMoney(page, "external");
-          await fillDetails(page, { ...whole, amount: "0.01" });
-          await pressReview(page);
-          await expect(errorAt(page, "amount")).toHaveText("You can send to other banks up to $10,000.00 a day. You have $0.00 left today.");
-        };
-        await overTheDay();
-        await w.design(page, "over the daily limit for another bank");
+        // No daily limit (owner, 2026-12-25): past the old $10,000.00, the review.
+        await openMoveMoney(page, "external");
+        await fillDetails(page, { ...whole, amount: "0.01" });
+        await pressReview(page);
+        await expectTitle(page, "Review your transfer");
+        await w.design(page, "review past the old daily limit for another bank");
         await openTransfer(page, given);
         await cancelButton(page).click();
         await expect(page.getByRole("dialog")).toContainText("The $5,000.00 on hold is available again right away.");
@@ -382,7 +382,7 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
         await w.design(page, "cancelled");
         has.held.checking -= 5_000_00;
         await expectMoney(page, has);
-        // The limit is back too: the whole $5,000.00 can be sent again.
+        // The whole $5,000.00 can be sent again.
         await openMoveMoney(page, "external");
         await review(page, whole);
 
@@ -519,8 +519,8 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
       expect(message.subject).toContain("returned");
       expect(message.text).toContain("found no account there that takes money");
       expect(message.text).toContain("$200.00 is back in");
-      expect(message.text.trim().endsWith("Tavren Holt")).toBe(true);
-      expect(/demo|https?:/i.test(`${message.subject} ${message.text}`)).toBe(false);
+      expect(message.text.trim().endsWith(siteNotice)).toBe(true);
+      expect(/demo|https?:/i.test(`${message.subject} ${message.text}`.split(siteNotice).join(" "))).toBe(false);
     });
   });
 
@@ -612,41 +612,35 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
             await expect(page.locator("#transfer-amount")).toBeFocused();
           }
           await w.design(page, "external details with an error");
-          for (const [direction, what] of [["out", "send to"], ["in", "bring from"]] as const) {
-            await fillDetails(page, { direction, from: "Checking", amount: "5,000.01" });
-            await pressReview(page);
-            await expect(errorAt(page, "amount")).toHaveText(`You can ${what} other banks up to $5,000.00 at a time.`);
-          }
           await fillDetails(page, { direction: "out", from: "Savings", amount: formatCents(rowanHas.available("savings") + 1) });
           await pressReview(page);
           await expect(errorAt(page, "amount")).toHaveText(`You have ${formatCents(rowanHas.available("savings"))} available in this account. Nothing moved.`);
+          // Past the old $5,000.00 at a time, either way: the review.
+          for (const direction of ["out", "in"] as const) {
+            await openMoveMoney(page, "external");
+            await fillDetails(page, { direction, from: "Checking", linked: WORKS.name, amount: "5,000.01" });
+            await expect(errorAt(page, "amount")).toHaveText("Any amount. Money sent is up to your available balance.");
+            await pressReview(page);
+            await expectTitle(page, "Review your transfer");
+          }
         });
         expect(sent).toEqual([]);
         const whole = { direction: "in", from: "Savings", linked: WORKS.name, amount: "5,000" } as const;
         await submitExternal(page, whole);
-        // Reviewed in two tabs, with room for one.
-        const second = await w.openTab(page.context());
-        await visit(second, "/move-money");
-        await openMoveMoney(second, "external");
-        await review(second, whole);
         await submitExternal(page, whole);
-        await second.getByTestId("transfer-send").click();
-        await expectTitle(second, TITLES.external);
-        await expect(errorAt(second, "amount")).toHaveText("You can bring from other banks up to $10,000.00 a day. You have $0.00 left today.");
-        await w.design(second, "refused by the server, over the daily limit");
-        await second.close();
+        // Past the old $10,000.00 a day: still the review.
         const more = await sendsDuring(page, async () => {
           await openMoveMoney(page, "external");
           await fillDetails(page, { ...whole, amount: "0.01" });
           await pressReview(page);
-          await expect(errorAt(page, "amount")).toHaveText("You can bring from other banks up to $10,000.00 a day. You have $0.00 left today.");
+          await expectTitle(page, "Review your transfer");
+          await w.design(page, "external review past the old daily limit");
         });
         expect(more).toEqual([]);
         await openTransfers(page);
         await expect(page.getByTestId("transfer-row").filter({ hasText: "$5,000.00" })).toHaveCount(2);
         await expectMoney(page, rowanHas);
       },
-      { expect: [api("/transfers/external", 422)] },
     );
 
     await w.step(
@@ -877,20 +871,21 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
 
     await w.step(S.newRecipient, async () => {
       const to = { from: "Checking", recipient: rowan.email } as const;
-      const refused = async (amount: string, message: RegExp) => {
+      // No limit for someone new (owner, 2026-12-25): any amount reaches the review.
+      const reaches = async (amount: string) => {
         const sent = await sendsDuring(page, async () => {
           await openMoveMoney(page, "p2p");
           await fillDetails(page, { ...to, amount });
           await pressReview(page);
-          await expect(errorAt(page, "amount")).toHaveText(message);
+          await expectTitle(page, "Review your transfer");
         });
         expect(sent).toEqual([]);
       };
-      await refused("500.01", /You can send them \$500\.00 now\.$/);
+      await reaches("500.01");
       await transfer(page, "p2p", { ...to, amount: "200" });
-      await refused("300.01", /You can send them \$300\.00 now\. This limit ends on .+ ET\.$/);
+      await reaches("300.01");
       await transfer(page, "p2p", { ...to, amount: "300" });
-      await refused("0.01", /You can send them \$0\.00 now\./);
+      await reaches("0.01");
       moveClock(day(24), "11:30");
       await transfer(page, "p2p", { ...to, amount: "2,000" });
       has.post("checking", day(23), "To Rowan W.", -500_00);
@@ -971,11 +966,12 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
       await settle(page);
       await press('a "Link an account"');
       await expectTitle(page, "Link an account");
-      await expect(page.getByLabel("Find your bank")).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Bank name" })).toBeVisible();
       await settle(page);
+      await tabTo("link-bankName");
+      await page.keyboard.type(WORKS.bank);
       await tabTo("link-routingNumber");
-      await page.keyboard.type("960000003");
-      await expect(page.getByTestId("bank-found")).toHaveText(`This is ${WORKS.bank}.`);
+      await page.keyboard.type(SAMPLE_ROUTING);
       await page.keyboard.press("Tab");
       await pick(WORKS.type);
       await tabTo("link-accountNumber");
@@ -1100,7 +1096,6 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
           { path: "/move-money/transfers", url: "/api/v1/transfers", label: "Loading your transfers", shown: "transfer-list" },
           { path: detail, url: `/api/v1/transfers/${references.out}`, label: "Loading the transfer", shown: "transfer-steps" },
           { path: "/move-money/linked-accounts", url: "/api/v1/linked-accounts", label: "Loading your linked accounts", shown: "linked-list" },
-          { path: "/move-money/linked-accounts/new", url: "/api/v1/linked-accounts/banks", label: "Loading banks", shown: null },
         ];
         for (const { path, url, label, shown } of pages) {
           await w.designWhileLoading(page, path, url, label);

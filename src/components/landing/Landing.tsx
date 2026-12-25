@@ -228,7 +228,7 @@ export default function Landing({ facts }: { facts: PublicFacts }) {
         </PillButton>
         <Typography sx={{ mt: 3, color: c.onSurfaceVariant }}>
           {t.questions.contact}{" "}
-          <Link href={`mailto:${t.questions.email}`} sx={{ display: "inline-flex", alignItems: "center", minHeight: 48, color: c.secondary, fontWeight: 500, ...focusRing("light") }}>
+          <Link href={`mailto:${t.questions.email}`} sx={{ display: "inline-flex", alignItems: "center", minHeight: 48, color: c.secondary, fontWeight: 500, overflowWrap: "anywhere", ...focusRing("light") }}>
             {t.questions.email}
           </Link>
           .

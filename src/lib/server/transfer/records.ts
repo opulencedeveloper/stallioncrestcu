@@ -7,10 +7,11 @@ import { externalTransferRules } from "../external-transfer/rules";
 import { ISteppedTransfer } from "../external-transfer/interface";
 import { businessCalendar } from "../utils/business-calendar";
 import { calendarDate } from "../utils/calendar-date";
+import { FOREIGN_COUNTRIES } from "../international/constant";
 import { Schedule } from "../schedule/entity";
 import { Transfer } from "./entity";
 import { TransferKind, TransferStatus } from "./enum";
-import { IExternalDetailsDto, ITransfer, ITransferPageDto, ITransferQuery, ITransferRecordDto } from "./interface";
+import { IExternalDetailsDto, IForeignDetails, IForeignDetailsDto, ITransfer, ITransferPageDto, ITransferQuery, ITransferRecordDto } from "./interface";
 import { transferRules } from "./rules";
 
 // What a member sent, read back: the list, one transfer, and what is still
@@ -70,7 +71,14 @@ class TransferRecords {
       payee: externalTransferRules.isBillPay(transfer) ? { billerName: transfer.billerName, ...transfer.payeeAccount } : null,
       // Made by a schedule (D54): its public id, and the date it was for.
       schedule: transfer.scheduleId ? { id: schedules.get(String(transfer.scheduleId)) ?? null, date: transfer.scheduledFor! } : null,
+      foreign: transfer.foreign ? this.foreignOf(transfer.foreign) : null,
     };
+  }
+
+  // Abroad (owner, 2026-12-25): as it was when it was sent.
+  private foreignOf({ country, currency, swift, rateMicros, recipientAmountMinor }: IForeignDetails): IForeignDetailsDto {
+    const name = FOREIGN_COUNTRIES.find(({ code }) => code === country)?.name ?? country;
+    return { country, countryName: name, currency, swift, rate: (rateMicros / 1_000_000).toFixed(6), recipientAmountMinor };
   }
 
   // The public ids of the schedules that made these transfers.

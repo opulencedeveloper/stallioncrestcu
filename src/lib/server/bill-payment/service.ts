@@ -1,5 +1,4 @@
 import { ClientSession, Types } from "mongoose";
-import { formatCents } from "../../../utils/money";
 import { AccountType } from "../account/enum";
 import { AccountDocument } from "../account/interface";
 import { clock } from "../clock/service";
@@ -107,9 +106,9 @@ class BillPaymentService {
     const { perTransferCents, perDayCents } = config.transfers.billPay;
     const leftTodayCents = this.leftCents((await transferRules.usageOn(today, memberId, TransferKind.BillPay, session))?.sentCents);
     const refuse = (reason: TransferRefusal, limitCents: number, message: string) =>
-      new TransferRefused(reason, 422, `${message} You have ${formatCents(leftTodayCents)} left today.`, { field: "amountCents", limitCents, leftTodayCents });
-    if (amountCents > perTransferCents) throw refuse(TransferRefusal.OverTransferLimit, perTransferCents, `You can pay up to ${formatCents(perTransferCents)} at a time.`);
-    if (amountCents > leftTodayCents) throw refuse(TransferRefusal.OverDailyLimit, perDayCents, `You can pay up to ${formatCents(perDayCents)} in bills a day.`);
+      new TransferRefused(reason, 422, message, { field: "amountCents", limitCents, leftTodayCents });
+    if (amountCents > perTransferCents) throw refuse(TransferRefusal.OverTransferLimit, perTransferCents, "That amount is too large.");
+    if (amountCents > leftTodayCents) throw refuse(TransferRefusal.OverDailyLimit, perDayCents, "That amount is too large.");
   }
 
   private leftCents(sentCents = 0) {

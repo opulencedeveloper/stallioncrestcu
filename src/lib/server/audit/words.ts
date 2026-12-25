@@ -71,6 +71,12 @@ export const ACTION_WORDS: Record<AuditAction, string> = {
   [AuditAction.BillPaymentReturned]: "Bill payment returned",
   [AuditAction.BillPaymentCancelled]: "Bill payment cancelled",
   [AuditAction.BillPaymentFailed]: "Bill payment failed",
+  [AuditAction.InternationalTransferPending]: "International transfer submitted",
+  [AuditAction.InternationalTransferProcessing]: "International transfer sent",
+  [AuditAction.InternationalTransferPosted]: "International transfer delivered",
+  [AuditAction.InternationalTransferReturned]: "International transfer returned",
+  [AuditAction.InternationalTransferCancelled]: "International transfer cancelled",
+  [AuditAction.InternationalTransferFailed]: "International transfer failed",
   [AuditAction.ScheduleCreated]: "Scheduled a transfer",
   [AuditAction.ScheduleChanged]: "Changed a schedule",
   [AuditAction.ScheduleSkipped]: "Skipped a scheduled date",
@@ -147,6 +153,10 @@ export const ACTION_WORDS: Record<AuditAction, string> = {
   [AuditAction.CashListed]: "Viewed cash requests",
   [AuditAction.CashViewed]: "Viewed a cash request",
   [AuditAction.CashQuoted]: "Opened the cash form",
+  [AuditAction.PastActivityViewed]: "Opened the past activity form",
+  [AuditAction.PastActivityPosted]: "Added past activity",
+  [AuditAction.PastActivityFinished]: "Finished a member's past activity",
+  [AuditAction.PastActivityRefused]: "Past activity refused",
 };
 
 export const TARGET_WORDS: Record<AuditTargetType, string> = {

@@ -16,6 +16,9 @@ import { call, makeRequest, type CallOptions } from "../../support/http";
 import { ledgerCheck } from "../../support/ledger";
 import { createSignedInStaff, exhaust } from "../../support/security";
 import { createPayer, payMember, rowsOf, sendOwn, type Payer } from "../../support/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 let who: Payer;
 let riley: Payer;
@@ -53,7 +56,7 @@ describe("the member's transfers (D50)", () => {
     expect(await detailsOf(who, member)).toEqual({
       reference: member, kind: "p2p", status: "posted", amountCents: 2_00, overdraftCents: 0, effectiveDate: monday,
       from: { id: who.checking.publicId, type: "checking", maskedNumber: expect.stringMatching(/^••••\d{4}$/) },
-      to: null, recipientName: "Riley E.", note: "Lunch", external: null, payee: null, schedule: null,
+      to: null, recipientName: "Riley E.", note: "Lunch", external: null, payee: null, schedule: null, foreign: null,
     });
   });
 

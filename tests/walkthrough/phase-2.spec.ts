@@ -22,8 +22,8 @@ import { safeguardProblems, settle, Walkthrough } from "./support";
 // through the ledger right after the reset (tests/support/walkthrough-history.ts).
 
 const S = {
-  newMember: "A new sign-up lands on home with $1,000.00 checking and $2,000.00 savings",
-  openingDeposits: 'Both opening deposits show in the history as "Opening deposit", and the balances match',
+  newMember: "A new sign-up lands on home with $0.00 checking and $0.00 savings (no opening deposit, owner 2026-12-25)",
+  openingDeposits: 'A new member\'s accounts show $0.00 and "No transactions yet."',
   accountPage: "Account page: available and current balance, masked number, and the hold note on the account with a hold",
   paging: "Page to the last row: every row once, with the right running balance",
   filters: "Each filter alone, two together, no results, clear; filters survive a reload and Back",
@@ -69,7 +69,7 @@ test("phase 2 walkthrough", async ({ browser }, info) => {
     const page = await w.openTab(await w.openBrowser(nextAddress()));
     await w.step(S.newMember, async () => {
       await joinAs(page, frankie);
-      await expectBalances(page, { checking: "$1,000.00", savings: "$2,000.00" });
+      await expectBalances(page, { checking: "$0.00", savings: "$0.00" });
       await expect(page.getByTestId("account-savings")).toContainText("Interest rate 2.00%");
       // Only what exists.
       // Cards joined the navigation in Phase 5A (D56, design.md §7).
@@ -78,14 +78,13 @@ test("phase 2 walkthrough", async ({ browser }, info) => {
       await w.design(page, "new member");
     });
     await w.step(S.openingDeposits, async () => {
-      for (const [type, amount] of [["checking", "$1,000.00"], ["savings", "$2,000.00"]] as const) {
+      for (const type of ["checking", "savings"] as const) {
         await openAccount(page, type);
-        await expect(page.getByTestId("available")).toHaveText(amount);
-        await expect(page.getByTestId("current")).toHaveText(amount);
+        await expect(page.getByTestId("available")).toHaveText("$0.00");
+        await expect(page.getByTestId("current")).toHaveText("$0.00");
         await expect(page.getByTestId("hold-note")).toHaveCount(0);
-        const rows = await rowsOn(page);
-        expect(rows).toHaveLength(1);
-        expect(rows[0]).toMatch(new RegExp(`^\\w{3} \\d+, \\d{4} \\| Opening deposit \\| Credit \\| \\+\\${amount.replace(".", "\\.")} \\| \\${amount.replace(".", "\\.")}$`));
+        await expect(page.getByTestId("transactions-empty")).toContainText("No transactions yet.");
+        await w.design(page, `new ${type}, no transactions`);
       }
       await page.getByRole("link", { name: "Statements" }).click();
       await expect(page.getByTestId("statements-empty")).toBeVisible();

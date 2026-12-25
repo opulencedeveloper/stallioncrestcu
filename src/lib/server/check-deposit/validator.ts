@@ -1,5 +1,4 @@
 import Joi from "joi";
-import { formatCents } from "../../../utils/money";
 import config from "../config";
 import { BaseValidator } from "../utils/validator";
 import { CheckRejectReason } from "./enum";
@@ -25,10 +24,12 @@ class CheckDepositValidator extends BaseValidator {
     checkId: this.idField("Get a check to deposit first"),
   });
 
-  // From $0.01 to $5,000.00.
-  private makeSchema = Joi.object<IMakeCheckBody>({
-    amountCents: this.amountField.max(config.checkDeposits.perCheckCents).messages({ "number.max": `A check can be up to ${formatCents(config.checkDeposits.perCheckCents)}` }),
-  });
+  // From $0.01 up to the per-check limit, read on each request.
+  private get makeSchema() {
+    return Joi.object<IMakeCheckBody>({
+      amountCents: this.amountField.max(config.checkDeposits.perCheckCents).messages({ "number.max": "That amount is too large." }),
+    });
+  }
 
   private pageSchema = Joi.object<{ page?: number }>({ page: Joi.number().integer().min(1).max(10_000).messages({ "number.base": "Page must be a number" }) });
 

@@ -5,6 +5,7 @@ import { ITransfer } from "../transfer/interface";
 import { businessCalendar } from "../utils/business-calendar";
 import { calendarDate } from "../utils/calendar-date";
 import { ReturnCode, TransferDelay, TransferFailure } from "./enum";
+import { IInternationalTransfer } from "../international/interface";
 import { IBillPayment, IExternalDates, IExternalTransfer, ISteppedTransfer } from "./interface";
 
 const RETURN_REASONS: Record<ISteppedTransfer["kind"], Partial<Record<ReturnCode, string>>> = {
@@ -19,6 +20,10 @@ const RETURN_REASONS: Record<ISteppedTransfer["kind"], Partial<Record<ReturnCode
   [TransferKind.ExternalIn]: {
     [ReturnCode.NotEnoughMoney]: "there wasn't enough money in the account there",
     [ReturnCode.AccountClosed]: "the account there is closed",
+  },
+  [TransferKind.International]: {
+    [ReturnCode.AccountClosed]: "the account abroad is closed",
+    [ReturnCode.NoAccount]: "the bank abroad found no account with that IBAN",
   },
 };
 
@@ -56,9 +61,13 @@ class ExternalTransferRules {
     return transfer.kind === TransferKind.BillPay;
   }
 
-  // Everything the ACH jobs take through steps (D50, D53).
+  public isInternational(transfer: ITransfer): transfer is IInternationalTransfer {
+    return transfer.kind === TransferKind.International;
+  }
+
+  // Everything the ACH jobs take through steps (D50, D53), abroad too.
   public isStepped(transfer: ITransfer): transfer is ISteppedTransfer {
-    return this.isExternal(transfer) || this.isBillPay(transfer);
+    return this.isExternal(transfer) || this.isBillPay(transfer) || this.isInternational(transfer);
   }
 
   // Money that leaves the member's account: out to a bank, or to a payee.
@@ -70,6 +79,7 @@ class ExternalTransferRules {
   // nickname, or the biller's name with the masked number (D53).
   public otherName(transfer: ISteppedTransfer) {
     if (this.isBillPay(transfer)) return transfer.payeeAccount.nickname ?? `${transfer.billerName} ${transfer.payeeAccount.maskedNumber}`;
+    if (this.isInternational(transfer)) return `${transfer.otherAccount.name} at ${transfer.bankName} ${transfer.otherAccount.maskedNumber}`;
     return `${transfer.bankName} ${transfer.otherAccount.name} ${transfer.otherAccount.maskedNumber}`;
   }
 
@@ -79,6 +89,9 @@ class ExternalTransferRules {
     const amount = formatCents(amountCents);
     if (this.isBillPay(transfer)) {
       return { title: "Bill payment delivered", body: `Your payment of ${amount} from ${accountName} to ${transfer.billerName} ${transfer.payeeAccount.maskedNumber} was delivered. Reference ${reference}.` };
+    }
+    if (this.isInternational(transfer)) {
+      return { title: "International transfer delivered", body: `Your transfer of ${amount} from ${accountName} to ${this.otherName(transfer)} has arrived there. Reference ${reference}.` };
     }
     const isOut = kind === TransferKind.ExternalOut;
     const other = this.otherName(transfer);
@@ -90,6 +103,7 @@ class ExternalTransferRules {
   // What the member is told when it didn't work, as an alert and by email.
   public bad(transfer: ISteppedTransfer, accountName: string) {
     if (this.isBillPay(transfer)) return this.badPayment(transfer, accountName);
+    if (this.isInternational(transfer)) return this.badAbroad(transfer, accountName);
     const { kind, status, returnCode, amountCents, reference, history } = transfer;
     const isOut = kind === TransferKind.ExternalOut;
     const amount = formatCents(amountCents);
@@ -103,6 +117,20 @@ class ExternalTransferRules {
     return {
       title: `Transfer ${isOut ? "to" : "from"} another bank was returned`,
       body: `${what} was returned on ${formatDate(calendarDate.of(history[history.length - 1].at))}: ${reason}. ${result} Reference ${reference}.`,
+    };
+  }
+
+  private badAbroad(transfer: IInternationalTransfer, accountName: string) {
+    const { status, returnCode, amountCents, reference, history } = transfer;
+    const amount = formatCents(amountCents);
+    const what = `Your transfer of ${amount} from ${accountName} to ${this.otherName(transfer)}`;
+    if (status === TransferStatus.Failed) {
+      return { title: "International transfer didn't start", body: `${what} didn't start: your account couldn't be used for transfers when it was due. No money moved. Reference ${reference}.` };
+    }
+    const reason = (returnCode && RETURN_REASONS[TransferKind.International][returnCode]) ?? "the bank abroad refused it";
+    return {
+      title: "International transfer was returned",
+      body: `${what} was returned on ${formatDate(calendarDate.of(history[history.length - 1].at))}: ${reason}. The ${amount} is back in ${accountName}. Reference ${reference}.`,
     };
   }
 

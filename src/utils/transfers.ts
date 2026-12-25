@@ -1,4 +1,4 @@
-import { MOVE_MONEY_PARAMS, TRANSFER_LIMITS } from "@/constants/transfers";
+import { EXTERNAL_IN_LIMITS, MOVE_MONEY_PARAMS, TRANSFER_LIMITS } from "@/constants/transfers";
 import { ROUTES } from "@/constants/routes";
 import { externalContent } from "@/resources/external-transfers";
 import { billPayContent } from "@/resources/payees";
@@ -67,7 +67,7 @@ export function checkForm(kind: MoveKind, form: TransferForm): TransferErrors {
   } else if (!form.recipient.trim()) errors.recipient = t.errors.recipient;
   const cents = parseDollarsToCents(form.amount);
   if (!cents) errors.amount = t.errors.amount;
-  else if (cents > TRANSFER_LIMITS[kind].perTransferCents) errors.amount = overLimit(kind, form.direction);
+  else if (cents > (kind === MoveKind.External && form.direction === TransferKind.ExternalIn ? EXTERNAL_IN_LIMITS : TRANSFER_LIMITS[kind]).perTransferCents) errors.amount = overLimit(kind, form.direction);
   return errors;
 }
 
@@ -76,16 +76,16 @@ const overLimit = (kind: MoveKind, direction: ExternalKind) =>
 
 // What is left of the day's limit with other banks, in that direction.
 export const checkDayLeft = (amountCents: number, direction: ExternalKind, { leftTodayCents }: TransferSchedule): string | null =>
-  amountCents > leftTodayCents[direction] ? externalContent.errors.dayLimit(direction, leftTodayCents[direction]) : null;
+  amountCents > leftTodayCents[direction] ? externalContent.errors.dayLimit : null;
 
 // What is left of the day's bill-pay limit.
 export const checkPaymentDayLeft = (amountCents: number, { leftTodayCents }: TransferSchedule): string | null =>
-  amountCents > leftTodayCents[TransferKind.BillPay] ? billPayContent.errors.dayLimit(leftTodayCents[TransferKind.BillPay]) : null;
+  amountCents > leftTodayCents[TransferKind.BillPay] ? billPayContent.errors.dayLimit : null;
 
 // The limits that depend on the recipient and the day.
 export function checkRecipientLimits(amountCents: number, { newRecipient, leftTodayCents }: Recipient): string | null {
-  if (newRecipient && amountCents > newRecipient.leftCents) return t.errors.newRecipientLimit(Math.min(newRecipient.leftCents, leftTodayCents), newRecipient.endsAt);
-  return amountCents > leftTodayCents ? t.errors.dayLimit(leftTodayCents) : null;
+  if (newRecipient && amountCents > newRecipient.leftCents) return t.errors.newRecipientLimit;
+  return amountCents > leftTodayCents ? t.errors.dayLimit : null;
 }
 
 // How much would come from savings (E10), or why there isn't enough. The

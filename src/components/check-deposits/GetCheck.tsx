@@ -30,7 +30,7 @@ export default function GetCheck({ titleRef, waiting, isLoading, error, onGet, o
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     const cents = parseDollarsToCents(amount);
-    const problem = !cents ? t.amountError : cents > CHECK_LIMITS.perCheckCents ? t.overCheck(formatCents(CHECK_LIMITS.perCheckCents)) : null;
+    const problem = !cents ? t.amountError : cents > CHECK_LIMITS.perCheckCents ? t.overCheck : null;
     setAmountError(problem);
     if (problem) return document.getElementById("check-amount")?.focus();
     onGet(cents!);

@@ -48,6 +48,8 @@ const TYPE_LABELS: Record<JournalType, string | Record<TransactionDirection, str
   // Phase 7C (D109).
   [JournalType.CashDeposit]: "Cash deposit",
   [JournalType.CashWithdrawal]: "Cash withdrawal",
+  // Owner, 2026-12-25: past activity a Manager added.
+  [JournalType.PastActivity]: { [TransactionDirection.Debit]: "Debit", [TransactionDirection.Credit]: "Credit" },
 };
 
 class TransactionController {

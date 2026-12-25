@@ -72,6 +72,9 @@ export interface IAccount {
   lastEffectiveDate: string | null;
   // D59: no posting dated on or before it can commit.
   closedThrough?: string | null;
+  // A Manager is adding past activity: no job closes its days (owner,
+  // 2026-12-25).
+  buildingHistory?: boolean;
   // Cached from the ledger. Written only by the ledger and hold services.
   balanceCents: number;
   holdsCents: number;

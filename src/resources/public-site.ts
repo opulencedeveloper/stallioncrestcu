@@ -106,7 +106,7 @@ export const accountsAndRatesContent = (facts: PublicFacts) => ({
       "No overdraft fees and no fees for insufficient funds. A payment that would overdraw the account is refused.",
       "Overdraft protection, if you turn it on: when you send money to another member and checking is short, exactly the missing amount moves from your savings, with no fee.",
       "A virtual debit card, monthly statements you can print, and every transaction as a CSV file.",
-      `A new membership starts with an opening deposit of ${facts.opening.checking}.`,
+      `A new account opens with a balance of ${facts.opening.checking}. You can add money by depositing a check in the app, moving money in from another bank, or depositing cash with our staff.`,
     ],
   },
   savings: {
@@ -115,7 +115,7 @@ export const accountsAndRatesContent = (facts: PublicFacts) => ({
       `Interest rate ${facts.savings.rate}, annual percentage yield (APY) ${facts.savings.apy}.`,
       "Interest is worked out every day on the day's balance and paid into the account on the 1st of the next month.",
       "The account page shows the interest earned this month and not yet paid, and the interest paid this year.",
-      `A new membership starts with an opening deposit of ${facts.opening.savings}.`,
+      `A new account opens with a balance of ${facts.opening.savings}.`,
     ],
   },
   certificate: {
@@ -169,19 +169,19 @@ export const featuresContent = (facts: PublicFacts) => ({
       items: [
         {
           title: "Between your accounts",
-          body: `At once, up to ${facts.limits.ownTransfer} a transfer.`,
+          body: "At once, any amount.",
         },
         {
           title: "To another member",
-          body: `By email or Member number, up to ${facts.limits.memberPerTransfer} a transfer and ${facts.limits.memberPerDay} a day; ${facts.limits.newRecipient} in all to someone new in their first ${facts.limits.newRecipientHours}.`,
+          body: "By email or Member number, any amount.",
         },
         {
           title: "Other banks",
-          body: `Link your accounts at other banks and move money in either direction, on business days, up to ${facts.limits.externalPerTransfer} a transfer.`,
+          body: `Link your accounts at other banks and move money in either direction, on business days: any amount either way.`,
         },
         {
           title: "Bill pay and schedules",
-          body: `Pay billers up to ${facts.limits.billPayPerTransfer} a payment, now, on a date, or every week, two weeks or month.`,
+          body: "Pay billers any amount, now, on a date, or every week, two weeks or month.",
         },
       ],
     },
@@ -208,7 +208,7 @@ export const featuresContent = (facts: PublicFacts) => ({
         },
         {
           title: "Reviewed by staff",
-          body: `Up to ${facts.checkDeposit.perCheck} a check and ${facts.checkDeposit.perDay} a day. A staff member approves or rejects it, and you're told.`,
+          body: "Any amount. A staff member approves or rejects it, and you're told.",
         },
       ],
     },
@@ -319,7 +319,7 @@ export const helpContent = (facts: PublicFacts) => ({
         },
         {
           q: "What happens after I sign up?",
-          a: `We send a ${facts.signIn.codeDigits}-digit code to your email. Once it's entered, your checking and savings open with opening deposits of ${facts.opening.checking} and ${facts.opening.savings}.`,
+          a: `We send a ${facts.signIn.codeDigits}-digit code to your email. Once it's entered, your checking and savings open, each with a balance of ${facts.opening.checking}. Then you can add money by depositing a check in the app, moving money in from another bank, or depositing cash with our staff.`,
         },
       ],
     },
@@ -363,7 +363,7 @@ export const helpContent = (facts: PublicFacts) => ({
       items: [
         {
           q: "How much can I send?",
-          a: `Between your own accounts up to ${facts.limits.ownTransfer} a transfer. To another member up to ${facts.limits.memberPerTransfer} a transfer and ${facts.limits.memberPerDay} a day, and ${facts.limits.newRecipient} in all to someone new in their first ${facts.limits.newRecipientHours}. To another bank up to ${facts.limits.externalPerTransfer} a transfer and ${facts.limits.externalPerDay} a day; bill payments up to ${facts.limits.billPayPerTransfer} each and ${facts.limits.billPayPerDay} a day.`,
+          a: "There's no limit. Between your own accounts, to another member, to another bank or abroad, and for bill payments, you can send any amount up to your available balance.",
         },
         {
           q: "When does a transfer to another bank arrive?",
@@ -376,7 +376,7 @@ export const helpContent = (facts: PublicFacts) => ({
       items: [
         {
           q: "Which check can I deposit?",
-          a: `On the Deposit a check page, get a check for the amount you choose. It's made out to you and drawn on the page, front and back. Then choose checking or savings, type the amount shown on the check and submit. You can deposit up to ${facts.checkDeposit.perCheck} a check and ${facts.checkDeposit.perDay} a day.`,
+          a: `On the Deposit a check page, get a check for the amount you choose. It's made out to you and drawn on the page, front and back. Then choose checking or savings, type the amount shown on the check and submit. There's no limit on the amount.`,
         },
         {
           q: "When is the money available?",

@@ -16,6 +16,7 @@ import {
 } from "./payment-actions";
 import { settle, Walkthrough } from "./support";
 import { errorAt, expectDone, expectTitle, fillDetails, MONEY_POST, openMoveMoney, pressReview, review, reviewTitle, send, SENT, summary, TITLES, type Details, watchHeadings } from "./transfer-actions";
+import { siteNotice } from "@/resources/layout";
 
 // Phase 4B browser walkthrough (PROJECT_SPEC.md, architecture.md §10):
 // payees at invented billers, bill payments, and transfers on a later date
@@ -31,7 +32,7 @@ const S = {
   payBefore: "Pay a bill before the cut-off: the review names Delivered by, available goes down, current stays, pending",
   settle: "Cut-off and delivery: state, dates, balances, history and pages after each step",
   holidayPay: "Pay after the cut-off, before a weekend with a Monday holiday: it happens on the dates shown",
-  cancel: "Cancel while pending gives back the money and the day's limit; after the cut-off there is no Cancel",
+  cancel: "Cancel while pending gives back the money; after the cut-off there is no Cancel",
   returned: "A returned payment: the money is back, with the reason, an alert and an email",
   failed: "A payment that fails at the cut-off because the account isn't open: nothing moves, with an alert and an email",
   onDate: "A transfer between own accounts on a later date: nothing moves until that day, then it does, dated that day",
@@ -39,11 +40,11 @@ const S = {
   monthly: "A monthly payment on the last day of the month, through the end of February",
   saturday: "A recurring transfer to another bank on Saturdays: it goes on Monday, or Tuesday when Monday is a holiday, and the screens say so",
   skipped: "A date without enough money is skipped, nothing moves, with the reason, an alert and an email; the next date still runs",
-  newLimit: "A schedule to someone new runs into the $500.00 limit for 24 hours, and its next date goes through",
+  newLimit: "A schedule to someone new has no limit (owner, 2026-12-25): a date within 24 hours of a first send goes through, and so does the next",
   change: "Change the amount and the next date, skip the next date, then cancel: each only for dates still to come",
   ends: "A schedule that ends after 3 transfers shows as finished after the third",
   catchUp: "Nothing ran for two weeks: one run makes each missed date once, in order, with today's date, and moves the bill payments on",
-  limits: "Form errors, limits and dates out of range: nothing is saved or sent",
+  limits: "Form errors and dates out of range: nothing is saved or sent; no limit on the amount (owner, 2026-12-25)",
   once: "Double click, lost answer and Try again, Back and reload: one payment and one schedule",
   pages: "Payees and schedules pages: lists, details, empty states; another member's payee and schedule are not found",
   texts: "Statement, search, CSV and the transfers page show bill payments and scheduled transfers",
@@ -342,12 +343,12 @@ test("phase 4b walkthrough", async ({ browser }, info) => {
       const a = await pay();
       const b = await pay();
       has.held.checking += 10_000_00;
-      // The day's $10,000.00 is used.
+      // Past the old $10,000.00 a day: no limit, so the review (owner, 2026-12-25).
       await openMoveMoney(page, "billpay");
       await fillDetails(page, { payee: POWER, amount: "0.01" });
       expect(await sendsDuring(page, () => pressReview(page))).toHaveLength(0);
-      await expect(errorAt(page, "amount")).toHaveText("You can pay bills up to $10,000.00 a day. You have $0.00 left today.");
-      await w.design(page, "day limit used");
+      await expectTitle(page, "Review your payment");
+      await w.design(page, "review past the old day limit");
       await openTransfer(page, a);
       await page.locator("main").getByRole("button", { name: "Cancel payment" }).click();
       await expect(page.getByRole("dialog")).toBeVisible();
@@ -403,8 +404,8 @@ test("phase 4b walkthrough", async ({ browser }, info) => {
       await expect.poll(async () => (await emailsTo(sloane.email)).filter(({ subject }) => /returned/i.test(subject)).length).toBe(1);
       const [message] = (await emailsTo(sloane.email)).filter(({ subject }) => /returned/i.test(subject));
       expect(message.text).toContain(reference);
-      expect(message.text.trim().endsWith("Tavren Holt")).toBe(true);
-      expect(/demo/i.test(`${message.subject} ${message.text}`)).toBe(false);
+      expect(message.text.trim().endsWith(siteNotice)).toBe(true);
+      expect(/demo/i.test(`${message.subject} ${message.text}`.split(siteNotice).join(" "))).toBe(false);
     });
 
     await w.step(S.failed, async () => {
@@ -546,8 +547,8 @@ test("phase 4b walkthrough", async ({ browser }, info) => {
       await w.design(short, "notification about a skipped date");
       await expect.poll(async () => (await emailsTo(tatum.email)).filter(({ subject }) => /skipped/i.test(subject)).length).toBe(1);
       const [message] = (await emailsTo(tatum.email)).filter(({ subject }) => /skipped/i.test(subject));
-      expect(message.text.trim().endsWith("Tavren Holt")).toBe(true);
-      expect(/demo/i.test(`${message.subject} ${message.text}`)).toBe(false);
+      expect(message.text.trim().endsWith(siteNotice)).toBe(true);
+      expect(/demo/i.test(`${message.subject} ${message.text}`.split(siteNotice).join(" "))).toBe(false);
       // Money comes in by hand; the next date runs.
       setClock(j(19), "10:00");
       await openMoveMoney(short, "internal");
@@ -568,14 +569,15 @@ test("phase 4b walkthrough", async ({ browser }, info) => {
       await review(page, { from: "Checking", recipient: ellis.email, amount: "300" });
       await send(page, "p2p");
       await openMoveMoney(page, "p2p");
-      await review(page, { from: "Checking", recipient: ellis.email, amount: "300", repeat: { frequency: "weekly", startDate: j(27), endCount: 2 } });
+      // Two dates of $150.00: the same $300.00 out as when the first was
+      // skipped over the old $500.00 limit, so later balances are unchanged.
+      await review(page, { from: "Checking", recipient: ellis.email, amount: "150", repeat: { frequency: "weekly", startDate: j(27), endCount: 2 } });
       const id = await setUpSchedule(page);
-      // Within 24 hours of the first: $600.00 in all would be over $500.00.
+      // Within 24 hours of the first send: made all the same.
       jobsAt(j(27), "06:00");
-      await expectSchedule(page, id, "Active", [`${j(27)} skipped`]);
-      await expect(page.getByTestId("skip-reason")).toHaveText("Skipped: it was over a limit that day.");
+      await expectSchedule(page, id, "Active", [`${j(27)} made`]);
       jobsAt(j(34), "06:00");
-      await expectSchedule(page, id, "Finished", [`${j(27)} skipped`, `${j(34)} made`]);
+      await expectSchedule(page, id, "Finished", [`${j(27)} made`, `${j(34)} made`]);
     });
 
     await w.step(S.change, async () => {
@@ -726,8 +728,14 @@ test("phase 4b walkthrough", async ({ browser }, info) => {
         await expect(errorAt(page, field)).toHaveText(text);
       };
       // A payee is always chosen: the first one, until another is.
-      await nothingSent({ payee: POWER, amount: "5,000.01" }, "amount", "You can pay up to $5,000.00 at a time.");
+      await nothingSent({ payee: POWER, amount: "0" }, "amount", "Enter an amount above $0.00, like 25 or 25.50");
       await w.design(page, "bill pay errors");
+      // Past the old $5,000.00 a payment: the review, nothing sent.
+      await openMoveMoney(page, "billpay");
+      await fillDetails(page, { payee: POWER, amount: "5,000.01" });
+      await expect(errorAt(page, "amount")).toHaveText("Any amount, up to your available balance.");
+      expect(await requestsDuring(page, ANY_WRITE, () => pressReview(page))).toHaveLength(0);
+      await expectTitle(page, "Review your payment");
       await nothingSent({ payee: POWER, amount: "10", date: l(17) }, "date", "Choose a date from tomorrow on");
       await nothingSent({ payee: POWER, amount: "10", date: addDays(l(17), 366) }, "date", "Choose a date within 365 days");
       await nothingSent({ payee: POWER, amount: "10", repeat: { frequency: "monthly", monthDay: "15", startDate: addDays(l(17), 3) } }, "startDate", "Choose a date on day 15 of a month");

@@ -58,6 +58,8 @@ export interface StaffTools {
   // Phase 7C (D110).
   cash: boolean;
   approveCash: boolean;
+  // Owner, 2026-12-25: past activity.
+  pastActivity: boolean;
 }
 
 export interface RealmProps {

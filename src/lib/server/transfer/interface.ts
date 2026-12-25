@@ -71,6 +71,20 @@ export interface ITransfer {
   // Made by a schedule, for that date of it (D54).
   scheduleId?: Types.ObjectId;
   scheduledFor?: string;
+
+  // Abroad only (owner, 2026-12-25), as it was when it was sent.
+  foreign?: IForeignDetails;
+}
+
+// A transfer abroad: where it went, and what the recipient gets at the rate
+// of the moment it was sent. The amount here stays in US dollars.
+export interface IForeignDetails {
+  country: string;
+  currency: string;
+  swift: string;
+  rateMicros: number;
+  // In the currency's smallest unit (all of them have two decimals here).
+  recipientAmountMinor: number;
 }
 
 // How much a member sent on one New York day (D40).
@@ -181,6 +195,18 @@ export interface ITransferRecordDto extends Omit<ITransferDto, "from"> {
   payee: IPayeeDetailsDto | null;
   // Made by a schedule (D54): which one, and for which of its dates.
   schedule: { id: string | null; date: string } | null;
+  // Abroad only: the country, currency, rate and what the recipient gets.
+  foreign: IForeignDetailsDto | null;
+}
+
+export interface IForeignDetailsDto {
+  country: string;
+  countryName: string;
+  currency: string;
+  swift: string;
+  // "0.920000": what one US dollar bought.
+  rate: string;
+  recipientAmountMinor: number;
 }
 
 export interface IPayeeDetailsDto {

@@ -11,6 +11,9 @@ import { Transfer, TransferUsage } from "@/lib/server/transfer/entity";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
 import { entriesOf, funding, moneyState } from "../../support/ledger";
 import { accountsSeenBy, createPayer, find, pay, refusals, rowsOf, sendOwn, setBalance, standing } from "../../support/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 afterEach(() => void vi.restoreAllMocks());
 
@@ -61,7 +64,7 @@ describe("between own accounts (MOV-001)", () => {
   it("$25,000.00 goes through, one cent more doesn't, and there is no daily limit", async () => {
     const who = await createPayer("Avery", "Sample", { checking: 10_000_000 });
     const over = await sendOwn(who, 2_500_001);
-    expect([over.status, over.body.description]).toEqual([422, "You can move up to $25,000.00 between your accounts at a time."]);
+    expect([over.status, over.body.description]).toEqual([422, "That amount is too large."]);
     expect(over.refused).toEqual({ reason: "over_transfer_limit", field: "amountCents", limitCents: 2_500_000 });
     for (let i = 0; i < 4; i++) expect((await sendOwn(who, 2_500_000)).status).toBe(201);
     expect((await standing(who)).checking).toBe(0);

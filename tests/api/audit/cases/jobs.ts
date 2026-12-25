@@ -12,6 +12,7 @@ import { reach } from "../../../support/audit-coverage";
 import { openCertificate } from "../../../support/certificates";
 import { approve, claim, makeCheck, submitDeposit } from "../../../support/checks";
 import { link, NO_ACCOUNT, OUT, runThrough, submit, WORKS } from "../../../support/external";
+import { ABROAD_CLOSED, sendAbroad } from "../../../support/international";
 import { call } from "../../../support/http";
 import { application } from "../../../support/members";
 import { addPayee, payBill } from "../../../support/payees";
@@ -64,11 +65,13 @@ export const jobCases: Record<string, Case> = {
     await submit(who, "external_in", linked.id, 2000);
     const { payee } = await addPayee(who);
     await payBill(who, payee.id, 1500);
+    await sendAbroad(who, 1200);
     const frozen = await createPayer("Jordan", "Example", { checking: 100000 });
     const other = await link(frozen);
     await submit(frozen, OUT, other.linked.id, 1000);
     const { payee: payee2 } = await addPayee(frozen);
     await payBill(frozen, payee2.id, 1000);
+    await sendAbroad(frozen, 1200);
     await Account.collection.updateOne({ publicId: frozen.checking.publicId }, { $set: { status: AccountStatus.Frozen } });
     await reach("2027-03-08", 16);
     await fresh();
@@ -81,6 +84,7 @@ export const jobCases: Record<string, Case> = {
     const { transfer } = await submit(who, OUT, linked.id, 1000);
     const { payee } = await addPayee(who);
     const bill = await payBill(who, payee.id, 1500);
+    await sendAbroad(who, 1200);
     await runThrough(transfer!.reference, "cutoff");
     void bill;
     await reach("2027-03-09", 6);
@@ -94,6 +98,7 @@ export const jobCases: Record<string, Case> = {
     const { transfer } = await submit(who, OUT, linked.id, 1000);
     const { payee } = await addPayee(who, ["corvaline-mobile", "3304"]);
     await payBill(who, payee.id, 1500);
+    await sendAbroad(who, 1200, { body: { iban: ABROAD_CLOSED } });
     await runThrough(transfer!.reference, "settled");
     await reach("2027-03-10", 6);
     await fresh();

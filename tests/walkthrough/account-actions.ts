@@ -79,7 +79,7 @@ export async function openAccount(page: Page, type: "checking" | "savings") {
   await page.getByTestId(`account-${type}`).getByRole("link").click();
   await expect(page).toHaveURL(/\/accounts\/[a-z2-9]{20}$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(new RegExp(`^${type} ••••\\d{4}$`, "i"));
-  await expect(page.getByTestId("transactions-shown")).toBeVisible();
+  await historyShown(page);
   await settle(page);
   return new URL(page.url()).pathname;
 }

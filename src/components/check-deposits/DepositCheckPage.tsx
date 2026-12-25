@@ -23,6 +23,7 @@ import { accountNames } from "@/resources/accounts";
 import { depositContent as t } from "@/resources/check-deposits";
 import { DepositErrors } from "@/types/check-deposit";
 import { FlowStep } from "@/utils/enum";
+import { isNoLimit } from "@/constants/limits";
 import { formatCents } from "@/utils/money";
 
 const ORDER: (keyof DepositErrors)[] = ["accountId", "amountCents"];
@@ -110,7 +111,7 @@ export default function DepositCheckPage() {
                     value={form.amount}
                     onChange={(event) => flow.change({ amount: event.target.value })}
                     error={Boolean(errors.amountCents)}
-                    helperText={errors.amountCents ?? (limits ? t.limits(formatCents(limits.perCheckCents), formatCents(limits.perDayCents), formatCents(limits.leftTodayCents)) : undefined)}
+                    helperText={errors.amountCents ?? (limits ? (isNoLimit(limits.perCheckCents) ? t.anyAmount : t.limits(formatCents(limits.perCheckCents), formatCents(limits.perDayCents), formatCents(limits.leftTodayCents))) : undefined)}
                     required
                     slotProps={{ inputLabel: { shrink: true }, htmlInput: { inputMode: "decimal", autoComplete: "off", maxLength: 20 } }}
                   />

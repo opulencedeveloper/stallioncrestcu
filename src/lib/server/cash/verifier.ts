@@ -25,7 +25,6 @@ const TYPE_OF: Record<CashDirection, JournalType> = { [CashDirection.Deposit]: J
 class CashVerifier {
   public async run(accounts: Map<string, KnownAccount>, session: ClientSession) {
     const problems: string[] = [];
-    const { secondApproverFromCents, perDayCents } = config.staff.cash;
     const cashAccount = [...accounts.values()].find(({ account }) => account.glCode === GlCode.TellerCash);
     const cashAccountId = cashAccount ? String((cashAccount.account as IAccount & { _id: unknown })._id) : null;
 
@@ -77,8 +76,13 @@ class CashVerifier {
       day.postings += 1;
       days.set(dayKey, day);
       const approver = request.approvedBy?.staffId ? String(request.approvedBy.staffId) : null;
-      if (!approver && before + request.amountCents >= secondApproverFromCents) problems.push(`Cash request ${request.publicId}: ${before + request.amountCents} in the day without a second person`);
-      if (request.requiresSecondApprover !== request.postedBeforeCents + request.amountCents >= secondApproverFromCents) problems.push(`Cash request ${request.publicId}: its threshold doesn't follow from its own numbers`);
+      // Deposits have no threshold from 2026-12-25 (owner); one asked for
+      // before then keeps what it stored.
+      const secondApproverFromCents = config.staff.cash[request.direction].secondApproverFromCents;
+      if (secondApproverFromCents !== null) {
+        if (!approver && before + request.amountCents >= secondApproverFromCents) problems.push(`Cash request ${request.publicId}: ${before + request.amountCents} in the day without a second person`);
+        if (request.requiresSecondApprover !== request.postedBeforeCents + request.amountCents >= secondApproverFromCents) problems.push(`Cash request ${request.publicId}: its threshold doesn't follow from its own numbers`);
+      }
       if (request.requiresSecondApprover && !approver) problems.push(`Cash request ${request.publicId}: posted without its second person`);
       if (approver) {
         if (approver === String(request.requestedBy.staffId)) problems.push(`Cash request ${request.publicId}: approved by its own requester`);
@@ -104,7 +108,7 @@ class CashVerifier {
       seen.add(key);
       const day = days.get(key) ?? { depositedCents: 0, withdrawnCents: 0, postings: 0 };
       if (record.depositedCents !== day.depositedCents || record.withdrawnCents !== day.withdrawnCents || record.postings !== day.postings) problems.push(`Cash day ${record.date}: the record doesn't equal that day's postings`);
-      if (record.depositedCents > perDayCents || record.withdrawnCents > perDayCents) problems.push(`Cash day ${record.date}: over the day's limit`);
+      if (record.depositedCents > config.staff.cash.deposit.perDayCents || record.withdrawnCents > config.staff.cash.withdrawal.perDayCents) problems.push(`Cash day ${record.date}: over the day's limit`);
     }
     for (const key of days.keys()) if (!seen.has(key)) problems.push(`Cash day ${key.split(":")[1]}: postings without a record`);
 

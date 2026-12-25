@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { formatMoment } from "@/utils/date";
 import { formatCents } from "@/utils/money";
 import { parseCsv } from "../support/csv";
 import type { WalkthroughHistory } from "../support/walkthrough-history";
@@ -23,13 +22,13 @@ import {
 const S = {
   ownTransfer: "Checking to savings: details, review, done; both balances and both histories right without a reload",
   ownBack: "Savings back to checking",
-  formErrors: "Form errors: empty, zero, more than two decimals, same account, over the limit; nothing is sent",
+  formErrors: "Form errors: empty, zero, more than two decimals, same account; no limit is named; nothing is sent",
   hold: "More than is available with a hold: refused with the available amount; after the release it goes through",
   byEmail: "To another member by email: masked name, review, done; the other member sees the money, \"From\" and the note",
   byNumber: "To another member by Member number",
   notFound: "Unknown email, unverified member and malformed number look the same; own email gets its own message",
-  firstLimit: "Someone new: $500.00 in all for 24 hours, also after $0.01 first; the message names what is left and when it ends; a larger one to someone known",
-  dailyLimit: "The daily limit: the message names what is left, and nothing moves",
+  firstLimit: "Someone new: no limit in the first 24 hours (owner, 2026-12-25); any amount reaches the review, and the transfers go through",
+  dailyLimit: "No daily limit: more than the old $5,000.00 a day to other members reaches the review",
   doubleClick: "Double click on submit: one transfer",
   lostAnswer: "The connection drops after the server got the transfer: not known, then Try again shows the true result, moved once",
   expiredToken: "The access token expires on the review step: submit still works, once",
@@ -46,6 +45,8 @@ const S = {
 } as const;
 
 const api = (path: string, status: number | string) => ({ path: `/api/v1${path}`, status });
+// The amount hint on every transfer form: there is no limit (owner, 2026-12-25).
+const ANY_AMOUNT = "Any amount, up to your available balance.";
 
 test("phase 3 walkthrough", async ({ browser }, info) => {
   const viewport = info.project.use.viewport!;
@@ -152,14 +153,14 @@ test("phase 3 walkthrough", async ({ browser }, info) => {
         await fillDetails(page, { from: "Savings", to: "Savings", amount: "25000.01" });
         await pressReview(page);
         await expect(errorAt(page, "toId")).toHaveText("Choose two different accounts.");
-        await expect(errorAt(page, "amount")).toHaveText("You can move up to $25,000.00 between your accounts at a time.");
+        await expect(errorAt(page, "amount")).toHaveText(ANY_AMOUNT);
         await w.design(page, "own details with errors");
         await openMoveMoney(page, "p2p");
         await w.design(page, "member details");
         await fillDetails(page, { recipient: " ", amount: "2500.01" });
         await pressReview(page);
         await expect(errorAt(page, "recipient")).toHaveText("Enter an email or a Member number");
-        await expect(errorAt(page, "amount")).toHaveText("You can send up to $2,500.00 to another member at a time.");
+        await expect(errorAt(page, "amount")).toHaveText(ANY_AMOUNT);
         await w.design(page, "member details with errors");
       });
       expect(sent).toEqual([]);
@@ -266,32 +267,29 @@ test("phase 3 walkthrough", async ({ browser }, info) => {
       { expect: [api("/transfers/recipient", 404), api("/transfers/recipient", 400)] },
     );
 
+    // No limit on any transfer (owner, 2026-12-25): an amount past the old
+    // limits goes to the review, and nothing is sent until Send.
+    const reachesReview = async (details: Parameters<typeof fillDetails>[1]) =>
+      expect(
+        await sendsDuring(page, async () => {
+          await openMoveMoney(page, "p2p");
+          await fillDetails(page, details);
+          await expect(errorAt(page, "amount")).toHaveText(ANY_AMOUNT);
+          await pressReview(page);
+          await expectTitle(page, "Review your transfer");
+        }),
+      ).toEqual([]);
+
     await w.step(S.firstLimit, async () => {
+      await reachesReview({ from: "Checking", recipient: casey.email, amount: "500.01" });
+      await w.design(page, "member review, someone new, any amount");
       await openMoveMoney(page, "p2p");
-      const rule = "In the first 24 hours after your first transfer to someone, you can send them up to $500.00 in all.";
-      const refused = async (amount: string, message: string | RegExp) =>
-        expect(
-          await sendsDuring(page, async () => {
-            await fillDetails(page, { from: "Checking", recipient: casey.email, amount });
-            await pressReview(page);
-            await expect(errorAt(page, "amount")).toHaveText(message);
-          }),
-        ).toEqual([]);
-      await refused("500.01", `${rule} You can send them $500.00 now.`);
-      await review(page, { amount: "0.01" });
-      await send(page, "p2p");
-      const now = Date.now();
-      await openMoveMoney(page, "p2p");
-      await refused("500.00", /You can send them \$499\.99 now\. This limit ends on .* ET\.$/);
-      // A day after the transfer, which was less than five minutes ago.
-      const ends = Array.from({ length: 6 }, (_, i) => formatMoment(new Date(now + 24 * 3600_000 - (i - 1) * 60_000).toISOString()));
-      const shown = await errorAt(page, "amount").innerText();
-      expect(ends.some((end) => shown === `${rule} You can send them $499.99 now. This limit ends on ${end}.`)).toBe(true);
-      await w.design(page, "over the limit for someone new");
-      await review(page, { amount: "499.99" });
+      await review(page, { from: "Checking", recipient: casey.email, amount: "0.01" });
       await send(page, "p2p");
       await openMoveMoney(page, "p2p");
-      await refused("2,500", /You can send them \$0\.00 now\./);
+      await review(page, { from: "Checking", recipient: casey.email, amount: "499.99" });
+      await send(page, "p2p");
+      await reachesReview({ from: "Checking", recipient: casey.email, amount: "2,500" });
       await transfer(page, "p2p", { from: "Checking", recipient: avery.email, amount: "1,500" });
       has.checking -= 2_000_00;
       sentToday += 2_000_00;
@@ -302,15 +300,8 @@ test("phase 3 walkthrough", async ({ browser }, info) => {
       await transfer(page, "p2p", { from: "Savings", recipient: avery.email, amount: "2500" });
       has.savings -= 2_500_00;
       sentToday += 2_500_00;
-      const left = 5_000_00 - sentToday;
-      const sent = await sendsDuring(page, async () => {
-        await openMoveMoney(page, "p2p");
-        await fillDetails(page, { from: "Savings", recipient: avery.email, amount: formatCents(left + 1) });
-        await pressReview(page);
-        await expect(errorAt(page, "amount")).toHaveText(`You can send up to $5,000.00 a day to other members. You have ${formatCents(left)} left to send today.`);
-        await w.design(page, "over the daily limit");
-      });
-      expect(sent).toEqual([]);
+      await reachesReview({ from: "Savings", recipient: avery.email, amount: formatCents(5_000_00 - sentToday + 1) });
+      await w.design(page, "member review, past the old daily limit");
       await expectAvailable(page, has);
     });
 

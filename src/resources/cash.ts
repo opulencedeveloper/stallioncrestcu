@@ -30,7 +30,7 @@ export const cashRejectReasonNames: Record<CashRejectReason, string> = {
 
 export const cashFormContent = {
   title: { [CashDirection.Deposit]: "Deposit cash", [CashDirection.Withdrawal]: "Withdraw cash" },
-  intro: "Cash handed over or paid out at the counter. $1,000.00 or more for this member today, counting this, needs a Manager's approval.",
+  intro: "Cash handed over or paid out at the counter. A deposit posts at once, any amount. A withdrawal of $1,000.00 or more for this member today, counting this, needs a Manager's approval.",
   loading: "Loading the member's accounts",
   noAccounts: "This member has no open checking or savings account.",
   notActive: "This membership isn't open, so no cash can be deposited or withdrawn.",
@@ -41,8 +41,12 @@ export const cashFormContent = {
   direction: "Deposit or withdrawal",
   amount: "Amount",
   amountAgain: "Amount again",
-  amountHelp: "From $0.01 to $10,000.00.",
-  amountError: "Enter an amount from $0.01 to $10,000.00",
+  // Owner, 2026-12-25: no limit; a withdrawal up to the available balance.
+  amountHelp: "Any amount from $0.01, up to the available balance.",
+  amountError: "Enter an amount above $0.00",
+  // Owner, 2026-12-25: a deposit has no limit.
+  amountHelpDeposit: "Any amount from $0.01.",
+  amountErrorDeposit: "Enter an amount above $0.00",
   mismatch: "The two amounts don't match",
   note: "Note for staff",
   noteHelp: "Optional. Members never see this note.",
@@ -73,7 +77,7 @@ export const cashFormContent = {
 
 export const cashListContent = {
   title: "Cash",
-  intro: "Cash deposits and withdrawals at the counter. $1,000.00 or more for one member in a day waits for a Manager.",
+  intro: "Cash deposits and withdrawals at the counter. Deposits post at once; a withdrawal of $1,000.00 or more for one member in a day waits for a Manager.",
   introApprover: "Cash deposits and withdrawals at the counter, and the requests waiting for a Manager.",
   todayMine: "Your cash today",
   todayEveryone: "Everyone's cash today",

@@ -161,7 +161,11 @@ class LedgerService {
     const account = await Account.findById(accountId, null, { session }).lean();
     if (!account) throw new LedgerError(LedgerErrorCode.AccountNotFound, "There is no such account");
     if (account.status !== AccountStatus.Open) throw new LedgerError(LedgerErrorCode.AccountNotOpen, "This account is frozen or closed");
-    if (account.lastEffectiveDate && effectiveDate < account.lastEffectiveDate) {
+    // PAST_ACTIVITY_SIM is the other side of past activity a Manager adds,
+    // each member account in its own date order (owner, 2026-12-25): its
+    // own entries come in any order. No job reads its balances by day.
+    const anyOrder = account.glCode === GlCode.PastActivity;
+    if (!anyOrder && account.lastEffectiveDate && effectiveDate < account.lastEffectiveDate) {
       throw new LedgerError(LedgerErrorCode.InvalidDate, `The effective date ${effectiveDate} is before the account's latest one`);
     }
     // A job read this day's end-of-day balance already (D59). A posting
@@ -192,7 +196,7 @@ class LedgerService {
           $expr: mongoose.trusted({ $gte: [{ $subtract: ["$balanceCents", "$holdsCents"] }, amountCents] }),
         }),
       },
-      { $inc: { balanceCents: deltaCents, version: 1 }, $set: { lastEffectiveDate: effectiveDate } },
+      anyOrder ? { $inc: { balanceCents: deltaCents, version: 1 }, $max: { lastEffectiveDate: effectiveDate } } : { $inc: { balanceCents: deltaCents, version: 1 }, $set: { lastEffectiveDate: effectiveDate } },
       { session, returnDocument: "after" },
     ).lean();
     if (!updated) throw new LedgerError(LedgerErrorCode.VersionConflict, "The account changed during this posting");

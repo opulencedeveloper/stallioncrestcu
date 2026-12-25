@@ -102,6 +102,7 @@ export const staffMemberContent = {
   current: "Current balance",
   onHold: "On hold",
   placeHold: "Place a hold",
+  pastActivity: "Add past activity",
   depositCash: "Deposit cash",
   withdrawCash: "Withdraw cash",
   cashLabel: "Cash at the counter",

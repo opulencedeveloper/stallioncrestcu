@@ -21,6 +21,7 @@ import { makeCheck } from "../../support/checks";
 import { link, OUT, submit } from "../../support/external";
 import { call, CookieJar, type CallOptions } from "../../support/http";
 import { moneyState } from "../../support/ledger";
+import { ABROAD_WORKS } from "../../support/international";
 import { addPayee } from "../../support/payees";
 import { createSchedule } from "../../support/schedules";
 import { createSignedInStaff, exhaust } from "../../support/security";
@@ -61,6 +62,9 @@ const STAFF_MONEY = [
   // tests/api/staff/cash.test.ts (CashPost, CashApprove, the same guards).
   "v1/staff/cash",
   "v1/staff/cash/[id]/approve",
+  // Owner, 2026-12-25: past activity, held to its own checks in
+  // tests/api/staff/past-activity.test.ts (PastActivityPost, the same guards).
+  "v1/staff/members/[publicId]/past-activity",
 ];
 
 // One valid request per money route. A new money route fails until it is
@@ -78,6 +82,10 @@ const MONEY_ROUTES: Record<string, MoneyRoute> = {
   "v1/transfers/member": { body: async (who, to) => ({ fromAccountId: who.checking.publicId, confirmation: (await find(who, to.email)).found.confirmation, amountCents: 100 }) },
   "v1/transfers/external": { body: async (who) => ({ kind: OUT, accountId: who.checking.publicId, linkedAccountId: (await link(who)).linked.id, amountCents: 100 }) },
   "v1/transfers/billpay": { body: async (who) => ({ accountId: who.checking.publicId, payeeId: (await addPayee(who)).payee.id, amountCents: 100 }) },
+  // Owner, 2026-12-25.
+  "v1/transfers/international": {
+    body: async (who) => ({ accountId: who.checking.publicId, country: "GB", bankName: "Harbour Bank", swift: "HRBRGB2L", recipientName: "Alex Morgan", iban: ABROAD_WORKS, amountCents: 100 }),
+  },
   "v1/transfers/[reference]/cancel": {
     body: async () => ({}),
     params: async (who) => ({ reference: (await submit(who, OUT, (await link(who)).linked.id, 100)).transfer.reference }),

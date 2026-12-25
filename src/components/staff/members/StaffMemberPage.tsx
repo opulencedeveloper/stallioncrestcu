@@ -293,6 +293,14 @@ export default function StaffMemberPage({ memberId }: StaffMemberIdProps) {
                         </Button>
                       </Stack>
                     )}
+                    {/* Owner, 2026-12-25: past activity, for Managers. */}
+                    {tools?.pastActivity && view.accounts.some((account) => HOLDABLE.includes(account.type) && account.status === AccountStatus.Open) && (
+                      <Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", gap: 1, mt: 2 }}>
+                        <Button variant="outlined" startIcon={<HistoryRounded />} href={ROUTES.STAFF_PAST_ACTIVITY(memberId)} data-testid="member-past-activity">
+                          {t.pastActivity}
+                        </Button>
+                      </Stack>
+                    )}
                   </Section>
 
                   <Section id="holds" title={t.holds}>

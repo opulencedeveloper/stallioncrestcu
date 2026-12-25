@@ -133,6 +133,7 @@ class StaffController {
         audit: can(Permission.AuditReadOwn) || can(Permission.AuditReadAll),
         cash: can(Permission.CashPost),
         approveCash: can(Permission.CashApprove),
+        pastActivity: can(Permission.PastActivityPost),
       },
     };
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Profile found.", data });

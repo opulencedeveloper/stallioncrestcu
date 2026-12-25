@@ -9,11 +9,13 @@ import { JournalType } from "@/lib/server/ledger/enum";
 import Member from "@/lib/server/member/entity";
 import { P2pRecipient, RecipientConfirmation, Transfer, TransferUsage } from "@/lib/server/transfer/entity";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
-import { formatMoment } from "@/utils/date";
 import { call } from "../../support/http";
 import { entriesOf, moneyState } from "../../support/ledger";
 import { createMfaMember, signInWith } from "../../support/security";
 import { ageRecipient, createPayer, find, freshRateLimits, pay, payLongAgo, payMember, refusals, rowsOf, sendOwn, setBalance, standing } from "../../support/transfers";
+import { withTestLimits } from "../../support/limits";
+
+withTestLimits();
 
 const NOT_FOUND = [404, { message: "error", description: "We couldn't find a member who can receive money with that email or Member number.", data: null }];
 const DAY_MS = 24 * 3600_000;
@@ -272,6 +274,8 @@ describe("paying another member (MOV-002)", () => {
     const { accountsOf } = await import("../../support/ledger");
     const id = (await memberService.findByEmail(input.email))!.id as string;
     const payer = { jar, ip: "198.51.100.10", email: input.email, id, number: "", ...(await accountsOf(id)) };
+    // New members open at $0.00 (owner, 2026-12-25).
+    await setBalance(payer.checking.id, 1_000_00);
     expect((await payMember(payer, riley, 100)).status).toBe(201);
   });
 });
@@ -280,17 +284,16 @@ describe("limits (MOV-003, D40)", () => {
   it("$500.00 in all to someone new for 24 hours, then $2,500.00 each, to the cent", async () => {
     const jordan = await createPayer("Jordan", "Sample", { checking: 2_000_000 });
     const riley = await createPayer("Riley", "Example");
-    const RULE = "In the first 24 hours after your first transfer to someone, you can send them up to $500.00 in all.";
     expect((await find(jordan, riley.email)).found.newRecipient).toEqual({ leftCents: 50000, endsAt: null });
     const first = await payMember(jordan, riley, 50001);
-    expect([first.status, first.body.description]).toEqual([422, `${RULE} You can send them $500.00 now.`]);
+    expect([first.status, first.body.description]).toEqual([422, "That amount is too large."]);
     expect(first.refused).toEqual({ reason: "over_new_recipient_limit", field: "amountCents", limitCents: 50000, leftTodayCents: 500000, leftCents: 50000, endsAt: null });
 
     // One cent first doesn't open the way for more (D47).
     expect((await payMember(jordan, riley, 1)).status).toBe(201);
     const endsAt = new Date((await P2pRecipient.findOne().lean())!.createdAt.getTime() + DAY_MS);
     const next = await payMember(jordan, riley, 50000);
-    expect([next.status, next.body.description]).toEqual([422, `${RULE} You can send them $499.99 now. This limit ends on ${formatMoment(endsAt.toISOString())}.`]);
+    expect([next.status, next.body.description]).toEqual([422, "That amount is too large."]);
     expect(next.refused).toEqual({ reason: "over_new_recipient_limit", field: "amountCents", limitCents: 50000, leftTodayCents: 499999, leftCents: 49999, endsAt: endsAt.toISOString() });
     expect((await find(jordan, riley.email)).found.newRecipient).toEqual({ leftCents: 49999, endsAt: endsAt.toISOString() });
     expect((await payMember(jordan, riley, 49999)).status).toBe(201);
@@ -302,7 +305,7 @@ describe("limits (MOV-003, D40)", () => {
     await ageRecipient(jordan, riley, 60_000);
     expect((await find(jordan, riley.email)).found.newRecipient).toBeNull();
     const over = await payMember(jordan, riley, 250001);
-    expect([over.status, over.body.description]).toEqual([422, "You can send up to $2,500.00 to another member at a time. You have $4,500.00 left to send today."]);
+    expect([over.status, over.body.description]).toEqual([422, "That amount is too large."]);
     expect((await payMember(jordan, riley, 250000)).status).toBe(201);
     // Only the first 24 hours are counted for this limit.
     expect((await P2pRecipient.findOne().lean())!.firstDayCents).toBe(50000);
@@ -319,7 +322,7 @@ describe("limits (MOV-003, D40)", () => {
     await payMember(jordan, riley, 250000);
     await payMember(jordan, riley, 220000);
     const over = await payMember(jordan, casey, 50001);
-    expect(over.body.description).toContain("You can send them $299.99 now.");
+    expect(over.body.description).toBe("That amount is too large.");
     expect(over.refused).toMatchObject({ leftTodayCents: 29999, leftCents: 29999 });
   });
 
@@ -349,7 +352,7 @@ describe("limits (MOV-003, D40)", () => {
     await ageRecipient(jordan, casey, DAY_MS);
     expect((await find(jordan, casey.email)).found.leftTodayCents).toBe(150000);
     const over = await payMember(jordan, casey, 150001);
-    expect([over.status, over.body.description]).toEqual([422, "You can send up to $5,000.00 a day to other members. You have $1,500.00 left to send today."]);
+    expect([over.status, over.body.description]).toEqual([422, "That amount is too large."]);
     expect(over.refused).toEqual({ reason: "over_daily_limit", field: "amountCents", limitCents: 500000, leftTodayCents: 150000 });
     expect((await payMember(jordan, casey, 150000)).status).toBe(201);
     expect((await payMember(jordan, casey, 1)).refused).toMatchObject({ reason: "over_daily_limit", leftTodayCents: 0 });

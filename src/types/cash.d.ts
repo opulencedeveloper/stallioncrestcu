@@ -62,7 +62,9 @@ export interface CashQuote {
   member: { id: string; name: string; status: MemberStatus };
   accounts: CashQuoteAccount[];
   today: { depositedCents: number; withdrawnCents: number };
-  limits: { perRequestCents: number; perDayCents: number; secondApproverFromCents: number };
+  // Each direction's own (owner, 2026-12-25: deposits have no limit and no
+  // threshold).
+  limits: Record<CashDirection, { perRequestCents: number; perDayCents: number; secondApproverFromCents: number | null }>;
   approver: boolean;
 }
 

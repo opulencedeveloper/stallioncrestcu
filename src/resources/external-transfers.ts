@@ -1,11 +1,9 @@
-import { MAX_NICKNAME_LENGTH, TRANSFER_LIMITS } from "@/constants/transfers";
+import { MAX_BANK_NAME_LENGTH, MAX_NICKNAME_LENGTH } from "@/constants/transfers";
 import { ExternalKind, SteppedKind } from "@/types/transfer";
 import { formatWeekday } from "@/utils/date";
-import { LinkedAccountType, MoveKind, ReturnCode, TransferDelay, TransferFailure, TransferKind, TransferStatus } from "@/utils/enum";
-import { formatCents } from "@/utils/money";
+import { LinkedAccountType, ReturnCode, TransferDelay, TransferFailure, TransferKind, TransferStatus } from "@/utils/enum";
 
-const { perTransferCents, perDayCents } = TRANSFER_LIMITS[MoveKind.External];
-const { ExternalOut: Out, ExternalIn: In, BillPay: Pay } = TransferKind;
+const { ExternalOut: Out, ExternalIn: In, BillPay: Pay, International: Abroad } = TransferKind;
 const { Pending, Processing, Posted, Returned, Cancelled, Failed } = TransferStatus;
 
 export const transferStatusNames: Record<TransferStatus, string> = {
@@ -24,6 +22,7 @@ export const transferFilterNames: Record<TransferKind, string> = {
   [TransferKind.ExternalOut]: "To another bank",
   [TransferKind.ExternalIn]: "From another bank",
   [TransferKind.BillPay]: "Bill payments",
+  [Abroad]: "International transfers",
 };
 
 export const transferKindNames: Record<TransferKind, string> = {
@@ -32,10 +31,11 @@ export const transferKindNames: Record<TransferKind, string> = {
   [Out]: "To another bank",
   [In]: "From another bank",
   [TransferKind.BillPay]: "Bill payment",
+  [Abroad]: "International transfer",
 };
 
 // The server's words (external-transfer/rules.ts; a test compares them).
-export const returnReasons: Record<ExternalKind | TransferKind.BillPay, Partial<Record<ReturnCode, string>>> = {
+export const returnReasons: Record<SteppedKind, Partial<Record<ReturnCode, string>>> = {
   [TransferKind.BillPay]: {
     [ReturnCode.AccountClosed]: "the account at the biller is closed",
     [ReturnCode.NoAccount]: "the biller found no account with that number",
@@ -47,6 +47,10 @@ export const returnReasons: Record<ExternalKind | TransferKind.BillPay, Partial<
   [In]: {
     [ReturnCode.NotEnoughMoney]: "there wasn't enough money in the account there",
     [ReturnCode.AccountClosed]: "the account there is closed",
+  },
+  [Abroad]: {
+    [ReturnCode.AccountClosed]: "the account abroad is closed",
+    [ReturnCode.NoAccount]: "the bank abroad found no account with that IBAN",
   },
 };
 
@@ -89,9 +93,8 @@ export const externalContent = {
   errors: {
     from: "Choose your account here",
     linked: "Choose your account at the other bank",
-    limit: { [Out]: `You can send to other banks up to ${formatCents(perTransferCents)} at a time.`, [In]: `You can bring from other banks up to ${formatCents(perTransferCents)} at a time.` },
-    dayLimit: (direction: ExternalKind, leftCents: number) =>
-      `You can ${direction === Out ? "send to" : "bring from"} other banks up to ${formatCents(perDayCents)} a day. You have ${formatCents(leftCents)} left today.`,
+    limit: { [Out]: "That amount is too large.", [In]: "That amount is too large." },
+    dayLimit: "That amount is too large.",
   },
 };
 
@@ -130,8 +133,16 @@ export const transferContent = {
       [Cancelled]: "You cancelled it. The amount is available again.",
       [Failed]: "It didn't start. The amount is available again.",
     },
+    [Abroad]: {
+      [Pending]: "Submitted. The amount went on hold.",
+      [Processing]: "The money left your account.",
+      [Posted]: "The money reached the bank abroad.",
+      [Returned]: "Returned. The full amount is back in your account.",
+      [Cancelled]: "You cancelled it. The amount is available again.",
+      [Failed]: "It didn't start. The amount is available again.",
+    },
   } as Record<SteppedKind, Record<TransferStatus, string>>,
-  finished: { [Out]: "Finished. It can't come back any more.", [In]: "The hold ended. The money is yours to use.", [Pay]: "Finished. It can't come back any more." } as Record<SteppedKind, string>,
+  finished: { [Out]: "Finished. It can't come back any more.", [In]: "The hold ended. The money is yours to use.", [Pay]: "Finished. It can't come back any more.", [Abroad]: "Finished. It can't come back any more." } as Record<SteppedKind, string>,
   next: {
     cancelUntil: (moment: string) => `You can cancel it until ${moment}.`,
     startsNow: "It is about to start and can't be cancelled any more.",
@@ -144,6 +155,11 @@ export const transferContent = {
       [Pending]: (date: string, today: string | null) => `The amount is on hold and leaves your account ${dayOf(date, today)}.`,
       [Processing]: (date: string, today: string | null) => `It is delivered to the biller ${dayOf(date, today)}.`,
       [Posted]: (date: string, today: string | null) => `If the biller can't take the money, it comes back ${dayOf(date, today)}.`,
+    },
+    [Abroad]: {
+      [Pending]: (date: string, today: string | null) => `The amount is on hold and leaves your account ${dayOf(date, today)}.`,
+      [Processing]: (date: string, today: string | null) => `It reaches the bank abroad ${dayOf(date, today)}.`,
+      [Posted]: (date: string, today: string | null) => `If the bank abroad can't take the money, it comes back ${dayOf(date, today)}.`,
     },
     [In]: {
       [Pending]: (date: string, today: string | null) => `The money is added to your account, on hold, ${dayOf(date, today)}.`,
@@ -166,6 +182,7 @@ export const transferContent = {
     [Out]: (amount: string) => `The ${amount} on hold is available again right away. Nothing is sent.`,
     [In]: (amount: string) => `The ${amount} won't be brought over. Nothing changes in your account.`,
     [Pay]: (amount: string) => `The ${amount} on hold is available again right away, and counts again towards today's bill-pay limit. Nothing is sent.`,
+    [Abroad]: (amount: string) => `The ${amount} on hold is available again right away, and counts again towards today's limit abroad. Nothing is sent.`,
   } as Record<SteppedKind, (amount: string) => string>,
   keep: "Keep it",
   confirm: "Cancel transfer",
@@ -219,16 +236,15 @@ export const linkedAccountsContent = {
   renamed: "The nickname is saved.",
 
   newTitle: "Link an account",
-  newIntro: "Find your bank or type its routing number, then enter your account number there.",
-  bank: "Find your bank",
-  anyBank: "Choose a bank",
+  newIntro: "Enter your bank's name and routing number, then your account number there.",
+  bankName: "Bank name",
+  bankNameHint: `As you know it. Up to ${MAX_BANK_NAME_LENGTH} characters.`,
   routingNumber: "Routing number",
-  routingHint: "9 digits. It is filled in when you choose a bank.",
-  bankFound: (name: string) => `This is ${name}.`,
+  routingHint: "9 digits. It's on your checks and in your bank's app.",
   type: "Type of account",
   types: { [LinkedAccountType.Checking]: "Checking", [LinkedAccountType.Savings]: "Savings" },
   accountNumber: "Account number",
-  accountNumberHint: "12 digits, starting with 99. For example, 990012344021.",
+  accountNumberHint: "4 to 17 digits.",
   accountNumberAgain: "Account number again",
   review: "Review",
   reviewTitle: "Check the account",
@@ -238,16 +254,15 @@ export const linkedAccountsContent = {
   change: "Change",
   nicknameOptional: "Nickname (optional)",
   nicknameHint: `Only you see it. Up to ${MAX_NICKNAME_LENGTH} characters.`,
-  banksLoading: "Loading banks",
   submit: "Link account",
   submitting: "Linking…",
   back: "Linked accounts",
   backToTransfer: "Back to the transfer",
   // The first four word for word the API's (linked-account/validator.ts).
   errors: {
+    bankName: "Enter the bank's name",
     routingDigits: "A routing number has 9 digits.",
-    routingUnknown: "We can't link accounts at that bank.",
-    accountNumber: "Account numbers at this bank have 12 digits and start with 99.",
+    accountNumber: "An account number has 4 to 17 digits.",
     type: "Choose the type of account",
     again: "The two account numbers don't match",
   },

@@ -1,8 +1,8 @@
-import { BRAND } from "@/constants/brand";
+import { BRAND, SITE_NOTICE } from "@/constants/brand";
 
 // The safeguard sentence (PROJECT_SPEC.md, owner 2026-12-15): on every page,
 // in every page description and on printed statements. Never soften it.
-export const siteNotice = "Tavren Holt";
+export const siteNotice = SITE_NOTICE;
 
 export const siteContent = {
   name: BRAND.NAME,

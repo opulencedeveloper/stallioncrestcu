@@ -11,6 +11,10 @@ import { authCases, type Case } from "./cases/auth";
 import { jobCases } from "./cases/jobs";
 import { memberCases } from "./cases/member";
 import { staffCases } from "./cases/staff";
+import { withTestLimits } from "../../support/limits";
+
+// Some cases are refused for going over a limit, so the old ones apply.
+withTestLimits();
 
 // AUD-001 (architecture.md §9.1, D79): every route by method and every job
 // is in the table, every action the table names is written by code, and

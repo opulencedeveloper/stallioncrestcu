@@ -12,6 +12,7 @@ import { setClock } from "./payment-actions";
 import { Authenticator, confirmSetup, enterCode, recoveryCodes, submitStaffSignIn } from "./security-actions";
 import { settle, Walkthrough } from "./support";
 import { expectTitle } from "./transfer-actions";
+import { siteNotice } from "@/resources/layout";
 
 // Phase 6B browser walkthrough (PROJECT_SPEC.md, architecture.md §10):
 // reversals with a second approver (D75), member disputes (D76) and their
@@ -53,7 +54,6 @@ const S = {
 } as const;
 
 const api = (route: string, status: number | string) => ({ path: `/api/v1${route}`, status });
-const FOOTER = "Tavren Holt";
 const STAFF_MFA_API = "/api/v1/staff/auth/mfa";
 const MEMBER = "/staff/members/[id]";
 // Names in the history and the dialogs: what a person reads, not ids.
@@ -187,8 +187,8 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
   const expectEmail = async (who: { email: string }, subject: RegExp, count = 1) => {
     await expect.poll(async () => (await emailsTo(who.email)).filter((message) => subject.test(message.subject)).length, { message: String(subject) }).toBe(count);
     const [message] = (await emailsTo(who.email)).filter((item) => subject.test(item.subject));
-    expect(message.text.trim().endsWith(FOOTER)).toBe(true);
-    expect(/demo/i.test(`${message.subject} ${message.text}`)).toBe(false);
+    expect(message.text.trim().endsWith(siteNotice)).toBe(true);
+    expect(/demo/i.test(`${message.subject} ${message.text}`.split(siteNotice).join(" "))).toBe(false);
     return message;
   };
   // Money the member makes by API: the screens for these were walked in
@@ -356,7 +356,7 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
       ref.fay1000 = await moveOwn(page, checking.id, savings.id, 1_000_00);
     });
     await at(eli, async (page, checking, savings) => {
-      const linked = await ask(page, "/linked-accounts", "POST", { routingNumber: "960000003", type: "checking", accountNumber: WORKS.number });
+      const linked = await ask(page, "/linked-accounts", "POST", { bankName: "Larkmoor Bank", routingNumber: "960000003", type: "checking", accountNumber: WORKS.number });
       expect(linked.status, linked.json.description).toBe(201);
       const sent = await ask(page, "/transfers/external", "POST", { kind: "external_out", accountId: checking.id, linkedAccountId: (linked.json.data.linkedAccount as { id: string }).id, amountCents: 100_00 }, randomUUID());
       expect(sent.status, sent.json.description).toBe(201);

@@ -1,5 +1,5 @@
 import { CheckDepositStatus, CheckRejectReason, CheckSide } from "@/utils/enum";
-import { BRAND } from "@/constants/brand";
+import { BRAND, SITE_NOTICE } from "@/constants/brand";
 
 // Mobile check deposit (D63-D66, D101; design.md §14.3).
 export const depositContent = {
@@ -20,9 +20,11 @@ export const depositContent = {
   account: "Deposit to",
   amount: "Amount shown on the check",
   limits: (perCheck: string, perDay: string, left: string) => `Up to ${perCheck} a check and ${perDay} a day. ${left} left today.`,
+  // Owner, 2026-12-25: no limit.
+  anyAmount: "Input an amount.",
   amountError: "Enter an amount like 125 or 125.50",
-  overCheck: (max: string) => `A check can be up to ${max}`,
-  overDay: (left: string) => `You can deposit ${left} more today`,
+  overCheck: "That amount is too large.",
+  overDay: "That amount is too large.",
   chooseAccount: "Choose the account for the deposit",
   review: "Review",
   reviewTitle: "Review your deposit",
@@ -155,7 +157,8 @@ export const drawnCheckContent = {
   endorsement: `For mobile deposit only at ${BRAND.NAME}`,
   belowLine: "DO NOT WRITE, STAMP OR SIGN BELOW THIS LINE",
   backNumberShort: "Check no.",
-  footer: "Tavren Holt",
+  // The footer line of every page (D23), so no drawn check passes for a real one.
+  footer: SITE_NOTICE,
   payer: "From",
   payee: "Pay to the order of",
   amount: "Amount",

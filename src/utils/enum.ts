@@ -86,6 +86,8 @@ export enum TransferKind {
   ExternalOut = "external_out",
   ExternalIn = "external_in",
   BillPay = "billpay",
+  // Abroad (owner, 2026-12-25).
+  International = "international",
 }
 
 // What the Move money page offers. "external" is for both directions.
@@ -211,6 +213,7 @@ export enum TransactionType {
   DisputeReversal = "dispute_reversal",
   CashDeposit = "cash_deposit",
   CashWithdrawal = "cash_withdrawal",
+  PastActivity = "past_activity",
 }
 
 // Mirrors CardStatus in src/lib/server/card/enum.ts.
@@ -471,4 +474,10 @@ export enum Eligibility {
 export enum LinkedAccountType {
   Checking = "checking",
   Savings = "savings",
+}
+
+// Mirrors PastActivityDirection in src/lib/server/past-activity/enum.ts.
+export enum PastActivityDirection {
+  Credit = "credit",
+  Debit = "debit",
 }

@@ -58,6 +58,19 @@ const transferSchema = new Schema<ITransfer>(
     // Made by a schedule, for this date of it (D54).
     scheduleId: { type: Schema.Types.ObjectId },
     scheduledFor: date,
+    // Abroad only (owner, 2026-12-25).
+    foreign: {
+      type: new Schema(
+        {
+          country: { type: String, required: true },
+          currency: { type: String, required: true },
+          swift: { type: String, required: true },
+          rateMicros: { ...cents, min: 1 },
+          recipientAmountMinor: cents,
+        },
+        { _id: false },
+      ),
+    },
   },
   { versionKey: false, timestamps: { createdAt: true, updatedAt: false }, collection: "transfers" },
 );

@@ -30,6 +30,8 @@ import { createSignedInStaff, createStaff, forgetLastCode, STAFF_PASSWORD, staff
 import { accountView, historyView, lockMember, overview, placeHold, publicIdOf, releaseHold, revokeSessions, search, statementView, unlockMember } from "../../../support/staff-members";
 import { createPayer, payMember, sendOwn } from "../../../support/transfers";
 import config from "@/lib/server/config";
+import { calendarDate } from "@/lib/server/utils/calendar-date";
+import { addPastActivity, finishPastActivity, pastActivityForm } from "../../../support/past-activity";
 import type { Case } from "./auth";
 
 type SignedIn = Awaited<ReturnType<typeof createSignedInStaff>>;
@@ -60,10 +62,10 @@ async function cashMember() {
   const payer = await createPayer("Jordan", "Sample", { checking: 300000 });
   return { payer, member: await publicIdOf(payer.id), checking: payer.checking.publicId! };
 }
-// A $1,200.00 deposit waiting for a Manager.
+// A $1,200.00 withdrawal waiting for a Manager (deposits post at once).
 async function cashWaiting(by: SignedIn) {
   const { member, checking } = await cashMember();
-  const { data } = await postCash(by, cashDeposit(member, checking, 120000));
+  const { data } = await postCash(by, withdrawal(member, checking, 120000));
   return { id: data.request.id as string };
 }
 // A $60.00 bill payment past its return day, disputed by the member (E9).
@@ -251,6 +253,37 @@ export const staffCases: Record<string, Case> = {
     expect((await placeHold(teller, publicId, { ...body, amountCents: 10_000_000 }, tag(probe, teller))).status).toBe(422);
     expect((await placeHold(support, publicId, body, tag(probe, support))).status).toBe(403);
   },
+  // Owner, 2026-12-25: past activity, Managers only.
+  "GET /api/v1/staff/members/[publicId]/past-activity": async (probe) => {
+    const manager = await createSignedInStaff(StaffRole.ComplianceAdmin);
+    const teller = await createSignedInStaff(StaffRole.Teller);
+    const member = await createPayer("Jordan", "Sample", { checking: 0, savings: 0 });
+    const publicId = await publicIdOf(member.id);
+    expect((await pastActivityForm(manager, publicId, tag(probe, manager))).status).toBe(200);
+    expect((await pastActivityForm(manager, "zzzzzzzzzzzzzzzz", madeUp(probe, manager))).status).toBe(404);
+    expect((await pastActivityForm(teller, publicId, tag(probe, teller))).status).toBe(403);
+  },
+  "POST /api/v1/staff/members/[publicId]/past-activity": async (probe) => {
+    const manager = await createSignedInStaff(StaffRole.ComplianceAdmin);
+    const teller = await createSignedInStaff(StaffRole.Teller);
+    const member = await createPayer("Jordan", "Sample", { checking: 0, savings: 0 });
+    const publicId = await publicIdOf(member.id);
+    const body = { accountId: member.checking.publicId, direction: "credit", amountCents: 250000, date: calendarDate.addDays(calendarDate.today(), -30), description: "Payroll" };
+    expect((await addPastActivity(manager, publicId, body, tag(probe, manager))).status).toBe(201);
+    expect((await addPastActivity(manager, publicId, { ...body, direction: "debit", amountCents: 9_000_000 }, tag(probe, manager))).status).toBe(422);
+    expect((await addPastActivity(teller, publicId, body, tag(probe, teller))).status).toBe(403);
+  },
+  "POST /api/v1/staff/members/[publicId]/past-activity/finish": async (probe) => {
+    const manager = await createSignedInStaff(StaffRole.ComplianceAdmin);
+    const teller = await createSignedInStaff(StaffRole.Teller);
+    const member = await createPayer("Jordan", "Sample", { checking: 0, savings: 0 });
+    const publicId = await publicIdOf(member.id);
+    const accountId = member.checking.publicId;
+    await addPastActivity(manager, publicId, { accountId, direction: "credit", amountCents: 1000, date: calendarDate.addDays(calendarDate.today(), -10), description: "Payroll" });
+    expect((await finishPastActivity(teller, publicId, { accountId }, tag(probe, teller))).status).toBe(403);
+    expect((await finishPastActivity(manager, publicId, { accountId }, tag(probe, manager))).status).toBe(200);
+    expect((await finishPastActivity(manager, publicId, { accountId: "zzzzzzzzzzzzzzzz" }, tag(probe, manager))).status).toBe(404);
+  },
   "POST /api/v1/staff/members/[publicId]/holds/[holdId]/release": async (probe) => {
     const teller = await createSignedInStaff(StaffRole.Teller);
     const support = await createSignedInStaff(StaffRole.Support);
@@ -414,7 +447,7 @@ export const staffCases: Record<string, Case> = {
     const support = await createSignedInStaff(StaffRole.Support);
     const { member, checking } = await cashMember();
     expect((await postCash(teller, cashDeposit(member, checking, 50000, { note: STAFF_NOTE }), tag(probe, teller))).status).toBe(201);
-    expect((await postCash(teller, cashDeposit(member, checking, 60000), tag(probe, teller))).status).toBe(202);
+    expect((await postCash(teller, withdrawal(member, checking, 120000), tag(probe, teller))).status).toBe(202);
     expect((await postCash(teller, withdrawal(member, checking, 900000), tag(probe, teller))).status).toBe(422);
     expect((await postCash(support, cashDeposit(member, checking, 100), tag(probe, support))).status).toBe(403);
   },

@@ -143,6 +143,10 @@ export class Walkthrough {
   async openBrowser(address?: string, options: BrowserContextOptions = {}): Promise<BrowserContext> {
     const context = await this.browser.newContext({ ...options, ...(address ? { extraHTTPHeaders: { "X-Forwarded-For": address } } : {}) });
     this.contexts.add(context);
+    // The live chat's script never reaches Smartsupp from a walkthrough: an
+    // empty answer, so no visitor shows in the chat and no CORS error is
+    // logged for localhost. The loader itself is still on every page.
+    await context.route(/^https:\/\/([a-z0-9-]+\.)*smartsupp(chat|cdn)?\.com\//, (route) => route.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
     // Reported as they happen, so violations survive page navigations.
     await context.exposeBinding("__reportCsp", (_source, text: string) => void this.cspViolations.push(scrub(text)));
     await context.addInitScript(() => {
@@ -367,7 +371,8 @@ export async function safeguardProblems(page: Page) {
   const found = (pattern: RegExp) => words.map((text) => pattern.exec(text)?.[0]).find(Boolean);
   const term = found(REGULATOR_TERMS);
   const oldName = words.map((text) => new RegExp(`.{0,20}(${OLD_NAME_WORDS.source}).{0,20}`, "i").exec(text)?.[0]).find(Boolean);
-  const demo = words.map((text) => /.{0,20}demo.{0,20}/i.exec(text)?.[0]).find(Boolean);
+  // The footer line itself says DEMO (owner, 2026-12-25): taken out first.
+  const demo = words.map((text) => /.{0,20}demo.{0,20}/i.exec(text.split(siteNotice).join(" "))?.[0]).find(Boolean);
   // The owner's list of 2026-12-21, with the footer line taken out first.
   const banned = words.map((text) => new RegExp(`.{0,20}(${BANNED_UI_WORDS.source}).{0,20}`, "i").exec(text.split(siteNotice).join(" "))?.[0]).find(Boolean);
   return [

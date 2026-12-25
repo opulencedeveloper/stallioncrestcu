@@ -116,6 +116,8 @@ export interface Sample {
   number: string;
   name: string;
 }
+// Made up: no bank has it, and it is never kept.
+export const SAMPLE_ROUTING = "880000016";
 const sample = (bank: string, type: Sample["type"], last4: string): Sample => ({ bank, type, number: `99001234${last4}`, name: `${bank} ${type} ••••${last4}` });
 // How each one answers: README.md.
 export const WORKS = sample("Larkmoor Bank", "Checking", "4021");
@@ -136,8 +138,10 @@ export async function openLinkedAccounts(page: Page) {
 // On the page that links one.
 export async function chooseSample(page: Page, { bank, type, number }: Sample, nickname?: string) {
   await expectTitle(page, "Link an account");
-  await page.getByLabel("Find your bank").selectOption(bank);
-  await expect(page.getByTestId("bank-found")).toHaveText(`This is ${bank}.`);
+  // The bank is typed, not chosen (owner, 2026-12-25), with any 9-digit
+  // routing number; the last 4 of the account number decide its answers.
+  await page.getByRole("textbox", { name: "Bank name" }).fill(bank);
+  await page.getByRole("textbox", { name: "Routing number" }).fill(SAMPLE_ROUTING);
   await page.getByRole("radio", { name: type, exact: true }).check();
   await page.getByRole("textbox", { name: "Account number", exact: true }).fill(number);
   await page.getByRole("textbox", { name: "Account number again" }).fill(number);

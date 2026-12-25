@@ -17,6 +17,7 @@ export const ROUTES = {
   CHECK_DEPOSITS: "/move-money/check-deposits",
   CHECK_DEPOSIT: (id: string) => `/move-money/check-deposits/${encodeURIComponent(id)}`,
   TRANSFERS: "/move-money/transfers",
+  SEND_ABROAD: "/move-money/international",
   TRANSFER: (reference: string) => `/move-money/transfers/${encodeURIComponent(reference)}`,
   LINKED_ACCOUNTS: "/move-money/linked-accounts",
   LINK_ACCOUNT: "/move-money/linked-accounts/new",
@@ -65,5 +66,6 @@ export const ROUTES = {
   STAFF_DISPUTES: "/staff/disputes",
   STAFF_DISPUTE: (id: string) => `/staff/disputes/${encodeURIComponent(id)}`,
   STAFF_AUDIT: "/staff/audit",
+  STAFF_PAST_ACTIVITY: (id: string, accountId?: string) => `/staff/members/${encodeURIComponent(id)}/past-activity${accountId ? `?${new URLSearchParams({ account: accountId })}` : ""}`,
   STAFF_PLACE_HOLD: (id: string, accountId?: string) => `/staff/members/${encodeURIComponent(id)}/holds/new${accountId ? `?${new URLSearchParams({ account: accountId })}` : ""}`,
 } as const;

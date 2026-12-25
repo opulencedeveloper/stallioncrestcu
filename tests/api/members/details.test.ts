@@ -99,10 +99,9 @@ describe("finishing the details later (MEM-012, D98)", () => {
     expect(answers.map(({ status }) => status).sort()).toEqual([201, 422]);
   });
 
-  it("holds the same field rules, refuses unknown fields and never repeats the number", async () => {
+  it("holds the same field rules and refuses unknown fields", async () => {
     const { jar } = await olderMember();
     for (const [overrides, field] of [
-      [{ ssn: "078-05-1121" }, "ssn"],
       [{ employmentStatus: "employed" }, "occupation"],
       [{ acceptElectronicDocuments: false }, "acceptElectronicDocuments"],
       [{ balance: 5 }, "balance"],
