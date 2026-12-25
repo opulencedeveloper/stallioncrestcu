@@ -423,7 +423,7 @@ describe("cash rules (D104-D109)", () => {
     expect(await account(member.checking.id)).toMatchObject({ balanceCents: 100000 });
     expect((await tellerCash()).balanceCents).toBe(0);
     const note = (await Notification.findOne({ kind: NotificationKind.TransactionReversed }).lean())!;
-    expect(note.body).toMatch(/the cash withdrawal .* was reversed by TravenHolt\.$/);
+    expect(note.body).toMatch(/the cash withdrawal .* was reversed by Tavren Holt\.$/);
 
     // A $1,500.00 deposit reversed with a second approver: its requester can't approve that reversal either.
     const admin = await createSignedInStaff(StaffRole.ComplianceAdmin);

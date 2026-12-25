@@ -106,7 +106,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
     await w.step(S.landing, async () => {
       expect((await visit(page, "/"))?.status()).toBe(200);
       expect(page.viewportSize()).toEqual(viewport);
-      await expect(page.getByTestId("site-notice")).toHaveText("TravenHolt");
+      await expect(page.getByTestId("site-notice")).toHaveText("Tavren Holt");
       await expect(page.getByTestId("site-notice")).toBeInViewport({ ratio: 0.95 });
       await expect(page.getByTestId("site-notice").getByRole("button")).toHaveCount(0);
       await w.design(page);
@@ -183,7 +183,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       await expect(page.getByRole("heading", { name: "Open a membership" })).toBeVisible();
       await page.locator("main").getByRole("link", { name: "Sign in" }).click();
       await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-      await page.locator('a[aria-label="TravenHolt home"]:visible').click();
+      await page.locator('a[aria-label="Tavren Holt home"]:visible').click();
       await expect.poll(() => pathOf(page)).toBe("/");
     });
 
@@ -334,7 +334,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       const messages = await emailsTo(avery.email);
       expect(messages).toHaveLength(1);
       firstCode = codeIn(messages[0]);
-      expect(messages[0].text.trim().endsWith("TravenHolt")).toBe(true);
+      expect(messages[0].text.trim().endsWith("Tavren Holt")).toBe(true);
       expect([signUpAnswer.includes("isEmailSent"), signUpAnswer.includes(firstCode)]).toEqual([true, false]);
       await expectCodeNowhere(page, firstCode);
     });
@@ -390,7 +390,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       // to follow from here (until then this step followed the footer's).
       await expect(page.locator("footer")).toHaveCount(0);
       await expect(page.locator('a[href="/sign-in"], a[href="/sign-up"]')).toHaveCount(0);
-      await expect(page.getByText("TravenHolt", { exact: true })).toBeVisible();
+      await expect(page.getByText("Tavren Holt", { exact: true })).toBeVisible();
       for (const path of ["/sign-in", "/sign-up"]) {
         await visit(page, path);
         await expectHome(page, avery);

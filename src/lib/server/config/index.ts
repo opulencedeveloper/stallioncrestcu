@@ -34,7 +34,7 @@ const config = {
     shortName: BRAND.NAME,
     // The safeguard sentence, at the end of every email. Mirrors siteNotice
     // in src/resources/layout.ts (a test compares them).
-    notice: "TravenHolt",
+    notice: "Tavren Holt",
     get url() {
       return requireEnv("APP_URL");
     },
@@ -341,7 +341,7 @@ const config = {
     commonPasswords: [
       "123456789012", "password1234", "qwertyuiopas", "passwordpassword",
       "111111111111", "000000000000", "letmeinletmein", "iloveyou1234",
-      "welcome12345", "administrator", "changeme1234", "stallioncrest", "TravenHolt",
+      "welcome12345", "administrator", "changeme1234", "stallioncrest", "Tavren Holt",
     ],
   },
   otp: {
@@ -507,7 +507,7 @@ const config = {
     resend: {
       url: "https://api.resend.com/emails",
       // Required by Resend.
-      userAgent: "TravenHolt/1.0",
+      userAgent: "Tavren Holt/1.0",
       timeoutMs: 5_000,
       retryAfterMs: 300,
       maxWaitMs: 1_500,

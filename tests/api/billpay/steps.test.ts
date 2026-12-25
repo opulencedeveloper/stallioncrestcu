@@ -211,7 +211,7 @@ describe("E11: a bill payment (MOV-008, D53)", () => {
     const emails = (await emailsTo(who.email)).filter(({ subject }) => subject?.includes("returned"));
     expect(emails).toHaveLength(1);
     expect(emails[0].text).toContain(reason);
-    expect(emails[0].text!.endsWith("TravenHolt")).toBe(true);
+    expect(emails[0].text!.endsWith("Tavren Holt")).toBe(true);
     await runJobs();
     expect((await emailsTo(who.email)).filter(({ subject }) => subject?.includes("returned"))).toHaveLength(1);
     expect((await auditOf(reference)).at(-1)).toEqual(["transfer.billpay.returned", "job"]);

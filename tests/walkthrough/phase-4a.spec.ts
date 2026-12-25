@@ -95,7 +95,7 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
       await expectCodeNowhere(page, code);
       expect((await heard()).includes(code)).toBe(false);
       const [message] = await emailsTo(morgan.email);
-      expect(message.text.trim().endsWith("TravenHolt")).toBe(true);
+      expect(message.text.trim().endsWith("Tavren Holt")).toBe(true);
       expect(/demo|https?:/i.test(`${message.subject} ${message.text}`)).toBe(false);
       await submitCode(page, code);
       await expectHome(page, morgan);
@@ -519,7 +519,7 @@ test("phase 4a walkthrough", async ({ browser }, info) => {
       expect(message.subject).toContain("returned");
       expect(message.text).toContain("found no account there that takes money");
       expect(message.text).toContain("$200.00 is back in");
-      expect(message.text.trim().endsWith("TravenHolt")).toBe(true);
+      expect(message.text.trim().endsWith("Tavren Holt")).toBe(true);
       expect(/demo|https?:/i.test(`${message.subject} ${message.text}`)).toBe(false);
     });
   });

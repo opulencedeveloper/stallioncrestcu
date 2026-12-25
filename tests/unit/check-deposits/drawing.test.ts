@@ -35,7 +35,7 @@ describe("the drawn check", () => {
   });
 
   it("the back shows the payee, the endorsement and its own number", () => {
-    expect(textsOf(draw(CheckSide.Back))).toEqual(["ENDORSE HERE", "Avery O'Brien-Example", "For mobile deposit only at TravenHolt", "DO NOT WRITE, STAMP OR SIGN BELOW THIS LINE", "Check no. 77003311", siteNotice]);
+    expect(textsOf(draw(CheckSide.Back))).toEqual(["ENDORSE HERE", "Avery O'Brien-Example", "For mobile deposit only at Tavren Holt", "DO NOT WRITE, STAMP OR SIGN BELOW THIS LINE", "Check no. 77003311", siteNotice]);
   });
 
   it("changes with each value of the record", () => {

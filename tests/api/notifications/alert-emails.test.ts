@@ -73,7 +73,7 @@ describe("emails about money through Resend", () => {
     );
     alertId = String((await Notification.findOne({ kind: NotificationKind.TransferReturned }).lean())!._id);
     vi.spyOn(config.db, "isPractice", "get").mockReturnValue(false);
-    for (const [name, value] of Object.entries({ EMAIL_TRANSPORT: "resend", MAIL_FROM: "TravenHolt <hello@mail.TravenHolt.example>", RESEND_API_KEY: "re_fake-key-for-tests" })) vi.stubEnv(name, value);
+    for (const [name, value] of Object.entries({ EMAIL_TRANSPORT: "resend", MAIL_FROM: "Tavren Holt <hello@mail.Tavren Holt.example>", RESEND_API_KEY: "re_fake-key-for-tests" })) vi.stubEnv(name, value);
     for (const method of ["info", "warn"] as const) vi.spyOn(console, method).mockImplementation(() => undefined);
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit & { headers: Record<string, string> }) => {
       keys.push(init.headers["Idempotency-Key"]);

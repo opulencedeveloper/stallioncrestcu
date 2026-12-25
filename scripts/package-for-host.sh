@@ -18,7 +18,7 @@ fi
 
 commit="$(git rev-parse --short HEAD)"
 out="deploy"
-zip_file="$out/TravenHolt-$commit.zip"
+zip_file="$out/Tavren Holt-$commit.zip"
 mkdir -p "$out"
 rm -f "$zip_file"
 

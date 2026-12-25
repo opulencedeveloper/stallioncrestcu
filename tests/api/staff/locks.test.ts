@@ -66,7 +66,7 @@ describe("member lock and unlock (STAFF-007, D71)", () => {
     expect(tried.body.description).toBe(SIGN_IN_FAILURE);
     // The notification waits; the email says nothing of the reason or note.
     const notice = (await Notification.findOne({ kind: NotificationKind.AccessLocked }).lean())!;
-    expect([notice.title, notice.body]).toEqual(["Online banking access locked", "Your online banking access is locked. Contact TravenHolt."]);
+    expect([notice.title, notice.body]).toEqual(["Online banking access locked", "Your online banking access is locked. Contact Tavren Holt."]);
     const email = (await emailsTo(member.email)).find(({ subject }) => subject?.includes("locked"))!;
     expect(email).toBeTruthy();
     expect(`${email.text} ${email.html}`).not.toMatch(/address|other|Caller/);
@@ -222,7 +222,7 @@ describe("revoking a member's sessions (STAFF-007, D73)", () => {
     const second = await revokeSessions(support, memberId, { reason: "member_request" });
     expect(second.data).toEqual({ sessionsEnded: 0 });
     expect(await Notification.countDocuments({ kind: NotificationKind.SignedOutByStaff })).toBe(1);
-    expect((await Notification.findOne({ kind: NotificationKind.SignedOutByStaff }).lean())!.title).toBe("Signed out of all devices by TravenHolt");
+    expect((await Notification.findOne({ kind: NotificationKind.SignedOutByStaff }).lean())!.title).toBe("Signed out of all devices by Tavren Holt");
     expect((await emailsTo(member.email)).filter(({ subject }) => subject?.includes("Signed out of all devices"))).toHaveLength(1);
     expect((await AuditLog.find({ action: AuditAction.StaffMemberSessionsRevoked }).sort({ seq: 1 }).lean()).map(({ details, outcome }) => [details!.sessionsEnded, outcome])).toEqual([[2, AuditOutcome.Success], [0, AuditOutcome.Success]]);
     expect((await Member.findById(member.id).lean())!.status).toBe(MemberStatus.Active);

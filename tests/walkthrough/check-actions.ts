@@ -9,7 +9,7 @@ import { expectTitle } from "./transfer-actions";
 // What a member does with a check the app draws (D101), for every spec that
 // deposits one.
 
-const FOOTER = "TravenHolt";
+const FOOTER = "Tavren Holt";
 
 export async function openDeposit(page: Page) {
   await memberNav(page).getByRole("link", { name: "Move money" }).click();

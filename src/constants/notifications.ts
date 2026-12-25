@@ -11,4 +11,4 @@ export const NOTIFICATION_API = {
 export const UNREAD_REFRESH_MS = 60_000;
 
 // Tells the bell that something was read on this page.
-export const UNREAD_CHANGED_EVENT = "TravenHolt:unread-changed";
+export const UNREAD_CHANGED_EVENT = "Tavren Holt:unread-changed";

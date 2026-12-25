@@ -1,4 +1,4 @@
-# Phase 7C report: the name TravenHolt and its logo, cash at the counter, a second Manager
+# Phase 7C report: the name Tavren Holt and its logo, cash at the counter, a second Manager
 
 Date: 2026-12-21. Student project: no real money, banks or customers. Email addresses, passwords and full account numbers are left out of this file on purpose.
 
@@ -25,8 +25,8 @@ Date: 2026-12-21. Student project: no real money, banks or customers. Email addr
   - Results: 55dda68
 
 ## What was built
-- **The name:** TravenHolt everywhere users look: pages, page titles, descriptions, emails, the authenticator issuer, the card face and the help text.
-- **The logo:** the owner's mark. A navy T with a curved inner corner and a gold coin, with the word TravenHolt beside it.
+- **The name:** Tavren Holt everywhere users look: pages, page titles, descriptions, emails, the authenticator issuer, the card face and the help text.
+- **The logo:** the owner's mark. A navy T with a curved inner corner and a gold coin, with the word Tavren Holt beside it.
 - **Cash at the counter:**
   - On a member's page, tellers and Managers see "Deposit cash" and "Withdraw cash".
   - The form offers the member's open checking or savings, the amount typed twice and an optional staff note. A withdrawal also needs "I've checked the member's ID."
@@ -54,8 +54,8 @@ Date: 2026-12-21. Student project: no real money, banks or customers. Email addr
   - The `sc_*` cookies and Web Lock names, the token issuer, and the `SC` account-number prefix.
   - The identity-vault key labels, the repository, and `stallioncrest` in the weak-password list.
 - **Proof:** phase-7c step 1, on both runs.
-  - Every kind of page shows TravenHolt, and its title ends with it: public, sign-in, member, staff and not found.
-  - The password reset email's subject is "Your TravenHolt password reset code".
+  - Every kind of page shows Tavren Holt, and its title ends with it: public, sign-in, member, staff and not found.
+  - The password reset email's subject is "Your Tavren Holt password reset code".
   - The drawn check never says the old name.
 
 ## The logo
@@ -68,7 +68,7 @@ Date: 2026-12-21. Student project: no real money, banks or customers. Email addr
   - At 16 px the bar, the stem and the coin stay apart, so the drawing is the same at every size. Nothing was thickened.
   - The mark-alone variant exists, but no page needs it, because the word fits wherever the old one did.
 - **Proof:** phase-7c step 2, on both runs.
-  - Every visible logo on 18 pages has the owner's path, navy or white, the gold coin, a 28 or 36 px mark and the name TravenHolt. Both light and dark surfaces were seen.
+  - Every visible logo on 18 pages has the owner's path, navy or white, the gold coin, a 28 or 36 px mark and the name Tavren Holt. Both light and dark surfaces were seen.
   - `/icon.svg`, `/apple-icon.png` and `/favicon.ico` answer 200 with the right types, and the SVG holds the same path.
   - No shield or crest appears in any page source.
 - **What changed:** the old shield mark is gone.
@@ -76,7 +76,7 @@ Date: 2026-12-21. Student project: no real money, banks or customers. Email addr
 ## Decisions (architecture.md §12, for review)
 | Id | Subject | Owner set or proposed in the prompt | Mine |
 |---|---|---|---|
-| D103 | The name and logo | The name; "the credit union" becomes TravenHolt; the drawing and colours | The name typed once and a test that guards it; the event and email client names renamed; clear space as padding; mark-alone offered but unused; nothing thickened |
+| D103 | The name and logo | The name; "the credit union" becomes Tavren Holt; the drawing and colours | The name typed once and a test that guards it; the event and email client names renamed; clear space as padding; mark-alone offered but unused; nothing thickened |
 | D104 | Who, and which accounts | Teller or Manager; $1,000.00 or more needs a Manager as the second person | The requester may be a Manager, and then another Manager approves; only open checking and savings (`account_not_allowed`) |
 | D105 | TELLER_CASH and the journals | The account and the two journal types | Made at $0.00 by `ensureInternalAccounts`; the key `cash:<request id>`; the memos; no hold |
 | D106 | Limits, threshold, day record | $0.01 to $10,000.00 each; $10,000.00 in and out per member per day; the threshold counts the day | `cash_days` with a conditional update (as D40); only postings count; the threshold is stored when the request is made; limits judged again at approval; a reversal doesn't give the day back |

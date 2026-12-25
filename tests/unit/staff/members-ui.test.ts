@@ -85,7 +85,7 @@ describe("the staff member screens (STAFF-002, STAFF-003, STAFF-004, STAFF-007)"
         ],
       }),
     );
-    expect(text(html)).toBe("Holds $300.00 · Held by TravenHolt We're reviewing your account. Until it's released $25.00 · Held by TravenHolt Held by TravenHolt. Until Wednesday, March 10, 2027");
+    expect(text(html)).toBe("Holds $300.00 · Held by Tavren Holt We're reviewing your account. Until it's released $25.00 · Held by Tavren Holt Held by Tavren Holt. Until Wednesday, March 10, 2027");
     expect(renderToStaticMarkup(createElement(StaffHolds, { holds: [] }))).toBe("");
   });
 

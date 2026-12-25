@@ -8,7 +8,7 @@ import { isLocalAppUrl, resetRefusal, seedModeFrom, seedRefusal, type ResetPlace
 // touch. The rules first, then the real scripts, which must refuse before
 // they need a credential or a connection (none is given).
 const PROD = "stallioncrestcu_prod";
-const HOSTED = "https://TravenHolt.example";
+const HOSTED = "https://Tavren Holt.example";
 
 function script(file: string, args: string[], env: Record<string, string>) {
   return spawnSync("node", ["--conditions=react-server", "--import", "tsx", file, ...args], {

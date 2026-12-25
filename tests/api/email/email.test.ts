@@ -9,7 +9,7 @@ import { blockedConnections } from "../../support/network-guard";
 // Real email (SAFE-007, D48) against a fake of Resend's API. Nothing here
 // can reach the network: tests/support/network-guard.ts.
 const KEY = "re_fake-key-for-tests";
-const FROM = "TravenHolt <hello@mail.TravenHolt.example>";
+const FROM = "Tavren Holt <hello@mail.Tavren Holt.example>";
 const TO = "jordan.reader@mail-provider.net";
 const CODE = "482913";
 
@@ -58,7 +58,7 @@ describe("email through Resend (SAFE-007)", () => {
     const [{ url, init, body }] = sent;
     expect(url).toBe("https://api.resend.com/emails");
     expect(init.method).toBe("POST");
-    expect(init.headers).toMatchObject({ Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "User-Agent": "TravenHolt/1.0" });
+    expect(init.headers).toMatchObject({ Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "User-Agent": "Tavren Holt/1.0" });
     expect(Object.keys(body).sort()).toEqual(["from", "html", "subject", "text", "to"]);
     expect(body).toMatchObject({ from: FROM, to: [TO] });
     expect(body.text).toContain(`Your verification code is ${CODE}.`);
@@ -190,7 +190,7 @@ describe("email in the terminal (SAFE-007)", () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     expect(await emailService.sendVerificationCode("jordan@example.com", CODE)).toBe(true);
     const printed = log.mock.calls.flat().join("\n");
-    for (const part of ["To:      jordan@example.com", "Subject: Your TravenHolt verification code", CODE, config.app.notice]) expect(printed).toContain(part);
+    for (const part of ["To:      jordan@example.com", "Subject: Your Tavren Holt verification code", CODE, config.app.notice]) expect(printed).toContain(part);
     expect(info.mock.calls.flat().join("\n")).not.toContain(CODE);
     expect(sent).toEqual([]);
     const kept = await record();
@@ -254,7 +254,7 @@ describe("what every email looks like (D48)", () => {
     const all = await EmailOutbox.find().lean();
     expect(all).toHaveLength(4);
     for (const { subject, text, html } of all) {
-      expect(text!.split("\n\n").at(-1)).toBe("TravenHolt");
+      expect(text!.split("\n\n").at(-1)).toBe("Tavren Holt");
       const readable = html!.split("\n").filter((line) => line.startsWith("<p")).map((line) => line.replace(/<\/?p[^>]*>/g, ""));
       const decoded = readable.map((line) => line.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"));
       expect(decoded.join("\n\n")).toBe(text);

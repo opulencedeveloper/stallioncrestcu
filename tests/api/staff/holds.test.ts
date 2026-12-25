@@ -148,7 +148,7 @@ describe("staff holds: who may, and the guards (STAFF-004, D69)", () => {
     expect((await Hold.findById(hold._id).lean())!.status).toBe(HoldStatus.Active);
   }, TIMEOUT);
 
-  it("the member sees the amount, Held by TravenHolt's reason and until when, never the note", async () => {
+  it("the member sees the amount, Held by Tavren Holt's reason and until when, never the note", async () => {
     const { member, memberId, teller } = await setUp();
     await placeHold(teller, memberId, { accountId: member.checking.publicId, amountCents: 30000, reason: "legal_order", note: "Order 12 from the court clerk", until: "2027-03-10" });
     const { body } = await call(getAccount, `/api/v1/accounts/${member.checking.publicId}`, { jar: member.jar, ip: member.ip, params: { id: member.checking.publicId! } });
