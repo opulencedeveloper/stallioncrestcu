@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "package:host": "bash scripts/package-for-host.sh",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/run-with-money-snapshot.ts -- vitest run",
