@@ -1,4 +1,4 @@
-// The product's name, in one place (owner, 2026-12-21: "Band Below", the
+// The product's name, in one place (owner, 2026-12-21: "TravenHolt", the
 // short and the full name alike, with nothing after it). The browser reads
 // it from here and the server through config.app (src/lib/server/config),
 // which reads it from here too, so changing this one line renames every
@@ -7,5 +7,5 @@
 // prefix, the key labels) are listed in docs/architecture.md §2 and don't
 // follow it.
 export const BRAND = {
-  NAME: "Band Below",
+  NAME: "TravenHolt",
 } as const;

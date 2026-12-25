@@ -403,7 +403,7 @@ test("phase 4b walkthrough", async ({ browser }, info) => {
       await expect.poll(async () => (await emailsTo(sloane.email)).filter(({ subject }) => /returned/i.test(subject)).length).toBe(1);
       const [message] = (await emailsTo(sloane.email)).filter(({ subject }) => /returned/i.test(subject));
       expect(message.text).toContain(reference);
-      expect(message.text.trim().endsWith("Band Below")).toBe(true);
+      expect(message.text.trim().endsWith("TravenHolt")).toBe(true);
       expect(/demo/i.test(`${message.subject} ${message.text}`)).toBe(false);
     });
 
@@ -546,7 +546,7 @@ test("phase 4b walkthrough", async ({ browser }, info) => {
       await w.design(short, "notification about a skipped date");
       await expect.poll(async () => (await emailsTo(tatum.email)).filter(({ subject }) => /skipped/i.test(subject)).length).toBe(1);
       const [message] = (await emailsTo(tatum.email)).filter(({ subject }) => /skipped/i.test(subject));
-      expect(message.text.trim().endsWith("Band Below")).toBe(true);
+      expect(message.text.trim().endsWith("TravenHolt")).toBe(true);
       expect(/demo/i.test(`${message.subject} ${message.text}`)).toBe(false);
       // Money comes in by hand; the next date runs.
       setClock(j(19), "10:00");

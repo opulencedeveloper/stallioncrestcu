@@ -40,7 +40,7 @@ const S = {
   closeEarly: "Close early: the dialog's interest, penalty and amount; exactly those amounts arrive; closed at $0.00, still listed as closed with its statement",
   renew: "30 days before maturity the notice comes (notification and email); at maturity the certificate renews at that day's rate; closing in the grace period costs no penalty",
   payOut: "A certificate set to move the money matures: the final interest, the money arrives in checking, the certificate is closed",
-  check: "Get a check to deposit: front and back drawn on the page with every value of the record, a text version, no image file and no Band Below routing number",
+  check: "Get a check to deposit: front and back drawn on the page with every value of the record, a text version, no image file and no TravenHolt routing number",
   refusals: "Deposit refusals: a check or a deposit over $5,000.00, no amount, over $10,000.00 in a day; plain messages, nothing submitted",
   deposit: "Deposit a check to checking: details, review, submit; Submitted; the available balance unchanged; a notification",
   queue: "Staff sign in as a teller (two-step sign-in); the queue shows the deposit with the count; opening it claims it; a second teller sees it read only; a support user can't open the queue; the check is drawn the same for staff; another member gets not found for the deposit",
@@ -55,7 +55,7 @@ const S = {
 } as const;
 
 const api = (route: string, status: number | string) => ({ path: `/api/v1${route}`, status });
-const FOOTER = "Band Below";
+const FOOTER = "TravenHolt";
 const RATE_BPS = 350;
 const STAFF_MFA_API = "/api/v1/staff/auth/mfa";
 

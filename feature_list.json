@@ -1,5 +1,5 @@
 [
-  { "id": "SAFE-001", "phase": 1, "description": "Permanent, non-dismissible footer line \"Band Below\" on every public, auth, member, staff, error and not-found page and on printed statements, never covered by FAB, nav, dialogs or snackbars", "passes": true },
+  { "id": "SAFE-001", "phase": 1, "description": "Permanent, non-dismissible footer line \"TravenHolt\" on every public, auth, member, staff, error and not-found page and on printed statements, never covered by FAB, nav, dialogs or snackbars", "passes": true },
   { "id": "SAFE-002", "phase": 1, "description": "The same sentence as the footer line also in page metadata (description) and near the top of README.md", "passes": true },
   { "id": "SAFE-003", "phase": 1, "description": "No FDIC, NCUA, Member FDIC, Equal Housing Lender or other regulator logo, seal or claim anywhere in the app", "passes": true },
   { "id": "SAFE-004", "phase": 1, "description": "One fixed fake routing number from config (prefix outside valid ABA ranges, fails ABA checksum)", "passes": true },

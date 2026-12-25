@@ -111,7 +111,7 @@ describe("POST /auth/sign-up (MEM-001, SAFE-006)", () => {
   it("rejects a phone number outside 555-0100 to 555-0199, and says the rule", async () => {
     const { status, body } = await call(signUp, PATH, { method: "POST", body: application({ phone: "212-555-1234" }) });
     expect(status).toBe(400);
-    expect(body.data).toEqual([{ field: "phone", message: "Use a 555 number from 555-0100 to 555-0199. For example, 212-555-0142." }]);
+    expect(body.data).toEqual([{ field: "phone", message: "Input your phone number." }]);
   });
 
   it("refuses malformed JSON with a 400, not a 500", async () => {

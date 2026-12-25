@@ -234,7 +234,7 @@ Counted from the results files in this folder (one per run and spec). Steps that
 | Close early: the dialog's interest, penalty and amount; exactly those amounts arrive; closed at $0.00, still listed as closed with its statement | passed | passed |
 | 30 days before maturity the notice comes (notification and email); at maturity the certificate renews at that day's rate; closing in the grace period costs no penalty | passed | passed |
 | A certificate set to move the money matures: the final interest, the money arrives in checking, the certificate is closed | passed | passed |
-| Get a check to deposit: front and back drawn on the page with every value of the record, a text version, no image file and no Band Below routing number | passed | passed |
+| Get a check to deposit: front and back drawn on the page with every value of the record, a text version, no image file and no TravenHolt routing number | passed | passed |
 | Deposit refusals: a check or a deposit over $5,000.00, no amount, over $10,000.00 in a day; plain messages, nothing submitted | passed | passed |
 | Deposit a check to checking: details, review, submit; Submitted; the available balance unchanged; a notification | passed | passed |
 | Staff sign in as a teller (two-step sign-in); the queue shows the deposit with the count; opening it claims it; a second teller sees it read only; a support user can't open the queue; the check is drawn the same for staff; another member gets not found for the deposit | passed | passed |
@@ -260,7 +260,7 @@ Counted from the results files in this folder (one per run and spec). Steps that
 | Support unlocks: the member signs in again, gets the unlock email, and the notification center lists the lock, the unlock and the skipped date | passed | passed |
 | Sign out of all devices: both of the member's tabs go to sign-in; an email and a notification | passed | passed |
 | A teller sees Members and Check deposits, no lock or sign-out controls, and the lock API refuses | passed | passed |
-| A teller places a hold with a reason and an until date: the confirm dialog's sentence; a double press places one; the member sees the lower available balance, Held by Band Below and the reason in words, never the note; a notification and an email; a transfer above the available balance is refused naming the amount | passed | passed |
+| A teller places a hold with a reason and an until date: the confirm dialog's sentence; a double press places one; the member sees the lower available balance, Held by TravenHolt and the reason in words, never the note; a notification and an email; a transfer above the available balance is refused naming the amount | passed | passed |
 | A hold above the available balance is refused under the amount; a certificate has no Place a hold and the API refuses one | passed | passed |
 | Release a hold: the sentence of the dialog; the money is available again; a notification; a double press releases once | passed | passed |
 | A check deposit approved; the teller releases its hold early with a reason; Funds available early; the check is still collected on its day | passed | passed |
@@ -339,7 +339,7 @@ Counted from the results files in this folder (one per run and spec). Steps that
 
 | Step | prod-phone | prod-desktop |
 |---|---|---|
-| Every kind of page, an email and the drawn check say Band Below and never the old name; every title ends with it | passed | passed |
+| Every kind of page, an email and the drawn check say TravenHolt and never the old name; every title ends with it | passed | passed |
 | The new logo on every kind of page, on light and dark surfaces; the icons answer; no shield anywhere | passed | passed |
 | A teller deposits $500.00: the review, a reference and the new balance; the member sees it in history, on Home, in notifications and by email, never the staff note | passed | passed |
 | A teller withdraws: the ID check is required, more than available is refused, the held amount is respected, then a withdrawal posts | passed | passed |
@@ -1808,7 +1808,7 @@ Chrome logs these as console errors; each is what the step sets out to cause, so
 - prod-phone 5A: Report lost: confirm dialog; the old card is lost and can't be unfrozen; the replacement has a different last 4 and no PIN; notification and email: /api/v1/cards/[id]/unfreeze 409 ×1
 - prod-phone 5A: After sign-out nothing of the member's shows; another member's card is not found: /api/v1/cards/[id] 404 ×1, /api/v1/cards/[id]/freeze 404 ×1, /api/v1/cards/[id]/report-lost 404 ×1, /api/v1/cards/[id]/pin 404 ×1
 - prod-phone 5B: The certificate page shows its details; no certificate in any transfer, bill pay, schedule or deposit picker; a transfer to or from it by API is refused: /api/v1/transfers/internal 422 ×2
-- prod-phone 5B: Get a check to deposit: front and back drawn on the page with every value of the record, a text version, no image file and no Band Below routing number: /api/v1/check-deposits/[id] 400 ×2
+- prod-phone 5B: Get a check to deposit: front and back drawn on the page with every value of the record, a text version, no image file and no TravenHolt routing number: /api/v1/check-deposits/[id] 400 ×2
 - prod-phone 5B: Deposit refusals: a check or a deposit over $5,000.00, no amount, over $10,000.00 in a day; plain messages, nothing submitted: /api/v1/check-deposits 422 ×1
 - prod-phone 5B: Staff sign in as a teller (two-step sign-in); the queue shows the deposit with the count; opening it claims it; a second teller sees it read only; a support user can't open the queue; the check is drawn the same for staff; another member gets not found for the deposit: /api/v1/staff/check-deposits/[id]/approve 409 ×1, /api/v1/staff/check-deposits 403 ×2, /api/v1/staff/check-deposits/[id] 403 ×1, /api/v1/check-deposits/[id] 404 ×2, /api/v1/check-deposits 404 ×1
 - prod-phone 5B: The reviewer types a different amount: approving is refused; rejected with a reason; the member sees the reason, not the note, with a notification and an email; no money moved; the day's limit is back: /api/v1/staff/check-deposits/[id]/approve 422 ×1
@@ -1819,7 +1819,7 @@ Chrome logs these as console errors; each is what the step sets out to cause, so
 - prod-phone 6A: A password reset for the locked member shows the same page as any email, sends no code, and the member stays locked: /api/v1/auth/sign-in 401 ×1
 - prod-phone 6A: Sign out of all devices: both of the member's tabs go to sign-in; an email and a notification: /api/v1/notifications/unread-count 401 ×2, /api/v1/members/me 401 ×2, /api/v1/accounts 401 ×2, /api/v1/auth/refresh 401 ×2
 - prod-phone 6A: A teller sees Members and Check deposits, no lock or sign-out controls, and the lock API refuses: /api/v1/staff/members/[id]/lock 403 ×1
-- prod-phone 6A: A teller places a hold with a reason and an until date: the confirm dialog's sentence; a double press places one; the member sees the lower available balance, Held by Band Below and the reason in words, never the note; a notification and an email; a transfer above the available balance is refused naming the amount: /api/v1/transfers/internal 422 ×1
+- prod-phone 6A: A teller places a hold with a reason and an until date: the confirm dialog's sentence; a double press places one; the member sees the lower available balance, Held by TravenHolt and the reason in words, never the note; a notification and an email; a transfer above the available balance is refused naming the amount: /api/v1/transfers/internal 422 ×1
 - prod-phone 6A: A hold above the available balance is refused under the amount; a certificate has no Place a hold and the API refuses one: /api/v1/staff/members/[id]/holds 422 ×2
 - prod-phone 6A: A transfer to another bank waiting: its hold has no release control and says it ends with its transfer; the API refuses hold_not_releasable: /api/v1/staff/members/[id]/holds/[id]/release 409 ×1
 - prod-phone 6A: After staff sign-out nothing shows; a member can't open a staff page or route; a made-up member id is not found: /api/v1/staff/members 401 ×1, /api/v1/staff/members/[id] 401 ×1, /api/v1/staff/members/[id]/lock 401 ×1, /api/v1/staff/members/[id] 404 ×2
@@ -1843,7 +1843,7 @@ Chrome logs these as console errors; each is what the step sets out to cause, so
 - prod-phone 7B: No file input, camera or upload on any page; the removed addresses answer 404: /api/v1/check-deposits/images 404 ×1, /api/v1/check-deposits/images 400 ×1, /api/v1/check-deposits/sample 404 ×1, /api/v1/check-deposits/[id]/images/front 404 ×3, /api/v1/check-deposits/[id]/images/back 404 ×1, /api/v1/staff/check-deposits/[id]/images/front 404 ×1, /api/v1/staff/check-deposits/[id]/images/back 404 ×1, /api/v1/check-deposits/images 405 ×1
 - prod-phone 7B: 320 px wide and at 200% text: every new or changed page with the longest names, no sideways scroll; the drawn check can be zoomed: /api/v1/auth/verify-email 422 ×1
 - prod-phone 7B: After sign-out none of the details, linked accounts or checks can be reached: /api/v1/members/me/details 401 ×1, /api/v1/linked-accounts 401 ×1, /api/v1/check-deposits/[id] 401 ×2
-- prod-phone 7C: Every kind of page, an email and the drawn check say Band Below and never the old name; every title ends with it: /no-such-page 404 ×1
+- prod-phone 7C: Every kind of page, an email and the drawn check say TravenHolt and never the old name; every title ends with it: /no-such-page 404 ×1
 - prod-phone 7C: The new logo on every kind of page, on light and dark surfaces; the icons answer; no shield anywhere: /no-such-page 404 ×1
 - prod-phone 7C: A teller withdraws: the ID check is required, more than available is refused, the held amount is respected, then a withdrawal posts: /api/v1/staff/cash 422 ×2, /api/v1/staff/cash 400 ×1
 - prod-phone 7C: The two amounts must match; zero, over $10,000.00 and letters are refused; a double click, Back and a reload post once: /api/v1/staff/cash 400 ×5, /api/v1/staff/cash 422 ×1
@@ -1903,7 +1903,7 @@ Chrome logs these as console errors; each is what the step sets out to cause, so
 - prod-desktop 5A: Report lost: confirm dialog; the old card is lost and can't be unfrozen; the replacement has a different last 4 and no PIN; notification and email: /api/v1/cards/[id]/unfreeze 409 ×1
 - prod-desktop 5A: After sign-out nothing of the member's shows; another member's card is not found: /api/v1/cards/[id] 404 ×1, /api/v1/cards/[id]/freeze 404 ×1, /api/v1/cards/[id]/report-lost 404 ×1, /api/v1/cards/[id]/pin 404 ×1
 - prod-desktop 5B: The certificate page shows its details; no certificate in any transfer, bill pay, schedule or deposit picker; a transfer to or from it by API is refused: /api/v1/transfers/internal 422 ×2
-- prod-desktop 5B: Get a check to deposit: front and back drawn on the page with every value of the record, a text version, no image file and no Band Below routing number: /api/v1/check-deposits/[id] 400 ×2
+- prod-desktop 5B: Get a check to deposit: front and back drawn on the page with every value of the record, a text version, no image file and no TravenHolt routing number: /api/v1/check-deposits/[id] 400 ×2
 - prod-desktop 5B: Deposit refusals: a check or a deposit over $5,000.00, no amount, over $10,000.00 in a day; plain messages, nothing submitted: /api/v1/check-deposits 422 ×1
 - prod-desktop 5B: Staff sign in as a teller (two-step sign-in); the queue shows the deposit with the count; opening it claims it; a second teller sees it read only; a support user can't open the queue; the check is drawn the same for staff; another member gets not found for the deposit: /api/v1/staff/check-deposits/[id]/approve 409 ×1, /api/v1/staff/check-deposits 403 ×2, /api/v1/staff/check-deposits/[id] 403 ×1, /api/v1/check-deposits/[id] 404 ×2, /api/v1/check-deposits 404 ×1
 - prod-desktop 5B: The reviewer types a different amount: approving is refused; rejected with a reason; the member sees the reason, not the note, with a notification and an email; no money moved; the day's limit is back: /api/v1/staff/check-deposits/[id]/approve 422 ×1
@@ -1914,7 +1914,7 @@ Chrome logs these as console errors; each is what the step sets out to cause, so
 - prod-desktop 6A: A password reset for the locked member shows the same page as any email, sends no code, and the member stays locked: /api/v1/auth/sign-in 401 ×1
 - prod-desktop 6A: Sign out of all devices: both of the member's tabs go to sign-in; an email and a notification: /api/v1/notifications/unread-count 401 ×2, /api/v1/members/me 401 ×2, /api/v1/accounts 401 ×2, /api/v1/auth/refresh 401 ×2
 - prod-desktop 6A: A teller sees Members and Check deposits, no lock or sign-out controls, and the lock API refuses: /api/v1/staff/members/[id]/lock 403 ×1
-- prod-desktop 6A: A teller places a hold with a reason and an until date: the confirm dialog's sentence; a double press places one; the member sees the lower available balance, Held by Band Below and the reason in words, never the note; a notification and an email; a transfer above the available balance is refused naming the amount: /api/v1/transfers/internal 422 ×1
+- prod-desktop 6A: A teller places a hold with a reason and an until date: the confirm dialog's sentence; a double press places one; the member sees the lower available balance, Held by TravenHolt and the reason in words, never the note; a notification and an email; a transfer above the available balance is refused naming the amount: /api/v1/transfers/internal 422 ×1
 - prod-desktop 6A: A hold above the available balance is refused under the amount; a certificate has no Place a hold and the API refuses one: /api/v1/staff/members/[id]/holds 422 ×2
 - prod-desktop 6A: A transfer to another bank waiting: its hold has no release control and says it ends with its transfer; the API refuses hold_not_releasable: /api/v1/staff/members/[id]/holds/[id]/release 409 ×1
 - prod-desktop 6A: After staff sign-out nothing shows; a member can't open a staff page or route; a made-up member id is not found: /api/v1/staff/members 401 ×1, /api/v1/staff/members/[id] 401 ×1, /api/v1/staff/members/[id]/lock 401 ×1, /api/v1/staff/members/[id] 404 ×2
@@ -1938,7 +1938,7 @@ Chrome logs these as console errors; each is what the step sets out to cause, so
 - prod-desktop 7B: No file input, camera or upload on any page; the removed addresses answer 404: /api/v1/check-deposits/images 404 ×1, /api/v1/check-deposits/images 400 ×1, /api/v1/check-deposits/sample 404 ×1, /api/v1/check-deposits/[id]/images/front 404 ×3, /api/v1/check-deposits/[id]/images/back 404 ×1, /api/v1/staff/check-deposits/[id]/images/front 404 ×1, /api/v1/staff/check-deposits/[id]/images/back 404 ×1, /api/v1/check-deposits/images 405 ×1
 - prod-desktop 7B: 320 px wide and at 200% text: every new or changed page with the longest names, no sideways scroll; the drawn check can be zoomed: /api/v1/auth/verify-email 422 ×1
 - prod-desktop 7B: After sign-out none of the details, linked accounts or checks can be reached: /api/v1/members/me/details 401 ×1, /api/v1/linked-accounts 401 ×1, /api/v1/check-deposits/[id] 401 ×2
-- prod-desktop 7C: Every kind of page, an email and the drawn check say Band Below and never the old name; every title ends with it: /no-such-page 404 ×1
+- prod-desktop 7C: Every kind of page, an email and the drawn check say TravenHolt and never the old name; every title ends with it: /no-such-page 404 ×1
 - prod-desktop 7C: The new logo on every kind of page, on light and dark surfaces; the icons answer; no shield anywhere: /no-such-page 404 ×1
 - prod-desktop 7C: A teller withdraws: the ID check is required, more than available is refused, the held amount is respected, then a withdrawal posts: /api/v1/staff/cash 422 ×2, /api/v1/staff/cash 400 ×1
 - prod-desktop 7C: The two amounts must match; zero, over $10,000.00 and letters are refused; a double click, Back and a reload post once: /api/v1/staff/cash 400 ×5, /api/v1/staff/cash 422 ×1

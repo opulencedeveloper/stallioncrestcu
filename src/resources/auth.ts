@@ -21,7 +21,7 @@ export const signUpContent = {
   dateOfBirth: "Date of birth",
   dateOfBirthHelp: "Format YYYY-MM-DD; you must be at least 18.",
   phone: "Phone",
-  phoneHelp: "Use a 555 number from 555-0100 to 555-0199. For example, 212-555-0142.",
+  phoneHelp: "Input your phone number.",
   addressLine1: "Address line 1",
   addressLine2: "Address line 2 (optional)",
   addressLine2Help: "Apartment or suite",

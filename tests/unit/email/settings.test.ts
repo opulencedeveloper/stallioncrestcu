@@ -52,7 +52,7 @@ describe("email settings (SAFE-007)", () => {
   it("resend needs MAIL_FROM and RESEND_API_KEY, anywhere, and then works on a host", () => {
     given({ EMAIL_TRANSPORT: "resend", RESEND_API_KEY: SECRET });
     expect(emailSettingsProblem()).toContain("MAIL_FROM");
-    given({ EMAIL_TRANSPORT: "resend", MAIL_FROM: "Band Below <hello@mail.example>" });
+    given({ EMAIL_TRANSPORT: "resend", MAIL_FROM: "TravenHolt <hello@mail.example>" });
     expect(emailSettingsProblem()).toContain("RESEND_API_KEY");
     given({ EMAIL_TRANSPORT: "resend", MAIL_FROM: "x@mail.example", RESEND_API_KEY: SECRET, VERCEL: "1", APP_URL: "https://stallion.example" });
     expect(emailSettingsProblem()).toBeNull();

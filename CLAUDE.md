@@ -1,8 +1,8 @@
 @AGENTS.md
 
-# CLAUDE.md: Band Below
+# CLAUDE.md: TravenHolt
 
-Band Below (called Stallion Crest Credit Union until 2026-12-21; the product's name is in `src/constants/brand.ts`, and the internal names that keep the old one are listed in docs/architecture.md §2) is a portfolio project that behaves like a US credit union's online banking. **It is a student project: no real money, no real bank connections, no real customers.**
+TravenHolt (called Stallion Crest Credit Union until 2026-12-21; the product's name is in `src/constants/brand.ts`, and the internal names that keep the old one are listed in docs/architecture.md §2) is a portfolio project that behaves like a US credit union's online banking. **It is a student project: no real money, no real bank connections, no real customers.**
 
 ## Source of truth (read these, don't rely on memory)
 - [PROJECT_SPEC.md](PROJECT_SPEC.md): scope. Changes only with the owner's approval, written in with the date.
@@ -15,7 +15,7 @@ Band Below (called Stallion Crest Credit Union until 2026-12-21; the product's n
 **Precedence:** safeguards, MONEY RULES and SECURITY (PROJECT_SPEC.md) > CONVENTIONS.md > habits. If code would break a convention, stop and ask.
 
 ## Safeguards (never weaken; details in PROJECT_SPEC.md and architecture.md §2)
-The footer line "Band Below" on every page and printed statement, never hidden, covered or dismissible (it replaced the banner; owner, 2026-12-15); no "demo" in anything users see; no regulator logos or claims; the fake routing number only; no real external transfers; nobody can set a balance; fake identity data only: the Social Security number field accepts only the three specimen numbers and never-issued ones (`src/utils/ssn.ts`, no switch that changes it; owner, 2026-12-21), linked accounts only at the app's own invented banks, 555-01xx phone numbers, no image, photo or document uploads; the one real detail is an email address that can receive the code; real email only from the hosted app (on the laptop it is printed in the terminal, and tests never send); noindex.
+The footer line "TravenHolt" on every page and printed statement, never hidden, covered or dismissible (it replaced the banner; owner, 2026-12-15); no "demo" in anything users see; no regulator logos or claims; the fake routing number only; no real external transfers; nobody can set a balance; fake identity data only: the Social Security number field accepts only the three specimen numbers and never-issued ones (`src/utils/ssn.ts`, no switch that changes it; owner, 2026-12-21), linked accounts only at the app's own invented banks, 555-01xx phone numbers, no image, photo or document uploads; the one real detail is an email address that can receive the code; real email only from the hosted app (on the laptop it is printed in the terminal, and tests never send); noindex.
 
 **UI wording (owner, 2026-12-21):** apart from that footer line (and the page descriptions that start with it), nothing users see calls the product, its money or its data test, sample, simulated, fake, made up, mock, dummy, fictional, fictitious, invented, practice or pretend, or says it isn't real; the data rules themselves are unchanged (design.md §13.9, architecture.md D91).
 

@@ -160,7 +160,7 @@ describe("E4: to another bank (MOV-007, D50)", () => {
     const emails = (await emailsTo(who.email)).filter(({ subject }) => subject?.includes("returned"));
     expect(emails).toHaveLength(1);
     expect(emails[0].text).toContain(reason);
-    expect(emails[0].text!.endsWith("Band Below")).toBe(true);
+    expect(emails[0].text!.endsWith("TravenHolt")).toBe(true);
     // Once: another run sends nothing more.
     await runJobs();
     expect((await emailsTo(who.email)).filter(({ subject }) => subject?.includes("returned"))).toHaveLength(1);

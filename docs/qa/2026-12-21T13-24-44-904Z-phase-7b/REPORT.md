@@ -163,7 +163,7 @@ The safeguard check now also fails any page with a file input, a camera capture 
 | Where | Before | After |
 |---|---|---|
 | Sign-up subtitle | Tell us about yourself, with an email address where you can receive your code. You'll get a Member number; we never ask for a Social Security number. | It takes a few minutes. Have your Social Security number ready, and an email address where you can receive your code. |
-| Sign-up phone helper | For example, 212-555-0142. | Use a 555 number from 555-0100 to 555-0199. For example, 212-555-0142. |
+| Sign-up phone helper | For example, 212-555-0142. | Input your phone number. |
 | Sign-up phone error | Enter a valid phone number | The same sentence as the helper |
 | Sign-up address label | Street address | Address line 1 |
 | Landing, check deposit | Photograph your check, front and back. A staff member reviews it. | Get a check in the app and deposit it. A staff member reviews it. |

@@ -121,8 +121,8 @@ describe("E8: a teller reverses a member-to-member transfer of $300.00 (D75), fi
     const toA = notes.find((note) => String(note.subjectId) === a.id)!;
     const toB = notes.find((note) => String(note.subjectId) === b.id)!;
     expect(toA).toMatchObject({ title: "Transaction reversed", journalId: reversal._id });
-    expect(toA.body).toMatch(new RegExp(`^\\$300\\.00 came back to your checking ••••\\d{4}: the transfer ${reference} of Mar 8, 2027 was reversed by Band Below\\.$`));
-    expect(toB.body).toMatch(new RegExp(`^\\$300\\.00 was taken from your checking ••••\\d{4}: the transfer ${reference} of Mar 8, 2027 was reversed by Band Below\\.$`));
+    expect(toA.body).toMatch(new RegExp(`^\\$300\\.00 came back to your checking ••••\\d{4}: the transfer ${reference} of Mar 8, 2027 was reversed by TravenHolt\\.$`));
+    expect(toB.body).toMatch(new RegExp(`^\\$300\\.00 was taken from your checking ••••\\d{4}: the transfer ${reference} of Mar 8, 2027 was reversed by TravenHolt\\.$`));
     for (const note of notes) expect(JSON.stringify(note)).not.toMatch(/Sent twice|posted_in_error/);
 
     // Both histories: J's row says reversed, the reversal's row links back (E8).

@@ -24,7 +24,7 @@ import { expectTitle } from "./transfer-actions";
 // after the 6B and 7B stories; the statement step moves to October.
 
 const S = {
-  name: "Every kind of page, an email and the drawn check say Band Below and never the old name; every title ends with it",
+  name: "Every kind of page, an email and the drawn check say TravenHolt and never the old name; every title ends with it",
   logo: "The new logo on every kind of page, on light and dark surfaces; the icons answer; no shield anywhere",
   deposit: "A teller deposits $500.00: the review, a reference and the new balance; the member sees it in history, on Home, in notifications and by email, never the staff note",
   withdraw: "A teller withdraws: the ID check is required, more than available is refused, the held amount is respected, then a withdrawal posts",
@@ -44,8 +44,8 @@ const S = {
   statement: "The statement and the CSV show the cash lines",
 } as const;
 
-const BRAND_NAME = "Band Below";
-const FOOTER = "Band Below";
+const BRAND_NAME = "TravenHolt";
+const FOOTER = "TravenHolt";
 const STAFF_MFA_API = "/api/v1/staff/auth/mfa";
 const CASH = "/api/v1/staff/cash";
 const NOTE = "Counted twice at window 2";

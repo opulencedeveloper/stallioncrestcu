@@ -58,7 +58,7 @@ interface Answer {
 }
 
 async function get(url: string, timeoutMs: number, extra: Record<string, string> = {}): Promise<Answer> {
-  const response = await fetch(url, { method: "GET", redirect: "manual", headers: { "User-Agent": "Band Below-check-live/1.0", Accept: "text/html,*/*", ...extra }, signal: AbortSignal.timeout(timeoutMs) });
+  const response = await fetch(url, { method: "GET", redirect: "manual", headers: { "User-Agent": "TravenHolt-check-live/1.0", Accept: "text/html,*/*", ...extra }, signal: AbortSignal.timeout(timeoutMs) });
   const headers: Record<string, string> = {};
   response.headers.forEach((value, name) => (headers[name] = value));
   const type = headers["content-type"] ?? "";

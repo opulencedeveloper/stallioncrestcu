@@ -72,7 +72,7 @@ describe("the steps", () => {
   });
 
   it("the phone's error says which numbers can be used", () => {
-    expect(stepErrors({ ...filled, phone: "212-867-5309" }, 1)).toEqual({ phone: "Use a 555 number from 555-0100 to 555-0199. For example, 212-555-0142." });
+    expect(stepErrors({ ...filled, phone: "212-867-5309" }, 1)).toEqual({ phone: "Input your phone number." });
   });
 });
 

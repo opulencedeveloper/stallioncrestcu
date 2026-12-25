@@ -53,7 +53,7 @@ const S = {
 } as const;
 
 const api = (route: string, status: number | string) => ({ path: `/api/v1${route}`, status });
-const FOOTER = "Band Below";
+const FOOTER = "TravenHolt";
 const STAFF_MFA_API = "/api/v1/staff/auth/mfa";
 const MEMBER = "/staff/members/[id]";
 // Names in the history and the dialogs: what a person reads, not ids.
@@ -946,7 +946,7 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
       await bankDialog.getByTestId("action-reason").selectOption("transaction_authorized");
       await bankDialog.getByTestId("action-confirm").click();
       await expect(dialog(coraPage)).toHaveCount(0);
-      await expect(coraPage.getByTestId("dispute-status")).toHaveText("Resolved for Band Below");
+      await expect(coraPage.getByTestId("dispute-status")).toHaveText("Resolved for TravenHolt");
       await expect(coraPage.getByTestId("dispute-shortfall")).toHaveText("Shortfall written off $50.00");
       await expect(coraPage.locator("main")).toContainText("Taken back");
       await w.design(coraPage, "staff dispute, shortfall");
@@ -1269,16 +1269,16 @@ test("phase 6b walkthrough", async ({ browser }, info) => {
       const kaiDispute = (await kaiPage.getByRole("link", { name: "View the dispute" }).getAttribute("href"))!.split("/").pop()!;
       // A staff resolution.
       await openStaffDispute(coraPage, kaiDispute);
-      await cora_.press('button "Resolve for Band Below"');
+      await cora_.press('button "Resolve for TravenHolt"');
       await expect(dialog(coraPage).getByRole("button", { name: "Cancel" })).toBeFocused();
       await cora_.tabTo("action-reason");
       await coraPage.keyboard.type("No error");
       await expect(coraPage.getByTestId("action-reason")).toHaveValue("no_error_found");
       await cora_.tabTo("action-note");
       await coraPage.keyboard.type("The biller has one payment on file");
-      await cora_.press('button "Resolve for Band Below"');
+      await cora_.press('button "Resolve for TravenHolt"');
       await expect(dialog(coraPage)).toHaveCount(0);
-      await expect(coraPage.getByTestId("dispute-status")).toHaveText("Resolved for Band Below");
+      await expect(coraPage.getByTestId("dispute-status")).toHaveText("Resolved for TravenHolt");
       // The audit filters.
       await visit(coraPage, "/staff/audit");
       await expect(coraPage.getByTestId("audit-list")).toBeVisible();

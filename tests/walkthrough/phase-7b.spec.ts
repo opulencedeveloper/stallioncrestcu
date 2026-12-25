@@ -273,7 +273,7 @@ test("phase 7b walkthrough", async ({ browser }, info) => {
 
         await fillSignUpStep(page, 2, { email: person("Quill").email, phone: "212-867-5309" });
         await pressContinue(page);
-        await expectFirst(/^Phone/, "Use a 555 number from 555-0100 to 555-0199. For example, 212-555-0142.");
+        await expectFirst(/^Phone/, "Input your phone number.");
         await fillSignUpStep(page, 2, { phone: "(212) 555-0199" });
         await pressContinue(page);
 

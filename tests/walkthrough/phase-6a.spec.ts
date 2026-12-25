@@ -38,7 +38,7 @@ const S = {
   unlock: "Support unlocks: the member signs in again, gets the unlock email, and the notification center lists the lock, the unlock and the skipped date",
   revoke: "Sign out of all devices: both of the member's tabs go to sign-in; an email and a notification",
   teller: "A teller sees Members and Check deposits, no lock or sign-out controls, and the lock API refuses",
-  hold: "A teller places a hold with a reason and an until date: the confirm dialog's sentence; a double press places one; the member sees the lower available balance, Held by Band Below and the reason in words, never the note; a notification and an email; a transfer above the available balance is refused naming the amount",
+  hold: "A teller places a hold with a reason and an until date: the confirm dialog's sentence; a double press places one; the member sees the lower available balance, Held by TravenHolt and the reason in words, never the note; a notification and an email; a transfer above the available balance is refused naming the amount",
   overAvailable: "A hold above the available balance is refused under the amount; a certificate has no Place a hold and the API refuses one",
   release: "Release a hold: the sentence of the dialog; the money is available again; a notification; a double press releases once",
   early: "A check deposit approved; the teller releases its hold early with a reason; Funds available early; the check is still collected on its day",
@@ -50,7 +50,7 @@ const S = {
 } as const;
 
 const api = (route: string, status: number | string) => ({ path: `/api/v1${route}`, status });
-const FOOTER = "Band Below";
+const FOOTER = "TravenHolt";
 const STAFF_MFA_API = "/api/v1/staff/auth/mfa";
 const SESSION_OVER = ["/members/me", "/accounts", "/notifications", "/notifications/unread-count", "/auth/refresh", "/transfers", "/schedules", "/cards"].map((route) => api(route, 401));
 const MEMBER = "/staff/members/[id]";
@@ -418,7 +418,7 @@ test("phase 6a walkthrough", async ({ browser }, info) => {
         await expect(averyPage.getByTestId("sign-in-error")).toContainText("Email or password is incorrect.");
         await averyPage.close();
         const email = await expectEmail(avery, /Online banking access locked/);
-        expect(email.text).toContain("Your online banking access is locked. Contact Band Below.");
+        expect(email.text).toContain("Your online banking access is locked. Contact TravenHolt.");
         expect(email.text).not.toMatch(/fraud|two states/i);
         // Paying Avery is answered as for nobody.
         const bowenPage = await newTab();
@@ -515,10 +515,10 @@ test("phase 6a walkthrough", async ({ browser }, info) => {
         await expect(dialog(samPage)).toHaveCount(0);
         await expect(samPage.getByTestId("member-sessions")).toHaveText("0");
         for (const page of [first, second]) await expectSignedOut(page);
-        await expectEmail(cyrus, /Signed out of all devices by Band Below/);
+        await expectEmail(cyrus, /Signed out of all devices by TravenHolt/);
         await signIn(first, cyrus);
         const alert = await openNewest(first, "signed_out_by_staff");
-        await expect(alert.title).toHaveText("Signed out of all devices by Band Below");
+        await expect(alert.title).toHaveText("Signed out of all devices by TravenHolt");
         await first.close();
         await second.close();
       },
@@ -600,7 +600,7 @@ test("phase 6a walkthrough", async ({ browser }, info) => {
         await expect(delphinePage.getByTestId("current")).toHaveText("$1,000.00");
         const shown = delphinePage.getByTestId("staff-hold");
         await expect(shown).toHaveCount(1);
-        await expect(shown).toHaveText(`$300.00 · Held by Band BelowWe're reviewing your account.Until ${formatLongDate(U)}`);
+        await expect(shown).toHaveText(`$300.00 · Held by TravenHoltWe're reviewing your account.Until ${formatLongDate(U)}`);
         expect(await delphinePage.locator("main").innerText()).not.toMatch(/Branch called|Tara/);
         await settle(delphinePage);
         await w.design(delphinePage, "account with a staff hold");
@@ -862,7 +862,7 @@ test("phase 6a walkthrough", async ({ browser }, info) => {
       await maxPage.setViewportSize({ width: 320, height: 640 });
       await signIn(maxPage, max);
       await visit(maxPage, `/accounts/${maxSavings.id}`);
-      await expect(maxPage.getByTestId("staff-hold")).toContainText("$99,999,999.99 · Held by Band Below");
+      await expect(maxPage.getByTestId("staff-hold")).toContainText("$99,999,999.99 · Held by TravenHolt");
       await expect(maxPage.getByTestId("staff-hold")).toContainText("A legal order.");
       await settle(maxPage);
       await at(maxPage, "account with the largest staff hold");
