@@ -113,10 +113,10 @@ Any transfer or bill payment can also be set up for a later date or to repeat. T
 
 ## Hosting
 
-The live address is still to be confirmed: the hosting and the domain (planned: tavrenholt.com) are being bought. This section is completed once the site is up.
+Live at **https://tavrenholt.com** since 2026-12-25.
 
-- **Planned hosting:** a shared cPanel account for 6 months, the app run by "Setup Node.js App" (Phusion Passenger) on Node.js 22, the domain's main address with `www` sent to it.
-- **Database:** MongoDB Atlas, free M0 cluster, database `stallioncrestcu_prod`, with its own user that can read and write only that database. Only the server's address may connect.
+- **Hosting:** Namecheap shared hosting (cPanel, CloudLinux, the LiteSpeed web server), bought for 6 months. The app runs through cPanel's "Setup Node.js App" on Node.js 22.24.0, in its own folder outside `public_html`, started by `app.js`. The host's Linux is too old for Next.js's compiler, so the app is built on the laptop and the host only runs it; that is also why the settings file is `next.config.mjs`, which Node.js reads by itself.
+- **Database:** MongoDB Atlas, free M0 cluster, database `stallioncrestcu_prod`, with its own user that can read and write only that database. Only the server's addresses may connect: on shared hosting the server connects out from its own address, not the one the domain points to, so Atlas lists both.
 - **Email:** Resend, from an address on the domain.
 - **Jobs:** a cPanel Cron Job runs whatever is due every few minutes.
 - **Secrets:** the production values are new ones, set by the owner on the host, never the laptop's.
@@ -130,7 +130,21 @@ npm run ledger:verify
 
 The full seed (with members and their opening deposits) refuses the production database and any hosted app. `--staff-only` refuses the laptop's development database, which keeps its seeded members.
 
-How to deploy again: written here once the first deployment on the host is done.
+### How to deploy again
+
+On the laptop:
+
+1. Commit the change and push it. The package refuses uncommitted changes, so the live site always matches a commit.
+2. `npm run package:host` builds the committed code and writes `test-results/host/tavrenholt-<commit>.zip`: the files git holds plus the build in `.next`, never an env file or `node_modules`.
+
+In cPanel:
+
+3. **File Manager**, in the app's folder: delete the old `.next` folder. Leave `node_modules`, `tmp` and `stderr.log`.
+4. **Upload** the zip, then right-click it and choose **Extract**, letting it overwrite. Delete the zip.
+5. Only if `package.json` changed: **Setup Node.js App**, the app, **Run NPM Install**.
+6. **Setup Node.js App**, the app, **Restart**. LiteSpeed starts it again on the next visit, which takes up to a minute.
+
+The environment variables stay in the app's settings in cPanel between deploys, and a deploy doesn't touch the database. If the site answers 503, the reason is in `stderr.log` in the app's folder: the app names a missing or wrong setting, never its value.
 
 ### The weekly reset (off)
 
