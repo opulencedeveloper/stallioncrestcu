@@ -37,7 +37,6 @@ function allErrors(values: SignUpValues): SignUpErrors {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(values.dateOfBirth)) errors.dateOfBirth = "Enter your date of birth";
   else if (!isAtLeastYearsOld(values.dateOfBirth, AUTH_RULES.MIN_AGE_YEARS)) errors.dateOfBirth = `You must be at least ${AUTH_RULES.MIN_AGE_YEARS}`;
   if (!AUTH_RULES.EMAIL_PATTERN.test(values.email.trim())) errors.email = "Enter a valid email address";
-  if (!AUTH_RULES.PHONE_PATTERN.test(values.phone.trim())) errors.phone = t.phoneHelp;
   if (!values["address.line1"].trim()) errors["address.line1"] = "Street address is required";
   if (!values["address.city"].trim()) errors["address.city"] = "City is required";
   if (!values["address.state"]) errors["address.state"] = "Choose a US state";

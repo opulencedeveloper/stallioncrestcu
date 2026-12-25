@@ -420,7 +420,7 @@
       "error": null
     },
     {
-      "name": "A teller places a hold with a reason and an until date: the confirm dialog's sentence; a double press places one; the member sees the lower available balance, Held by Tavrenholt and the reason in words, never the note; a notification and an email; a transfer above the available balance is refused naming the amount",
+      "name": "A teller places a hold with a reason and an until date: the confirm dialog's sentence; a double press places one; the member sees the lower available balance, Held by Band Below and the reason in words, never the note; a notification and an email; a transfer above the available balance is refused naming the amount",
       "status": "passed",
       "startedAt": "2026-12-21T20:46:14.697Z",
       "durationMs": 11919,

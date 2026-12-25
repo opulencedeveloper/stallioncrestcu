@@ -1,15 +1,15 @@
-# Tavrenholt
+# Band Below
 
-**Student project. Not a real financial institution.**
+**Band Below**
 
-Tavrenholt (named Stallion Crest Credit Union until 2026-12-21; the repository, folder and database names keep the old name) is a portfolio project that behaves like a US credit union's online banking: membership, two-factor sign-in, a double-entry ledger, accounts, history, statements, transfers, bill pay and schedules, also with invented other banks and billers. There is no real money, no real bank connection and no real customer.
+Band Below (named Stallion Crest Credit Union until 2026-12-21; the repository, folder and database names keep the old name) is a portfolio project that behaves like a US credit union's online banking: membership, two-factor sign-in, a double-entry ledger, accounts, history, statements, transfers, bill pay and schedules, also with invented other banks and billers. There is no real money, no real bank connection and no real customer.
 
 ## What is simulated, and what is never here
 
 - All money is simulated. Balances only change through ledger journals with an audit trail: no screen, route or staff tool can set or type a balance.
 - Never enter a real person's details, apart from an email address that can receive your code. The Social Security number field accepts only numbers that belong to nobody (see "Opening a membership"), phone numbers must be fictional (555-0100 to 555-0199), and accounts elsewhere can only be at the app's own five invented banks.
 - Codes and security alerts go by email. On a laptop every email is printed in the terminal and nothing is sent; only a hosted app sends real email. No page ever shows a code.
-- The routing number is a fixed fake one that no real bank can have: its prefix is outside every valid range and it fails the routing checksum. The check for mobile deposit is drawn on Osterfell Bank, one of the invented banks below, never on Tavrenholt.
+- The routing number is a fixed fake one that no real bank can have: its prefix is outside every valid range and it fails the routing checksum. The check for mobile deposit is drawn on Osterfell Bank, one of the invented banks below, never on Band Below.
 - Nothing can be uploaded: no photo, image or document. Mobile check deposit uses a check the app makes and draws on the page. No check is ever returned (bounced) in this project: an approved check is collected, simulated, two business days after it counts.
 - No transfer ever leaves the project, no card number is usable, and there are no real interest rates or market data.
 - No page is meant for search engines (`noindex` everywhere).
@@ -113,7 +113,7 @@ Any transfer or bill payment can also be set up for a later date or to repeat. T
 
 ## Hosting
 
-Live at **https://tavrenholt.com** since 2026-12-25.
+Live at **https://Band Below.com** since 2026-12-25.
 
 - **Hosting:** Namecheap shared hosting (cPanel, CloudLinux, the LiteSpeed web server), bought for 6 months. The app runs through cPanel's "Setup Node.js App" on Node.js 22.24.0, in its own folder outside `public_html`, started by `app.js`. The host's Linux is too old for Next.js's compiler, so the app is built on the laptop and the host only runs it; that is also why the settings file is `next.config.mjs`, which Node.js reads by itself.
 - **Database:** MongoDB Atlas, free M0 cluster, database `stallioncrestcu_prod`, with its own user that can read and write only that database. Only the server's addresses may connect: on shared hosting the server connects out from its own address, not the one the domain points to, so Atlas lists both.
@@ -135,7 +135,7 @@ The full seed (with members and their opening deposits) refuses the production d
 On the laptop:
 
 1. Commit the change and push it. The package refuses uncommitted changes, so the live site always matches a commit.
-2. `npm run package:host` builds the committed code and writes `deploy/tavrenholt-<commit>.zip`: only what the running app uses (`app.js`, `package.json`, `package-lock.json`, `next.config.mjs` and the build in `.next`), never an env file, the source, the docs or `node_modules`.
+2. `npm run package:host` builds the committed code and writes `deploy/Band Below-<commit>.zip`: only what the running app uses (`app.js`, `package.json`, `package-lock.json`, `next.config.mjs` and the build in `.next`), never an env file, the source, the docs or `node_modules`.
 
 In cPanel:
 

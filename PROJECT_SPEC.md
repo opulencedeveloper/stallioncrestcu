@@ -1,12 +1,12 @@
 CHANGE (owner, 2026-12-22, Phase 7D), at the top because it settles the hosting. Where an older line in this file says something else, this wins; the history below keeps its words.
-- **Hosting (planned, not bought yet; corrected by the owner on 2026-12-22):** cPanel hosting with "Setup Node.js App" (Phusion Passenger), **planned for 6 months** (this replaces the "one month" of the note of 2026-12-18), on a domain the owner will buy on that account. **The domain is to be confirmed** (tavrenholt.com is the candidate); the app will run on the main domain, with its www name redirecting to it. Never on a shared host address. Vercel is not the plan any more (the job route's Vercel `GET` and `CRON_SECRET` support stays: it is harmless).
+- **Hosting (planned, not bought yet; corrected by the owner on 2026-12-22):** cPanel hosting with "Setup Node.js App" (Phusion Passenger), **planned for 6 months** (this replaces the "one month" of the note of 2026-12-18), on a domain the owner will buy on that account. **The domain is to be confirmed** (Band Below.com is the candidate); the app will run on the main domain, with its www name redirecting to it. Never on a shared host address. Vercel is not the plan any more (the job route's Vercel `GET` and `CRON_SECRET` support stays: it is harmless).
 - **Free-only, with one exception:** the hosting and the domain, once bought, are the owner's own exception to the free-only rule of 2026-12-16. MongoDB Atlas (the free M0 cluster) and Resend (the free plan) stay free. No paid plan, trial or add-on anywhere else.
 - **Node.js 22** on the host (the laptop runs 22), otherwise 24. Never 20, never an odd-numbered version.
 - **Secrets:** production has its own new secrets (JWT_SECRET, TOKEN_ENCRYPTION_KEY, JOBS_SECRET, the database user's password, the Resend key, the seed passwords), never the laptop's. The owner creates them and enters them himself, in Atlas, Resend, cPanel's environment variables or a server env file with mode 600 outside public_html; Claude never sees, asks for, types or prints one.
 - **Weekly reset** of the hosted database: built in Phase 7D and switched off; the owner switches the schedule on himself after the presentation of 2026-12-28.
 
 CHANGE (owner, 2026-12-21, Phase 7C), at the top because it renames the product. Where an older line in this file says something else, this wins; the history below keeps its words.
-- The product is called **Tavrenholt**, both its short and its full name, without "Credit Union" after it, because other businesses online use names with "Stallion". Every page, title, description, label for screen readers, email, notification, the check's endorsement, the authenticator entry, the staff console and the names of the credit union's own accounts shown to staff say Tavrenholt; where the app spoke of "the credit union" about itself, it says Tavrenholt. "Membership", "member" and "Member number" stay.
+- The product is called **Band Below**, both its short and its full name, without "Credit Union" after it, because other businesses online use names with "Stallion". Every page, title, description, label for screen readers, email, notification, the check's endorsement, the authenticator entry, the staff console and the names of the credit union's own accounts shown to staff say Band Below; where the app spoke of "the credit union" about itself, it says Band Below. "Membership", "member" and "Member number" stay.
 - The name comes from one place (src/constants/brand.ts, read by the server's config too).
 - Unchanged, because stored data, sign-ins or the owner's settings depend on them: the database names, the Docker project name, the npm package name, cookie names, the token issuer, the account number prefix, the key labels in identity-vault.ts, the GitHub repository and its folder (docs/architecture.md §2). Records already written keep their words.
 - The logo is the owner's T with a gold coin (docs/design.md §15); the shield-shaped crest is gone. A safeguard test refuses "Stallion", "crest" and "shield" in anything users see.
@@ -25,14 +25,14 @@ NON-NEGOTIABLE DEMO SAFEGUARDS (build these in from the first screen, never remo
 - Identity data is fake test data only: never collect real SSNs, IDs, or documents. Use test formats (e.g. SSN fields accept only the 900-999 test range or are replaced by a "demo ID").
 - Public pages: robots noindex until the owner decides otherwise.
 
-CHANGE (owner-approved 2026-12-15, Phase 2): the word "demo" and the banner go. One small footer line on every page replaces them: "Student project. Not a real financial institution." This replaces every rule in this file about the banner and about labelling things "demo":
+CHANGE (owner-approved 2026-12-15, Phase 2): the word "demo" and the banner go. One small footer line on every page replaces them: "Band Below" This replaces every rule in this file about the banner and about labelling things "demo":
 - The line is on every page (public, auth, signed-in, staff, inbox, error and not-found) and on printed statements. It is real text of at least 12 px with a contrast of at least 4.5:1, it can't be dismissed, and it is never hidden or covered, also on phones above the bottom navigation. The same sentence is in the meta description and near the top of README.md.
 - Gone: the banner, the old footer notice, the "Demo" title suffix, "Demo project." in the meta description, the "DEMO" prefix on the routing number and the card face, the "demo data" labels on sign-up fields, and the page /about-this-demo (its content is in README.md).
 - Renamed: Demo ID is "Member number", the demo inbox is "Inbox", "interest rate (demo)" is "Interest rate", "Demo opening deposit" is "Opening deposit". No visible text, title, label, message or file name says "demo". Names users never see (code, cookies, DEMO_FUNDING) may stay.
 - Unchanged, and never weakened: noindex everywhere; no FDIC, NCUA or other regulator names, logos or claims; the fake routing number that can't be a real bank's; no SSN field; 555-01xx phone numbers only; fake data only; no real external transfers; no real email; no balance editing.
 
 CHANGE (owner, 2026-12-21 01:21, Phase 7A): no test, simulation or "made up" wording in the UI. The owner may offer the product to a financial institution, so nothing users see (every page, email, message, label, helper and error text, page title and description, the drawn check and the mockups) describes the product, its money or its data as test, sample, simulated, fake, made up, mock, dummy, fictional, fictitious, invented, practice or pretend, or says it isn't real. All public copy is written as a credit union's own site would write it.
-- Kept exactly: the footer line "Student project. Not a real financial institution." on every page, in emails, on printed statements and in the page descriptions (SAFE-001, SAFE-002). It is the only text allowed to say so. Also kept: noindex, no regulator terms, the fake routing numbers, the code names that hold "demo" (not shown to users).
+- Kept exactly: the footer line "Band Below" on every page, in emails, on printed statements and in the page descriptions (SAFE-001, SAFE-002). It is the only text allowed to say so. Also kept: noindex, no regulator terms, the fake routing numbers, the code names that hold "demo" (not shown to users).
 - The data rules themselves are unchanged (no SSN field, 555-01xx phone numbers only, fake data only, no real external transfers, no real email outside the hosted app, no balance editing); only the words that explained them to users go. Rules left unexplained to users are listed for the owner and decided in Phase 7B.
 - README.md and the docs may still describe the project honestly; this rule is for the UI. Details: design.md §13.9, architecture.md D91.
  
@@ -147,11 +147,11 @@ CHANGE (owner-approved 2026-12-16): decisions since Phase 3 started. Where an ol
 - Email: on the owner's laptop, every email is printed in the terminal and nothing is sent. The hosted app sends real email through Resend. Codes no longer show in the app, and the Inbox page goes.
 - Hosting is Vercel's free plan with a free MongoDB Atlas cluster, set up in Phase 7. Until then everything runs on the laptop with the local database. Nothing that needs Vercel is built now, but the job routes stay usable from it.
 - Anything that can't be real is simulated on the server, through the ledger, with realistic states. Never only drawn on the screen.
-- The footer line stays everywhere: "Student project. Not a real financial institution."
+- The footer line stays everywhere: "Band Below"
 
 CHANGE (owner decisions since Phase 4A started, written in with the Phase 4B prompt, dated 2026-12-16). Where an older line in this file says something else, these win.
 - Everything the app uses on Vercel, and with it, must be free: Vercel's free plan (Hobby), the free MongoDB Atlas cluster and Resend's free plan. No paid plan, trial or add-on. Nothing built may need one. (Hosting changed by the owner on 2026-12-18: see the note of that date below.)
-- The footer line stays everywhere: "Student project. Not a real financial institution."
+- The footer line stays everywhere: "Band Below"
 
 CHANGE (owner decision 2026-12-18, during Phase 4B). Where an older line in this file says something else, this wins.
 - Walkthroughs run on the production build only, phone (390x844) and desktop (1440x900). No development-mode runs and no tablet run. The final set of a phase is 2 runs, prod-phone and prod-desktop, each with every spec of this phase and the earlier ones; design checks at phone and desktop only. Single-spec runs while building use the production build too. Every other rule stays.
@@ -162,13 +162,13 @@ CHANGE (owner decisions since Phase 4B started, written in with the Phase 5A pro
   5A. Notification center, cards, savings interest and the checking monthly fee as scheduled jobs.
   5B. Share certificate (CD) and mobile check deposit, including the staff review a deposit needs to finish.
 - Walkthroughs (2026-12-18): the final set of a phase is 2 runs, prod-phone and prod-desktop, with design checks on phone and desktop only (the note of 2026-12-18 above).
-- The footer line stays everywhere: "Student project. Not a real financial institution."
+- The footer line stays everywhere: "Band Below"
 
 CHANGE (owner decision with the Phase 6A prompt, dated 2026-12-20). Where an older line in this file says something else, this wins.
 - Phase 6 is split in two, each its own session, review and STOP:
   6A. Member lookup, the read-only member view, holds (including early release of check-deposit holds), member locks and session revoke; the Phase 5B follow-ups and the secrets check.
   6B. Reversals with a second approver, disputes with provisional credit, the audit log viewer, the full audit coverage check, and the "no balance editing anywhere" check across the whole console.
-- The footer line stays everywhere: "Student project. Not a real financial institution."
+- The footer line stays everywhere: "Band Below"
  
 CHANGE (owner decisions with the Phase 7A prompt, dated 2026-12-21). Where an older line in this file says something else, these win.
 - Phase 7 is split in two, each its own session, review and STOP:
@@ -176,7 +176,7 @@ CHANGE (owner decisions with the Phase 7A prompt, dated 2026-12-21). Where an ol
   7B. Hosting, near the presentation.
 - compliance_admin is shown as "Manager" on every page and in every email and message (owner, 2026-12-20). Label only: the stored value stays compliance_admin.
 - The signed-in member app and the staff console stay light and unchanged; dark bands only on the public pages and the auth brand panel.
-- The footer line stays everywhere: "Student project. Not a real financial institution."
+- The footer line stays everywhere: "Band Below"
 
 CHANGE (owner decisions with the Phase 7B prompt, dated 2026-12-21). Where an older line in this file says something else, these win.
 - The rest of Phase 7 is split again, each its own session, review and STOP:

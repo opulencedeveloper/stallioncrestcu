@@ -1,4 +1,4 @@
-# Presenting Tavrenholt on Monday 2026-12-28
+# Presenting Band Below on Monday 2026-12-28
 
 For the owner. Times are New York time (ET) unless said otherwise. The live address is still to be confirmed: it is written in README.md once the hosting and the domain are bought.
 
@@ -29,7 +29,7 @@ There is no reset in production (owner, 2026-12-25): the reset command stays in 
 
 ## 3. The order to show things in
 
-1. The home page on a phone-sized window, then the footer line: "Student project. Not a real financial institution."
+1. The home page on a phone-sized window, then the footer line: "Band Below"
 2. Open a membership with your real email and made-up details: a specimen Social Security number such as 123-45-6789, a 555-01xx phone. The code arrives by email. Set up two-factor.
 3. The new member's dashboard: checking, savings, the card.
 4. As a teller in the staff console, deposit cash to that member (under $1,000.00, so no second Manager is needed). Back as the member, the deposit shows in the history.

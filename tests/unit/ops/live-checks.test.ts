@@ -17,7 +17,7 @@ const GOOD_HEADERS = {
 };
 const page = (title: string, body: string, description = `${siteNotice} Checking and savings.`) =>
   `<!DOCTYPE html><html><head><title>${title}</title><meta name="description" content="${description}"/><meta name="robots" content="noindex, nofollow"/></head><body><main>${body}</main><footer>${siteNotice}</footer><script>self.__x="testing"</script></body></html>`;
-const GOOD = page("Help · Tavrenholt", "<h1>Tavrenholt help</h1>");
+const GOOD = page("Help · Band Below", "<h1>Band Below help</h1>");
 
 describe("the page rules", () => {
   it("visible text leaves scripts, styles and tags out", () => {
@@ -27,11 +27,11 @@ describe("the page rules", () => {
   it("a good page has no problems; each broken thing is named", () => {
     expect(pageProblems("/help", GOOD)).toEqual([]);
     expect(pageProblems("/help", GOOD.replace(`<footer>${siteNotice}</footer>`, ""))).toEqual(["/help: the footer line is missing"]);
-    expect(pageProblems("/help", page("Help", "<h1>Tavrenholt</h1>"))).toEqual(["/help: the title doesn't end with Tavrenholt"]);
-    expect(pageProblems("/help", page("Help · Tavrenholt", "<h1>Stallion Crest help</h1>"))).toEqual(['/help: the old name: "Stallion"']);
-    expect(pageProblems("/help", page("Help · Tavrenholt", "<p>Use a sample check</p>"))).toEqual(['/help: banned wording: "sample"']);
-    expect(pageProblems("/help", page("Help · Tavrenholt", "<p>Member FDIC</p>"))).toEqual(['/help: a regulator term: "FDIC"']);
-    expect(pageProblems("/help", page("Help · Tavrenholt", "<p>x</p>", "Checking and savings."))).toEqual(["/help: the description doesn't start with the footer line"]);
+    expect(pageProblems("/help", page("Help", "<h1>Band Below</h1>"))).toEqual(["/help: the title doesn't end with Band Below"]);
+    expect(pageProblems("/help", page("Help · Band Below", "<h1>Stallion Crest help</h1>"))).toEqual(['/help: the old name: "Stallion"']);
+    expect(pageProblems("/help", page("Help · Band Below", "<p>Use a sample check</p>"))).toEqual(['/help: banned wording: "sample"']);
+    expect(pageProblems("/help", page("Help · Band Below", "<p>Member FDIC</p>"))).toEqual(['/help: a regulator term: "FDIC"']);
+    expect(pageProblems("/help", page("Help · Band Below", "<p>x</p>", "Checking and savings."))).toEqual(["/help: the description doesn't start with the footer line"]);
     expect(pageProblems("/help", GOOD.replace('<meta name="robots" content="noindex, nofollow"/>', ""))).toEqual(["/help: no robots noindex meta"]);
   });
 
@@ -41,7 +41,7 @@ describe("the page rules", () => {
   });
 
   it("an answer shows no path, computer name or stack trace (localhost allowed only when checking localhost)", () => {
-    const live = new URL("https://tavrenholt.example");
+    const live = new URL("https://Band Below.example");
     expect(leakProblems("/x", "Not found", live)).toEqual([]);
     expect(leakProblems("/x", "at /Users/someone/app/server.js", live)).toEqual(["/x: shows a local path"]);
     expect(leakProblems("/x", "http://localhost:3000/", live)).toEqual(["/x: shows localhost"]);
@@ -80,7 +80,7 @@ describe("the whole check against a server on this computer", () => {
       const listed = PAGES.find((each) => each.path === url);
       if (listed) {
         // Broken on purpose: /features without the footer line, /staff/sign-in without CSP.
-        if (url === "/features") return send(200, page("Features · Tavrenholt", "<h1>Tavrenholt</h1>").replace(`<footer>${siteNotice}</footer>`, ""));
+        if (url === "/features") return send(200, page("Features · Band Below", "<h1>Band Below</h1>").replace(`<footer>${siteNotice}</footer>`, ""));
         if (url === "/staff/sign-in") return send(200, GOOD, { "content-security-policy": "" });
         return send(listed.status, GOOD);
       }

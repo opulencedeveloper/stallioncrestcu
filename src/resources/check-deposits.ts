@@ -155,7 +155,7 @@ export const drawnCheckContent = {
   endorsement: `For mobile deposit only at ${BRAND.NAME}`,
   belowLine: "DO NOT WRITE, STAMP OR SIGN BELOW THIS LINE",
   backNumberShort: "Check no.",
-  footer: "Student project. Not a real financial institution.",
+  footer: "Band Below",
   payer: "From",
   payee: "Pay to the order of",
   amount: "Amount",

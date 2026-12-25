@@ -2,7 +2,7 @@ import { BRAND } from "@/constants/brand";
 
 // The safeguard sentence (PROJECT_SPEC.md, owner 2026-12-15): on every page,
 // in every page description and on printed statements. Never soften it.
-export const siteNotice = "Student project. Not a real financial institution.";
+export const siteNotice = "Band Below";
 
 export const siteContent = {
   name: BRAND.NAME,

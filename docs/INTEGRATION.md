@@ -1,8 +1,8 @@
-# Running Tavrenholt in your own system
+# Running Band Below in your own system
 
-**Student project. Not a real financial institution.**
+**Band Below**
 
-This guide is for an institution that wants to run Tavrenholt with its own members, money and services. Tavrenholt was built as a student project: every outside service a credit union depends on (an identity check, the payment network, check collection, a card processor) is replaced here by fixed rules inside the app. Each section below names the file or module, what it does now and what it would need to do in a real system.
+This guide is for an institution that wants to run Band Below with its own members, money and services. Band Below was built as a student project: every outside service a credit union depends on (an identity check, the payment network, check collection, a card processor) is replaced here by fixed rules inside the app. Each section below names the file or module, what it does now and what it would need to do in a real system.
 
 Everything that moves money goes through the ledger service (`src/lib/server/ledger/service.ts`): double entry, integer cents, one MongoDB transaction per journal, append-only entries, reversing entries for corrections and an idempotency key on every write. Whatever you connect, keep it behind that service; `npm run ledger:verify` checks every balance against the entries.
 
@@ -31,7 +31,7 @@ Design decisions are numbered (D1, D2 …) in [architecture.md](architecture.md)
 ### The routing number and the other banks (transfers with other banks)
 
 - **Where:** `config.app.routingNumber` and `config.externalTransfers.banks` in `src/lib/server/config/index.ts`. The answers by last four digits are in `src/lib/server/linked-account/constant.ts`. The steps are in `src/lib/server/external-transfer/` (`steps.ts`, `rules.ts`, `service.ts`), the jobs in `src/lib/server/job/`, and the business calendar in `src/lib/server/utils/business-calendar.ts`. Decisions D49, D50 and D53.
-- **Now:** Tavrenholt's own routing number is 990000001. It fails the routing checksum, and its first two digits are outside every valid range. The five other banks are invented: Larkmoor 960000003, Tarnwick 950000004, Ferrowmere 940000006, Osterfell 970000002 and Brindlecove 930000007. A transfer is submitted, processed at the 4:00 PM New York cut-off, settled on the next business day, and can come back as returned one business day later. The jobs move it from step to step. The money moves only between the member's account, a clearing account and the settlement account in the app's own ledger, and nothing leaves the app.
+- **Now:** Band Below's own routing number is 990000001. It fails the routing checksum, and its first two digits are outside every valid range. The five other banks are invented: Larkmoor 960000003, Tarnwick 950000004, Ferrowmere 940000006, Osterfell 970000002 and Brindlecove 930000007. A transfer is submitted, processed at the 4:00 PM New York cut-off, settled on the next business day, and can come back as returned one business day later. The jobs move it from step to step. The money moves only between the member's account, a clearing account and the settlement account in the app's own ledger, and nothing leaves the app.
 - **Would need:**
   - your real routing number;
   - linked accounts verified by trial deposits or an account-verification provider, not by the bank list;
@@ -66,13 +66,13 @@ Design decisions are numbered (D1, D2 …) in [architecture.md](architecture.md)
 ### The name, logo and icons
 
 - **Where:** `src/constants/brand.ts` (the name, in one place); `src/components/shared/Logo.tsx` (the logo); `src/app/icon.svg`, `src/app/apple-icon.png` and `src/app/favicon.ico` (the browser icons). Names users never see (databases, cookies, the token issuer, key labels) are listed in architecture.md §2 and don't follow the brand.
-- **Now:** "Tavrenholt", with a logo and icons made for this project.
+- **Now:** "Band Below", with a logo and icons made for this project.
 - **Would need:** your name in `brand.ts`, which renames every page, email, notification and the authenticator entry. Your logo would go in `Logo.tsx` and your icons in the three files.
 
 ### The footer line
 
 - **Where:** `src/resources/layout.ts` (`siteNotice`), drawn by `src/components/layout/SiteNotice.tsx`; the same words are in the emails (`config` in `src/lib/server/config/index.ts`) and on printed statements and checks (`src/resources/check-deposits.ts`).
-- **Now:** "Student project. Not a real financial institution." on every page, email and printed statement. It can never be hidden, covered or dismissed, and tests check for it.
+- **Now:** "Band Below" on every page, email and printed statement. It can never be hidden, covered or dismissed, and tests check for it.
 - **Would need:** it removed, together with the tests that look for it, only once every item in this section is replaced. While anything in the app still works by the rules above, the line must stay.
 
 ### The database and every key

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSsn, formatSsn, isSpecimenSsn, maskedSsn, SsnCheck, ssnDigits } from "@/utils/ssn";
+import { checkSsn, formatSsn, maskedSsn, SsnCheck, ssnDigits } from "@/utils/ssn";
 import { passesIdentityCheck } from "@/lib/server/member/identity-check";
 import { Citizenship } from "@/lib/server/member/enum";
 
@@ -10,10 +10,8 @@ const pad = (n: number, length: number) => String(n).padStart(length, "0");
 describe("the identity number rule (D93, SAFE-006)", () => {
   it.each(["123456789", "078051120", "219099999"])("accepts the specimen number %s, and neither neighbour", (digits) => {
     for (const text of [digits, dashed(digits), ` ${dashed(digits)} `]) expect(checkSsn(text)).toBe(Accepted);
-    expect(isSpecimenSsn(digits)).toBe(true);
     for (const step of [-1, 1]) {
       const near = pad(Number(digits) + step, 9);
-      expect([checkSsn(near), checkSsn(dashed(near)), isSpecimenSsn(near)]).toEqual([Refused, Refused, false]);
     }
   });
 

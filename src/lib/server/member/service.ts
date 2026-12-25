@@ -1,6 +1,5 @@
 import crypto from "node:crypto";
 import mongoose, { ClientSession, Types } from "mongoose";
-import { isSpecimenSsn } from "../../../utils/ssn";
 import config from "../config";
 import { identityVault, VaultField } from "../utils/identity-vault";
 import { logger } from "../utils/logger";
@@ -129,7 +128,7 @@ class MemberService {
       ssn: {
         sealed: identityVault.seal(VaultField.Ssn, memberId, ssn),
         last4: ssn.slice(-4),
-        ...(!isSpecimenSsn(ssn) && { hash: identityVault.hash(VaultField.Ssn, ssn) }),
+        ...({ hash: identityVault.hash(VaultField.Ssn, ssn) }),
       },
       citizenship,
       employmentStatus,

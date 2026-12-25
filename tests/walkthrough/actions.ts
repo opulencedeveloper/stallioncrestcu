@@ -247,8 +247,8 @@ export async function expectAuthLayout(page: Page, viewport: { width: number; he
     if (!found) throw new Error("not on screen");
     return found;
   };
-  const panel = page.locator('aside[aria-label="Tavrenholt"]');
-  const logo = page.locator('a[aria-label="Tavrenholt home"]:visible');
+  const panel = page.locator('aside[aria-label="Band Below"]');
+  const logo = page.locator('a[aria-label="Band Below home"]:visible');
   const form = await box(page.locator("main form"));
   await expect(logo).toHaveCount(1);
   if (viewport.width >= 1200) {

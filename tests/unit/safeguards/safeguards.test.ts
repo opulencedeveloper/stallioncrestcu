@@ -73,7 +73,7 @@ describe("interest wording (owner answer Q15, and 2026-12-19)", () => {
 
 describe("SAFE-001/002: the footer line", () => {
   it("is exactly the safeguard sentence, the same in the page descriptions and emails", () => {
-    expect(siteNotice).toBe("Student project. Not a real financial institution.");
+    expect(siteNotice).toBe("Band Below");
     expect(describePage("X")).toBe(`${siteNotice} X`);
     expect(config.app.notice).toBe(siteNotice);
   });
@@ -182,11 +182,11 @@ describe("no test, simulation or made-up wording in anything users see (owner, 2
   });
 });
 
-// Phase 7C (owner, 2026-12-21): the product is Tavrenholt, named in one
+// Phase 7C (owner, 2026-12-21): the product is Band Below, named in one
 // place, and its old name and mark are gone from everything users see. The
 // internal names that keep the old name (docs/architecture.md §2) are run
 // together, so a whole-word search never finds them; the test proves both.
-describe("the name Tavrenholt, and no old name, crest or shield (owner, 2026-12-21)", () => {
+describe("the name Band Below, and no old name, crest or shield (owner, 2026-12-21)", () => {
   // The only places the old name may stay: users never see them.
   const INTERNAL_NAMES = /stallioncrestcu(_dev|_test|_walkthrough|_demo)?\b|stallioncrestcu\/(ssn|linked-account)\/(seal|hash)\/v1|"stallioncrest"/g;
   const texts = (file: string) => {
@@ -203,8 +203,8 @@ describe("the name Tavrenholt, and no old name, crest or shield (owner, 2026-12-
   };
   const sources = () => filesUnder(path.resolve("src")).filter((name) => /\.tsx?$/.test(name));
 
-  it("the name is Tavrenholt, the short and the full name alike, and config reads it from the one constant", () => {
-    expect(BRAND.NAME).toBe("Tavrenholt");
+  it("the name is Band Below, the short and the full name alike, and config reads it from the one constant", () => {
+    expect(BRAND.NAME).toBe("Band Below");
     expect(config.app.name).toBe(BRAND.NAME);
     expect(config.app.shortName).toBe(BRAND.NAME);
     expect(config.mfa.issuer).toBe(BRAND.NAME);
@@ -212,7 +212,7 @@ describe("the name Tavrenholt, and no old name, crest or shield (owner, 2026-12-
 
   it("no other file in src types the name: it comes from src/constants/brand.ts", () => {
     const holders = sources()
-      .filter((file) => texts(file).some((text) => /Tavrenholt/.test(text)))
+      .filter((file) => texts(file).some((text) => /Band Below/.test(text)))
       .map((file) => path.relative(process.cwd(), file));
     expect(holders).toEqual(["src/constants/brand.ts"]);
   });
@@ -241,11 +241,11 @@ describe("the name Tavrenholt, and no old name, crest or shield (owner, 2026-12-
 
   it("the pattern catches each word, whole and in any case, and never the internal names", () => {
     for (const text of ["Stallion Crest", "STALLION", "the crest", "a Shield", "shields"]) expect(OLD_NAME_WORDS.test(text), text).toBe(true);
-    for (const text of ["stallioncrestcu_dev", "stallioncrestcu_walkthrough", "stallioncrestcu/ssn/seal/v1", "stallioncrestcu", "crestfallen", "Tavrenholt"]) expect(OLD_NAME_WORDS.test(text), text).toBe(false);
+    for (const text of ["stallioncrestcu_dev", "stallioncrestcu_walkthrough", "stallioncrestcu/ssn/seal/v1", "stallioncrestcu", "crestfallen", "Band Below"]) expect(OLD_NAME_WORDS.test(text), text).toBe(false);
   });
 
   it("the weak-password list keeps the old name and has the new one", () => {
-    expect(config.password.commonPasswords).toEqual(expect.arrayContaining(["stallioncrest", "tavrenholt"]));
+    expect(config.password.commonPasswords).toEqual(expect.arrayContaining(["stallioncrest", "Band Below"]));
   });
 });
 

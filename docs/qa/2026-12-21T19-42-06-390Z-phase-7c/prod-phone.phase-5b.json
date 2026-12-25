@@ -445,7 +445,7 @@
       "error": null
     },
     {
-      "name": "Get a check to deposit: front and back drawn on the page with every value of the record, a text version, no image file and no Tavrenholt routing number",
+      "name": "Get a check to deposit: front and back drawn on the page with every value of the record, a text version, no image file and no Band Below routing number",
       "status": "passed",
       "startedAt": "2026-12-21T20:31:38.134Z",
       "durationMs": 9154,

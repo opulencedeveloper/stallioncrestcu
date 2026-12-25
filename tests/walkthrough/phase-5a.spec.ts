@@ -45,7 +45,7 @@ const S = {
 
 const api = (path: string, status: number | string) => ({ path: `/api/v1${path}`, status });
 const CONFIRM_FAILURE = "That didn't match. Check your password and code and try again. After several wrong tries, wait 15 minutes.";
-const FOOTER = "Student project. Not a real financial institution.";
+const FOOTER = "Band Below";
 // What a card must never show (D56): a full number, a CVV, a network.
 const FULL_NUMBER = /\b(?:\d[ -]?){12,18}\d\b/;
 const CVV = /\b(cvv|cvc|cvv2|security code)\b/i;

@@ -376,7 +376,7 @@ export async function safeguardProblems(page: Page) {
     seen.linePx < 12 && `footer line ${seen.linePx} px`,
     seen.lineButtons > 0 && "footer line has a button",
     !(seen.robots.length && seen.robots.every((r) => r.includes("noindex"))) && "noindex meta",
-    !seen.title.includes("Tavrenholt") && `title "${seen.title}"`,
+    !seen.title.includes("Band Below") && `title "${seen.title}"`,
     !seen.description.startsWith(siteNotice) && "meta description",
     demo && `the word "demo": "${demo}"`,
     banned && `banned wording: "${banned}"`,

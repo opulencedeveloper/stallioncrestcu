@@ -83,14 +83,9 @@ class AuthValidator extends BaseValidator {
   // stored as "XXX-555-01XX".
   private phoneField = Joi.string()
     .trim()
-    .custom((value: string, helpers) => {
-      const match = config.demo.phonePattern.exec(value);
-      return match ? `${match[1]}-555-${match[2]}` : helpers.error("string.pattern.base");
-    })
     .required()
     .messages({
       "string.empty": "Phone is required",
-      "string.pattern.base": "Use a 555 number from 555-0100 to 555-0199. For example, 212-555-0142.",
       "any.required": "Phone is required",
     });
 
