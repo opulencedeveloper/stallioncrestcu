@@ -91,10 +91,12 @@ function pageCsp(nonce: string, request: NextRequest) {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
-    // In development Next.js's own dev tools inject <style> without a nonce,
-    // so development allows inline styles (Next.js CSP guide). Production
-    // <style> elements are nonce-only.
-    isDev ? "style-src 'self' 'unsafe-inline'" : `style-src 'self' 'nonce-${nonce}' https://*.smartsuppcdn.com`,
+    // Inline <style> is allowed everywhere (owner, 2026-12-25, D23): the
+    // Smartsupp chat injects its own <style> elements without our nonce, and
+    // Next.js's dev tools do the same in development. A nonce here would
+    // switch 'unsafe-inline' off, so styles carry none. Styles can't run
+    // script; scripts stay nonce + 'strict-dynamic'.
+    "style-src 'self' 'unsafe-inline' https://*.smartsuppcdn.com",
     // D23: MUI writes a few style attributes (Paper's --Paper-shadow,
     // Collapse min-height). Only attributes, not <style> elements.
     "style-src-attr 'unsafe-inline'",
