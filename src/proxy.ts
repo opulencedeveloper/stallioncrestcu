@@ -82,7 +82,9 @@ const API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; fo
 
 // Strict CSP with a per-request nonce (no 'unsafe-inline' for scripts or
 // <style> elements). 'unsafe-eval' only in development, where React uses
-// eval for debugging (Next.js docs). D23 covers style attributes.
+// eval for debugging (Next.js docs). D23 covers style attributes. The
+// Smartsupp hosts are for the live chat (src/components/shared/LiveChat.tsx),
+// as Smartsupp's CSP article lists them.
 function pageCsp(nonce: string, request: NextRequest) {
   const isDev = process.env.NODE_ENV === "development";
   const isHttps = (request.headers.get("x-forwarded-proto") ?? request.nextUrl.protocol.replace(":", "")) === "https";
@@ -92,13 +94,15 @@ function pageCsp(nonce: string, request: NextRequest) {
     // In development Next.js's own dev tools inject <style> without a nonce,
     // so development allows inline styles (Next.js CSP guide). Production
     // <style> elements are nonce-only.
-    isDev ? "style-src 'self' 'unsafe-inline'" : `style-src 'self' 'nonce-${nonce}'`,
+    isDev ? "style-src 'self' 'unsafe-inline'" : `style-src 'self' 'nonce-${nonce}' https://*.smartsuppcdn.com`,
     // D23: MUI writes a few style attributes (Paper's --Paper-shadow,
     // Collapse min-height). Only attributes, not <style> elements.
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self'",
-    "connect-src 'self'",
+    "img-src 'self' data: blob: https://*.smartsupp.com https://*.smartsuppchat.com https://*.smartsuppcdn.com",
+    "font-src 'self' https://*.smartsuppcdn.com",
+    "connect-src 'self' wss://*.smartsupp.com https://*.smartsupp.com https://*.smartsuppchat.com https://*.smartsuppcdn.com",
+    "media-src 'self' https://*.smartsuppcdn.com",
+    "frame-src https://*.smartsupp.com https://*.smartsuppchat.com",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
