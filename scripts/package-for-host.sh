@@ -6,6 +6,8 @@
 # gets in; and the production build in .next without its cache. No docs,
 # source, tests or scripts: the build holds the compiled app. On the host,
 # cPanel's "Run NPM Install" installs the packages for its own system.
+# The zip and the build log go in deploy/ (owner, 2026-12-25), which git
+# ignores.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -15,7 +17,7 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 commit="$(git rev-parse --short HEAD)"
-out="test-results/host"
+out="deploy"
 zip_file="$out/tavrenholt-$commit.zip"
 mkdir -p "$out"
 rm -f "$zip_file"

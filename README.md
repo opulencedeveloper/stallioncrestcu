@@ -135,7 +135,7 @@ The full seed (with members and their opening deposits) refuses the production d
 On the laptop:
 
 1. Commit the change and push it. The package refuses uncommitted changes, so the live site always matches a commit.
-2. `npm run package:host` builds the committed code and writes `test-results/host/tavrenholt-<commit>.zip`: only what the running app uses (`app.js`, `package.json`, `package-lock.json`, `next.config.mjs` and the build in `.next`), never an env file, the source, the docs or `node_modules`.
+2. `npm run package:host` builds the committed code and writes `deploy/tavrenholt-<commit>.zip`: only what the running app uses (`app.js`, `package.json`, `package-lock.json`, `next.config.mjs` and the build in `.next`), never an env file, the source, the docs or `node_modules`.
 
 In cPanel:
 

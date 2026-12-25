@@ -43,6 +43,9 @@ env.local
 *.tsbuildinfo
 next-env.d.ts
 
+# the host package (npm run package:host)
+/deploy/
+
 # test output (may contain cookies, tokens or traces)
 /test-results/
 /playwright-report/
