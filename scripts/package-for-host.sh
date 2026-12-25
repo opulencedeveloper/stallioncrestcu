@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # npm run package:host (Phase 7D): the zip that is uploaded to the host and
-# unzipped in the app's folder there. Built on this computer from committed
-# code only: the files git holds at HEAD (git archive), so no .env file,
-# node_modules, test output or anything else not committed can get in, plus
-# the production build in .next without its cache. On the host, cPanel's
-# "Run NPM Install" installs the packages for its own system.
+# unzipped in the app's folder there. Only what the running app uses (owner,
+# 2026-12-25): the startup file, the package list and lock file, the
+# settings file, all taken from HEAD (git archive), so nothing uncommitted
+# gets in; and the production build in .next without its cache. No docs,
+# source, tests or scripts: the build holds the compiled app. On the host,
+# cPanel's "Run NPM Install" installs the packages for its own system.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -29,11 +30,12 @@ if grep -rIl --include='*.html' --include='*.body' --include='*.rsc' -e 'localho
   exit 1
 fi
 
-git archive --format=zip -o "$zip_file" HEAD
+RUNTIME_FILES=(app.js package.json package-lock.json next.config.mjs)
+git archive --format=zip -o "$zip_file" HEAD "${RUNTIME_FILES[@]}"
 zip -qr "$zip_file" .next -x '.next/cache/*' -x '.next/trace' -x '.next/trace-build'
 
-# The zip must hold no env file, no node_modules and no test output.
-if unzip -Z1 "$zip_file" | grep -E '(^|/)\.env($|\.)|^node_modules/|^test-results/|^\.next/cache/' | grep -v '^\.env\.example$' | head -1 | grep -q .; then
+# The zip holds those files and .next, nothing else.
+if unzip -Z1 "$zip_file" | grep -vE '^\.next/' | grep -vxE 'app\.js|package\.json|package-lock\.json|next\.config\.mjs' | head -1 | grep -q .; then
   echo "Refusing: the zip holds a file that must stay on this computer."
   rm -f "$zip_file"
   exit 1
