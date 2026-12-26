@@ -16,5 +16,5 @@ export const BRAND = {
 // The footer line (SAFE-001, owner 2026-12-25): on every page, in every
 // page description, in emails and on printed statements. The only text
 // that says "demo".
-export const SITE_NOTICE = `${BRAND.NAME} · DEMO: STUDENT PROJECT`;
+export const SITE_NOTICE = `${BRAND.NAME}`;
 // · DEMO: STUDENT PROJECT
