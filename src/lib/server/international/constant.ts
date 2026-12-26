@@ -1,8 +1,9 @@
 import { ReturnCode } from "../external-transfer/enum";
 import { IForeignCountry } from "./interface";
 
-// Where money can be sent abroad (owner, 2026-12-25): countries that use
-// IBANs, each with its currency and its IBAN length. The rate is what one
+// Where money can be sent abroad (owner, 2026-12-25): each country with its
+// currency and its IBAN length, or null for a country without IBANs (China),
+// whose recipients give an account number. The rate is what one
 // US dollar buys, in millionths, fixed: no rate is fetched from anywhere.
 export const FOREIGN_COUNTRIES: IForeignCountry[] = [
   { code: "GB", name: "United Kingdom", currency: "GBP", ibanLength: 22, rateMicros: 790_000 },
@@ -15,9 +16,10 @@ export const FOREIGN_COUNTRIES: IForeignCountry[] = [
   { code: "PL", name: "Poland", currency: "PLN", ibanLength: 28, rateMicros: 3_950_000 },
   { code: "AE", name: "United Arab Emirates", currency: "AED", ibanLength: 23, rateMicros: 3_672_500 },
   { code: "BR", name: "Brazil", currency: "BRL", ibanLength: 29, rateMicros: 5_450_000 },
+  { code: "CN", name: "China", currency: "CNY", ibanLength: null, rateMicros: 7_200_000 },
 ];
 
-// How the bank abroad answers, by the last 4 of the IBAN (README.md), like
+// How the bank abroad answers, by the last 4 of the IBAN or account number (README.md), like
 // accounts at other banks here. Any other IBAN works.
 export const FOREIGN_ANSWERS: Record<string, ReturnCode> = {
   "9083": ReturnCode.NoAccount,

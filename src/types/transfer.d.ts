@@ -41,7 +41,7 @@ export interface ForeignDetails {
 
 // Mirrors IInternationalOptionsDto.
 export interface InternationalOptions {
-  countries: { code: string; name: string; currency: string; ibanLength: number; rate: string }[];
+  countries: { code: string; name: string; currency: string; ibanLength: number | null; rate: string }[];
   perTransferCents: number;
   perDayCents: number;
   leftTodayCents: number;

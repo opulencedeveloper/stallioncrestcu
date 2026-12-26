@@ -29,7 +29,7 @@ import { InternationalErrors, InternationalForm, InternationalOptions, Transfer,
 import { formatDate } from "@/utils/date";
 import { AccountStatus, AccountType, FlowStep, TransferKind } from "@/utils/enum";
 import { fieldErrorsFrom } from "@/utils/form";
-import { formatForeign, ibanOf, maskIban, recipientAmountMinor, swiftOf } from "@/utils/international";
+import { formatForeign, maskIban, recipientAccountOf, recipientAmountMinor, swiftOf } from "@/utils/international";
 import { formatCents, parseDollarsToCents } from "@/utils/money";
 
 const EMPTY: InternationalForm = { fromId: "", country: "", bankName: "", swift: "", recipientName: "", iban: "", amount: "" };
@@ -60,7 +60,9 @@ export default function InternationalTransferPage() {
   const cents = parseDollarsToCents(form.amount);
   const rateMicros = country ? Math.round(Number(country.rate) * 1_000_000) : 0;
   const gets = country && cents ? recipientAmountMinor(cents, rateMicros) : null;
-  const iban = country ? ibanOf(form.iban, country.code, country.ibanLength) : null;
+  const iban = country ? recipientAccountOf(form.iban, country) : null;
+  // China has no IBANs: its recipients give an account number.
+  const byNumber = country?.ibanLength === null;
   const swift = country ? swiftOf(form.swift, country.code) : null;
 
   const change = (next: Partial<InternationalForm>) => setForm((current) => ({ ...current, ...next }));
@@ -73,7 +75,7 @@ export default function InternationalTransferPage() {
     if (!form.bankName.trim()) found.bankName = t.errors.bankName;
     if (!swift) found.swift = t.errors.swift;
     if (!form.recipientName.trim()) found.recipientName = t.errors.recipientName;
-    if (!iban) found.iban = t.errors.iban;
+    if (!iban) found.iban = byNumber ? t.errors.accountNumber : t.errors.iban;
     if (!cents) found.amount = t.errors.amount;
     else if (cents > INTERNATIONAL_LIMITS.perTransferCents) found.amount = t.errors.overTransfer;
     else if (options && cents > options.leftTodayCents) found.amount = t.errors.overDay;
@@ -172,7 +174,7 @@ export default function InternationalTransferPage() {
               <TextField {...field("bankName", t.bankName, t.bankNameHint)} slotProps={{ ...labelAbove, htmlInput: { maxLength: MAX_FOREIGN_BANK_NAME, autoComplete: "off" } }} />
               <TextField {...field("swift", t.swift, t.swiftHint)} slotProps={{ ...labelAbove, htmlInput: { maxLength: 14, autoComplete: "off", autoCapitalize: "characters", spellCheck: false } }} />
               <TextField {...field("recipientName", t.recipientName, t.recipientNameHint)} slotProps={{ ...labelAbove, htmlInput: { maxLength: MAX_RECIPIENT_NAME, autoComplete: "off" } }} />
-              <TextField {...field("iban", t.iban, t.ibanHint(country?.ibanLength ?? null))} slotProps={{ ...labelAbove, htmlInput: { maxLength: 42, autoComplete: "off", autoCapitalize: "characters", spellCheck: false } }} />
+              <TextField {...field("iban", byNumber ? t.accountNumber : t.iban, byNumber ? t.accountNumberHint : t.ibanHint(country?.ibanLength ?? null))} slotProps={{ ...labelAbove, htmlInput: { maxLength: 42, autoComplete: "off", autoCapitalize: "characters", spellCheck: false, ...(byNumber && { inputMode: "numeric" }) } }} />
               <div>
                 <TextField {...field("amount", t.amount, t.amountHint)} slotProps={{ ...labelAbove, htmlInput: { inputMode: "decimal", autoComplete: "off" } }} />
                 {country && (
@@ -194,7 +196,7 @@ export default function InternationalTransferPage() {
                   { label: t.rows.to, value: form.recipientName.trim() },
                   { label: t.rows.bank, value: form.bankName.trim() },
                   { label: t.rows.swift, value: swift },
-                  { label: t.rows.iban, value: maskIban(iban) },
+                  { label: byNumber ? t.rows.accountNumber : t.rows.iban, value: maskIban(iban) },
                   { label: t.rows.country, value: country.name },
                   { label: t.rows.amount, value: <Amount cents={cents} /> },
                   { label: t.rows.rate, value: t.rate(country.currency, country.rate) },

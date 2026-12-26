@@ -82,9 +82,9 @@ Accounts linked before 2026-12-25 keep the invented bank they were linked at: La
 
 ### Transfers abroad
 
-"Send money abroad" (owner, 2026-12-25) sends US dollars from checking or savings to a recipient in one of ten IBAN countries: the United Kingdom, Germany, France, Spain, Ireland, the Netherlands, Switzerland, Poland, the United Arab Emirates and Brazil. The member types the bank's name, its SWIFT/BIC code (8 or 11 characters, with the country's 2 letters in the middle), the recipient's name and their IBAN (the country's length and check digits are checked). The recipient's amount uses a fixed rate per currency in `src/lib/server/international/constant.ts`; nothing is fetched, and there is no fee. Only the IBAN's last 4 are kept. The transfer goes through the same steps, holds and journals as money sent to another bank, up to $5,000.00 at a time and $10,000.00 a day, and can be cancelled until it leaves. It can't be scheduled.
+"Send money abroad" (owner, 2026-12-25) sends US dollars from checking or savings to a recipient in one of eleven countries: the United Kingdom, Germany, France, Spain, Ireland, the Netherlands, Switzerland, Poland, the United Arab Emirates, Brazil and China. The member types the bank's name, its SWIFT/BIC code (8 or 11 characters, with the country's 2 letters in the middle), the recipient's name and their IBAN (the country's length and check digits are checked). China has no IBANs: there the recipient's account number is typed instead, 8 to 30 digits. The recipient's amount uses a fixed rate per currency in `src/lib/server/international/constant.ts`; nothing is fetched, and there is no fee. Only the last 4 of the IBAN or account number are kept. The transfer goes through the same steps, holds and journals as money sent to another bank, with no limit, and can be cancelled until it leaves. It can't be scheduled.
 
-| IBAN ending in | What the bank abroad does |
+| IBAN or account number ending in | What the bank abroad does |
 |---|---|
 | 9083 | returned: no account found (R03) |
 | 5508 | returned: account closed (R02) |

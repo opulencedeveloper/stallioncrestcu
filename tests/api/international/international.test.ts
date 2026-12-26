@@ -8,7 +8,7 @@ import { ledgerVerifier } from "@/lib/server/ledger/verifier";
 import { NotificationKind } from "@/lib/server/notification/enum";
 import Notification from "@/lib/server/notification/entity";
 import type { ITransferRecordDto } from "@/lib/server/transfer/interface";
-import { ibanOf, swiftOf } from "@/utils/international";
+import { accountNumberOf, ibanOf, recipientAccountOf, swiftOf } from "@/utils/international";
 import { cancel, clearing, detailsOf, goTo, money, plainMonday, runThrough, stored } from "../../support/external";
 import { call } from "../../support/http";
 import { createPayer, type Payer } from "../../support/transfers";
@@ -52,6 +52,16 @@ describe("the checks shared by the page and the API", () => {
     expect(ibanOf("DE89370400440532013000", "DE", 22)).toBe("DE89370400440532013000");
   });
 
+  it("China has no IBANs: an account number of 8 to 30 digits", () => {
+    expect(accountNumberOf("6222 0212 3456 7890 123")).toBe("6222021234567890123");
+    expect(accountNumberOf("1234567")).toBeNull();
+    expect(accountNumberOf("1".repeat(31))).toBeNull();
+    expect(accountNumberOf("62220212345678901A")).toBeNull();
+    expect(recipientAccountOf("6222021234567890123", { code: "CN", ibanLength: null })).toBe("6222021234567890123");
+    expect(recipientAccountOf("6222021234567890123", { code: "GB", ibanLength: 22 })).toBeNull();
+    expect(swiftOf("BKCHCNBJ", "CN")).toBe("BKCHCNBJ");
+  });
+
   it("SWIFT: 8 or 11, with the country in the middle", () => {
     expect(swiftOf("hrbrgb2l", "GB")).toBe("HRBRGB2L");
     expect(swiftOf("HRBR GB2L XXX", "GB")).toBe("HRBRGB2LXXX");
@@ -67,6 +77,16 @@ describe("sending money abroad", () => {
     expect(status).toBe(200);
     expect(answer.data).toMatchObject({ perTransferCents: 5_000_00, perDayCents: 10_000_00, leftTodayCents: 10_000_00 });
     expect((answer.data as { countries: { code: string; rate: string }[] }).countries).toContainEqual(expect.objectContaining({ code: "GB", currency: "GBP", ibanLength: 22, rate: "0.790000" }));
+    expect((answer.data as { countries: { code: string }[] }).countries).toContainEqual({ code: "CN", name: "China", currency: "CNY", ibanLength: null, rate: "7.200000" });
+  });
+
+  it("to China by account number: sent, the last 4 only, the yuan at the fixed rate", async () => {
+    const answer = await send({ country: "CN", swift: "BKCHCNBJ", bankName: "Bank of China", iban: "6222 0212 3456 7890 123", amountCents: 100_00 });
+    expect(answer.status).toBe(201);
+    expect(JSON.stringify(answer.body)).not.toContain("6222021234567890123");
+    expect(JSON.stringify(answer.body)).toContain("••••0123");
+    const refused = await send({ country: "CN", swift: "BKCHCNBJ", iban: "GB82WEST12345698765432" });
+    expect([refused.status, (refused.body.data as { field: string; message: string }[])[0]]).toEqual([400, expect.objectContaining({ field: "iban", message: "Enter the recipient's account number: 8 to 30 digits" })]);
   });
 
   it("pending, processing, posted: the hold, the journals, the rate and the IBAN's last 4 only", async () => {

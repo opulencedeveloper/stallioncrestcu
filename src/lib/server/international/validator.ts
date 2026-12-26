@@ -1,5 +1,5 @@
 import Joi from "joi";
-import { ibanOf, swiftOf } from "../../../utils/international";
+import { ACCOUNT_DIGITS, recipientAccountOf, swiftOf } from "../../../utils/international";
 import { NOT_PLAIN_TEXT } from "../utils/plain-text";
 import { BaseValidator } from "../utils/validator";
 import { FOREIGN_COUNTRIES } from "./constant";
@@ -11,6 +11,7 @@ export const BANK_NAME = "Enter the bank's name";
 export const SWIFT_SHAPE = "Enter the bank's SWIFT code: 8 or 11 letters and digits, with the country's 2 letters in the middle";
 export const RECIPIENT_NAME = "Enter the recipient's name";
 export const IBAN_SHAPE = "Enter the recipient's IBAN for this country";
+export const ACCOUNT_SHAPE = `Enter the recipient's account number: ${ACCOUNT_DIGITS.min} to ${ACCOUNT_DIGITS.max} digits`;
 export const MAX_BANK_NAME = 60;
 export const MAX_RECIPIENT_NAME = 70;
 
@@ -49,9 +50,10 @@ class InternationalTransferValidator extends BaseValidator {
       .max(64)
       .custom((value: string, helpers) => {
         const country = countryOf(helpers);
-        return (country && ibanOf(value, country.code, country.ibanLength)) ?? helpers.error("iban.shape");
+        if (country?.ibanLength === null) return recipientAccountOf(value, country) ?? helpers.error("account.shape");
+        return (country && recipientAccountOf(value, country)) ?? helpers.error("iban.shape");
       })
-      .messages({ ...anyWrong(IBAN_SHAPE), "string.max": IBAN_SHAPE, "iban.shape": IBAN_SHAPE }),
+      .messages({ ...anyWrong(IBAN_SHAPE), "string.max": IBAN_SHAPE, "iban.shape": IBAN_SHAPE, "account.shape": ACCOUNT_SHAPE }),
     // strict(): "100" is text, not an amount.
     amountCents: Joi.number().strict().integer().min(1).required().messages({
       "any.required": AMOUNT_FORMAT,

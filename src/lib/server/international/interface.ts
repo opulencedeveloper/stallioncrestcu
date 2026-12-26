@@ -9,7 +9,8 @@ export interface IForeignCountry {
   name: string;
   // ISO 4217.
   currency: string;
-  ibanLength: number;
+  // Null: no IBANs there, an account number instead.
+  ibanLength: number | null;
   // What one US dollar buys, in millionths.
   rateMicros: number;
 }
@@ -22,7 +23,8 @@ export interface IInternationalTransferBody {
   // 8 or 11 characters, upper case.
   swift: string;
   recipientName: string;
-  // Without spaces, upper case (the validator makes it so).
+  // The IBAN, or the account number where there are no IBANs; without
+  // spaces, upper case (the validator makes it so).
   iban: string;
   amountCents: number;
 }
@@ -45,7 +47,7 @@ export interface IInternationalTransfer extends ITransfer {
 
 // For the form: where money can go, at which rate, and how much is left.
 export interface IInternationalOptionsDto {
-  countries: { code: string; name: string; currency: string; ibanLength: number; rate: string }[];
+  countries: { code: string; name: string; currency: string; ibanLength: number | null; rate: string }[];
   perTransferCents: number;
   perDayCents: number;
   leftTodayCents: number;

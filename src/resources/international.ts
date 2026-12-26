@@ -1,12 +1,13 @@
 import { MAX_FOREIGN_BANK_NAME, MAX_RECIPIENT_NAME } from "@/constants/transfers";
 import { formatWeekday } from "@/utils/date";
+import { ACCOUNT_DIGITS } from "@/utils/international";
 import { formatCents } from "@/utils/money";
 
 // Sending money abroad (owner, 2026-12-25).
 export const internationalContent = {
   title: "Send money abroad",
-  menuBody: "To a bank account in another country, by IBAN.",
-  intro: "To a bank account in another country, by IBAN. The amount leaves your account in US dollars, and the recipient gets it in their currency.",
+  menuBody: "To a bank account in another country, by IBAN or account number.",
+  intro: "To a bank account in another country, by IBAN or account number. The amount leaves your account in US dollars, and the recipient gets it in their currency.",
   loading: "Loading countries and rates",
   from: "From",
   chooseFrom: "Choose an account",
@@ -20,6 +21,9 @@ export const internationalContent = {
   recipientNameHint: `As their bank knows them. Up to ${MAX_RECIPIENT_NAME} characters.`,
   iban: "IBAN",
   ibanHint: (length: number | null) => (length ? `${length} characters for this country, starting with its 2 letters.` : "Choose the country first."),
+  // Where there are no IBANs (China).
+  accountNumber: "Account number",
+  accountNumberHint: `The recipient's account number, ${ACCOUNT_DIGITS.min} to ${ACCOUNT_DIGITS.max} digits.`,
   amount: "Amount in US dollars",
   amountHint: "Any amount, up to your available balance.",
   rate: (currency: string, rate: string) => `1 US dollar = ${Number(rate).toFixed(4)} ${currency}`,
@@ -35,6 +39,7 @@ export const internationalContent = {
     bank: "Bank",
     swift: "SWIFT/BIC",
     iban: "IBAN",
+    accountNumber: "Account number",
     country: "Country",
     amount: "You send",
     rate: "Exchange rate",
@@ -60,6 +65,7 @@ export const internationalContent = {
     swift: "Enter the bank's SWIFT code: 8 or 11 letters and digits, with the country's 2 letters in the middle",
     recipientName: "Enter the recipient's name",
     iban: "Enter the recipient's IBAN for this country",
+    accountNumber: `Enter the recipient's account number: ${ACCOUNT_DIGITS.min} to ${ACCOUNT_DIGITS.max} digits`,
     amount: "Enter an amount, like 25 or 25.50",
     overTransfer: "That amount is too large.",
     overDay: "That amount is too large.",

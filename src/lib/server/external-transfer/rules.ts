@@ -23,7 +23,7 @@ const RETURN_REASONS: Record<ISteppedTransfer["kind"], Partial<Record<ReturnCode
   },
   [TransferKind.International]: {
     [ReturnCode.AccountClosed]: "the account abroad is closed",
-    [ReturnCode.NoAccount]: "the bank abroad found no account with that IBAN",
+    [ReturnCode.NoAccount]: "the bank abroad found no account with that IBAN or account number",
   },
 };
 

@@ -50,7 +50,7 @@ export const returnReasons: Record<SteppedKind, Partial<Record<ReturnCode, strin
   },
   [Abroad]: {
     [ReturnCode.AccountClosed]: "the account abroad is closed",
-    [ReturnCode.NoAccount]: "the bank abroad found no account with that IBAN",
+    [ReturnCode.NoAccount]: "the bank abroad found no account with that IBAN or account number",
   },
 };
 
