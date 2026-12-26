@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
+import { NO_LIMIT_CENTS } from "@/constants/limits";
 import Account from "@/lib/server/account/entity";
 import { GlCode } from "@/lib/server/account/enum";
 import { AuditAction } from "@/lib/server/audit/enum";
@@ -38,7 +39,7 @@ describe("adding past activity", () => {
   it("offers the open checking and savings, each from two years back to today", async () => {
     const { status, data } = await pastActivityForm(manager, publicId);
     expect(status).toBe(200);
-    expect(data).toMatchObject({ today, maxAmountCents: 10_000_000, member: { firstName: "Jordan", lastName: "Sample" } });
+    expect(data).toMatchObject({ today, maxAmountCents: NO_LIMIT_CENTS, member: { firstName: "Jordan", lastName: "Sample" } });
     expect(data!.accounts.map(({ type, earliestDate, buildingHistory }) => ({ type, earliestDate, buildingHistory }))).toEqual([
       { type: "checking", earliestDate: ago(730), buildingHistory: false },
       { type: "savings", earliestDate: ago(730), buildingHistory: false },
@@ -68,6 +69,15 @@ describe("adding past activity", () => {
     expect(await glBalance(GlCode.PastActivity)).toBe(246650);
     expect((await ledgerVerifier.run()).problems).toEqual([]);
     expect(await AuditLog.countDocuments({ action: AuditAction.PastActivityPosted })).toBe(4);
+  });
+
+  it("no limit on an entry (owner, 2026-12-26): past the old $100,000.00, in and out; only the technical ceiling refuses", async () => {
+    expect((await addPastActivity(manager, publicId, entry({ amountCents: 500_000_000 }))).status).toBe(201);
+    expect((await addPastActivity(manager, publicId, entry({ direction: "debit", amountCents: 200_000_000 }))).status).toBe(201);
+    expect((await accountOf()).balanceCents).toBe(300_000_000);
+    expect((await addPastActivity(manager, publicId, entry({ amountCents: NO_LIMIT_CENTS + 1 }))).status).toBe(400);
+    expect((await accountOf()).balanceCents).toBe(300_000_000);
+    expect((await ledgerVerifier.run()).problems).toEqual([]);
   });
 
   it("two members at different dates: PAST_ACTIVITY_SIM takes its entries in any date order", async () => {

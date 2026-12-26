@@ -102,7 +102,7 @@ export default function PastActivityPage({ memberId }: StaffMemberIdProps) {
     if (!account) found.account = t.chooseAccount;
     if (!direction) found.direction = t.chooseDirection;
     if (cents === null || cents <= 0) found.amount = t.amountError;
-    else if (view && cents > view.maxAmountCents) found.amount = t.amountMax(formatCents(view.maxAmountCents));
+    else if (view && cents > view.maxAmountCents) found.amount = t.amountTooLarge;
     else if (account && direction === PastActivityDirection.Debit && cents > account.availableCents) found.amount = t.upTo(formatCents(account.availableCents));
     if (account && (!first || !date || date < first || date > last)) found.date = first ? t.dateError(formatLongDate(first), formatLongDate(last)) : t.noDate;
     if (!description.trim()) found.description = t.descriptionError;
@@ -233,7 +233,7 @@ export default function PastActivityPage({ memberId }: StaffMemberIdProps) {
                       value={amount}
                       onChange={(event) => setAmount(event.target.value)}
                       error={Boolean(errors.amount)}
-                      helperText={errors.amount ?? (account && direction === PastActivityDirection.Debit ? t.upTo(formatCents(account.availableCents)) : view ? t.amountMax(formatCents(view.maxAmountCents)) : " ")}
+                      helperText={errors.amount ?? (account && direction === PastActivityDirection.Debit ? t.upTo(formatCents(account.availableCents)) : t.amountHelp)}
                       required
                       slotProps={{ htmlInput: { inputMode: "decimal", autoComplete: "off", maxLength: 20, "data-testid": "past-amount" } }}
                     />

@@ -451,10 +451,11 @@ const config = {
       pageSize: 20,
     },
     // Past activity a Manager adds to a member's history (owner,
-    // 2026-12-25): up to two years back, each entry up to $100,000.00.
+    // 2026-12-25): up to two years back, any amount (owner,
+    // 2026-12-26); a debit up to the available balance.
     pastActivity: {
       maxDaysBack: 730,
-      maxAmountCents: 10_000_000,
+      maxAmountCents: NO_LIMIT_CENTS,
       maxDescriptionLength: 100,
     },
     // Staff side of disputes (D77).

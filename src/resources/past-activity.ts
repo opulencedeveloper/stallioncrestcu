@@ -14,7 +14,9 @@ export const pastActivityContent = {
   chooseDirection: "Choose credit or debit",
   amount: "Amount",
   amountError: "Enter an amount above $0.00, in dollars and cents",
-  amountMax: (max: string) => `Up to ${max} each`,
+  // Owner, 2026-12-26: no limit; a debit up to the available balance.
+  amountHelp: "Any amount from $0.01.",
+  amountTooLarge: "That amount is too large.",
   upTo: (available: string) => `Up to ${available} available`,
   date: "Date",
   dateHelp: (first: string, last: string) => `From ${first} to ${last}`,

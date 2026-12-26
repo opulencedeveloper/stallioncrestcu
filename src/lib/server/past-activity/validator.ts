@@ -8,7 +8,7 @@ const { maxAmountCents, maxDescriptionLength } = config.staff.pastActivity;
 const ACCOUNT = "Choose the account";
 const DIRECTION = "Choose credit or debit";
 const AMOUNT = "Enter an amount above $0.00, in whole cents";
-const AMOUNT_MAX = "An entry can be up to $100,000.00";
+const AMOUNT_MAX = "That amount is too large.";
 const DATE = "Enter the date as YYYY-MM-DD";
 const DESCRIPTION = "Enter a description";
 
