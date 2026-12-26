@@ -60,9 +60,15 @@ describe("email through Resend (SAFE-007)", () => {
     expect(url).toBe("https://api.resend.com/emails");
     expect(init.method).toBe("POST");
     expect(init.headers).toMatchObject({ Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "User-Agent": "Tavren Holt/1.0" });
-    expect(Object.keys(body).sort()).toEqual(["from", "html", "subject", "text", "to"]);
+    expect(Object.keys(body).sort()).toEqual(["attachments", "from", "html", "subject", "text", "to"]);
     expect(body).toMatchObject({ from: FROM, to: [TO] });
     expect(body.text).toContain(`Your verification code is ${CODE}.`);
+    // The logo travels inside the email, under the name the HTML uses.
+    const [logo, ...more] = body.attachments as { content: string; content_id: string; content_type: string; filename: string }[];
+    expect(more).toEqual([]);
+    expect(logo).toMatchObject({ content_type: "image/png", filename: "logo.png" });
+    expect(body.html).toContain(`src="cid:${logo.content_id}"`);
+    expect(Buffer.from(logo.content, "base64").subarray(1, 4).toString()).toBe("PNG");
     const kept = await record();
     expect(init.headers["Idempotency-Key"]).toBe(String(kept._id));
     expect(kept).toMatchObject({ template: "verification_code", to: "j***@mail-provider.net", transport: "resend", result: "sent", reason: null });
@@ -247,7 +253,7 @@ describe("email in the test and walkthrough databases", () => {
 });
 
 describe("what every email looks like (D48)", () => {
-  it("plain text and HTML say the same, names escaped, no links, images or tracking, the footer line last", async () => {
+  it("plain text and HTML say the same, names escaped, no links or tracking, only the logo inside the email, the footer line last", async () => {
     await emailService.sendVerificationCode(TO, CODE);
     await emailService.sendPasswordResetCode(TO, CODE);
     await emailService.sendExistingMembershipNotice(TO);
@@ -256,10 +262,12 @@ describe("what every email looks like (D48)", () => {
     expect(all).toHaveLength(4);
     for (const { subject, text, html } of all) {
       expect(text!.split("\n\n").at(-1)).toBe(SITE_NOTICE);
-      const readable = html!.split("\n").filter((line) => line.startsWith("<p")).map((line) => line.replace(/<\/?p[^>]*>/g, ""));
+      const readable = html!.split("\n").filter((line) => line.startsWith("<p")).map((line) => line.replace(/<[^>]*>/g, ""));
       const decoded = readable.map((line) => line.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"));
-      expect(decoded.join("\n\n")).toBe(text);
-      expect(html).not.toMatch(/<(a|img|script|link|iframe|style)\b|https?:|src=x>|url\(/i);
+      // The code stands in its own box, without the sentence's full stop.
+      expect(decoded.join("\n\n")).toBe(text!.replace(/(code is \d{6})\./, "$1"));
+      expect(html!.match(/<img\b[^>]*>/g)).toEqual([expect.stringContaining('src="cid:logo"')]);
+      expect(html).not.toMatch(/<(a|script|link|iframe|style)\b|https?:|src=x>|url\(/i);
       // The footer line says DEMO by the owner's choice (2026-12-25); nothing else may.
       expect(`${subject}${text}`.replace(SITE_NOTICE, "")).not.toMatch(/demo|https?:/i);
       expect(subject).not.toMatch(/[\r\n]/);

@@ -509,3 +509,13 @@ Staff console only; members see only what posted (D109). Same components, tokens
 - **Staff home:** a "Cash" card like the other tools ("Deposit and withdraw cash for members, and see today's totals." for tellers; "Approve cash requests and see today's totals." for Managers).
 - Phone and desktop, 48 px targets, nothing clipped at 320 px or at 200% text (long names wrap, amounts stay on one line), focus moves to a refusal, the staff navigation wraps to one more row on a phone with the new item.
 
+
+## 17. Emails (owner, 2026-12-26)
+
+One template for every email (`src/lib/server/email/template.ts`), in the app's colours (§2):
+- A white card, at most 600 px wide, on `surfaceContainer`; the full width on phones.
+- **Header:** a `primary` band with the logo's mark (white T, gold coin, §15) and the name in white, and a 4 px `tertiary` line under it.
+- **Body:** a headline (24 px, `primary`), then the text (16 px, `onSurface`). A 6-digit code stands in a `primaryContainer` box, 34 px and spaced, so it is easy to read and copy.
+- **Footer:** the support address, "We'll never ask you for your password or a code.", then the footer line (§9), always last.
+- No links or buttons: a member learns that our emails never ask them to click. The name is text, so the header still reads right where images are off.
+- Tables and inline styles only: mail apps ignore most other CSS.

@@ -1,6 +1,6 @@
 import { EmailFailure, EmailResult, EmailTemplate, EmailTransport } from "./enum";
 
-// One email as it goes out: plain text and HTML from the same paragraphs.
+// One email as it goes out: plain text and HTML that say the same.
 export interface IEmailContent {
   subject: string;
   text: string;

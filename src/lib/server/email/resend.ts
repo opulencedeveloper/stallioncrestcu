@@ -1,6 +1,7 @@
 import config from "../config";
 import { EmailFailure } from "./enum";
 import { EmailSendResult, IEmailContent } from "./interface";
+import { emailLogo } from "./logo";
 
 interface Attempt {
   result: EmailSendResult;
@@ -20,7 +21,7 @@ class Resend {
   // same body, so if the first one did arrive, Resend answers with its
   // result and doesn't send a second email.
   async send(to: string, { subject, text, html }: IEmailContent, idempotencyKey: string): Promise<EmailSendResult> {
-    const body = JSON.stringify({ from: config.email.from, to: [to], subject, text, html });
+    const body = JSON.stringify({ from: config.email.from, to: [to], subject, text, html, attachments: [emailLogo] });
     const first = await this.attempt(body, idempotencyKey);
     if (!first.retry) return first.result;
     await new Promise((resolve) => setTimeout(resolve, first.waitMs ?? config.email.resend.retryAfterMs));

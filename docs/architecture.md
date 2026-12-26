@@ -356,7 +356,7 @@ One service, `email.send()`, with a fixed set of templates. `EMAIL_TRANSPORT` de
 - **Resend:** `POST https://api.resend.com/emails` with `fetch`. Refuses to start without `MAIL_FROM` or `RESEND_API_KEY`. 5 s per try; one more try after a network error, a time-out, a 5xx, a rate limit or an answer we can't read, with the same `Idempotency-Key` (the outbox record's id), so it can't send twice. A quota or any other refusal isn't tried again. At most 90 a UTC day, the day by which Resend counts its 100 (Phase 4B; it was the New York day before).
 - **Never sent:** reserved addresses (example.com, example.net, example.org, .test, .example, .invalid, .localhost).
 - Logs and `email_outbox` hold the template, the result and the masked address. Never a code, a key, the text or the full address.
-- Every email is plain text and simple HTML from the same content: names escaped, no links, images or tracking, and the footer line at the end.
+- Every email is plain text and HTML that say the same: names escaped, no links and no tracking, the support address and the footer line at the end. **Owner, 2026-12-26:** the HTML is a branded template (design.md §17). Its one image is the logo, sent inside the email (`cid:logo`, `email/logo.ts`), so opening an email asks no server for anything.
 
 ## 6. Roles and permissions
 
