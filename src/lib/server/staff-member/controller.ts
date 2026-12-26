@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { AuditAction } from "../audit/enum";
 import { IStoredAnswer } from "../idempotency/interface";
+import { memberErasureService } from "../member-erasure/service";
 import { notificationService } from "../notification/service";
 import { statementController } from "../statement/controller";
 import { transactionController } from "../transaction/controller";
@@ -11,7 +12,7 @@ import { StaffSession } from "../utils/auth";
 import { MessageResponse } from "../utils/enum";
 import { StaffMemberRefusal } from "./enum";
 import { StaffMemberRefused } from "./error";
-import { ILockMemberInput, IRevokeSessionsInput, IUnlockMemberInput } from "./interface";
+import { IDeleteMemberInput, ILockMemberInput, IRevokeSessionsInput, IUnlockMemberInput } from "./interface";
 import { staffMemberService } from "./service";
 
 // The filters a history page used, by name only (D68).
@@ -76,6 +77,14 @@ class StaffMemberController {
     return this.run(staff, AuditAction.StaffMemberSessionsRevokeRefused, publicId, async () => {
       const result = await staffMemberService.revokeSessions(staff, publicId, body, key, this.answered("The member was signed out of every device."));
       if (result.notificationId) await notificationService.sendEmailSoon(result.notificationId);
+      return this.respond(result.answer);
+    });
+  }
+
+  public async remove(staff: StaffSession, publicId: string, body: IDeleteMemberInput, key: string) {
+    return this.run(staff, AuditAction.StaffMemberDeleteRefused, publicId, async () => {
+      const result = await staffMemberService.remove(staff, publicId, body, key, this.answered("The member and all their records were deleted."));
+      if ("erased" in result && result.erased) await memberErasureService.sweep(result.erased);
       return this.respond(result.answer);
     });
   }

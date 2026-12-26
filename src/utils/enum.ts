@@ -330,6 +330,14 @@ export enum MemberRevokeReason {
   Other = "other",
 }
 
+// Mirrors MemberDeleteReason in src/lib/server/member/enum.ts.
+export enum MemberDeleteReason {
+  MemberRequest = "member_request",
+  DuplicateMember = "duplicate_member",
+  OpenedInError = "opened_in_error",
+  SuspectedFraud = "suspected_fraud",
+}
+
 // Mirrors ReversalStatus in src/lib/server/reversal/enum.ts.
 export enum ReversalStatus {
   Pending = "pending",

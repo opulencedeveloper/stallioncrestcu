@@ -1,4 +1,4 @@
-import { HoldKind, HoldReleaseReason, MemberLockReason, MemberRevokeReason, MemberStatus, MemberUnlockReason, StaffHoldReason } from "@/utils/enum";
+import { HoldKind, HoldReleaseReason, MemberDeleteReason, MemberLockReason, MemberRevokeReason, MemberStatus, MemberUnlockReason, StaffHoldReason } from "@/utils/enum";
 
 // The staff console's members, holds and locks (design.md §7, Phase 6A).
 
@@ -19,10 +19,11 @@ export const staffMemberSearchContent = {
   loading: "Searching members",
   results: "Members found",
   none: "No members match.",
+  deleted: "Member deleted.",
   showMore: "Show more",
   loadingMore: "Loading…",
   memberNumber: (number: string) => `Member number ${number}`,
-  joined: (date: string) => `Joined ${date}`,
+  joined: (date: string) => `Member since ${date}`,
 };
 
 // What each kind of hold is, in words.
@@ -71,6 +72,13 @@ export const revokeReasonNames: Record<MemberRevokeReason, string> = {
   [MemberRevokeReason.Other]: "Other",
 };
 
+export const deleteReasonNames: Record<MemberDeleteReason, string> = {
+  [MemberDeleteReason.MemberRequest]: "Member's request",
+  [MemberDeleteReason.DuplicateMember]: "Duplicate member",
+  [MemberDeleteReason.OpenedInError]: "Opened in error",
+  [MemberDeleteReason.SuspectedFraud]: "Suspected fraud",
+};
+
 export const staffMemberContent = {
   back: "Member search",
   notFound: "We couldn't find that",
@@ -80,6 +88,7 @@ export const staffMemberContent = {
   lock: "Lock sign-in",
   unlock: "Unlock sign-in",
   revoke: "Sign out of all devices",
+  delete: "Delete member",
   profile: "Profile",
   memberNumber: "Member number",
   email: "Email",
@@ -87,7 +96,7 @@ export const staffMemberContent = {
   address: "Address",
   identity: "Identity details",
   identityMissing: "Not given yet",
-  joined: "Joined",
+  joined: "Member since",
   status: "Status",
   twoStep: "Two-step sign-in",
   on: "On",
@@ -147,6 +156,9 @@ export const staffMemberContent = {
   revokeTitle: "Sign out of all devices?",
   revokeBody: (name: string) => `Sign ${name} out of all devices. They can sign in again at once.`,
   revokeConfirm: "Sign out everywhere",
+  deleteTitle: "Delete this member?",
+  deleteBody: (name: string) => `Delete ${name}. Their membership, accounts, any money in them and every record of them are deleted now. This can't be undone. Their email can be used to sign up again.`,
+  deleteConfirm: "Delete member",
   working: "Working…",
   // An answer that was lost: the same key is sent again.
   unknown: "We couldn't tell whether that went through. Try again: it won't happen twice.",

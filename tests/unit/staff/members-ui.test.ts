@@ -9,10 +9,10 @@ import { accountWords, endsWithTransfer, holdKindWords, holdUntilWords } from "@
 import { ROUTES } from "@/constants/routes";
 import { HoldReason, HoldReleaseReason as ServerReleaseReason, StaffHoldReason as ServerHoldReason } from "@/lib/server/hold/enum";
 import { holdPlacedText, STAFF_HOLD_REASON_TEXT } from "@/lib/server/hold/constant";
-import { MemberLockReason as ServerLock, MemberRevokeReason as ServerRevoke, MemberStatus as ServerStatus, MemberUnlockReason as ServerUnlock } from "@/lib/server/member/enum";
+import { MemberDeleteReason as ServerDelete, MemberLockReason as ServerLock, MemberRevokeReason as ServerRevoke, MemberStatus as ServerStatus, MemberUnlockReason as ServerUnlock } from "@/lib/server/member/enum";
 import { staffHoldReasonText } from "@/resources/accounts";
 import { memberStatusNames, placeHoldContent, staffMemberContent as t, staffMemberSearchContent } from "@/resources/staff-members";
-import { AccountType, HoldKind, HoldReleaseReason, MemberLockReason, MemberRevokeReason, MemberStatus, MemberUnlockReason, StaffHoldReason } from "@/utils/enum";
+import { AccountType, HoldKind, HoldReleaseReason, MemberDeleteReason, MemberLockReason, MemberRevokeReason, MemberStatus, MemberUnlockReason, StaffHoldReason } from "@/utils/enum";
 
 const sorted = (values: object) => Object.values(values).sort();
 const text = (html: string) => html.replace(/<style[^>]*>[\s\S]*?<\/style>/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
@@ -27,6 +27,7 @@ describe("the staff member screens (STAFF-002, STAFF-003, STAFF-004, STAFF-007)"
     expect(sorted(MemberLockReason)).toEqual(sorted(ServerLock));
     expect(sorted(MemberUnlockReason)).toEqual(sorted(ServerUnlock));
     expect(sorted(MemberRevokeReason)).toEqual(sorted(ServerRevoke));
+    expect(sorted(MemberDeleteReason)).toEqual(sorted(ServerDelete));
   });
 
   it("tells the member the same reason words as the server's notification and email (D69)", () => {
@@ -42,6 +43,7 @@ describe("the staff member screens (STAFF-002, STAFF-003, STAFF-004, STAFF-007)"
       t.lockBody("Avery Sample"),
       t.unlockBody("Avery Sample"),
       t.revokeBody("Avery Sample"),
+      t.deleteBody("Avery Sample"),
       placeHoldContent.confirmBody("$300.00", "checking ••••1234", placeHoldContent.untilReleased, "$1,000.00", "$700.00", staffHoldReasonText[StaffHoldReason.AccountReview]),
       staffMemberSearchContent.field,
       staffMemberSearchContent.helper,

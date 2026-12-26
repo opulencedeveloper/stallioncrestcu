@@ -56,6 +56,8 @@ const ALLOWED = new Set([
   "tools.cash", "tools.approveCash",
   // Owner, 2026-12-25: past activity.
   "tools.pastActivity",
+  // Owner, 2026-12-26: delete a member.
+  "tools.deleteMember",
   ...["request", "requests"].flatMap((at) => [
     at,
     ...["id", "status", "direction", "amountCents", "member", "member.id", "member.name", "account", "account.id", "account.type", "account.masked", "note", "idChecked", "requestedBy", "requestedByRole", "requestedAt",

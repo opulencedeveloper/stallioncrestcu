@@ -8,13 +8,14 @@ import CardContent from "@mui/material/CardContent";
 import Container from "@mui/material/Container";
 import Link from "@mui/material/Link";
 import Skeleton from "@mui/material/Skeleton";
+import Snackbar from "@mui/material/Snackbar";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import MemberStatusChip from "@/components/staff/members/MemberStatusChip";
-import { STAFF_MEMBER_API } from "@/components/staff/members/api";
+import { DONE_PARAM, MEMBER_DELETED, STAFF_MEMBER_API } from "@/components/staff/members/api";
 import StaffLoadError from "@/components/staff/StaffLoadError";
 import { ROUTES } from "@/constants/routes";
 import { useHttp } from "@/hooks/useHttp";
@@ -28,9 +29,18 @@ const MAX_QUERY_LENGTH = 100;
 // Find a member (D67; design.md §7, Phase 6A). The query lives in the
 // address, so Back and reload keep it; 20 a page with "Show more".
 export default function StaffMembersPage() {
-  const query = useSearchParams().get("q")?.trim() ?? "";
+  const params = useSearchParams();
+  const router = useRouter();
+  const query = params.get("q")?.trim() ?? "";
+  const justDeleted = params.get(DONE_PARAM) === MEMBER_DELETED;
   // A new search starts from nothing: the field, the refusal and the list.
-  return <MemberSearch key={query} query={query} />;
+  return (
+    <>
+      <MemberSearch key={query} query={query} />
+      {/* Above the footer line, which stays over every layer (design.md §9). */}
+      <Snackbar open={justDeleted} autoHideDuration={6000} onClose={() => router.replace(ROUTES.STAFF_MEMBERS, { scroll: false })} message={t.deleted} data-testid="member-deleted" sx={{ bottom: { xs: 56, sm: 64 } }} />
+    </>
+  );
 }
 
 function MemberSearch({ query }: { query: string }) {

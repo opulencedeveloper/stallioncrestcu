@@ -1,9 +1,9 @@
 import Joi from "joi";
 import config from "../config";
-import { MemberLockReason, MemberRevokeReason, MemberUnlockReason } from "../member/enum";
+import { MemberDeleteReason, MemberLockReason, MemberRevokeReason, MemberUnlockReason } from "../member/enum";
 import { BaseValidator } from "../utils/validator";
 import { QUERY_HELP } from "./service";
-import { ILockMemberInput, IMemberSearchQuery, IRevokeSessionsInput, IUnlockMemberInput } from "./interface";
+import { IDeleteMemberInput, ILockMemberInput, IMemberSearchQuery, IRevokeSessionsInput, IUnlockMemberInput } from "./interface";
 
 const REASON = "Choose a reason";
 const NOTE_NEEDED = "Add a note when the reason is Other";
@@ -38,6 +38,8 @@ class StaffMemberValidator extends BaseValidator {
 
   private revokeSchema = Joi.object<IRevokeSessionsInput>({ reason: this.reasonField(Object.values(MemberRevokeReason)), note: this.noteField });
 
+  private deleteSchema = Joi.object<IDeleteMemberInput>({ reason: this.reasonField(Object.values(MemberDeleteReason)) });
+
   validateSearch(data: unknown) {
     return this.validate(this.searchSchema, data);
   }
@@ -52,6 +54,10 @@ class StaffMemberValidator extends BaseValidator {
 
   validateUnlock(data: unknown) {
     return this.validate(this.unlockSchema, data);
+  }
+
+  validateDelete(data: unknown) {
+    return this.validate(this.deleteSchema, data);
   }
 
   validateRevoke(data: unknown) {

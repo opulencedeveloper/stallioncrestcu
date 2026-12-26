@@ -70,7 +70,8 @@ class AuditLogService {
     if (ownOnly && query.actor && query.actor !== me?.publicId) throw new AuditViewRefused(AuditViewRefusal.ActorNotAllowed, 403, "You can see only your own actions.");
     if (query.from && query.to && query.to < query.from) throw new AuditViewRefused(AuditViewRefusal.InvalidRequest, 400, "The end date must be on or after the start date");
 
-    const and: object[] = [];
+    // A deleted member's records are empty: nothing to show.
+    const and: object[] = [{ erased: mongoose.trusted({ $ne: true }) }];
     if (query.cursor) and.push({ seq: mongoose.trusted({ $lt: query.cursor }) });
     if (query.from) and.push({ at: mongoose.trusted({ $gte: calendarDate.momentOf(query.from, 0) }) });
     if (query.to) and.push({ at: mongoose.trusted({ $lt: calendarDate.momentOf(calendarDate.addDays(query.to, 1), 0) }) });

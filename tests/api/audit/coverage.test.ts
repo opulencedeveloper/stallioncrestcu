@@ -56,7 +56,9 @@ describe("the audit coverage table (§9.1)", () => {
   // a job; notification.linked is written only by the seed's backfill.
   it("names every action the application's code writes", () => {
     const named = new Set<string>(rows.flatMap((row) => [...row.success, ...row.refusal]));
-    const onlyTheSeed = new Set<string>([AuditAction.NotificationLinked]);
+    // audit.record_erased is never written: it is what a deleted member's
+    // records become (owner, 2026-12-26).
+    const onlyTheSeed = new Set<string>([AuditAction.NotificationLinked, AuditAction.RecordErased]);
     const used = [...sourceText("src").matchAll(/AuditAction\.([A-Za-z]+)\b/g)].map((match) => AuditAction[match[1] as keyof typeof AuditAction]).filter(Boolean);
     expect([...new Set(used)].filter((action) => !named.has(action) && !onlyTheSeed.has(action)).sort()).toEqual([]);
   });

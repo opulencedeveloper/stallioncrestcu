@@ -12,7 +12,8 @@ const DUPLICATE_KEY = 11000;
 
 // The audit trail (architecture.md §9): who did what, when, from where.
 // Append-only and hash-chained: each record's hash covers its content and
-// the previous record's hash, so any edit or removal breaks the chain.
+// the previous record's hash, so any edit or removal breaks the chain. Only
+// a deleted member's records are emptied, each marked `erased`.
 class AuditService {
   // Inside a transaction (pass its session) the record commits with the
   // money or not at all, and a lost race for the end of the chain throws
@@ -63,7 +64,7 @@ class AuditService {
     for await (const doc of AuditLog.find({}, null, { session }).sort({ seq: 1 }).lean().cursor()) {
       const { _id, hash, ...body } = doc as IAuditLog & { _id: unknown };
       void _id;
-      if (body.seq !== expectedSeq || body.prevHash !== prevHash || this.hashOf(body) !== hash) return body.seq;
+      if (body.seq !== expectedSeq || body.prevHash !== prevHash || (!body.erased && this.hashOf(body) !== hash)) return body.seq;
       prevHash = hash;
       expectedSeq++;
     }
@@ -81,7 +82,7 @@ class AuditService {
         const { _id, hash, ...body } = record;
         void _id;
         const previous = record.seq === 1 ? GENESIS_HASH : hashes.get(record.seq - 1);
-        return [record.seq, this.hashOf(body) === hash && previous === record.prevHash];
+        return [record.seq, (Boolean(body.erased) || this.hashOf(body) === hash) && previous === record.prevHash];
       }),
     );
   }

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { GET as accountRoute } from "@/app/api/v1/staff/members/[publicId]/accounts/[accountId]/route";
 import { GET as statementRoute } from "@/app/api/v1/staff/members/[publicId]/accounts/[accountId]/statements/[period]/route";
 import { GET as historyRoute } from "@/app/api/v1/staff/members/[publicId]/accounts/[accountId]/transactions/route";
+import { POST as deleteRoute } from "@/app/api/v1/staff/members/[publicId]/delete/route";
 import { POST as releaseRoute } from "@/app/api/v1/staff/members/[publicId]/holds/[holdId]/release/route";
 import { POST as placeRoute } from "@/app/api/v1/staff/members/[publicId]/holds/route";
 import { POST as lockRoute } from "@/app/api/v1/staff/members/[publicId]/lock/route";
@@ -62,5 +63,6 @@ const change = (route: ChangeRoute, path: string) => async (staff: Who, publicId
   );
 
 export const lockMember = change(lockRoute as ChangeRoute, "lock");
+export const deleteMember = change(deleteRoute as ChangeRoute, "delete");
 export const unlockMember = change(unlockRoute as ChangeRoute, "unlock");
 export const revokeSessions = change(revokeRoute as ChangeRoute, "sessions/revoke");

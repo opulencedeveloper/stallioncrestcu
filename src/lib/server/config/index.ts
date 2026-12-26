@@ -499,6 +499,7 @@ const config = {
         Permission.CashPost,
         Permission.CashApprove,
         Permission.PastActivityPost,
+        Permission.MembersDelete,
       ],
     } as Record<StaffRole, readonly Permission[]>,
   },

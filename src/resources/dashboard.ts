@@ -3,8 +3,6 @@ import { BRAND } from "@/constants/brand";
 
 export const dashboardContent = {
   greeting: (name: string) => `Welcome, ${name}`,
-  memberNumberLabel: "Member number",
-  memberSince: "Member since",
   accountsTitle: "Your accounts",
   recentTitle: "Recent transactions",
   recentEmpty: "No transactions yet.",

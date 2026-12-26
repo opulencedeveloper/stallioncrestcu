@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { StaffRole } from "@/lib/server/staff/enum";
 import type { DrawnCheck } from "@/types/check-deposit";
 import {
-  expectHome, expectSignUpStep, fillSignUp, fillSignUpStep, keyboardOn, memberNav, newSsn, openMembership, pathOf, PASSWORD, pressContinue, ready, requestsDuring, signOut, SIGN_UP_STEPS, ssnField, submitCode, submitSignIn, submitSignUp,
+  expectHome, memberNumberOf, expectSignUpStep, fillSignUp, fillSignUpStep, keyboardOn, memberNav, newSsn, openMembership, pathOf, PASSWORD, pressContinue, ready, requestsDuring, signOut, SIGN_UP_STEPS, ssnField, submitCode, submitSignIn, submitSignUp,
   tickConsents, visit, type Person,
 } from "./actions";
 import { codeSentTo, emailsTo } from "./mailbox";
@@ -69,7 +69,6 @@ test("phase 7b walkthrough", async ({ browser }, info) => {
     return Object.entries(places).filter(([, text]) => forms(number).some((form) => text.includes(form))).map(([place]) => place);
   };
   const helper = (page: Page, field: string) => page.locator(`#sign-up-${field}-helper-text`);
-  const memberNumber = (page: Page) => page.getByTestId("member-number").innerText();
 
   // The first sign-in, which sets up two-step sign-in.
   const staffFirstSignIn = async (page: Page, who: typeof staff, role: string) => {
@@ -179,7 +178,7 @@ test("phase 7b walkthrough", async ({ browser }, info) => {
       expect(posts).toEqual(["POST /api/v1/auth/sign-up"]);
       await submitCode(page, await codeSentTo(juno.email, "verification_code"));
       await expectHome(page, juno);
-      junoNumber = await memberNumber(page);
+      junoNumber = await memberNumberOf(page);
       await expect(page.getByTestId("finish-details")).toHaveCount(0);
     });
   });

@@ -30,6 +30,14 @@ export enum MemberRevokeReason {
   Other = "other",
 }
 
+// Why a Manager deleted a member (owner, 2026-12-26).
+export enum MemberDeleteReason {
+  MemberRequest = "member_request",
+  DuplicateMember = "duplicate_member",
+  OpenedInError = "opened_in_error",
+  SuspectedFraud = "suspected_fraud",
+}
+
 // The membership application (D95). Mirrored in src/utils/enum.ts.
 export enum Citizenship {
   UsCitizen = "us_citizen",

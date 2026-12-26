@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // SAFE-008: no route, service or screen sets a balance.
 const ROOT = process.cwd();
 const FIELDS = /^(balanceCents|holdsCents|version|lastEffectiveDate)$/;
-const WRITERS = ["src/lib/server/hold/service.ts", "src/lib/server/ledger/service.ts"];
+const WRITERS = ["src/lib/server/hold/service.ts", "src/lib/server/ledger/service.ts", "src/lib/server/member-erasure/service.ts"];
 
 function sources(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -92,6 +92,9 @@ describe("only the ledger and hold services write balances (SAFE-008)", () => {
       "src/lib/server/hold/service.ts",
       "src/lib/server/ledger/service.ts",
       "src/lib/server/ledger/verifier.ts",
+      // Deleting a member works the internal accounts out again without
+      // their entries (owner, 2026-12-26).
+      "src/lib/server/member-erasure/service.ts",
       "src/lib/server/utils/database-setup.ts",
     ]);
   });

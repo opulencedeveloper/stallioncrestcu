@@ -1,6 +1,7 @@
 "use client";
 
 import AddCircleOutlineRounded from "@mui/icons-material/AddCircleOutlineRounded";
+import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
 import HistoryRounded from "@mui/icons-material/HistoryRounded";
 import LockOpenRounded from "@mui/icons-material/LockOpenRounded";
 import LockRounded from "@mui/icons-material/LockRounded";
@@ -30,7 +31,7 @@ import StaffActionDialog from "@/components/staff/members/StaffActionDialog";
 import StaffHoldList from "@/components/staff/members/StaffHoldList";
 import StaffNotFound from "@/components/staff/members/StaffNotFound";
 import { Rows, Section } from "@/components/staff/members/StaffSection";
-import { DONE_PARAM, HOLD_PLACED, STAFF_MEMBER_API } from "@/components/staff/members/api";
+import { DONE_PARAM, HOLD_PLACED, MEMBER_DELETED, STAFF_MEMBER_API } from "@/components/staff/members/api";
 import { accountWords } from "@/components/staff/members/staff-member-helpers";
 import StaffLoadError from "@/components/staff/StaffLoadError";
 import { STAFF_API } from "@/constants/auth";
@@ -40,6 +41,7 @@ import { accountNames, statusNames } from "@/resources/accounts";
 import { rejectReasonNames } from "@/resources/check-deposits";
 import { scheduleContent, schedulesContent } from "@/resources/schedules";
 import {
+  deleteReasonNames,
   lockReasonNames,
   memberStatusNames,
   releaseReasonNames,
@@ -57,11 +59,11 @@ import { formatCents } from "@/utils/money";
 
 const HOLDABLE = [AccountType.Checking, AccountType.Savings];
 
-type Action = { kind: "release"; hold: StaffHold; account: StaffAccount } | { kind: "lock" | "unlock" | "revoke" };
+type Action = { kind: "release"; hold: StaffHold; account: StaffAccount } | { kind: "lock" | "unlock" | "revoke" | "delete" };
 
 // The read-only view of one member (D68; design.md §7, Phase 6A). The only
-// controls are holds, lock and unlock, and sign-out everywhere, each for
-// the roles that have them, each asking first.
+// controls are holds, lock and unlock, sign-out everywhere and delete, each
+// for the roles that have them, each asking first.
 export default function StaffMemberPage({ memberId }: StaffMemberIdProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -110,6 +112,8 @@ export default function StaffMemberPage({ memberId }: StaffMemberIdProps) {
   if (isMissing) return <StaffNotFound />;
 
   const finished = (message: string, changed: boolean) => {
+    // Nothing is left to show here.
+    if (action?.kind === "delete") return router.replace(`${ROUTES.STAFF_MEMBERS}?${DONE_PARAM}=${MEMBER_DELETED}`);
     setAction(null);
     if (justPlaced) router.replace(pathname, { scroll: false });
     if (changed) {
@@ -137,12 +141,14 @@ export default function StaffMemberPage({ memberId }: StaffMemberIdProps) {
     }
     if (action.kind === "lock") return { title: t.lockTitle, body: t.lockBody(name), confirm: t.lockConfirm, reasons: lockReasonNames, url: STAFF_MEMBER_API.LOCK(memberId) };
     if (action.kind === "unlock") return { title: t.unlockTitle, body: t.unlockBody(name), confirm: t.unlockConfirm, reasons: unlockReasonNames, url: STAFF_MEMBER_API.UNLOCK(memberId) };
+    if (action.kind === "delete") return { title: t.deleteTitle, body: t.deleteBody(name), confirm: t.deleteConfirm, reasons: deleteReasonNames, url: STAFF_MEMBER_API.DELETE(memberId)};
     return { title: t.revokeTitle, body: t.revokeBody(name), confirm: t.revokeConfirm, reasons: revokeReasonNames, url: STAFF_MEMBER_API.REVOKE_SESSIONS(memberId) };
   })();
 
   const isLocked = member?.status === MemberStatus.Locked;
   const canLock = Boolean(tools?.lock) && (member?.status === MemberStatus.Active || isLocked);
   const canRevoke = Boolean(tools?.revokeSessions);
+  const canDelete = Boolean(tools?.deleteMember) && Boolean(member);
 
   return (
     <Box component="main" id="main" tabIndex={-1} sx={{ py: { xs: 3, md: 5 } }}>
@@ -165,7 +171,10 @@ export default function StaffMemberPage({ memberId }: StaffMemberIdProps) {
                   </Typography>
                   <MemberStatusChip status={member.status} />
                 </Stack>
-                {(canLock || canRevoke) && (
+                <Typography color="textSecondary" data-testid="member-summary">
+                  {t.memberNumber} <Box component="span" className="tabular" sx={{ fontWeight: 600, color: "text.primary" }}>{member.memberNumber}</Box> · {t.joined} {formatDate(member.joinedOn)}
+                </Typography>
+                {(canLock || canRevoke || canDelete) && (
                   <Stack direction="row" useFlexGap aria-label={t.actions} role="group" sx={{ flexWrap: "wrap", gap: 1 }}>
                     {canLock && !isLocked && (
                       <Button variant="outlined" color="error" startIcon={<LockRounded />} onClick={() => setAction({ kind: "lock" })} data-testid="member-lock">
@@ -180,6 +189,11 @@ export default function StaffMemberPage({ memberId }: StaffMemberIdProps) {
                     {canRevoke && (
                       <Button variant="outlined" startIcon={<LogoutRounded />} onClick={() => setAction({ kind: "revoke" })} data-testid="member-revoke">
                         {t.revoke}
+                      </Button>
+                    )}
+                    {canDelete && (
+                      <Button variant="outlined" color="error" startIcon={<DeleteOutlineRounded />} onClick={() => setAction({ kind: "delete" })} data-testid="member-delete">
+                        {t.delete}
                       </Button>
                     )}
                   </Stack>
@@ -364,6 +378,7 @@ export default function StaffMemberPage({ memberId }: StaffMemberIdProps) {
           confirm={dialog.confirm}
           reasons={dialog.reasons}
           noteLabel={t.note}
+          withNote={action?.kind !== "delete"}
           url={dialog.url}
           onDone={finished}
           onClose={() => setAction(null)}

@@ -1,6 +1,5 @@
 "use client";
 
-import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
@@ -19,8 +18,6 @@ import { useMemberProfile } from "@/hooks/useMemberProfile";
 import { dashboardContent as t } from "@/resources/dashboard";
 import { memberDetailsContent as details } from "@/resources/membership";
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "America/New_York" });
-
 export default function MemberHome() {
   const { profile, error: profileError, load: loadProfile } = useMemberProfile();
   const { accounts, balancesHidden, error, load } = useAccounts();
@@ -34,19 +31,11 @@ export default function MemberHome() {
           <Typography variant="h1" data-testid="member-greeting" sx={{ overflowWrap: "anywhere" }}>
             {t.greeting(profile.firstName)}
           </Typography>
-          <Typography color="textSecondary">
-            {t.memberNumberLabel}: <Box component="span" className="tabular" data-testid="member-number" sx={{ fontWeight: 600, color: "text.primary" }}>{profile.memberNumber}</Box>
-          </Typography>
-          <Typography color="textSecondary">
-            {t.memberSince} {dateFormat.format(new Date(profile.memberSince))}
-          </Typography>
         </Stack>
       ) : (
         !profileError && (
           <Stack spacing={1} role="status" aria-label={t.loading} aria-busy="true" sx={{ flex: "1 1 280px" }}>
             <Skeleton variant="text" sx={{ fontSize: "2rem", maxWidth: 360 }} />
-            <Skeleton variant="text" sx={{ maxWidth: 280 }} />
-            <Skeleton variant="text" sx={{ maxWidth: 220 }} />
           </Stack>
         )
       )}

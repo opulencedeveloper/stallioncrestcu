@@ -28,6 +28,9 @@ export interface IAuditLog {
   // A short summary of what changed or why it failed. Never secrets,
   // passwords, codes, tokens or full emails.
   details?: Record<string, unknown> | null;
+  // Emptied with a deleted member (owner, 2026-12-26): its hash is of what
+  // it held, and only its place in the chain is checked.
+  erased?: boolean;
   prevHash: string;
   hash: string;
 }

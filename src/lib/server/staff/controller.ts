@@ -134,6 +134,7 @@ class StaffController {
         cash: can(Permission.CashPost),
         approveCash: can(Permission.CashApprove),
         pastActivity: can(Permission.PastActivityPost),
+        deleteMember: can(Permission.MembersDelete),
       },
     };
     return utils.customResponse({ status: 200, message: MessageResponse.Success, description: "Profile found.", data });

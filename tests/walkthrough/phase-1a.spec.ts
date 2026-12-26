@@ -6,6 +6,7 @@ import {
   expectAuthLayout,
   expectBalances,
   expectHome,
+  memberNumberOf,
   expectSignUpStep,
   fillSignUp,
   fillSignUpStep,
@@ -560,7 +561,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       for (const entry of people) {
         await visit(entry.page, "/dashboard");
         await expectHome(entry.page, entry.person);
-        entry.memberNumber = await entry.page.getByTestId("member-number").innerText();
+        entry.memberNumber = await memberNumberOf(entry.page);
         entry.seen = await entry.page.locator("body").innerText();
         await visit(entry.page, "/security");
         await expect(entry.page.getByTestId("mfa-status")).toBeVisible();
@@ -586,7 +587,7 @@ test("phase 1A walkthrough", async ({ browser }, info) => {
       async () => {
         await visit(averyPage, "/dashboard");
         await expectHome(averyPage, avery);
-        const averyNumber = await averyPage.getByTestId("member-number").innerText();
+        const averyNumber = await memberNumberOf(averyPage);
         const stolen = (await averyContext.cookies()).find((cookie) => cookie.name === "sc_at")!;
         await signOut(averyPage);
 

@@ -1,7 +1,7 @@
 import { IAccountDto } from "../account/interface";
 import { ICheckDepositDto } from "../check-deposit/interface";
 import { IStaffHoldDto } from "../hold/interface";
-import { Citizenship, Eligibility, EmploymentStatus, MemberLockReason, MemberRevokeReason, MemberStatus, MemberUnlockReason } from "../member/enum";
+import { Citizenship, Eligibility, EmploymentStatus, MemberDeleteReason, MemberLockReason, MemberRevokeReason, MemberStatus, MemberUnlockReason } from "../member/enum";
 import { IMemberAddress } from "../member/interface";
 import { IPayeeDto } from "../payee/interface";
 import { IScheduleDto } from "../schedule/interface";
@@ -102,4 +102,9 @@ export interface IUnlockMemberInput {
 export interface IRevokeSessionsInput {
   reason: MemberRevokeReason;
   note?: string | null;
+}
+
+// POST …/delete (owner, 2026-12-26).
+export interface IDeleteMemberInput {
+  reason: MemberDeleteReason;
 }

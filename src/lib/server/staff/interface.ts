@@ -60,4 +60,6 @@ export interface IStaffToolsDto {
   approveCash: boolean;
   // Owner, 2026-12-25: add past activity to a member's history.
   pastActivity: boolean;
+  // Owner, 2026-12-26: delete a member.
+  deleteMember: boolean;
 }

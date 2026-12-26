@@ -223,7 +223,14 @@ export async function submitCode(page: Page, code: string) {
 export async function expectHome(page: Page, person: Person) {
   await expect(page).toHaveURL(/\/dashboard(\?|$)/);
   await expect(page.getByTestId("member-greeting")).toHaveText(`Welcome, ${person.firstName}`);
-  await expect(page.getByTestId("member-number")).toHaveText(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  await expect(page.locator("main")).not.toContainText(/Member (number|since)/);
+}
+
+// The signed-in member's number, from the API: member home doesn't show it.
+export async function memberNumberOf(page: Page): Promise<string> {
+  const number = await page.evaluate(async () => (await (await fetch("/api/v1/members/me")).json()).data.memberNumber);
+  expect(number).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  return number;
 }
 
 // The member's navigation: at the bottom, a rail or a sidebar, by width.

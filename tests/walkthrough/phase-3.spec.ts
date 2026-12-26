@@ -4,7 +4,7 @@ import { parseCsv } from "../support/csv";
 import type { WalkthroughHistory } from "../support/walkthrough-history";
 import { applyFilters, clearFilters, downloadCsv, openAccount, openAccounts, openFilters, rowsOn } from "./account-actions";
 import {
-  expectBalances, expectHome, fillSignUp, focusStop, memberNav, PASSWORD, pathOf, ready, requestsDuring, signOut, submitSignIn, submitSignUp, visit, type FocusStop, type Person,
+  expectBalances, expectHome, memberNumberOf, fillSignUp, focusStop, memberNav, PASSWORD, pathOf, ready, requestsDuring, signOut, submitSignIn, submitSignUp, visit, type FocusStop, type Person,
 } from "./actions";
 import { codeSentTo, expectCodeNowhere } from "./mailbox";
 import { joinAs, requestReset } from "./security-actions";
@@ -204,7 +204,7 @@ test("phase 3 walkthrough", async ({ browser }, info) => {
     let rileyNumber = "";
     await w.step(S.byEmail, async () => {
       await signIn(other, riley);
-      rileyNumber = await other.getByTestId("member-number").innerText();
+      rileyNumber = await memberNumberOf(other);
       await markPage(other);
       await openMoveMoney(page, "p2p");
       await review(page, { from: "Checking", recipient: riley.email, amount: "120.50", note: NOTE });
@@ -464,7 +464,7 @@ test("phase 3 walkthrough", async ({ browser }, info) => {
     await w.step(S.privacy, async () => {
       const jordanNumber = await (async () => {
         await memberNav(page).getByRole("link", { name: "Home" }).click();
-        return page.getByTestId("member-number").innerText();
+        return memberNumberOf(page);
       })();
       await memberNav(other).getByRole("link", { name: "Home" }).click();
       const own = async (tab: Page) => {

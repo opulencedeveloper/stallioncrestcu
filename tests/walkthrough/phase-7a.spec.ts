@@ -5,7 +5,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { BRAND } from "@/constants/brand";
 import { StaffRole } from "@/lib/server/staff/enum";
 import type { WalkthroughHistory } from "../support/walkthrough-history";
-import { cookieNames, expectAuthLayout, expectHome, expectRealPage, fillSignUp, pressContinue, focusStop, pathOf, PASSWORD, ready, signOut, submitCode, submitSignIn, submitSignUp, visit, type FocusStop, type Person } from "./actions";
+import { cookieNames, expectAuthLayout, expectHome, memberNumberOf, expectRealPage, fillSignUp, pressContinue, focusStop, pathOf, PASSWORD, ready, signOut, submitCode, submitSignIn, submitSignUp, visit, type FocusStop, type Person } from "./actions";
 import { openAccount } from "./account-actions";
 import { codeSentTo } from "./mailbox";
 import { Authenticator, confirmSetup, enterCode, expectStaffHome, recoveryCodes, requestReset, startTwoFactor, submitStaffSignIn } from "./security-actions";
@@ -607,7 +607,7 @@ test("phase 7a walkthrough", async ({ browser }, info) => {
         expect(await expectAuthLook(page)).toBe(1);
         await submitCode(page, await codeSentTo(nova.email, "verification_code"));
         await expectHome(page, nova);
-        novaNumber = await page.getByTestId("member-number").innerText();
+        novaNumber = await memberNumberOf(page);
         // Two-factor on, so sign-in has its code step.
         await visit(page, "/security");
         const app = (novaKey = new Authenticator(await startTwoFactor(page, PASSWORD)));

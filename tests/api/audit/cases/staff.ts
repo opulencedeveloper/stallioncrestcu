@@ -27,7 +27,7 @@ import {
   resolveDispute, reversalOf, reversals, staffDispute, submitDispute,
 } from "../../../support/reversals";
 import { createSignedInStaff, createStaff, forgetLastCode, STAFF_PASSWORD, staffSignInWith, totpCode, WRONG_PASSWORD, wrongCode } from "../../../support/security";
-import { accountView, historyView, lockMember, overview, placeHold, publicIdOf, releaseHold, revokeSessions, search, statementView, unlockMember } from "../../../support/staff-members";
+import { accountView, deleteMember, historyView, lockMember, overview, placeHold, publicIdOf, releaseHold, revokeSessions, search, statementView, unlockMember } from "../../../support/staff-members";
 import { createPayer, payMember, sendOwn } from "../../../support/transfers";
 import config from "@/lib/server/config";
 import { calendarDate } from "@/lib/server/utils/calendar-date";
@@ -312,6 +312,16 @@ export const staffCases: Record<string, Case> = {
     expect((await lockMember(support, publicId, { reason: "suspected_fraud" }, tag(probe, support))).status).toBe(200);
     expect((await lockMember(teller, publicId, { reason: "suspected_fraud" }, tag(probe, teller))).status).toBe(403);
     expect((await lockMember(support, "MZZZZZZZZZZZZZZZ", { reason: "suspected_fraud" }, madeUp(probe, support))).status).toBe(404);
+  },
+  "POST /api/v1/staff/members/[publicId]/delete": async (probe) => {
+    const manager = await createSignedInStaff(StaffRole.ComplianceAdmin);
+    const teller = await createSignedInStaff(StaffRole.Teller);
+    const publicId = await publicIdOf((await createPayer("Jordan", "Sample")).id);
+    // Its record names no member: the member is gone (owner, 2026-12-26).
+    expect((await deleteMember(manager, publicId, { reason: "member_request" }, madeUp(probe, manager))).status).toBe(200);
+    // After it: records about the member from before are emptied.
+    expect((await deleteMember(teller, publicId, { reason: "member_request" }, tag(probe, teller))).status).toBe(403);
+    expect((await deleteMember(manager, "MZZZZZZZZZZZZZZZ", { reason: "member_request" }, madeUp(probe, manager))).status).toBe(404);
   },
   "POST /api/v1/staff/members/[publicId]/unlock": async (probe) => {
     const support = await createSignedInStaff(StaffRole.Support);

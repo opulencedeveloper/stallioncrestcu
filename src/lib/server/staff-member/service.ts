@@ -19,6 +19,7 @@ import Member from "../member/entity";
 import { MemberStatus } from "../member/enum";
 import { MemberDocument } from "../member/interface";
 import { memberService } from "../member/service";
+import { memberErasureService, IErasedMember } from "../member-erasure/service";
 import { NotificationKind, NotificationLinkType } from "../notification/enum";
 import { notificationService } from "../notification/service";
 import { payeeService } from "../payee/service";
@@ -32,7 +33,7 @@ import { calendarDate } from "../utils/calendar-date";
 import { StaffSession } from "../utils/auth";
 import { MemberQueryKind, StaffMemberRefusal } from "./enum";
 import { StaffMemberRefused } from "./error";
-import { ILockMemberInput, IMemberSearchPageDto, IRevokeSessionsInput, IStaffAccountDetailsDto, IStaffAccountDto, IStaffMemberDto, IUnlockMemberInput } from "./interface";
+import { IDeleteMemberInput, ILockMemberInput, IMemberSearchPageDto, IRevokeSessionsInput, IStaffAccountDetailsDto, IStaffAccountDto, IStaffMemberDto, IUnlockMemberInput } from "./interface";
 
 // The one answer for a query that is too short or of no known shape (D67).
 export const QUERY_HELP = "Type at least 3 letters of a last name, a whole email address or a Member number.";
@@ -314,6 +315,22 @@ class StaffMemberService {
             )
           : null;
       return { answer: answer({ sessionsEnded: ended }), notificationId };
+    });
+  }
+
+  // ----- Delete (owner, 2026-12-26) -----
+
+  // At once and for good, whatever is in their accounts or under way: see
+  // memberErasureService for what goes. The one record of it says who
+  // deleted a member, when and why, never whom.
+  public async remove(staff: StaffSession, publicId: string, body: IDeleteMemberInput, key: string, answer: Answer): Promise<{ answer: IStoredAnswer; erased?: IErasedMember }> {
+    return this.change(staff, "staff-member-delete", publicId, body, key, async (member, session) => {
+      const erased = await memberErasureService.eraseIn(member, session);
+      await auditService.record(
+        { actor: { type: AuditActorType.Staff, id: staff.staffId, role: staff.role }, action: AuditAction.StaffMemberDeleted, outcome: AuditOutcome.Success, target: null, sessionId: staff.sessionId, reason: body.reason },
+        session,
+      );
+      return { answer: answer({ changed: true }), erased };
     });
   }
 

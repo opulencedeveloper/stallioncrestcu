@@ -21,6 +21,8 @@ const ROWS: [string, Permission][] = [
   ["Approve a cash request (second person, a Manager, never the requester; Phase 7C)", Permission.CashApprove],
   // Owner, 2026-12-25.
   ["Add past activity to a member's history (owner, 2026-12-25)", Permission.PastActivityPost],
+  // Owner, 2026-12-26.
+  ["Delete a member (owner, 2026-12-26)", Permission.MembersDelete],
 ];
 const ROLES = [StaffRole.Teller, StaffRole.Support, StaffRole.ComplianceAdmin];
 

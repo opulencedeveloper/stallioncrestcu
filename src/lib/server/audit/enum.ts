@@ -175,6 +175,11 @@ export enum AuditAction {
   StaffMemberLockRefused = "staff.member.lock_refused",
   StaffMemberSessionsRevoked = "staff.member.sessions_revoked",
   StaffMemberSessionsRevokeRefused = "staff.member.sessions_revoke_refused",
+  // Owner, 2026-12-26: a Manager deletes a member.
+  StaffMemberDeleted = "staff.member.deleted",
+  // An empty line where a deleted member's record was.
+  RecordErased = "audit.record_erased",
+  StaffMemberDeleteRefused = "staff.member.delete_refused",
   MemberPublicIdIssued = "member.public_id.issued",
   // Phase 6B: reversals (D75), disputes (D76, D77), staff reads of check
   // deposits (D79) and the audit log viewer (D78).

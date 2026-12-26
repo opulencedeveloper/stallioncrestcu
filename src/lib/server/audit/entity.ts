@@ -36,6 +36,7 @@ const auditLogSchema = new Schema<IAuditLog>(
     sessionId: { type: String, default: null },
     reason: { type: String, default: null },
     details: { type: Schema.Types.Mixed, default: null },
+    erased: { type: Boolean },
     prevHash: { type: String, required: true },
     hash: { type: String, required: true },
   },

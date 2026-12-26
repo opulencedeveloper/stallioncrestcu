@@ -16,6 +16,7 @@ export const STAFF_MEMBER_API = {
   PAST_ACTIVITY_FINISH: (id: string) => `${member(id)}/past-activity/finish`,
   RELEASE: (id: string, holdId: string) => `${member(id)}/holds/${encodeURIComponent(holdId)}/release`,
   LOCK: (id: string) => `${member(id)}/lock`,
+  DELETE: (id: string) => `${member(id)}/delete`,
   UNLOCK: (id: string) => `${member(id)}/unlock`,
   REVOKE_SESSIONS: (id: string) => `${member(id)}/sessions/revoke`,
 } as const;
@@ -23,3 +24,5 @@ export const STAFF_MEMBER_API = {
 // The address's mark that the place-hold page finished (design.md §7).
 export const DONE_PARAM = "done";
 export const HOLD_PLACED = "hold-placed";
+// The search page's mark that a member was deleted (owner, 2026-12-26).
+export const MEMBER_DELETED = "member-deleted";

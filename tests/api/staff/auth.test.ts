@@ -50,7 +50,7 @@ describe("first staff sign-in (STAFF-001, SEC-008)", () => {
     // Phase 6A: the tools the role holds (design.md §7); 7C: cash and approveCash.
     expect([status, body.data]).toEqual([
       200,
-      { name: "Casey Placeholder", role: "support", reviewsCheckDeposits: false, tools: { members: true, checkDeposits: false, holds: false, lock: true, revokeSessions: true, reversals: false, approveReversals: false, cash: false, approveCash: false, pastActivity: false, disputes: false, audit: true } },
+      { name: "Casey Placeholder", role: "support", reviewsCheckDeposits: false, tools: { members: true, checkDeposits: false, holds: false, lock: true, revokeSessions: true, reversals: false, approveReversals: false, cash: false, approveCash: false, pastActivity: false, deleteMember: false, disputes: false, audit: true } },
     ]);
     const raw = await Staff.collection.findOne({ email });
     expect(JSON.stringify(raw)).not.toContain(key);

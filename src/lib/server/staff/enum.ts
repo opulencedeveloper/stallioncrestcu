@@ -33,4 +33,6 @@ export enum Permission {
   CashApprove = "cash.approve",
   // Add past activity to a member's history (owner, 2026-12-25).
   PastActivityPost = "past_activity.post",
+  // Delete a member (owner, 2026-12-26): Managers only.
+  MembersDelete = "members.delete",
 }
